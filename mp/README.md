@@ -4,11 +4,43 @@
 
 ## 本地运行
 
-1. `pnpm -C mp install`
+1. `pnpm -C mp install --frozen-lockfile --ignore-scripts`
 2. 用微信开发者工具导入 `mp/` 目录
 3. 工具 → 构建 npm
 4. 编译
 
+`mp/pnpm-workspace.yaml` 显式拒绝所有安装脚本；上传工具链使用已发布的预构建产物。
+
 接口基址按 `envVersion` 切换：`develop` 指向 `http://127.0.0.1:3100/api`，其余指向 `https://dms.qianshu.ltd/api`。
+
+本地开发需要在「详情 → 本地设置」勾选「不校验合法域名」，或使用 gitignored 的 `project.private.config.json`（`urlCheck: false`）。
+
+## 检查
+
+```bash
+pnpm -C mp check
+```
+
+执行 TypeScript 类型检查，并校验 `app.json` 中每个页面都有 `.json/.wxml/.wxss/.ts`。
+
+## 上传
+
+版本号由上传时手动指定，且必须存在 `release-notes/<version>.md`：
+
+```bash
+MP_UPLOAD_PRIVATE_KEY_PATH=/path/to/private.key \
+MP_UPLOAD_VERSION=0.0.1 \
+MP_UPLOAD_SUMMARY='认证：登录与多微信绑定' \
+pnpm -C mp upload
+```
+
+CI 使用 `Mini Program Upload` workflow（`workflow_dispatch`）：
+
+- 输入 `version` 与可选 `summary`；
+- 绑定 GitHub Environment `mp-upload`（需人工审批）；
+- 密钥放在该 Environment 的 `MP_UPLOAD_PRIVATE_KEY` secret；
+- 上传前校验 `release-notes/<version>.md`，随后 `packNpm` 并上传开发版。
+
+上传只产生开发版；体验版设置与提审仍在微信后台人工完成。首阶段不提交审核。
 
 设计文档见 `../specs/wechat-miniprogram/`。

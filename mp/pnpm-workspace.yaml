@@ -1,1 +1,8 @@
+allowBuilds:
+  # 上传工具链使用已发布的预构建产物；不执行任何安装脚本，保持安装可重复。
+  '@parcel/watcher': false
+  '@swc/core': false
+  core-js: false
+  less: false
+  protobufjs: false
 nodeLinker: hoisted

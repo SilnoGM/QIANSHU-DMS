@@ -4,13 +4,15 @@
   "private": true,
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "check": "pnpm run typecheck"
+    "check": "pnpm run typecheck && node scripts/check-pages.mjs",
+    "upload": "node scripts/upload.mjs"
   },
   "dependencies": {
     "tdesign-miniprogram": "^1.18.0"
   },
   "devDependencies": {
     "miniprogram-api-typings": "^5.3.1",
+    "miniprogram-ci": "^2.1.31",
     "typescript": "^5.9.3"
   }
 }

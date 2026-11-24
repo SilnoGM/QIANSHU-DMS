@@ -285,6 +285,39 @@ jobs:
       - name: Verify tracked files are unchanged
         run: git diff --exit-code -- .
 
+  mp-check-build:
+    name: Mini program check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6.0.9
+        with:
+          version: 11.9.0
+          run_install: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.4.0
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+          cache-dependency-path: mp/pnpm-lock.yaml
+
+      - name: Install mini program dependencies
+        run: pnpm -C mp install --frozen-lockfile --ignore-scripts
+
+      - name: Check mini program
+        run: pnpm -C mp check
+
+      - name: Verify tracked files are unchanged
+        run: git diff --exit-code -- .
+
   browser-auth-e2e:
     name: Browser auth E2E (${{ matrix.shard }}/2)
     runs-on: ubuntu-24.04
@@ -518,7 +551,7 @@ jobs:
 
   ci-gate:
     name: CI gate
-    needs: [root-governance, server-check-build, server-e2e, contract, web-check-build, browser-auth-e2e, browser-dictionaries-e2e, browser-business-e2e]
+    needs: [root-governance, server-check-build, server-e2e, contract, web-check-build, mp-check-build, browser-auth-e2e, browser-dictionaries-e2e, browser-business-e2e]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -526,4 +559,4 @@ jobs:
       - name: Require every validation Job to succeed
         env:
           NEEDS_JSON: ${{ toJSON(needs) }}
-        run: node -e "const needs=JSON.parse(process.env.NEEDS_JSON);const results=Object.values(needs).map(entry=>entry.result);if(results.length!==8||results.some(result=>result!=='success'))process.exit(1)"
+        run: node -e "const needs=JSON.parse(process.env.NEEDS_JSON);const results=Object.values(needs).map(entry=>entry.result);if(results.length!==9||results.some(result=>result!=='success'))process.exit(1)"

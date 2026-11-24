@@ -2,9 +2,11 @@
 
 ## 当前状态
 
-- 首阶段方案已定稿，代码尚未开始；`mp/` 目录尚未创建。
+- 首阶段后端认证链路（T1–T6）与小程序登录/绑定页面（T9）已在 `feat/mp-auth` 落地。
+- `mp/` 已在微信开发者工具跑通「登录 → 绑定 → 首页 → 我的 → 解绑/退出」。
+- 上传工具链（T10）已配置：`pnpm -C mp check`、`Mini Program Upload` 工作流、`release-notes/0.0.1.md`。
+- `0.0.1` 上传与体验版设置待执行；首阶段仍**不提审**。
 - 本文档目录基于 `main` 的 `90f93253`（v1.7.0）编写，实施分支为 `feat/mp-auth`。
-- 首阶段只做「页面基础壳 + 登录认证」，终点是体验版跑通登录链路，**不提交微信审核**。
 - 小程序 AppID：`wxc777a586ba953fbb`；生产域名 `dms.qianshu.ltd`，测试域名 `dms-test.qianshu.ltd`。
 - 微信认证已完成；小程序备案号 `鲁ICP备2026017329号-2X`；服务器域名 request / uploadFile / downloadFile 已配置为 `https://dms.qianshu.ltd`。
 
