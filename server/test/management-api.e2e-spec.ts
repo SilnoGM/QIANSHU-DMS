@@ -966,6 +966,7 @@ describe('Management API with PostgreSQL', () => {
       'actorDisplayName',
       'actorType',
       'actorUserId',
+      'clientChannel',
       'correlationId',
       'eventType',
       'id',
