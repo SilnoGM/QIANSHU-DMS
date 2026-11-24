@@ -37,6 +37,8 @@ describe('validateEnvironment', () => {
       IPFOXY_API_ID: null,
       IPFOXY_API_TOKEN: null,
       PROXY_NODE_SECRET_KEY: null,
+      MP_APP_ID: null,
+      MP_APP_SECRET: null,
     })
   })
 
@@ -82,8 +84,40 @@ describe('validateEnvironment', () => {
       IPFOXY_API_ID: null,
       IPFOXY_API_TOKEN: null,
       PROXY_NODE_SECRET_KEY: null,
+      MP_APP_ID: null,
+      MP_APP_SECRET: null,
       CUSTOM_SETTING: 'kept',
     })
+  })
+
+  it('normalizes optional WeChat credentials and rejects embedded whitespace', () => {
+    expect(
+      validateEnvironment({
+        DATABASE_URL: validDatabaseUrl,
+        MP_APP_ID: '  wx1234567890abcdef  ',
+        MP_APP_SECRET: '  wechat-app-secret  ',
+      }),
+    ).toMatchObject({
+      MP_APP_ID: 'wx1234567890abcdef',
+      MP_APP_SECRET: 'wechat-app-secret',
+    })
+
+    expect(
+      validateEnvironment({
+        DATABASE_URL: validDatabaseUrl,
+        MP_APP_ID: '   ',
+      }).MP_APP_ID,
+    ).toBeNull()
+
+    expect(
+      () =>
+        validateEnvironment({
+          DATABASE_URL: validDatabaseUrl,
+          MP_APP_SECRET: 'secret with whitespace',
+        }),
+    ).toThrow(
+      'Environment validation failed: MP_APP_SECRET must be a token without whitespace',
+    )
   })
 
   it('normalizes an explicit cos target without surfacing credential values', () => {
