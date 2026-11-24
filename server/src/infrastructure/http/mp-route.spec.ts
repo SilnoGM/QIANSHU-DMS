@@ -1,4 +1,4 @@
-import { isMpRequest, isMpRoutePath } from './mp-route'
+import { isMpPreAuthRequest, isMpRequest, isMpRoutePath } from './mp-route'
 
 describe('isMpRoutePath', () => {
   it.each([
@@ -34,5 +34,14 @@ describe('isMpRequest', () => {
     expect(isMpRequest(null)).toBe(false)
     expect(isMpRequest({})).toBe(false)
     expect(isMpRequest({ url: 42 })).toBe(false)
+  })
+})
+
+describe('isMpPreAuthRequest', () => {
+  it('matches only login and bind', () => {
+    expect(isMpPreAuthRequest({ url: '/api/mp/auth/login' })).toBe(true)
+    expect(isMpPreAuthRequest({ url: '/api/mp/auth/bind?x=1' })).toBe(true)
+    expect(isMpPreAuthRequest({ url: '/api/mp/auth/me' })).toBe(false)
+    expect(isMpPreAuthRequest({ url: '/api/invoice-requests' })).toBe(false)
   })
 })

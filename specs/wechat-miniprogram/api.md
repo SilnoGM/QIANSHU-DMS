@@ -6,7 +6,7 @@
 | --- | --- |
 | Base | `https://dms.qianshu.ltd/api` |
 | 鉴权 | `Authorization: Bearer <token>`；不接受 Cookie |
-| CSRF | 不要求 `Origin` 与 `X-Qianshu-CSRF`；服务端仅在「mp 前缀 + 无 Cookie + 有 Authorization」时跳过校验 |
+| CSRF | 不要求 `Origin` 与 `X-Qianshu-CSRF`；服务端仅在「mp 前缀 + 无 Cookie +（有 Authorization 或预登录 login/bind）」时跳过校验 |
 | 响应缓存 | 所有响应 `Cache-Control: private, no-store` |
 | 错误结构 | `{ code, message, requestId, fieldErrors? }`，与 Web 一致 |
 | 凭据缺失 | 未配置 `MP_APP_ID` / `MP_APP_SECRET` 时，登录与绑定返回 `503 MP_AUTH_UNAVAILABLE` |

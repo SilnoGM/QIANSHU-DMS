@@ -152,7 +152,9 @@ openid 登录
 - `CsrfProtectionGuard` 只在**同时满足**以下三条时跳过：
   1. 路径前缀 `/api/mp/`（小写比较）；
   2. 没有 Session Cookie（用 `SessionCookieProvider.readValue` 判断，而不是看 `Cookie` 头是否存在）；
-  3. 存在 `Authorization` 头。
+  3. 存在 `Authorization` 头，或请求是预登录的 `/api/mp/auth/login`、`/api/mp/auth/bind`。
+
+预登录接口尚未取得 Bearer，只接受微信一次性 code，且不接受 Cookie，因此不需要 CSRF 语义；其余 mp 请求仍必须带 Bearer。
 
 路径判断不做 URL 解码。伪装大小写或编码导致前缀不匹配时，请求会回到原有 Cookie 校验并得到 401 —— 失败方向是拒绝，不是放行。这条要写成测试。
 

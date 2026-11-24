@@ -6,7 +6,7 @@ import {
 import { ConfigService } from '@nestjs/config'
 
 import { ApiException } from '../../../infrastructure/http/api.exception'
-import { isMpRequest } from '../../../infrastructure/http/mp-route'
+import { isMpPreAuthRequest, isMpRequest } from '../../../infrastructure/http/mp-route'
 import { SessionCookieProvider } from '../providers/session-cookie.provider'
 
 const SAFE_METHODS = new Set(['GET', 'HEAD'])
@@ -175,8 +175,9 @@ function isCrossSiteOrMalformed(value: string | undefined): boolean {
  * Cookie Session 的全局 CSRF 防线。它不读取 Public 等路由元数据，因此 login、
  * logout 及其他匿名/可选 Session 写操作也会执行完全相同的来源校验。
  *
- * 唯一例外是小程序通道：`/api/mp/` + 无 Session Cookie + Bearer 三者同时满足时
- * 才跳过；Bearer 本身不是浏览器自动携带的凭证，不存在 CSRF 语义。
+ * 唯一例外是小程序通道：`/api/mp/` + 无 Session Cookie，且「带 Bearer」或
+ * 「请求是预登录的 login/bind」。Bearer 不是浏览器自动携带的凭证；预登录接口
+ * 只接受微信一次性 code，因此都不存在 CSRF 语义。
  */
 @Injectable()
 export class CsrfProtectionGuard implements CanActivate {
@@ -210,7 +211,7 @@ export class CsrfProtectionGuard implements CanActivate {
     }
 
     const headers = headerRead.headers
-    if (this.isMpBearerRequest(request, headers)) {
+    if (this.isMpRequestWithoutSessionCookie(request, headers)) {
       return true
     }
     if (
@@ -227,7 +228,7 @@ export class CsrfProtectionGuard implements CanActivate {
     return true
   }
 
-  private isMpBearerRequest(
+  private isMpRequestWithoutSessionCookie(
     request: unknown,
     headers: HeaderSnapshot,
   ): boolean {
@@ -235,16 +236,19 @@ export class CsrfProtectionGuard implements CanActivate {
       return false
     }
 
-    const authorization = headers.authorization
-    if (
-      typeof authorization !== 'string'
-      || !/^Bearer[ \t]+\S+$/iu.test(authorization.trim())
-    ) {
+    // 带 Session Cookie 的小程序前缀请求仍走完整 CSRF 校验，避免例外被当成旁路。
+    if (this.cookieProvider.readValue(headers.cookie) !== null) {
       return false
     }
 
-    // 带 Session Cookie 的小程序前缀请求仍走完整 CSRF 校验，避免例外被当成旁路。
-    return this.cookieProvider.readValue(headers.cookie) === null
+    // 预登录接口尚未取得 Bearer；它们只接受微信一次性 code，且不接受 Cookie。
+    if (isMpPreAuthRequest(request)) {
+      return true
+    }
+
+    const authorization = headers.authorization
+    return typeof authorization === 'string'
+      && /^Bearer[ \t]+\S+$/iu.test(authorization.trim())
   }
 
   private reject(): never {

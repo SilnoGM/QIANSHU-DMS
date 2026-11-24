@@ -285,8 +285,41 @@ describe('CsrfProtectionGuard', () => {
       guard.canActivate(
         createContext({
           method: 'POST',
-          url: '/api/mp/auth/login',
+          url: '/api/mp/auth/bindings',
           headers: { cookie: 'other=1' },
+        }),
+      ),
+    )
+  })
+
+  it.each([
+    '/api/mp/auth/login',
+    '/api/mp/auth/bind',
+  ])('allows pre-auth mp endpoint %s without a bearer token', (url) => {
+    const guard = createGuard()
+
+    expect(
+      guard.canActivate(
+        createContext({
+          method: 'POST',
+          url,
+          headers: {},
+        }),
+      ),
+    ).toBe(true)
+  })
+
+  it('does not allow pre-auth mp endpoints with a session cookie', () => {
+    const guard = createGuard('session-token')
+
+    expectCsrfRejected(() =>
+      guard.canActivate(
+        createContext({
+          method: 'POST',
+          url: '/api/mp/auth/login',
+          headers: {
+            cookie: '__Host-qianshu_session=session-token',
+          },
         }),
       ),
     )
