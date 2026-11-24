@@ -15,6 +15,7 @@ import { PrismaModule } from './infrastructure/database/prisma.module'
 import { PrivateNoStoreInterceptor } from './infrastructure/http/private-no-store.interceptor'
 import { CsrfProtectionGuard } from './modules/auth/guards/csrf-protection.guard'
 import { AuthenticationGuard } from './modules/auth/guards/authentication.guard'
+import { MpAuthenticationGuard } from './modules/mp-auth/guards/mp-authentication.guard'
 import { PasswordChangeRequiredGuard } from './modules/auth/guards/password-change-required.guard'
 import { PermissionGuard } from './modules/auth/guards/permission.guard'
 
@@ -37,6 +38,10 @@ import { PermissionGuard } from './modules/auth/guards/permission.guard'
     {
       provide: APP_GUARD,
       useClass: AuthenticationGuard,
+    },
+    {
+      provide: APP_GUARD,
+      useClass: MpAuthenticationGuard,
     },
     {
       provide: APP_GUARD,

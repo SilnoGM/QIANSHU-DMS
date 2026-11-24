@@ -7,6 +7,7 @@ import {
 import { Reflector } from '@nestjs/core'
 
 import { ApiException } from '../../../infrastructure/http/api.exception'
+import { isMpRequest } from '../../../infrastructure/http/mp-route'
 import { attachRequestAuthContext } from '../auth-context'
 import { AuthSessionService } from '../auth-session.service'
 import {
@@ -52,6 +53,12 @@ export class AuthenticationGuard implements CanActivate {
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
+    const request = context.switchToHttp().getRequest<unknown>()
+    // 小程序前缀由 MpAuthenticationGuard 处理；这里跳过，但 Web 路由行为完全不变。
+    if (isMpRequest(request)) {
+      return true
+    }
+
     const targets = [context.getHandler(), context.getClass()]
     const isPublic =
       this.reflector.getAllAndOverride<boolean>(
@@ -68,7 +75,6 @@ export class AuthenticationGuard implements CanActivate {
         OPTIONAL_SESSION_METADATA,
         targets,
       ) ?? false
-    const request = context.switchToHttp().getRequest<unknown>()
     const tokenValue = this.cookieProvider.readValue(readCookieHeader(request))
 
     if (tokenValue === null) {
