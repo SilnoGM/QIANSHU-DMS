@@ -330,6 +330,27 @@ function normalizeIpfoxyEnvironment(
   }
 }
 
+function normalizeOptionalCredential(
+  value: unknown,
+  key: string,
+): string | null {
+  if (value === undefined || value === null) {
+    return null
+  }
+  if (typeof value !== 'string') {
+    throw validationError(key, 'must be a string')
+  }
+
+  const trimmed = value.trim()
+  if (trimmed.length === 0) {
+    return null
+  }
+  if (trimmed.length > 256 || /\s/u.test(trimmed)) {
+    throw validationError(key, 'must be a token without whitespace')
+  }
+  return trimmed
+}
+
 /**
  * 校验并规范化 Nest 配置输入。
  *
@@ -359,6 +380,8 @@ export function validateEnvironment(
   IPFOXY_API_ID: string | null
   IPFOXY_API_TOKEN: string | null
   PROXY_NODE_SECRET_KEY: string | null
+  MP_APP_ID: string | null
+  MP_APP_SECRET: string | null
   AUTH_USERNAME_HMAC_KEY?: string
   AUTH_USER_ID_HMAC_KEY?: string
   AUTH_IP_HMAC_KEY?: string
@@ -401,8 +424,12 @@ export function validateEnvironment(
     IPFOXY_API_ID: string | null
     IPFOXY_API_TOKEN: string | null
     PROXY_NODE_SECRET_KEY: string | null
+    MP_APP_ID: string | null
+    MP_APP_SECRET: string | null
   } = {
     ...input,
+    MP_APP_ID: normalizeOptionalCredential(input.MP_APP_ID, 'MP_APP_ID'),
+    MP_APP_SECRET: normalizeOptionalCredential(input.MP_APP_SECRET, 'MP_APP_SECRET'),
     NODE_ENV: nodeEnvironment,
     PORT: normalizePort(input.PORT),
     DATABASE_URL: normalizeDatabaseUrl(input.DATABASE_URL),

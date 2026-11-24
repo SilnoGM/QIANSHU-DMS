@@ -4,6 +4,7 @@ import { AdvertisingRechargeModule } from './modules/advertising-recharges/adver
 import { ContainerBatchModule } from './modules/container-batches/container-batch.module'
 import { AuditModule } from './modules/audit/audit.module'
 import { AuthModule } from './modules/auth/auth.module'
+import { MpAuthModule } from './modules/mp-auth/mp-auth.module'
 import { CurrencyModule } from './modules/currencies/currency.module'
 import { DictionaryModule } from './modules/dictionaries/dictionary.module'
 import { ExchangeRatesModule } from './modules/exchange-rates/exchange-rates.module'
@@ -35,6 +36,7 @@ import { UsersModule } from './modules/users/users.module'
 export const HTTP_MODULES = [
   HealthModule,
   AuthModule,
+  MpAuthModule,
   ProfileModule,
   UsersModule,
   RolesModule,

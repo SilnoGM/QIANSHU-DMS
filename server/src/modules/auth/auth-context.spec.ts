@@ -34,6 +34,7 @@ describe('request auth context', () => {
       username: SESSION.username,
       displayName: SESSION.displayName,
       channel: 'WEB',
+      mpIdentityId: null,
       mustChangePassword: true,
       createdAt: '2026-07-17T01:00:00.000Z',
       lastActivityAt: '2026-07-17T02:00:00.000Z',

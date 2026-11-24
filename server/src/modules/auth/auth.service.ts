@@ -71,7 +71,7 @@ export type VerifiedCredentials = Readonly<{
 export type WechatBindingWriter = (
   transaction: Prisma.TransactionClient,
   user: UserCredentialSnapshot,
-) => Promise<{ mpIdentityId: string }>
+) => Promise<{ mpIdentityId: string, addedBinding: boolean }>
 
 const USER_CREDENTIAL_SELECT = {
   id: true,
@@ -203,19 +203,20 @@ export class AuthService {
     sourceIp: string
     requestId: string
     writeBinding: WechatBindingWriter
-  }): Promise<LoginResult> {
+  }): Promise<LoginResult & { addedBinding: boolean }> {
     try {
       const verified = await this.authenticateCredentials(input)
       const result = await this.prisma.$transaction(async (transaction) => {
         // 绑定写入会读取/写入业务行，必须先设置 transaction-local 超时。
         await applyTransactionTimeouts(transaction)
         const binding = await input.writeBinding(transaction, verified.user)
-        return this.issueSessionInTransaction(transaction, verified.user, {
+        const issued = await this.issueSessionInTransaction(transaction, verified.user, {
           requestId: input.requestId,
           sourceIpHash: verified.sourceIpHash,
           channel: 'MP',
           mpIdentityId: binding.mpIdentityId,
         })
+        return { ...issued, addedBinding: binding.addedBinding }
       })
       this.metrics.recordLogin('success')
       this.metrics.recordSession('created')
@@ -235,6 +236,10 @@ export class AuthService {
     requestId: string
     sourceIp: string
     mpIdentityId: string
+    onSessionIssued?: (
+      transaction: Prisma.TransactionClient,
+      userId: string,
+    ) => Promise<void>
   }): Promise<LoginResult> {
     try {
       const user = await this.loadCredentialSnapshotById(input.userId)
@@ -247,14 +252,16 @@ export class AuthService {
       }
 
       const sourceIpHash = this.subjectHasher.hashIp(input.sourceIp)
-      const result = await this.prisma.$transaction(transaction =>
-        this.issueSessionInTransaction(transaction, user, {
+      const result = await this.prisma.$transaction(async (transaction) => {
+        const issued = await this.issueSessionInTransaction(transaction, user, {
           requestId: input.requestId,
           sourceIpHash,
           channel: 'MP',
           mpIdentityId: input.mpIdentityId,
-        }),
-      )
+        })
+        await input.onSessionIssued?.(transaction, user.id)
+        return issued
+      })
       this.metrics.recordLogin('success')
       this.metrics.recordSession('created')
       return result

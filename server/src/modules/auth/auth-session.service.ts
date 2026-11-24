@@ -191,6 +191,22 @@ export class AuthSessionService {
     return result.count
   }
 
+  /** 小程序按绑定撤销：只影响该微信签发的会话，其他绑定不受影响。 */
+  async revokeAllForBindingInTransaction(
+    transaction: AuthSessionTransaction,
+    userId: string,
+    mpIdentityId: string,
+    reason: SessionRevokedReason,
+  ): Promise<number> {
+    const databaseNow = await this.readDatabaseNow(transaction)
+    const result = await transaction.authSession.updateMany({
+      where: { userId, mpIdentityId, revokedAt: null },
+      data: { revokedAt: databaseNow, revokedReason: reason },
+    })
+
+    return result.count
+  }
+
   async revokeSession(
     sessionId: string,
     reason: SessionRevokedReason,
