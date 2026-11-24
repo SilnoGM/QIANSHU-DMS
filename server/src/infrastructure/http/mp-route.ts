@@ -4,11 +4,6 @@ const MP_PRE_AUTH_PATHS = new Set([
   '/api/mp/auth/bind',
 ])
 
-type RequestWithPath = {
-  url?: unknown
-  originalUrl?: unknown
-}
-
 function readRequestPath(request: unknown): string | null {
   if (typeof request !== 'object' || request === null) {
     return null
@@ -16,7 +11,7 @@ function readRequestPath(request: unknown): string | null {
 
   for (const key of ['url', 'originalUrl'] as const) {
     try {
-      const value = Reflect.get(request as RequestWithPath, key)
+      const value: unknown = Reflect.get(request, key)
       if (typeof value === 'string' && value.length > 0) {
         return value.split('?')[0] ?? ''
       }

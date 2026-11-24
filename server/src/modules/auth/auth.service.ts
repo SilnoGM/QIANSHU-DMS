@@ -180,13 +180,8 @@ export class AuthService {
     }
     catch (caughtError) {
       if (rateLimitReservation !== undefined) {
-        try {
-          // Argon2 capacity、Prisma、权限读取或状态竞争都不是凭证失败。
-          await this.rateLimits.releaseReservation(rateLimitReservation)
-        }
-        catch (releaseError) {
-          throw releaseError
-        }
+        // Argon2 capacity、Prisma、权限读取或状态竞争都不是凭证失败。
+        await this.rateLimits.releaseReservation(rateLimitReservation)
       }
 
       throw caughtError

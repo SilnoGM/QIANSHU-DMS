@@ -96,7 +96,7 @@ function createFixture() {
     identities as never,
     sessions as never,
     accessControl as never,
-    audit as never,
+    audit,
   )
 
   return { service, wechat, auth, identities, sessions, accessControl, audit }

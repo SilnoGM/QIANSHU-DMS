@@ -60,7 +60,7 @@ function createFixture() {
   const service = new MpIdentityAdminService(
     identities as never,
     sessions as never,
-    audit as never,
+    audit,
   )
 
   return { service, identities, sessions, audit }

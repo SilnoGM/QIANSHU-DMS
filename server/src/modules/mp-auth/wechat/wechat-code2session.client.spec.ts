@@ -20,7 +20,7 @@ function jsonResponse(body: unknown, status = 200): Response {
   return {
     ok: status >= 200 && status < 300,
     status,
-    json: async () => body,
+    json: () => Promise.resolve(body),
   } as unknown as Response
 }
 
@@ -104,9 +104,7 @@ describe('WechatCode2SessionClient', () => {
       .mockResolvedValue({
         ok: true,
         status: 200,
-        json: async () => {
-          throw new Error('invalid json')
-        },
+        json: () => Promise.reject(new Error('invalid json')),
       } as unknown as Response)
 
     await expect(createClient(fetchImpl).exchangeCode(CODE)).rejects.toMatchObject({
