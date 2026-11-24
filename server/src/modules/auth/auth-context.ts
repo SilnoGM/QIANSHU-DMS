@@ -1,3 +1,4 @@
+import type { AuthChannel } from '../../generated/prisma/enums'
 import type { AuthenticatedSession } from './auth-session.service'
 
 const requestAuthContextKey = Symbol('qianshuRequestAuthContext')
@@ -18,6 +19,7 @@ type RequestWithAuthContext = {
  */
 export type RequestAuthContext = Readonly<{
   absoluteExpiresAt: string
+  channel: AuthChannel
   createdAt: string
   displayName: string
   idleExpiresAt: string
@@ -42,6 +44,7 @@ export function attachRequestAuthContext(
     userId: session.userId,
     username: session.username,
     displayName: session.displayName,
+    channel: session.channel ?? 'WEB',
     mustChangePassword: session.mustChangePassword,
     createdAt: session.createdAt.toISOString(),
     lastActivityAt: session.lastActivityAt.toISOString(),

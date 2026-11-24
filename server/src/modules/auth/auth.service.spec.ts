@@ -407,6 +407,7 @@ describe('AuthService login', () => {
         displayName: USER_SNAPSHOT.displayName,
         mustChangePassword: false,
       },
+      { channel: 'WEB', mpIdentityId: undefined },
     )
     expect(fixture.rateLimits.releaseReservation).toHaveBeenCalledTimes(1)
     expect(fixture.rateLimits.releaseReservation).toHaveBeenCalledWith(
@@ -431,6 +432,7 @@ describe('AuthService login', () => {
         targetId: USER_ID,
         requestId: REQUEST_ID,
         sourceIpHash: IP_HASH,
+        clientChannel: 'WEB',
       },
     )
 
