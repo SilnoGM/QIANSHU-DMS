@@ -137836,6 +137836,13 @@
               "FAILURE"
             ]
           },
+          "clientChannel": {
+            "type": "string",
+            "enum": [
+              "WEB",
+              "MP"
+            ]
+          },
           "occurredAt": {
             "type": "string",
             "format": "date-time"
@@ -137908,6 +137915,7 @@
           "id",
           "eventType",
           "outcome",
+          "clientChannel",
           "occurredAt",
           "actorType",
           "actorUserId",

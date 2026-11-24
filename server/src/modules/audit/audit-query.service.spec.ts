@@ -4,6 +4,7 @@ import {
   AuditActorType,
   AuditEventType,
   AuditOutcome,
+  AuthChannel,
 } from '../../generated/prisma/enums'
 
 import { AuditQueryService } from './audit-query.service'
@@ -15,6 +16,7 @@ interface AuditEventQueryRow {
   id: string
   eventType: AuditEventType
   outcome: AuditOutcome
+  clientChannel: AuthChannel
   occurredAt: Date
   actorType: AuditActorType
   actorUserId: string | null
@@ -34,6 +36,7 @@ function createRow(
     id: EVENT_ID,
     eventType: AuditEventType.USER_UPDATED,
     outcome: AuditOutcome.SUCCESS,
+    clientChannel: AuthChannel.WEB,
     occurredAt: new Date('2026-07-17T08:30:00.000Z'),
     actorType: AuditActorType.USER,
     actorUserId: ACTOR_USER_ID,
@@ -189,6 +192,7 @@ describe('AuditQueryService', () => {
         id: EVENT_ID,
         eventType: AuditEventType.USER_UPDATED,
         outcome: AuditOutcome.SUCCESS,
+        clientChannel: AuthChannel.WEB,
         occurredAt: '2026-07-17T08:30:00.000Z',
         actorType: AuditActorType.USER,
         actorUserId: ACTOR_USER_ID,
@@ -215,6 +219,7 @@ describe('AuditQueryService', () => {
       'actorDisplayName',
       'actorType',
       'actorUserId',
+      'clientChannel',
       'correlationId',
       'eventType',
       'id',
