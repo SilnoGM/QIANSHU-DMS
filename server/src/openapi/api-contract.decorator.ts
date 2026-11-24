@@ -12,11 +12,13 @@ import {
   type ApiContractErrorMetadata,
   type ApiContractErrorStatus,
   type ApiApplicationContractOptions,
+  type ApiAuthScheme,
   type ApiSessionRequirement,
   type QianshuContractMetadata,
 } from './contract-metadata'
 import { ApiContractResponse } from './contract-response.decorator'
 import {
+  BEARER_SESSION_SECURITY_SCHEME,
   CSRF_HEADER_NAME,
   QIANSHU_CONTRACT_EXTENSION,
   SESSION_COOKIE_SECURITY_SCHEME,
@@ -102,17 +104,22 @@ function resolveSessionRequirement(
 function appendSessionSecurity(
   decorators: MethodDecorator[],
   session: ApiSessionRequirement | undefined,
+  auth: ApiAuthScheme | undefined,
 ): void {
+  const securityScheme = auth === 'bearer'
+    ? BEARER_SESSION_SECURITY_SCHEME
+    : SESSION_COOKIE_SECURITY_SCHEME
+
   if (session === 'required') {
-    decorators.push(ApiSecurity(SESSION_COOKIE_SECURITY_SCHEME))
+    decorators.push(ApiSecurity(securityScheme))
     return
   }
 
   if (session === 'optional') {
-    // OpenAPI 用空 security requirement 表示匿名分支，第二个分支接受 Session Cookie。
+    // OpenAPI 用空 security requirement 表示匿名分支，第二个分支接受对应凭证。
     decorators.push(
       ApiSecurity({}),
-      ApiSecurity(SESSION_COOKIE_SECURITY_SCHEME),
+      ApiSecurity(securityScheme),
     )
     return
   }
@@ -138,6 +145,15 @@ export function ApiApplicationContract(
   options: ApiApplicationContractOptions,
 ): MethodDecorator {
   const session = resolveSessionRequirement(options)
+  const auth = options.auth ?? 'cookie'
+
+  if (auth === 'bearer' && session !== 'required') {
+    throw new Error('OpenAPI bearer auth requires a required Session')
+  }
+
+  if (auth === 'bearer' && options.csrf === true) {
+    throw new Error('OpenAPI bearer auth cannot require the CSRF header')
+  }
 
   if (
     options.authorization &&
@@ -168,6 +184,10 @@ export function ApiApplicationContract(
     metadata.session = options.session
   }
 
+  if (auth === 'bearer') {
+    metadata.auth = 'bearer'
+  }
+
   if (options.csrf !== undefined) {
     metadata.csrf = options.csrf
   }
@@ -189,7 +209,7 @@ export function ApiApplicationContract(
     ApiContract(metadata),
   ]
 
-  appendSessionSecurity(decorators, session)
+  appendSessionSecurity(decorators, session, options.auth)
 
   if (options.csrf) {
     decorators.push(

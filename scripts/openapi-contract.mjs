@@ -29,6 +29,7 @@ const CONTRACT_METADATA_FIELDS = [
 ]
 const CONTRACT_OPTIONAL_METADATA_FIELDS = [
   'session',
+  'auth',
   'csrf',
   'privateNoStore',
   'retry',
@@ -42,6 +43,10 @@ const CONTRACT_SESSION_REQUIREMENTS = new Set([
   'none',
   'optional',
   'required',
+])
+const CONTRACT_AUTH_SCHEMES = new Set([
+  'cookie',
+  'bearer',
 ])
 const CONTRACT_ERROR_STATUSES = new Set([
   400,
@@ -500,6 +505,19 @@ function assertMetadata(record, metadata) {
     const sessionRequiresAuthentication = metadata.session === 'required'
     if (metadata.authentication !== sessionRequiresAuthentication) {
       fail(`session requirement conflicts with authentication ${context}`)
+    }
+  }
+  if (hasOwn(metadata, 'auth')) {
+    if (!CONTRACT_AUTH_SCHEMES.has(metadata.auth)) {
+      fail(`x-qianshu-contract auth is invalid ${context}`)
+    }
+    if (metadata.auth === 'bearer') {
+      if (metadata.session !== 'required') {
+        fail(`bearer auth requires a required session ${context}`)
+      }
+      if (metadata.csrf === true) {
+        fail(`bearer auth cannot require csrf ${context}`)
+      }
     }
   }
   for (const field of ['csrf', 'privateNoStore', 'retry']) {

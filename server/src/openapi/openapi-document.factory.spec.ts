@@ -122,6 +122,11 @@ describe('createOpenApiDocument', () => {
         in: 'cookie',
         name: '__Host-qianshu_session',
       },
+      bearerSession: {
+        type: 'http',
+        scheme: 'bearer',
+        bearerFormat: 'opaque',
+      },
     })
     expect(
       document.paths['/api/missing-operation-id']?.get?.operationId,

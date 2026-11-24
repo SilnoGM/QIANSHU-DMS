@@ -149,6 +149,7 @@ export class MpAuthController {
   @ApiApplicationContract({
     operationId: 'mp_auth_me',
     session: 'required',
+    auth: 'bearer',
     privateNoStore: true,
     errors: [
       { status: 401, codes: ['AUTHENTICATION_REQUIRED'] },
@@ -167,7 +168,9 @@ export class MpAuthController {
   @ApiApplicationContract({
     operationId: 'mp_auth_logout',
     session: 'required',
+    auth: 'bearer',
     csrf: false,
+    badRequest: true,
     privateNoStore: true,
     errors: [
       { status: 401, codes: ['AUTHENTICATION_REQUIRED'] },
@@ -192,6 +195,7 @@ export class MpAuthController {
   @ApiApplicationContract({
     operationId: 'mp_auth_bindings_list',
     session: 'required',
+    auth: 'bearer',
     privateNoStore: true,
     errors: [
       { status: 401, codes: ['AUTHENTICATION_REQUIRED'] },
@@ -211,7 +215,9 @@ export class MpAuthController {
   @ApiApplicationContract({
     operationId: 'mp_auth_bindings_delete',
     session: 'required',
+    auth: 'bearer',
     csrf: false,
+    badRequest: true,
     resourceLocator: true,
     privateNoStore: true,
     errors: [
