@@ -1,0 +1,40 @@
+<view class="profile">
+  <view wx:if="{{loading}}" class="profile__state">加载中…</view>
+
+  <block wx:elif="{{me}}">
+    <view class="profile__card">
+      <view class="profile__name">{{me.user.displayName}}</view>
+      <view class="profile__meta">{{me.user.username}} · v{{version}}</view>
+    </view>
+
+    <view class="profile__section">已绑定的微信</view>
+    <view wx:for="{{bindings}}" wx:key="id" class="profile__binding">
+      <view class="profile__binding-main">
+        <view class="profile__binding-openid">
+          {{item.maskedOpenid}}
+          <text wx:if="{{item.current}}" class="profile__current">当前</text>
+        </view>
+        <view class="profile__binding-meta">绑定于 {{item.boundAtText}}</view>
+        <view class="profile__binding-meta">最近登录 {{item.lastLoginAtText}}</view>
+      </view>
+      <t-button
+        theme="danger"
+        variant="text"
+        size="small"
+        data-id="{{item.id}}"
+        data-current="{{item.current}}"
+        bind:tap="onRemove"
+      >移除</t-button>
+    </view>
+    <view wx:if="{{bindings.length === 0}}" class="profile__empty">暂无绑定</view>
+
+    <view class="profile__hint">要绑定第二个微信：请在微信中切换到另一个账号，再打开本小程序，用同一工号密码完成绑定。</view>
+
+    <t-button theme="default" size="large" block bind:tap="onLogout">退出登录</t-button>
+  </block>
+
+  <view wx:else class="profile__state">
+    <view class="profile__error">{{error}}</view>
+    <t-button theme="primary" size="large" block bind:tap="load">重试</t-button>
+  </view>
+</view>

@@ -1,5 +1,27 @@
 <view class="home">
-  <view class="home__title">千树数管系统小助理</view>
-  <view class="home__hint">脚手架已就绪</view>
-  <t-button theme="primary" size="large" bind:tap="onTap">测试 TDesign</t-button>
+  <view wx:if="{{loading}}" class="home__state">加载中…</view>
+
+  <view wx:elif="{{me}}" class="home__content">
+    <view class="home__hello">你好，{{me.user.displayName}}</view>
+    <view class="home__meta">{{me.user.username}} · 已绑定 {{me.bindings.length}} 个微信</view>
+
+    <view wx:if="{{me.user.mustChangePassword}}" class="home__warn">
+      请先在电脑端修改密码后再使用小程序。
+    </view>
+
+    <view class="home__entry" bind:tap="onProfile">
+      <view>
+        <view class="home__entry-title">我的</view>
+        <view class="home__entry-note">绑定管理与退出登录</view>
+      </view>
+      <view class="home__entry-arrow">›</view>
+    </view>
+
+    <view class="home__placeholder">首阶段仅提供登录与绑定管理，审批与对账功能将在后续版本开放。</view>
+  </view>
+
+  <view wx:else class="home__state">
+    <view class="home__error">{{error}}</view>
+    <t-button theme="primary" size="large" block bind:tap="load">重试</t-button>
+  </view>
 </view>

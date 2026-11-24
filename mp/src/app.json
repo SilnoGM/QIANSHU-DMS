@@ -1,5 +1,5 @@
 {
-  "pages": ["pages/home/index"],
+  "pages": ["pages/login/index", "pages/home/index", "pages/profile/index"],
   "window": {
     "navigationBarTitleText": "千树数管系统小助理",
     "navigationBarBackgroundColor": "#ffffff",
