@@ -1,7 +1,7 @@
 import { AuditEventType, SessionRevokedReason } from '../../generated/prisma/enums'
+import { maskOpenid } from './mp-identity.mask'
 import {
   MpAuthService,
-  maskOpenid,
 } from './mp-auth.service'
 import {
   WechatClientError,

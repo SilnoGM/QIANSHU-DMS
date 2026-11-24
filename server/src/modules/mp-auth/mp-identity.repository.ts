@@ -14,6 +14,23 @@ const MP_IDENTITY_SELECT = {
   createdAt: true,
 } as const
 
+const MP_IDENTITY_USER_SELECT = {
+  ...MP_IDENTITY_SELECT,
+  user: {
+    select: {
+      id: true,
+      username: true,
+      displayName: true,
+    },
+  },
+} as const
+
+export type MpIdentityUserSummary = Readonly<{
+  id: string
+  username: string
+  displayName: string
+}>
+
 export type MpIdentityRecord = Readonly<{
   id: string
   appid: string
@@ -21,6 +38,10 @@ export type MpIdentityRecord = Readonly<{
   userId: string
   lastLoginAt: Date | null
   createdAt: Date
+}>
+
+export type MpIdentityWithUserRecord = MpIdentityRecord & Readonly<{
+  user: MpIdentityUserSummary
 }>
 
 const UNIQUE_VIOLATION_CODE = 'P2002'
@@ -52,6 +73,39 @@ export class MpIdentityRepository {
       where: { appid_openid: { appid, openid } },
       select: MP_IDENTITY_SELECT,
     })
+  }
+
+  findUserByUsernameNormalized(
+    usernameNormalized: string,
+  ): Promise<MpIdentityUserSummary | null> {
+    return this.prisma.user.findUnique({
+      where: { usernameNormalized },
+      select: { id: true, username: true, displayName: true },
+    })
+  }
+
+  listByOpenid(openid: string): Promise<MpIdentityWithUserRecord[]> {
+    return this.prisma.mpIdentity.findMany({
+      where: { openid },
+      select: MP_IDENTITY_USER_SELECT,
+      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+    })
+  }
+
+  findByIdWithUser(id: string): Promise<MpIdentityWithUserRecord | null> {
+    return this.prisma.mpIdentity.findUnique({
+      where: { id },
+      select: MP_IDENTITY_USER_SELECT,
+    })
+  }
+
+  async lockUserInTransaction(
+    transaction: Prisma.TransactionClient,
+    userId: string,
+  ): Promise<void> {
+    await transaction.$queryRaw`
+      SELECT "id" FROM "users" WHERE "id" = CAST(${userId} AS uuid) FOR UPDATE
+    `
   }
 
   findByOpenIdInTransaction(

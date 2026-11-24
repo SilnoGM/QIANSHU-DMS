@@ -207,6 +207,12 @@ export class AuthSessionService {
     return result.count
   }
 
+  countActiveForBinding(mpIdentityId: string): Promise<number> {
+    return this.prisma.authSession.count({
+      where: { mpIdentityId, revokedAt: null },
+    })
+  }
+
   async revokeSession(
     sessionId: string,
     reason: SessionRevokedReason,

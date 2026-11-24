@@ -21,6 +21,7 @@ import {
   MpIdentityRepository,
   type MpIdentityRecord,
 } from './mp-identity.repository'
+import { maskOpenid } from './mp-identity.mask'
 import {
   WECHAT_CONFIG,
   WechatClientError,
@@ -362,11 +363,4 @@ export class MpAuthService {
 
     throw error
   }
-}
-
-export function maskOpenid(openid: string): string {
-  if (openid.length <= 8) {
-    return '…'
-  }
-  return `${openid.slice(0, 4)}…${openid.slice(-4)}`
 }
