@@ -88,7 +88,8 @@ pnpm -C server mp-identity:reset -- --openid <openid> --apply
 
 ### T9 小程序页面壳与登录（9–10 天，可与 T2 之后并行）
 
-- 工程：原生 + TypeScript + TDesign；`project.config.json`、`.npmrc`（`node-linker=hoisted`）、TS 配置。
+- 工程：原生 + TypeScript + TDesign；`project.config.json`、`pnpm-workspace.yaml`（`nodeLinker: hoisted`，pnpm 11 的配置位置）、TS 配置。
+- `project.config.json` 的 `miniprogramNpmDistDir` 必须指向 `./src/`：构建 npm 的产物要落在 `src/miniprogram_npm`，落在项目根会导致编译报「组件未找到」。
 - 请求层：Bearer 注入、401 静默重登一次、错误码中文映射、超时。
 - 页面：登录/绑定（单页双态）、首页壳、我的（绑定列表 + 逐条解绑 + 版本号）。
 - 基址：`envVersion === 'develop'` 用 `http://127.0.0.1:3100/api`，否则 `https://dms.qianshu.ltd/api`。

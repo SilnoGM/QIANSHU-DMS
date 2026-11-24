@@ -1,0 +1,41 @@
+lockfileVersion: '9.0'
+
+settings:
+  autoInstallPeers: true
+  excludeLinksFromLockfile: false
+
+importers:
+
+  .:
+    dependencies:
+      tdesign-miniprogram:
+        specifier: ^1.18.0
+        version: 1.18.0
+    devDependencies:
+      miniprogram-api-typings:
+        specifier: ^5.3.1
+        version: 5.3.1
+      typescript:
+        specifier: ^5.9.3
+        version: 5.9.3
+
+packages:
+
+  miniprogram-api-typings@5.3.1:
+    resolution: {integrity: sha512-2CirO+C1z5RmKXDqTUSNbuyouHf5d0/KJTt+Qqi1EsiQYs8jlYhq7yWjp6EdTcJpvZzjuefZQCcDixYbrgIqow==}
+
+  tdesign-miniprogram@1.18.0:
+    resolution: {integrity: sha512-1Hy10MxoSo+mO4Az4HzgzdeFaixPb7ixZGW9hPkEysdjIMpw+D1XoCVpebEiObOhEWzkGoa/6DhegMB9WezNbQ==}
+
+  typescript@5.9.3:
+    resolution: {integrity: sha512-jl1vZzPDinLr9eUt3J/t7V6FgNEw9QjvBPdysz9KfQDD41fQrC2Y4vKQdiaUpFT4bXlb1RHhLpp8wtm6M5TgSw==}
+    engines: {node: '>=14.17'}
+    hasBin: true
+
+snapshots:
+
+  miniprogram-api-typings@5.3.1: {}
+
+  tdesign-miniprogram@1.18.0: {}
+
+  typescript@5.9.3: {}
