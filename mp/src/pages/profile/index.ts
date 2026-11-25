@@ -3,6 +3,7 @@ import { formatShanghai } from '../../lib/datetime'
 import { openRoute, ROUTES } from '../../lib/routes'
 import { redirectToLogin, requiresLogin } from '../../lib/session'
 import { selectTabBar } from '../../lib/tab-bar'
+import { enterTabPage } from '../../lib/tab-transition'
 import type { MpBinding, MpMe } from '../../lib/types'
 import { confirmModal } from '../../lib/ui'
 
@@ -35,10 +36,13 @@ Page({
     bindings: [] as BindingView[],
     version: 'dev',
     error: '',
+    tabEnterClass: '',
+    tabExitClass: '',
   },
 
   onShow() {
     selectTabBar(this, 2)
+    enterTabPage(this, 2)
     const account = wx.getAccountInfoSync()
     this.setData({ version: account.miniProgram.version || 'dev' })
     void this.load()

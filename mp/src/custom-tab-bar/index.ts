@@ -1,3 +1,5 @@
+import { prepareTabExit, TAB_EXIT_DURATION_MS } from '../lib/tab-transition'
+
 interface TabBarItem {
   pagePath: string
   text: string
@@ -16,6 +18,7 @@ type SwitchTapEvent = {
 Component({
   data: {
     selected: 0,
+    switching: false,
     items: [
       {
         pagePath: '/pages/business/index',
@@ -55,8 +58,25 @@ Component({
         wx.pageScrollTo({ scrollTop: 0, duration: 0 })
         return
       }
+      if (this.data.switching) {
+        return
+      }
 
-      wx.switchTab({ url: item.pagePath })
+      const direction = index > this.data.selected ? 'left' : 'right'
+      const pages = getCurrentPages()
+      const current = pages[pages.length - 1]
+      if (current !== undefined) {
+        // 当前页先滑出，动画结束后再切换，避免两页瞬间硬切。
+        prepareTabExit(current, direction)
+      }
+
+      this.setData({ switching: true })
+      setTimeout(() => {
+        wx.switchTab({
+          url: item.pagePath,
+          complete: () => this.setData({ switching: false }),
+        })
+      }, TAB_EXIT_DURATION_MS)
     },
   },
 })

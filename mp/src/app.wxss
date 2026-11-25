@@ -31,3 +31,71 @@ page {
   font-size: 26rpx;
   font-weight: 600;
 }
+
+/*
+ * tab 切换的滑入/滑出动画。方向由页面上一次所在 tab 决定：
+ * 往右切（索引变大）时新页从右侧滑入、旧页向左滑出，反方向对称。
+ */
+.tab-enter-right {
+  animation: tab-enter-right 220ms cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+.tab-enter-left {
+  animation: tab-enter-left 220ms cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+.tab-exit-left {
+  animation: tab-exit-left 140ms ease-in both;
+}
+
+.tab-exit-right {
+  animation: tab-exit-right 140ms ease-in both;
+}
+
+@keyframes tab-enter-right {
+  from {
+    opacity: 0;
+    transform: translateX(56rpx);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes tab-enter-left {
+  from {
+    opacity: 0;
+    transform: translateX(-56rpx);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes tab-exit-left {
+  from {
+    opacity: 1;
+    transform: translateX(0);
+  }
+
+  to {
+    opacity: 0;
+    transform: translateX(-56rpx);
+  }
+}
+
+@keyframes tab-exit-right {
+  from {
+    opacity: 1;
+    transform: translateX(0);
+  }
+
+  to {
+    opacity: 0;
+    transform: translateX(56rpx);
+  }
+}

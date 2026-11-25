@@ -1,4 +1,4 @@
-<view class="profile">
+<view class="profile {{tabEnterClass}} {{tabExitClass}}">
   <view wx:if="{{loading}}" class="profile__state">加载中…</view>
 
   <block wx:elif="{{me}}">

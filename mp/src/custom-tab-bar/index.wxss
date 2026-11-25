@@ -4,7 +4,7 @@
   right: 0;
   bottom: 0;
   z-index: 1000;
-  padding: 0 32rpx calc(24rpx + env(safe-area-inset-bottom));
+  padding: 0 32rpx calc(8rpx + env(safe-area-inset-bottom));
   pointer-events: none;
 }
 
