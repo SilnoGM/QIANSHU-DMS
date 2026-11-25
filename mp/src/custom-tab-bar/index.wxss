@@ -4,79 +4,58 @@
   right: 0;
   bottom: 0;
   z-index: 1000;
-  padding: 0 40rpx calc(20rpx + env(safe-area-inset-bottom));
+  padding: 0 32rpx calc(24rpx + env(safe-area-inset-bottom));
   pointer-events: none;
 }
 
 .tab-bar__dock {
   pointer-events: auto;
   display: flex;
-  align-items: flex-end;
-  height: 112rpx;
-  background: #ffffff;
-  border-radius: 56rpx;
-  box-shadow: 0 12rpx 40rpx rgba(15, 23, 42, 0.14);
+  align-items: center;
+  gap: 8rpx;
+  padding: 12rpx;
+  background: rgba(255, 255, 255, 0.86);
+  /* 毛玻璃依赖宿主 WebView；不支持时 0.86 白底仍保证可读性。 */
+  -webkit-backdrop-filter: blur(24rpx) saturate(180%);
+  backdrop-filter: blur(24rpx) saturate(180%);
+  border: 1rpx solid rgba(255, 255, 255, 0.65);
+  border-radius: 999rpx;
+  box-shadow:
+    0 12rpx 36rpx rgba(15, 23, 42, 0.10),
+    0 2rpx 10rpx rgba(15, 23, 42, 0.05);
 }
 
 .tab-bar__item {
-  position: relative;
   flex: 1;
-  height: 112rpx;
-  padding-bottom: 14rpx;
-  box-sizing: border-box;
+  height: 88rpx;
+  border-radius: 999rpx;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: flex-end;
+  justify-content: center;
+  color: #8f959e;
+  transition:
+    background-color 0.18s ease,
+    color 0.18s ease;
 }
 
-.tab-bar__icon-wrap {
-  width: 48rpx;
-  height: 48rpx;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+.tab-bar__item--active {
+  background: rgba(0, 130, 54, 0.10);
+  color: #008236;
 }
 
 .tab-bar__icon {
-  width: 44rpx;
-  height: 44rpx;
-}
-
-.tab-bar__icon--center {
-  width: 48rpx;
-  height: 48rpx;
-}
-
-.tab-bar__icon-wrap--raised {
-  position: absolute;
-  top: -44rpx;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 100rpx;
-  height: 100rpx;
-  border-radius: 50%;
-  background: #008236;
-  border: 6rpx solid #ffffff;
-  box-shadow: 0 10rpx 24rpx rgba(0, 130, 54, 0.32);
-}
-
-.tab-bar__icon-wrap--active {
-  background: #006b2b;
+  width: 40rpx;
+  height: 40rpx;
 }
 
 .tab-bar__label {
-  margin-top: 6rpx;
-  color: #8f959e;
+  margin-top: 4rpx;
   font-size: 20rpx;
+  font-weight: 500;
   line-height: 1;
 }
 
-.tab-bar__label--active {
-  color: #008236;
+.tab-bar__item--active .tab-bar__label {
   font-weight: 600;
-}
-
-.tab-bar__label--center {
-  margin-top: 0;
 }

@@ -17,7 +17,7 @@
 
 ## 页面与路由
 
-- tabBar：自定义悬浮 Dock（`src/custom-tab-bar/`），业务 / 待办（中间凸起）/ 我的；双态图标在 `src/assets/tabbar/`；
+- tabBar：自定义悬浮胶囊（`src/custom-tab-bar/`），业务 / 待办 / 我的分段选中，选中项浅绿底高亮 + 毛玻璃 Dock；双态图标在 `src/assets/tabbar/`；
 - 登录页 `pages/login` 是启动入口，不在 tabBar；登录成功后进入「业务」tab；
 - 业务 tab 内是开票、采购、销售、财务入口；待办从中间凸起按钮进入；我的资料从「我的」进入，均复用 `components/page-placeholder`；
 - 路由常量集中在 `src/lib/routes.ts`：tabBar 页面走 `wx.switchTab`，普通页面走 `wx.navigateTo`，调用方统一用 `openRoute()`；

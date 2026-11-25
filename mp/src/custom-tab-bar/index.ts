@@ -3,7 +3,6 @@ interface TabBarItem {
   text: string
   icon: string
   activeIcon: string
-  center?: boolean
 }
 
 type SwitchTapEvent = {
@@ -28,8 +27,7 @@ Component({
         pagePath: '/pages/todos/index',
         text: '待办',
         icon: '/assets/tabbar/todos.png',
-        activeIcon: '/assets/tabbar/todos.png',
-        center: true,
+        activeIcon: '/assets/tabbar/todos-active.png',
       },
       {
         pagePath: '/pages/profile/index',
