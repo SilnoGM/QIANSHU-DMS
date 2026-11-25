@@ -9,7 +9,16 @@
       请先在电脑端修改密码后再使用小程序。
     </view>
 
-    <view class="home__section">业务入口</view>
+    <view class="home__section">待办</view>
+    <view class="home__todo" bind:tap="onTodos">
+      <view class="home__todo-main">
+        <view class="home__todo-title">待办中心</view>
+        <view class="home__todo-note">开票退回、收款确认等待办将在这里汇总</view>
+      </view>
+      <view class="home__todo-arrow">›</view>
+    </view>
+
+    <view class="home__section">常用业务</view>
     <view class="home__grid">
       <view
         wx:for="{{entries}}"

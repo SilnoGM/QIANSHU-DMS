@@ -1,5 +1,6 @@
 import { errorMessage, loadMe, logout, removeBinding } from '../../lib/auth'
 import { formatShanghai } from '../../lib/datetime'
+import { openRoute, ROUTES } from '../../lib/routes'
 import { redirectToLogin, requiresLogin } from '../../lib/session'
 import type { MpBinding, MpMe } from '../../lib/types'
 import { confirmModal } from '../../lib/ui'
@@ -58,6 +59,10 @@ Page({
         redirectToLogin()
       }
     }
+  },
+
+  onMyProfile() {
+    openRoute(ROUTES.myProfile)
   },
 
   async onRemove(event: RemoveTapEvent) {

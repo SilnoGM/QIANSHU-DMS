@@ -7,13 +7,14 @@
 export const ROUTES = {
   login: '/pages/login/index',
   home: '/pages/home/index',
-  todos: '/pages/todos/index',
+  business: '/pages/business/index',
+  notifications: '/pages/notifications/index',
   profile: '/pages/profile/index',
+  todos: '/pages/todos/index',
   invoice: '/pages/invoice/index',
   purchase: '/pages/purchase/index',
   sales: '/pages/sales/index',
   finance: '/pages/finance/index',
-  notifications: '/pages/notifications/index',
   myProfile: '/pages/my-profile/index',
 } as const
 
@@ -21,7 +22,8 @@ export type RoutePath = (typeof ROUTES)[keyof typeof ROUTES]
 
 const TAB_ROUTES: ReadonlySet<string> = new Set([
   ROUTES.home,
-  ROUTES.todos,
+  ROUTES.business,
+  ROUTES.notifications,
   ROUTES.profile,
 ])
 

@@ -7,6 +7,14 @@
       <view class="profile__meta">{{me.user.username}} · v{{version}}</view>
     </view>
 
+    <view class="profile__entry" bind:tap="onMyProfile">
+      <view>
+        <view class="profile__entry-title">我的资料</view>
+        <view class="profile__entry-note">个人信息查看（建设中）</view>
+      </view>
+      <view class="profile__entry-arrow">›</view>
+    </view>
+
     <view class="profile__section">已绑定的微信</view>
     <view wx:for="{{bindings}}" wx:key="id" class="profile__binding">
       <view class="profile__binding-main">

@@ -2,13 +2,14 @@
   "pages": [
     "pages/login/index",
     "pages/home/index",
-    "pages/todos/index",
+    "pages/business/index",
+    "pages/notifications/index",
     "pages/profile/index",
+    "pages/todos/index",
     "pages/invoice/index",
     "pages/purchase/index",
     "pages/sales/index",
     "pages/finance/index",
-    "pages/notifications/index",
     "pages/my-profile/index"
   ],
   "window": {
@@ -28,8 +29,12 @@
         "text": "首页"
       },
       {
-        "pagePath": "pages/todos/index",
-        "text": "待办"
+        "pagePath": "pages/business/index",
+        "text": "业务"
+      },
+      {
+        "pagePath": "pages/notifications/index",
+        "text": "通知"
       },
       {
         "pagePath": "pages/profile/index",
