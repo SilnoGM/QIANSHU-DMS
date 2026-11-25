@@ -17,7 +17,7 @@
 
 ## 页面与路由
 
-- tabBar：首页 `pages/home`、业务 `pages/business`、通知 `pages/notifications`、我的 `pages/profile`；
+- tabBar：首页 `pages/home`、业务 `pages/business`、我的 `pages/profile`；
 - 登录页 `pages/login` 是启动入口，不在 tabBar；
 - 待办 `pages/todos` 从首页进入；开票、采购、销售、财务从「业务」tab 进入；我的资料从「我的」进入，均复用 `components/page-placeholder`；
 - 路由常量集中在 `src/lib/routes.ts`：tabBar 页面走 `wx.switchTab`，普通页面走 `wx.navigateTo`，调用方统一用 `openRoute()`；

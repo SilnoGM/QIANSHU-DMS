@@ -3,7 +3,6 @@
     "pages/login/index",
     "pages/home/index",
     "pages/business/index",
-    "pages/notifications/index",
     "pages/profile/index",
     "pages/todos/index",
     "pages/invoice/index",
@@ -31,10 +30,6 @@
       {
         "pagePath": "pages/business/index",
         "text": "业务"
-      },
-      {
-        "pagePath": "pages/notifications/index",
-        "text": "通知"
       },
       {
         "pagePath": "pages/profile/index",

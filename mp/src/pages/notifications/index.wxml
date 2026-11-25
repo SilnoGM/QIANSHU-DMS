@@ -1,6 +1,0 @@
-<view class="page">
-  <page-placeholder
-    title="通知"
-    description="通知中心的站内消息与业务提醒将在后续版本开放。"
-  />
-</view>
