@@ -34,6 +34,12 @@
   color: #008236;
 }
 
+.tab-bar__icon {
+  display: block;
+  width: 48rpx;
+  height: 48rpx;
+}
+
 .tab-bar__label {
   margin-top: 6rpx;
   font-size: 22rpx;

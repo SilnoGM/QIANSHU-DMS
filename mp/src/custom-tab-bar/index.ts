@@ -1,7 +1,12 @@
+import { isDarkTheme } from '../lib/tab-bar'
+
 interface TabBarItem {
   pagePath: string
   text: string
   icon: string
+  activeIcon: string
+  iconDark: string
+  activeIconDark: string
 }
 
 type SwitchTapEvent = {
@@ -15,27 +20,39 @@ type SwitchTapEvent = {
 Component({
   data: {
     selected: 0,
+    dark: false,
     items: [
       {
         pagePath: '/pages/business/index',
         text: '业务',
-        icon: 'view-module',
+        icon: '/assets/tabbar/business.png',
+        activeIcon: '/assets/tabbar/business-active.png',
+        iconDark: '/assets/tabbar/business-dark.png',
+        activeIconDark: '/assets/tabbar/business-active-dark.png',
       },
       {
         pagePath: '/pages/todos/index',
         text: '待办',
-        icon: 'task',
+        icon: '/assets/tabbar/todos.png',
+        activeIcon: '/assets/tabbar/todos-active.png',
+        iconDark: '/assets/tabbar/todos-dark.png',
+        activeIconDark: '/assets/tabbar/todos-active-dark.png',
       },
       {
         pagePath: '/pages/profile/index',
         text: '我的',
-        icon: 'user',
+        icon: '/assets/tabbar/profile.png',
+        activeIcon: '/assets/tabbar/profile-active.png',
+        iconDark: '/assets/tabbar/profile-dark.png',
+        activeIconDark: '/assets/tabbar/profile-active-dark.png',
       },
     ] as TabBarItem[],
   },
 
   lifetimes: {
     attached() {
+      this.setData({ dark: isDarkTheme() })
+
       // 每个 tab 页各有一份 tabBar 实例，按当前路由兜底；
       // 页面 onShow 还会调用 selectTabBar 再同步一次。
       const pages = getCurrentPages()
