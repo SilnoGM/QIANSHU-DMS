@@ -13,8 +13,8 @@ type SwitchTapEvent = {
   }
 }
 
-/** 与选中色块的 transform 过渡时长保持一致，滑到位后再切换页面。 */
-const SEGMENT_SLIDE_MS = 220
+/** 与选中色块的 transform 过渡时长（220ms）留足余量，滑到位后再切换页面。 */
+const SEGMENT_SLIDE_MS = 300
 
 function appPendingTabIndex(): number | null {
   const value = getApp<IAppOption>().globalData.pendingTabIndex
@@ -28,6 +28,7 @@ function setAppPendingTabIndex(value: number | null): void {
 Component({
   data: {
     selected: 0,
+    indicatorIndex: 0,
     switching: false,
     animated: false,
     indicatorVisible: false,
@@ -61,7 +62,7 @@ Component({
       if (pending !== null) {
         setAppPendingTabIndex(null)
         if (pending >= 0 && pending < this.data.items.length) {
-          this.setData({ selected: pending })
+          this.setData({ selected: pending, indicatorIndex: pending })
           return
         }
       }
@@ -73,7 +74,7 @@ Component({
       if (typeof route === 'string') {
         const index = this.data.items.findIndex(item => item.pagePath === '/' + route)
         if (index >= 0) {
-          this.setData({ selected: index })
+          this.setData({ selected: index, indicatorIndex: index })
         }
       }
     },
@@ -110,17 +111,37 @@ Component({
         return
       }
 
-      // 先让选中色块滑到目标按钮，再切页；目标索引写入 App.globalData，
-      // 新页面 tabBar 实例 attached 时直接消费，避免切页后再滑一次。
+      // 只移动视觉色块，不改 selected：selected 表示“该页面是不是当前 tab”，
+      // 被切走的页面会保留实例，改它会让下次返回时反向滑一次。
       setAppPendingTabIndex(index)
-      this.setData({ selected: index, switching: true })
+      this.setData({ indicatorIndex: index, switching: true })
       setTimeout(() => {
         wx.switchTab({
           url: item.pagePath,
-          complete: () => this.setData({ switching: false }),
-          fail: () => setAppPendingTabIndex(null),
+          complete: () => {
+            this.setData({ switching: false })
+            // 页面切走后仍可能残留几帧渲染；延后归位，避免旧页回闪一帧旧位置。
+            setTimeout(() => {
+              this.restoreIndicator()
+            }, 240)
+          },
+          fail: () => {
+            setAppPendingTabIndex(null)
+            this.restoreIndicator()
+          },
         })
       }, SEGMENT_SLIDE_MS)
+    },
+
+    /** 无动画地把色块恢复到本页自己的 tab；仅在页面隐藏后调用。 */
+    restoreIndicator() {
+      this.setData({
+        indicatorIndex: this.data.selected,
+        animated: false,
+      })
+      setTimeout(() => {
+        this.setData({ animated: true })
+      }, 60)
     },
   },
 })
