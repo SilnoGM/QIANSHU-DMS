@@ -16,12 +16,14 @@ type SwitchTapEvent = {
 /** 与选中色块的 transform 过渡时长保持一致，滑到位后再切换页面。 */
 const SEGMENT_SLIDE_MS = 220
 
-/**
- * 点击后、新页面 tabBar 实例创建前记录目标索引。
- * 不能只靠 attached 时的 getCurrentPages()：新页面尚未入栈时拿不到路由，
- * 会先画在默认的“业务”再滑向目标，看起来就是色块抽搐。
- */
-let pendingTabIndex: number | null = null
+function appPendingTabIndex(): number | null {
+  const value = getApp<IAppOption>().globalData.pendingTabIndex
+  return typeof value === 'number' ? value : null
+}
+
+function setAppPendingTabIndex(value: number | null): void {
+  getApp<IAppOption>().globalData.pendingTabIndex = value
+}
 
 Component({
   data: {
@@ -53,17 +55,18 @@ Component({
 
   lifetimes: {
     attached() {
-      // 优先使用 onSwitch 记录的目标索引，保证新页面首帧就画在正确位置。
-      if (pendingTabIndex !== null) {
-        const index = pendingTabIndex
-        pendingTabIndex = null
-        if (index >= 0 && index < this.data.items.length) {
-          this.setData({ selected: index })
+      // 每个 tab 页各有一份 tabBar 实例，其模块作用域不共享；
+      // 目标索引必须放在 App.globalData 里，新实例首帧才能直接落在正确位置。
+      const pending = appPendingTabIndex()
+      if (pending !== null) {
+        setAppPendingTabIndex(null)
+        if (pending >= 0 && pending < this.data.items.length) {
+          this.setData({ selected: pending })
           return
         }
       }
 
-      // 冷启动或直接进入 tab 页时，再按当前路由兜底。
+      // 冷启动或直接进入 tab 页时，按当前路由兜底。
       const pages = getCurrentPages()
       const current = pages[pages.length - 1] as { route?: string } | undefined
       const route = current?.route
@@ -107,16 +110,15 @@ Component({
         return
       }
 
-      // 先让选中色块滑到目标按钮，再切页；色块动效在切页前后保持连续。
-      pendingTabIndex = index
+      // 先让选中色块滑到目标按钮，再切页；目标索引写入 App.globalData，
+      // 新页面 tabBar 实例 attached 时直接消费，避免切页后再滑一次。
+      setAppPendingTabIndex(index)
       this.setData({ selected: index, switching: true })
       setTimeout(() => {
         wx.switchTab({
           url: item.pagePath,
           complete: () => this.setData({ switching: false }),
-          fail: () => {
-            pendingTabIndex = null
-          },
+          fail: () => setAppPendingTabIndex(null),
         })
       }, SEGMENT_SLIDE_MS)
     },
