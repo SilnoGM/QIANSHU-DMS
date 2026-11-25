@@ -1,4 +1,4 @@
-<view class="business {{tabEnterClass}} {{tabExitClass}}">
+<view class="business">
   <view wx:if="{{loading}}" class="business__state">加载中…</view>
 
   <block wx:elif="{{me}}">

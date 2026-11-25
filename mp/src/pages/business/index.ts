@@ -3,7 +3,6 @@ import { errorMessage, loadMe } from '../../lib/auth'
 import { openRoute } from '../../lib/routes'
 import { redirectToLogin, requiresLogin } from '../../lib/session'
 import { selectTabBar } from '../../lib/tab-bar'
-import { enterTabPage } from '../../lib/tab-transition'
 import type { MpMe } from '../../lib/types'
 
 type EntryTapEvent = {
@@ -20,13 +19,10 @@ Page({
     me: null as MpMe | null,
     entries: BUSINESS_ENTRIES,
     error: '',
-    tabEnterClass: '',
-    tabExitClass: '',
   },
 
   onShow() {
     selectTabBar(this, 0)
-    enterTabPage(this, 0)
     void this.load()
   },
 
