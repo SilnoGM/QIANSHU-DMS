@@ -3,6 +3,7 @@ interface TabBarItem {
   text: string
   icon: string
   activeIcon: string
+  activeIconDark: string
 }
 
 type SwitchTapEvent = {
@@ -36,36 +37,51 @@ function clearSwitchTimer(instance: object): void {
   }
 }
 
+function isDarkTheme(): boolean {
+  try {
+    return wx.getSystemInfoSync().theme === 'dark'
+  }
+  catch {
+    return false
+  }
+}
+
 Component({
   data: {
     selected: 0,
     indicatorIndex: 0,
     animated: false,
     indicatorVisible: false,
+    dark: false,
     items: [
       {
         pagePath: '/pages/business/index',
         text: '业务',
         icon: '/assets/tabbar/business.png',
         activeIcon: '/assets/tabbar/business-active.png',
+        activeIconDark: '/assets/tabbar/business-active-dark.png',
       },
       {
         pagePath: '/pages/todos/index',
         text: '待办',
         icon: '/assets/tabbar/todos.png',
         activeIcon: '/assets/tabbar/todos-active.png',
+        activeIconDark: '/assets/tabbar/todos-active-dark.png',
       },
       {
         pagePath: '/pages/profile/index',
         text: '我的',
         icon: '/assets/tabbar/profile.png',
         activeIcon: '/assets/tabbar/profile-active.png',
+        activeIconDark: '/assets/tabbar/profile-active-dark.png',
       },
     ] as TabBarItem[],
   },
 
   lifetimes: {
     attached() {
+      this.setData({ dark: isDarkTheme() })
+
       // 每个 tab 页各有一份 tabBar 实例，其模块作用域不共享；
       // 目标索引必须放在 App.globalData 里，新实例首帧才能直接落在正确位置。
       const pending = appPendingTabIndex()

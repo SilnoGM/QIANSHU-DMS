@@ -1,0 +1,35 @@
+.ui-card {
+  box-sizing: border-box;
+  margin-bottom: var(--section-gap);
+  padding: var(--space-4);
+  background: var(--color-surface);
+  border-radius: var(--radius-card);
+}
+
+.ui-card__header {
+  margin-bottom: var(--space-2);
+}
+
+.ui-card__title {
+  color: var(--color-text-primary);
+  font-size: var(--font-size-headline);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-tight);
+}
+
+.ui-card__subtitle {
+  margin-top: var(--space-1);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-footnote);
+  line-height: var(--line-height-normal);
+}
+
+.ui-card__body {
+  color: var(--color-text-primary);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-normal);
+}
+
+.ui-card__footer {
+  margin-top: var(--space-3);
+}

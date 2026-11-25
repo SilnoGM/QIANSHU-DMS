@@ -1,6 +1,5 @@
-<view class="page">
-  <page-placeholder
-    title="财务"
-    description="资金账户、提款与付款记录将在后续版本开放。"
-  />
-</view>
+<ui-page-shell
+  placeholder
+  emptyTitle="财务"
+  emptyDescription="资金账户、提款与付款记录将在后续版本开放。"
+></ui-page-shell>

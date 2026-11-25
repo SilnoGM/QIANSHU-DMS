@@ -1,6 +1,3 @@
 {
-  "navigationBarTitleText": "待办",
-  "usingComponents": {
-    "page-placeholder": "/components/page-placeholder/index"
-  }
+  "navigationBarTitleText": "待办"
 }

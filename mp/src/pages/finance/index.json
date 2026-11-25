@@ -1,6 +1,3 @@
 {
-  "navigationBarTitleText": "财务",
-  "usingComponents": {
-    "page-placeholder": "/components/page-placeholder/index"
-  }
+  "navigationBarTitleText": "财务"
 }

@@ -1,6 +1,5 @@
-<view class="page">
-  <page-placeholder
-    title="开票"
-    description="开票申请、退回重填、审核通知与发票照片上传将在后续版本开放。"
-  />
-</view>
+<ui-page-shell
+  placeholder
+  emptyTitle="开票"
+  emptyDescription="开票申请、退回重填、审核通知与发票照片上传将在后续版本开放。"
+></ui-page-shell>

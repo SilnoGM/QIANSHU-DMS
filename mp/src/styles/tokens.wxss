@@ -1,0 +1,133 @@
+/*
+ * 小程序设计 Token 唯一数值真相源。
+ * 页面与组件只能消费 var(--...)，不得再写 hex/rgb 或 font-size: <n>rpx。
+ */
+page {
+  --font-family-base: -apple-system, "SF Pro Text", "PingFang SC", "Helvetica Neue", sans-serif;
+
+  --font-size-large-title: 56rpx;
+  --font-size-title: 40rpx;
+  --font-size-headline: 34rpx;
+  --font-size-body: 34rpx;
+  --font-size-subhead: 30rpx;
+  --font-size-footnote: 26rpx;
+  --font-size-caption: 22rpx;
+
+  --font-weight-regular: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+
+  --line-height-tight: 1.2;
+  --line-height-normal: 1.45;
+
+  --space-1: 8rpx;
+  --space-2: 16rpx;
+  --space-3: 24rpx;
+  --space-4: 32rpx;
+  --space-5: 48rpx;
+  --space-6: 64rpx;
+
+  --page-padding-x: var(--space-4);
+  --section-gap: var(--space-5);
+  --cell-height: 88rpx;
+  --touch-min: 88rpx;
+  --tabbar-reserved-height: 200rpx;
+
+  --radius-card: 20rpx;
+  --radius-button: 20rpx;
+  --radius-sheet: 28rpx;
+  --radius-pill: 999rpx;
+
+  --border-width: 1rpx;
+
+  --duration-fast: 120ms;
+  --duration-base: 220ms;
+  --duration-slow: 300ms;
+  --easing-standard: cubic-bezier(0.22, 0.61, 0.36, 1);
+
+  --color-bg: #f2f2f7;
+  --color-surface: #ffffff;
+  --color-surface-elevated: #ffffff;
+  --color-text-primary: #000000;
+  --color-text-secondary: rgba(60, 60, 67, 0.6);
+  --color-text-tertiary: rgba(60, 60, 67, 0.3);
+  --color-separator: rgba(60, 60, 67, 0.29);
+  --color-primary: #007aff;
+  --color-primary-soft: rgba(0, 122, 255, 0.12);
+  --color-on-primary: #ffffff;
+  --color-danger: #ff3b30;
+  --color-danger-soft: rgba(255, 59, 48, 0.12);
+  --color-success: #34c759;
+  --color-warning: #ff9500;
+  --color-warning-soft: rgba(255, 149, 0, 0.12);
+  --color-brand: #008236;
+  --color-fill: rgba(120, 120, 128, 0.12);
+  --color-fill-strong: rgba(120, 120, 128, 0.2);
+  --color-tab-inactive: #8e8e93;
+  --color-tabbar-bg: rgba(255, 255, 255, 0.86);
+  --color-tabbar-border: rgba(255, 255, 255, 0.65);
+
+  --shadow-sheet: 0 -8rpx 40rpx rgba(0, 0, 0, 0.12);
+  --shadow-tabbar:
+    0 12rpx 36rpx rgba(15, 23, 42, 0.1),
+    0 2rpx 10rpx rgba(15, 23, 42, 0.05);
+
+  /* TDesign 组件的主题桥接，保证输入/选择器等辅助控件与系统蓝一致。 */
+  --td-brand-color: var(--color-primary);
+  --td-brand-color-active: var(--color-primary);
+  --td-brand-color-disabled: var(--color-primary-soft);
+  --td-brand-color-light: var(--color-primary-soft);
+  --td-error-color: var(--color-danger);
+  --td-warning-color: var(--color-warning);
+  --td-success-color: var(--color-success);
+  --td-text-color-primary: var(--color-text-primary);
+  --td-text-color-secondary: var(--color-text-secondary);
+  --td-bg-color-page: var(--color-bg);
+  --td-bg-color-container: var(--color-surface);
+  --td-border-level-1-color: var(--color-separator);
+}
+
+@media (prefers-color-scheme: dark) {
+  page {
+    --color-bg: #000000;
+    --color-surface: #1c1c1e;
+    --color-surface-elevated: #2c2c2e;
+    --color-text-primary: #ffffff;
+    --color-text-secondary: rgba(235, 235, 245, 0.6);
+    --color-text-tertiary: rgba(235, 235, 245, 0.3);
+    --color-separator: rgba(84, 84, 88, 0.65);
+    --color-primary: #0a84ff;
+    --color-primary-soft: rgba(10, 132, 255, 0.18);
+    --color-on-primary: #ffffff;
+    --color-danger: #ff453a;
+    --color-danger-soft: rgba(255, 69, 58, 0.18);
+    --color-success: #30d158;
+    --color-warning: #ff9f0a;
+    --color-warning-soft: rgba(255, 159, 10, 0.18);
+    --color-brand: #30d158;
+    --color-fill: rgba(120, 120, 128, 0.36);
+    --color-fill-strong: rgba(120, 120, 128, 0.48);
+    --color-tab-inactive: #8e8e93;
+    --color-tabbar-bg: rgba(28, 28, 30, 0.88);
+    --color-tabbar-border: rgba(84, 84, 88, 0.6);
+
+    --shadow-sheet: 0 -8rpx 40rpx rgba(0, 0, 0, 0.48);
+    --shadow-tabbar:
+      0 12rpx 36rpx rgba(0, 0, 0, 0.5),
+      0 2rpx 10rpx rgba(0, 0, 0, 0.3);
+
+    --td-brand-color: var(--color-primary);
+    --td-brand-color-active: var(--color-primary);
+    --td-brand-color-disabled: var(--color-primary-soft);
+    --td-brand-color-light: var(--color-primary-soft);
+    --td-error-color: var(--color-danger);
+    --td-warning-color: var(--color-warning);
+    --td-success-color: var(--color-success);
+    --td-text-color-primary: var(--color-text-primary);
+    --td-text-color-secondary: var(--color-text-secondary);
+    --td-bg-color-page: var(--color-bg);
+    --td-bg-color-container: var(--color-surface);
+    --td-border-level-1-color: var(--color-separator);
+  }
+}

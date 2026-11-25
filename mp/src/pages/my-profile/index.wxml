@@ -1,6 +1,5 @@
-<view class="page">
-  <page-placeholder
-    title="我的资料"
-    description="个人资料查看与偏好设置将在后续版本开放。"
-  />
-</view>
+<ui-page-shell
+  placeholder
+  emptyTitle="我的资料"
+  emptyDescription="个人资料查看与偏好设置将在后续版本开放。"
+></ui-page-shell>

@@ -1,33 +1,34 @@
-<view class="business">
-  <view wx:if="{{loading}}" class="business__state">加载中…</view>
+<ui-page-shell
+  loading="{{loading}}"
+  error="{{error}}"
+  retryText="重试"
+  bind:retry="load"
+>
+  <block wx:if="{{me}}">
+    <view class="business__header">
+      <view class="business__hello ui-large-title">你好，{{me.user.displayName}}</view>
+      <view class="business__meta ui-subhead">{{me.user.username}} · 已绑定 {{me.bindings.length}} 个微信</view>
+    </view>
 
-  <block wx:elif="{{me}}">
-    <view class="business__hello">你好，{{me.user.displayName}}</view>
-    <view class="business__meta">{{me.user.username}} · 已绑定 {{me.bindings.length}} 个微信</view>
-
-    <view wx:if="{{me.user.mustChangePassword}}" class="business__warn">
+    <view wx:if="{{me.user.mustChangePassword}}" class="business__warn ui-footnote">
       请先在电脑端修改密码后再使用小程序。
     </view>
 
-    <view class="business__section">业务入口</view>
-    <view class="business__grid">
-      <view
+    <ui-group title="业务入口">
+      <ui-cell
         wx:for="{{entries}}"
         wx:key="route"
-        class="business__grid-item"
+        title="{{item.label}}"
+        note="{{item.note}}"
+        arrow
+        divider="{{index !== entries.length - 1}}"
         data-route="{{item.route}}"
         bind:tap="onEntry"
-      >
-        <view class="business__grid-label">{{item.label}}</view>
-        <view class="business__grid-note">{{item.note}}</view>
-      </view>
+      />
+    </ui-group>
+
+    <view class="business__hint ui-footnote">
+      当前版本提供登录、绑定管理与页面框架，业务功能将在后续版本开放。
     </view>
-
-    <view class="business__placeholder">当前版本提供登录、绑定管理与页面框架，业务功能将在后续版本开放。</view>
   </block>
-
-  <view wx:else class="business__state">
-    <view class="business__error">{{error}}</view>
-    <t-button theme="primary" size="large" block bind:tap="load">重试</t-button>
-  </view>
-</view>
+</ui-page-shell>

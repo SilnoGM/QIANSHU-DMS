@@ -1,3 +1,1 @@
-.page {
-  padding-bottom: 200rpx;
-}
+/* 待办页由 ui-page-shell 与 ui-status-view 提供布局与状态样式。 */

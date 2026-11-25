@@ -1,0 +1,33 @@
+<view class="ui-page-shell">
+  <slot name="header" />
+
+  <view wx:if="{{loading}}" class="ui-page-shell__state">
+    <ui-status-view mode="loading" />
+  </view>
+
+  <ui-status-view
+    wx:elif="{{error}}"
+    mode="error"
+    description="{{error}}"
+    actionText="{{retryText}}"
+    bind:action="onRetry"
+  />
+
+  <ui-status-view
+    wx:elif="{{placeholder}}"
+    mode="placeholder"
+    title="{{emptyTitle}}"
+    description="{{emptyDescription}}"
+  />
+
+  <ui-status-view
+    wx:elif="{{empty}}"
+    mode="empty"
+    title="{{emptyTitle}}"
+    description="{{emptyDescription}}"
+  />
+
+  <view wx:else class="ui-page-shell__content">
+    <slot />
+  </view>
+</view>

@@ -1,0 +1,67 @@
+.ui-button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0 var(--space-4);
+  border: none;
+  border-radius: var(--radius-button);
+  font-family: var(--font-family-base);
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-medium);
+  line-height: 1;
+  transition: opacity var(--duration-fast) var(--easing-standard);
+}
+
+.ui-button::after {
+  border: none;
+}
+
+.ui-button--large {
+  height: 96rpx;
+}
+
+.ui-button--medium {
+  height: 88rpx;
+}
+
+.ui-button--block {
+  width: 100%;
+}
+
+.ui-button--primary {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+.ui-button--secondary {
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+}
+
+.ui-button--danger {
+  background: var(--color-danger);
+  color: var(--color-on-primary);
+}
+
+.ui-button--text {
+  background: transparent;
+  color: var(--color-primary);
+  padding: 0 var(--space-2);
+}
+
+.ui-button--danger-text {
+  background: transparent;
+  color: var(--color-danger);
+  padding: 0 var(--space-2);
+}
+
+.ui-button--disabled {
+  opacity: 0.45;
+}
+
+.ui-button--pressed {
+  opacity: 0.65;
+}

@@ -1,6 +1,5 @@
-<view class="page">
-  <page-placeholder
-    title="采购"
-    description="采购单查询、审核与货件跟踪将在后续版本开放。"
-  />
-</view>
+<ui-page-shell
+  placeholder
+  emptyTitle="采购"
+  emptyDescription="采购单查询、审核与货件跟踪将在后续版本开放。"
+></ui-page-shell>

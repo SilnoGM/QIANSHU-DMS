@@ -1,3 +1,7 @@
+/*
+ * 自定义 tabBar 由框架挂在页面之外，无法继承 page 上的 CSS 变量，
+ * 因此这里保留与 styles/tokens.wxss 同步的字面值；修改 Token 时必须同步本文件。
+ */
 .tab-bar {
   position: fixed;
   left: 0;
@@ -13,27 +17,27 @@
   pointer-events: auto;
   display: flex;
   align-items: center;
-  padding: 12rpx;
+  padding: 8rpx;
   background: rgba(255, 255, 255, 0.86);
-  /* 毛玻璃依赖宿主 WebView；不支持时 0.86 白底仍保证可读性。 */
+  /* 毛玻璃依赖宿主 WebView；不支持时半透明底仍保证可读性。 */
   -webkit-backdrop-filter: blur(24rpx) saturate(180%);
   backdrop-filter: blur(24rpx) saturate(180%);
   border: 1rpx solid rgba(255, 255, 255, 0.65);
   border-radius: 999rpx;
   box-shadow:
-    0 12rpx 36rpx rgba(15, 23, 42, 0.10),
+    0 12rpx 36rpx rgba(15, 23, 42, 0.1),
     0 2rpx 10rpx rgba(15, 23, 42, 0.05);
 }
 
 /* 选中色块是独立图层，切 tab 时在三个按钮之间平移。 */
 .tab-bar__indicator {
   position: absolute;
-  top: 12rpx;
-  bottom: 12rpx;
-  left: 12rpx;
-  width: calc((100% - 24rpx) / 3);
+  top: 8rpx;
+  bottom: 8rpx;
+  left: 8rpx;
+  width: calc((100% - 16rpx) / 3);
   border-radius: 999rpx;
-  background: rgba(0, 130, 54, 0.10);
+  background: rgba(0, 122, 255, 0.12);
   pointer-events: none;
 }
 
@@ -55,12 +59,12 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  color: #8f959e;
-  transition: color 0.18s ease;
+  color: #8e8e93;
+  transition: color 120ms cubic-bezier(0.22, 0.61, 0.36, 1);
 }
 
 .tab-bar__item--active {
-  color: #008236;
+  color: #007aff;
 }
 
 .tab-bar__icon {
@@ -69,12 +73,30 @@
 }
 
 .tab-bar__label {
-  margin-top: 4rpx;
-  font-size: 20rpx;
+  margin-top: 8rpx;
+  font-size: 22rpx;
   font-weight: 500;
   line-height: 1;
 }
 
 .tab-bar__item--active .tab-bar__label {
   font-weight: 600;
+}
+
+@media (prefers-color-scheme: dark) {
+  .tab-bar__dock {
+    background: rgba(28, 28, 30, 0.88);
+    border-color: rgba(84, 84, 88, 0.6);
+    box-shadow:
+      0 12rpx 36rpx rgba(0, 0, 0, 0.5),
+      0 2rpx 10rpx rgba(0, 0, 0, 0.3);
+  }
+
+  .tab-bar__indicator {
+    background: rgba(10, 132, 255, 0.18);
+  }
+
+  .tab-bar__item--active {
+    color: #0a84ff;
+  }
 }

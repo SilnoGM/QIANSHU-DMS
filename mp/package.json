@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "check": "pnpm run typecheck && node scripts/check-pages.mjs",
+    "check": "pnpm run typecheck && node scripts/check-pages.mjs && node scripts/check-styles.mjs",
     "upload": "node scripts/upload.mjs"
   },
   "dependencies": {

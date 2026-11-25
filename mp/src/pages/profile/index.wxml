@@ -1,48 +1,64 @@
-<view class="profile">
-  <view wx:if="{{loading}}" class="profile__state">加载中…</view>
-
-  <block wx:elif="{{me}}">
-    <view class="profile__card">
-      <view class="profile__name">{{me.user.displayName}}</view>
-      <view class="profile__meta">{{me.user.username}} · v{{version}}</view>
-    </view>
-
-    <view class="profile__entry" bind:tap="onMyProfile">
-      <view>
-        <view class="profile__entry-title">我的资料</view>
-        <view class="profile__entry-note">个人信息查看（建设中）</view>
+<ui-page-shell
+  loading="{{loading}}"
+  error="{{error}}"
+  retryText="重试"
+  bind:retry="load"
+>
+  <block wx:if="{{me}}">
+    <ui-card>
+      <view class="profile__identity">
+        <view class="ui-title">{{me.user.displayName}}</view>
+        <view class="profile__meta ui-subhead">{{me.user.username}} · v{{version}}</view>
       </view>
-      <view class="profile__entry-arrow">›</view>
-    </view>
+    </ui-card>
 
-    <view class="profile__section">已绑定的微信</view>
-    <view wx:for="{{bindings}}" wx:key="id" class="profile__binding">
-      <view class="profile__binding-main">
-        <view class="profile__binding-openid">
-          {{item.maskedOpenid}}
-          <text wx:if="{{item.current}}" class="profile__current">当前</text>
+    <ui-group>
+      <ui-cell
+        title="我的资料"
+        note="个人信息查看（建设中）"
+        arrow
+        divider="{{false}}"
+        bind:tap="onMyProfile"
+      />
+    </ui-group>
+
+    <ui-group title="已绑定的微信">
+      <view
+        wx:for="{{bindings}}"
+        wx:key="id"
+        class="profile__binding {{index !== bindings.length - 1 ? 'profile__binding--divider' : ''}}"
+      >
+        <view class="profile__binding-main">
+          <view class="profile__binding-id">
+            {{item.maskedOpenid}}
+            <text wx:if="{{item.current}}" class="profile__current">当前</text>
+          </view>
+          <view class="profile__binding-note ui-footnote">
+            绑定于 {{item.boundAtText}} · 最近登录 {{item.lastLoginAtText}}
+          </view>
         </view>
-        <view class="profile__binding-meta">绑定于 {{item.boundAtText}}</view>
-        <view class="profile__binding-meta">最近登录 {{item.lastLoginAtText}}</view>
+        <view
+          class="profile__remove"
+          data-id="{{item.id}}"
+          data-current="{{item.current}}"
+          bind:tap="onRemove"
+        >移除</view>
       </view>
-      <t-button
-        theme="danger"
-        variant="text"
-        size="small"
-        data-id="{{item.id}}"
-        data-current="{{item.current}}"
-        bind:tap="onRemove"
-      >移除</t-button>
+      <view wx:if="{{bindings.length === 0}}" class="profile__empty ui-subhead">
+        暂无绑定
+      </view>
+    </ui-group>
+
+    <view class="profile__hint ui-footnote">
+      要绑定第二个微信：请在微信中切换到另一个账号，再打开本小程序，用同一工号密码完成绑定。
     </view>
-    <view wx:if="{{bindings.length === 0}}" class="profile__empty">暂无绑定</view>
 
-    <view class="profile__hint">要绑定第二个微信：请在微信中切换到另一个账号，再打开本小程序，用同一工号密码完成绑定。</view>
-
-    <t-button theme="default" size="large" block bind:tap="onLogout">退出登录</t-button>
+    <ui-button
+      style="display: block; width: 100%;"
+      variant="danger-text"
+      size="large"
+      block
+      bind:tap="onLogout"
+    >退出登录</ui-button>
   </block>
-
-  <view wx:else class="profile__state">
-    <view class="profile__error">{{error}}</view>
-    <t-button theme="primary" size="large" block bind:tap="load">重试</t-button>
-  </view>
-</view>
+</ui-page-shell>

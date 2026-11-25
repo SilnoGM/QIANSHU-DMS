@@ -1,33 +1,62 @@
+@import "./styles/tokens.wxss";
+
 page {
-  background: #f5f6f7;
-  color: #1f2329;
-  font-size: 28rpx;
+  background: var(--color-bg);
+  color: var(--color-text-primary);
+  font-family: var(--font-family-base);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-normal);
 }
 
-.page {
-  padding: 32rpx 24rpx 48rpx;
+.ui-large-title {
+  color: var(--color-text-primary);
+  font-size: var(--font-size-large-title);
+  font-weight: var(--font-weight-bold);
+  line-height: var(--line-height-tight);
 }
 
-.card {
-  background: #ffffff;
-  border-radius: 16rpx;
-  padding: 28rpx 24rpx;
+.ui-title {
+  color: var(--color-text-primary);
+  font-size: var(--font-size-title);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-tight);
 }
 
-.muted {
-  color: #8f959e;
-  font-size: 24rpx;
+.ui-headline {
+  color: var(--color-text-primary);
+  font-size: var(--font-size-headline);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-tight);
 }
 
-.error-text {
-  color: #e7000b;
-  font-size: 26rpx;
-  line-height: 1.5;
+.ui-body {
+  color: var(--color-text-primary);
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-regular);
+  line-height: var(--line-height-normal);
 }
 
-.section-title {
-  margin: 32rpx 8rpx 16rpx;
-  color: #5e6670;
-  font-size: 26rpx;
-  font-weight: 600;
+.ui-subhead {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-subhead);
+  font-weight: var(--font-weight-regular);
+  line-height: var(--line-height-normal);
+}
+
+.ui-footnote {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-footnote);
+  font-weight: var(--font-weight-regular);
+  line-height: var(--line-height-normal);
+}
+
+.ui-caption {
+  color: var(--color-text-tertiary);
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-regular);
+  line-height: var(--line-height-normal);
+}
+
+.ui-numeric {
+  font-variant-numeric: tabular-nums;
 }

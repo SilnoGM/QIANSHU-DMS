@@ -1,1 +1,1 @@
-/* 占位页共用 app.wxss 的 .page 容器与 page-placeholder 组件样式。 */
+/* 占位页由 ui-page-shell 与 ui-status-view 提供布局与状态样式。 */

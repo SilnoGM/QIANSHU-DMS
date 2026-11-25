@@ -1,6 +1,5 @@
-<view class="page">
-  <page-placeholder
-    title="销售"
-    description="销售订单、收款与对账将在后续版本开放。"
-  />
-</view>
+<ui-page-shell
+  placeholder
+  emptyTitle="销售"
+  emptyDescription="销售订单、收款与对账将在后续版本开放。"
+></ui-page-shell>

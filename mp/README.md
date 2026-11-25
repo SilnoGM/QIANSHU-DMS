@@ -17,12 +17,14 @@
 
 ## 页面与路由
 
-- tabBar：自定义悬浮胶囊（`src/custom-tab-bar/`），业务 / 待办 / 我的分段选中；选中色块在三个按钮间滑动（220ms），Dock 使用毛玻璃；双态图标在 `src/assets/tabbar/`；
+- tabBar：自定义悬浮分段胶囊（`src/custom-tab-bar/`），业务 / 待办 / 我的；选中色块在三个按钮间滑动（220ms），跟随系统蓝，Dock 使用毛玻璃与深浅色适配；双态图标在 `src/assets/tabbar/`；
 - 登录页 `pages/login` 是启动入口，不在 tabBar；登录成功后进入「业务」tab；
-- 业务 tab 内是开票、采购、销售、财务入口；待办从中间凸起按钮进入；我的资料从「我的」进入，均复用 `components/page-placeholder`；
+- 业务 tab 内是开票、采购、销售、财务入口；待办是中间 tab；我的资料从「我的」进入；占位页统一复用 `components/ui/page-shell` 与 `components/ui/status-view`；
 - 路由常量集中在 `src/lib/routes.ts`：tabBar 页面走 `wx.switchTab`，普通页面走 `wx.navigateTo`，调用方统一用 `openRoute()`；
 - 受保护页面统一调用 `guardAuthenticatedPage()`（`src/lib/session.ts`），登录失效时回到登录页；
 - 自定义 tabBar 的选中态由 `src/lib/tab-bar.ts` 的 `selectTabBar()` 在各 tab 页 `onShow` 同步。
+
+UI 与样式规范见 [`docs/前端文档/小程序UI与样式规范.md`](../docs/前端文档/小程序UI与样式规范.md)，基础组件在 `src/components/ui/`。
 
 ## 检查
 
@@ -30,7 +32,7 @@
 pnpm -C mp check
 ```
 
-执行 TypeScript 类型检查，并校验 `app.json` 中每个页面都有 `.json/.wxml/.wxss/.ts`。
+执行 TypeScript 类型检查、页面结构校验，以及样式检查（禁止在 WXSS/WXML 中硬编码颜色与 `font-size: <n>rpx`，只允许 `src/styles/tokens.wxss` 定义具体值）。
 
 ## 上传
 

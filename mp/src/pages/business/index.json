@@ -1,6 +1,3 @@
 {
-  "navigationBarTitleText": "业务",
-  "usingComponents": {
-    "t-button": "tdesign-miniprogram/button/button"
-  }
+  "navigationBarTitleText": "业务"
 }
