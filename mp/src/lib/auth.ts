@@ -16,11 +16,11 @@ import type {
 
 const ERROR_MESSAGES = new Map<string, string>([
   ['WECHAT_CODE_INVALID', '微信登录凭证已失效，请重试'],
-  ['INVALID_CREDENTIALS', '工号或密码错误'],
+  ['INVALID_CREDENTIALS', '账号或密码错误'],
   ['MP_IDENTITY_ALREADY_BOUND', '该微信已绑定其他账号，请联系管理员'],
   ['MP_BINDING_LIMIT_REACHED', '每个账号最多绑定 3 个微信'],
   ['MP_ACCOUNT_UNAVAILABLE', '账号已停用，请联系管理员'],
-  ['MP_BINDING_REQUIRED', '当前微信尚未绑定，请先用工号密码绑定'],
+  ['MP_BINDING_REQUIRED', '当前微信尚未绑定，请先用账号密码绑定'],
   ['MP_BINDING_NOT_FOUND', '该微信绑定已不存在'],
   ['AUTH_RATE_LIMITED', '尝试次数过多，请稍后再试'],
   ['MP_AUTH_UNAVAILABLE', '小程序登录暂不可用，请联系管理员'],

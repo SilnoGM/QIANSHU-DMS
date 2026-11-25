@@ -38,6 +38,12 @@
   line-height: var(--line-height-normal);
 }
 
+.ui-cell__title--ellipsis {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .ui-cell__note {
   margin-top: var(--space-1);
   color: var(--color-text-secondary);

@@ -65,8 +65,8 @@ Page({
     const confirmed = await confirmModal({
       title: '解绑微信',
       content: current
-        ? '解绑当前微信后需要重新用工号密码绑定，是否继续？'
-        : '解绑后该微信需要重新用工号密码绑定，是否继续？',
+        ? '解绑当前微信后需要重新用账号密码绑定，是否继续？'
+        : '解绑后该微信需要重新用账号密码绑定，是否继续？',
       confirmText: '解绑',
       confirmColor: DANGER_CONFIRM_COLOR,
     })

@@ -7,13 +7,14 @@
   <block wx:if="{{bindings.length > 0}}">
     <ui-group
       title="已绑定的微信（{{bindings.length}}/3）"
-      footer="要绑定另一个微信：请在微信中切换到另一个账号，再打开本小程序，用同一工号密码完成绑定。"
+      footer="要绑定另一个微信：请在微信中切换到另一个账号，再打开本小程序，用同一账号密码完成绑定。"
     >
       <ui-cell
         wx:for="{{bindings}}"
         wx:key="id"
         title="{{item.maskedOpenid}}"
         note="绑定于 {{item.boundAtText}} · 最近登录 {{item.lastLoginAtText}}"
+        ellipsis
         divider="{{index !== bindings.length - 1}}"
         hover="{{false}}"
       >

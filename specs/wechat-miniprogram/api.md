@@ -73,7 +73,7 @@
 
 1. `code2session` 换 `openid`；
 2. 先查 `openid` 是否已绑定：已绑到其他账号 → `409`，不消耗密码尝试；
-3. 校验工号密码（复用现有 argon2、假哈希、用户名/IP 双桶限流）；
+3. 校验账号密码（复用现有 argon2、假哈希、用户名/IP 双桶限流）；
 4. 已绑到本账号 → `addedBinding: false`，直接签会话；
 5. 未绑定 → 统计该账号绑定数，`>= 3` → `409 MP_BINDING_LIMIT_REACHED`；否则插入绑定并在同一事务内签会话；
 6. 返回体中的 `me` 已包含新增后的绑定列表。
@@ -143,7 +143,7 @@
 | HTTP | code | 场景 |
 | --- | --- | --- |
 | 400 | `WECHAT_CODE_INVALID` | code 失效、已使用、appid 与 code 不匹配 |
-| 401 | `INVALID_CREDENTIALS` | 绑定时的工号密码错误 |
+| 401 | `INVALID_CREDENTIALS` | 绑定时的账号密码错误 |
 | 401 | `AUTHENTICATION_REQUIRED` | Bearer 缺失、过期、已撤销或通道不匹配 |
 | 403 | `PASSWORD_CHANGE_REQUIRED` | 强制改密状态下访问业务接口（首阶段不出现） |
 | 404 | `MP_BINDING_NOT_FOUND` | 删除不属于本人或不存在的绑定 |

@@ -19,7 +19,7 @@
 | 适配层红线 | 禁止注入 Prisma、禁止业务分支；请求 DTO 复用、响应 DTO 专用 |
 | 认证 | 小程序原生 `wx.login` + 服务端 `code2session`；Bearer 只对 `/api/mp/*` 生效 |
 | 会话 | 复用 `auth_sessions`；新增 `channel` 与 `mp_identity_id`；idle 48h / absolute 30d |
-| 绑定 | 首次用工号密码绑定；每个账号最多 3 个微信；每次新增绑定都要验密码 |
+| 绑定 | 首次用账号密码绑定；每个账号最多 3 个微信；每次新增绑定都要验密码 |
 | 解绑/重置 | 本人可按条解绑；管理员重置密码时清空该用户全部小程序绑定；首阶段无后台页，用 CLI |
 | 契约 | 单份 `openapi.json` 增加 `mp` tag 与 `bearerSession`；`auth: 'bearer'` 只在显式声明时输出 |
 | 审计 | `audit_events.client_channel`；登录复用现有事件，新增 `MP_IDENTITY_BOUND / MP_IDENTITY_UNBOUND` |

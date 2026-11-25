@@ -7,7 +7,7 @@
   <block wx:if="{{me}}">
     <ui-group title="基本信息">
       <ui-cell title="姓名" value="{{me.user.displayName}}" />
-      <ui-cell title="工号" value="{{me.user.username}}" />
+      <ui-cell title="账号" value="{{me.user.username}}" />
       <ui-cell title="手机号" value="{{me.user.mobileE164 || '未填写'}}" />
       <ui-cell title="邮箱" value="{{me.user.email || '未填写'}}" divider="{{false}}" />
     </ui-group>

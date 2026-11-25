@@ -28,13 +28,13 @@
 
   <block wx:elif="{{unbound}}">
     <ui-card>
-      <view class="login__hint">首次使用请用工号密码绑定当前微信，之后可免密进入。</view>
+      <view class="login__hint">首次使用请用账号密码绑定当前微信，之后可免密进入。</view>
 
       <view class="login__field">
-        <view class="login__label">工号</view>
+        <view class="login__label">账号</view>
         <input
           class="login__input {{usernameFocused ? 'login__input--focused' : ''}}"
-          placeholder="请输入工号"
+          placeholder="请输入账号"
           placeholder-class="login__placeholder"
           value="{{username}}"
           bindinput="onUsername"

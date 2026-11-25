@@ -92,7 +92,7 @@ Page({
     const username = this.data.username.trim()
     const password = this.data.password
     if (username.length === 0 || password.length === 0) {
-      this.setData({ error: '请输入工号和密码' })
+      this.setData({ error: '请输入账号和密码' })
       return
     }
 

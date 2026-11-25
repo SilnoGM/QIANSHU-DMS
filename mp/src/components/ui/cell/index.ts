@@ -32,6 +32,10 @@ Component({
       type: Boolean,
       value: true,
     },
+    ellipsis: {
+      type: Boolean,
+      value: false,
+    },
   },
 
   methods: {

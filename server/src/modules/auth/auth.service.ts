@@ -127,7 +127,7 @@ export class AuthService {
   }
 
   /**
-   * 校验工号密码：双桶限流预占、用户查询、Argon2 校验（含假哈希）、
+   * 校验账号密码：双桶限流预占、用户查询、Argon2 校验（含假哈希）、
    * 失败审计与成功后的额度释放。会话签发由调用方在独立事务中完成。
    */
   async authenticateCredentials(

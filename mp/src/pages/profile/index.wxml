@@ -16,7 +16,7 @@
       <view class="profile__identity">
         <view class="profile__name">{{me.user.displayName}}</view>
         <view class="profile__meta">
-          工号 {{me.user.username}} · 已绑定 {{me.bindings.length}} 个微信
+          账号 {{me.user.username}} · 已绑定 {{me.bindings.length}} 个微信
         </view>
       </view>
     </view>
