@@ -1,9 +1,11 @@
 .ui-shortcut {
   display: flex;
-  align-items: center;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
   box-sizing: border-box;
-  min-height: 168rpx;
-  padding: var(--space-4);
+  min-height: 144rpx;
+  padding: var(--space-4) var(--space-5);
   background: var(--color-surface);
   border: var(--border-width) solid var(--color-border);
   border-radius: var(--radius-card);
@@ -13,24 +15,6 @@
 
 .ui-shortcut--pressed {
   background: var(--color-surface-subtle);
-}
-
-.ui-shortcut__icon {
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 64rpx;
-  height: 64rpx;
-  margin-right: var(--space-3);
-  border-radius: var(--radius-input);
-  background: var(--color-primary-soft);
-  color: var(--color-primary);
-}
-
-.ui-shortcut__body {
-  flex: 1;
-  min-width: 0;
 }
 
 .ui-shortcut__title {

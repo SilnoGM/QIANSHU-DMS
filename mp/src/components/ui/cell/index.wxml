@@ -3,10 +3,6 @@
   hover-class="{{hover && !disabled ? 'ui-cell--pressed' : 'none'}}"
   bind:tap="onTap"
 >
-  <view wx:if="{{icon || showIcon}}" class="ui-cell__icon">
-    <t-icon wx:if="{{icon}}" name="{{icon}}" size="36rpx" aria-hidden="true" />
-    <slot wx:else name="icon" />
-  </view>
   <view class="ui-cell__main">
     <view class="ui-cell__title">{{title}}</view>
     <view wx:if="{{note}}" class="ui-cell__note">{{note}}</view>

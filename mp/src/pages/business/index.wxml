@@ -20,7 +20,6 @@
       >
         <ui-shortcut
           style="display: block;"
-          icon="{{item.icon}}"
           title="{{item.label}}"
           description="{{item.note}}"
           route="{{item.route}}"

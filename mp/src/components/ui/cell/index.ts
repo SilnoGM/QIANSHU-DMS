@@ -16,10 +16,6 @@ Component({
       type: String,
       value: '',
     },
-    icon: {
-      type: String,
-      value: '',
-    },
     arrow: {
       type: Boolean,
       value: false,
@@ -35,10 +31,6 @@ Component({
     divider: {
       type: Boolean,
       value: true,
-    },
-    showIcon: {
-      type: Boolean,
-      value: false,
     },
   },
 
