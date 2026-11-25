@@ -1,0 +1,6 @@
+{
+  "navigationBarTitleText": "开票",
+  "usingComponents": {
+    "page-placeholder": "/components/page-placeholder/index"
+  }
+}

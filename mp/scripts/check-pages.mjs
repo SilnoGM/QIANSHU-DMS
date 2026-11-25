@@ -8,6 +8,7 @@ const projectRoot = path.resolve(
 )
 const sourceRoot = path.join(projectRoot, 'src')
 const REQUIRED_PAGE_EXTENSIONS = ['.json', '.wxml', '.wxss', '.ts']
+const LOGIN_PAGE = 'pages/login/index'
 
 let failed = false
 
@@ -58,6 +59,49 @@ else {
         path.join(sourceRoot, `${page}${extension}`),
         `${page}${extension}`,
       )
+    }
+  }
+
+  // 登录页是启动入口，不能放进 tabBar；tabBar 页面必须已在 pages 中声明。
+  const tabBar = appJson.tabBar
+  if (tabBar !== undefined) {
+    const tabBarList = tabBar !== null && Array.isArray(tabBar.list)
+      ? tabBar.list
+      : null
+    if (tabBarList === null || tabBarList.length < 2 || tabBarList.length > 5) {
+      fail('app.json tabBar.list 必须是 2-5 项的数组')
+    }
+    else {
+      const tabBarPages = new Set()
+      for (const item of tabBarList) {
+        const pagePath = item !== null && typeof item === 'object'
+          ? item.pagePath
+          : undefined
+        const text = item !== null && typeof item === 'object'
+          ? item.text
+          : undefined
+
+        if (typeof pagePath !== 'string' || pagePath.length === 0) {
+          fail('tabBar 页面必须声明非空 pagePath')
+          continue
+        }
+        if (tabBarPages.has(pagePath)) {
+          fail(`tabBar 页面重复: ${pagePath}`)
+          continue
+        }
+        tabBarPages.add(pagePath)
+
+        if (!seen.has(pagePath)) {
+          fail(`tabBar 页面未在 pages 声明: ${pagePath}`)
+        }
+        if (typeof text !== 'string' || text.length === 0) {
+          fail(`tabBar 页面缺少 text: ${pagePath}`)
+        }
+      }
+
+      if (tabBarPages.has(LOGIN_PAGE)) {
+        fail('登录页不能作为 tabBar 页面')
+      }
     }
   }
 

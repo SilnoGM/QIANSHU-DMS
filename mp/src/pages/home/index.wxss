@@ -29,29 +29,36 @@
   line-height: 1.5;
 }
 
-.home__entry {
-  margin-top: 32rpx;
-  padding: 28rpx 24rpx;
+.home__section {
+  margin: 40rpx 8rpx 16rpx;
+  color: #5e6670;
+  font-size: 26rpx;
+  font-weight: 600;
+}
+
+.home__grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16rpx;
+}
+
+.home__grid-item {
+  box-sizing: border-box;
+  width: calc((100% - 32rpx) / 3);
+  padding: 28rpx 20rpx;
   background: #ffffff;
   border-radius: 16rpx;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
 }
 
-.home__entry-title {
-  font-size: 30rpx;
+.home__grid-label {
+  font-size: 28rpx;
+  font-weight: 600;
 }
 
-.home__entry-note {
-  margin-top: 6rpx;
+.home__grid-note {
+  margin-top: 8rpx;
   color: #8f959e;
-  font-size: 24rpx;
-}
-
-.home__entry-arrow {
-  color: #c5c9ce;
-  font-size: 40rpx;
+  font-size: 22rpx;
 }
 
 .home__placeholder {

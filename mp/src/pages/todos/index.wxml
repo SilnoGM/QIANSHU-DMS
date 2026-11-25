@@ -1,0 +1,6 @@
+<view class="page">
+  <page-placeholder
+    title="待办中心"
+    description="这里将汇总开票退回、收款确认等需要你处理的事项。"
+  />
+</view>

@@ -1,0 +1,6 @@
+{
+  "navigationBarTitleText": "销售",
+  "usingComponents": {
+    "page-placeholder": "/components/page-placeholder/index"
+  }
+}

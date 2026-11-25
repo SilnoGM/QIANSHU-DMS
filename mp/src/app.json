@@ -1,10 +1,41 @@
 {
-  "pages": ["pages/login/index", "pages/home/index", "pages/profile/index"],
+  "pages": [
+    "pages/login/index",
+    "pages/home/index",
+    "pages/todos/index",
+    "pages/profile/index",
+    "pages/invoice/index",
+    "pages/purchase/index",
+    "pages/sales/index",
+    "pages/finance/index",
+    "pages/notifications/index",
+    "pages/my-profile/index"
+  ],
   "window": {
     "navigationBarTitleText": "千树数管系统小助理",
     "navigationBarBackgroundColor": "#ffffff",
     "navigationBarTextStyle": "black",
     "backgroundColor": "#f5f6f7"
+  },
+  "tabBar": {
+    "color": "#8f959e",
+    "selectedColor": "#0052d9",
+    "backgroundColor": "#ffffff",
+    "borderStyle": "black",
+    "list": [
+      {
+        "pagePath": "pages/home/index",
+        "text": "首页"
+      },
+      {
+        "pagePath": "pages/todos/index",
+        "text": "待办"
+      },
+      {
+        "pagePath": "pages/profile/index",
+        "text": "我的"
+      }
+    ]
   },
   "style": "v2",
   "lazyCodeLoading": "requiredComponents",

@@ -1,0 +1,6 @@
+{
+  "navigationBarTitleText": "采购",
+  "usingComponents": {
+    "page-placeholder": "/components/page-placeholder/index"
+  }
+}

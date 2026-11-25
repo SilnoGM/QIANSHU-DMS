@@ -9,15 +9,21 @@
       请先在电脑端修改密码后再使用小程序。
     </view>
 
-    <view class="home__entry" bind:tap="onProfile">
-      <view>
-        <view class="home__entry-title">我的</view>
-        <view class="home__entry-note">绑定管理与退出登录</view>
+    <view class="home__section">业务入口</view>
+    <view class="home__grid">
+      <view
+        wx:for="{{entries}}"
+        wx:key="route"
+        class="home__grid-item"
+        data-route="{{item.route}}"
+        bind:tap="onEntry"
+      >
+        <view class="home__grid-label">{{item.label}}</view>
+        <view class="home__grid-note">{{item.note}}</view>
       </view>
-      <view class="home__entry-arrow">›</view>
     </view>
 
-    <view class="home__placeholder">首阶段仅提供登录与绑定管理，审批与对账功能将在后续版本开放。</view>
+    <view class="home__placeholder">当前版本提供登录、绑定管理与页面框架，业务功能将在后续版本开放。</view>
   </view>
 
   <view wx:else class="home__state">

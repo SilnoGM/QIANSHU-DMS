@@ -15,6 +15,14 @@
 
 本地开发需要在「详情 → 本地设置」勾选「不校验合法域名」，或使用 gitignored 的 `project.private.config.json`（`urlCheck: false`）。
 
+## 页面与路由
+
+- tabBar：首页 `pages/home`、待办 `pages/todos`、我的 `pages/profile`；
+- 登录页 `pages/login` 是启动入口，不在 tabBar；
+- 占位页：开票、采购、销售、财务、通知、我的资料，统一复用 `components/page-placeholder`；
+- 路由常量集中在 `src/lib/routes.ts`：tabBar 页面走 `wx.switchTab`，普通页面走 `wx.navigateTo`，调用方统一用 `openRoute()`；
+- 受保护页面统一调用 `guardAuthenticatedPage()`（`src/lib/session.ts`），登录失效时回到登录页。
+
 ## 检查
 
 ```bash

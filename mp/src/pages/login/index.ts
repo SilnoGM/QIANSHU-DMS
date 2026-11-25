@@ -1,4 +1,5 @@
 import { bind, errorMessage, loginSilently } from '../../lib/auth'
+import { ROUTES } from '../../lib/routes'
 import { clearLoggedOut, isLoggedOut } from '../../lib/token'
 
 type InputChangeEvent = { detail: { value: string } }
@@ -33,7 +34,7 @@ Page({
     try {
       const result = await loginSilently()
       if (result.status === 'BOUND') {
-        wx.reLaunch({ url: '/pages/home/index' })
+        wx.switchTab({ url: ROUTES.home })
         return
       }
       this.setData({ loading: false, unbound: true })
@@ -84,7 +85,7 @@ Page({
         title: result.addedBinding ? '已新增微信绑定' : '登录成功',
         icon: 'success',
       })
-      wx.reLaunch({ url: '/pages/home/index' })
+      wx.switchTab({ url: ROUTES.home })
     }
     catch (error) {
       this.setData({ error: errorMessage(error) })

@@ -1,6 +1,6 @@
 import { errorMessage, loadMe, logout, removeBinding } from '../../lib/auth'
 import { formatShanghai } from '../../lib/datetime'
-import { MpApiError } from '../../lib/request'
+import { redirectToLogin, requiresLogin } from '../../lib/session'
 import type { MpBinding, MpMe } from '../../lib/types'
 import { confirmModal } from '../../lib/ui'
 
@@ -54,8 +54,8 @@ Page({
     catch (error) {
       const message = errorMessage(error)
       this.setData({ loading: false, me: null, error: message })
-      if (error instanceof MpApiError && error.statusCode === 401) {
-        wx.reLaunch({ url: '/pages/login/index' })
+      if (requiresLogin(error)) {
+        redirectToLogin()
       }
     }
   },
@@ -82,7 +82,7 @@ Page({
     try {
       await removeBinding(id)
       if (current) {
-        wx.reLaunch({ url: '/pages/login/index' })
+        redirectToLogin()
         return
       }
       wx.showToast({ title: '已移除', icon: 'success' })
@@ -104,6 +104,6 @@ Page({
     }
 
     await logout()
-    wx.reLaunch({ url: '/pages/login/index' })
+    redirectToLogin()
   },
 })
