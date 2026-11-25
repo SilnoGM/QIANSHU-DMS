@@ -41,6 +41,10 @@
   transition: transform 220ms cubic-bezier(0.22, 0.61, 0.36, 1);
 }
 
+.tab-bar__indicator--hidden {
+  opacity: 0;
+}
+
 .tab-bar__item {
   position: relative;
   z-index: 1;

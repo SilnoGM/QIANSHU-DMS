@@ -1,7 +1,7 @@
 <view class="tab-bar">
   <view class="tab-bar__dock">
     <view
-      class="tab-bar__indicator {{animated ? 'tab-bar__indicator--animated' : ''}}"
+      class="tab-bar__indicator {{animated ? 'tab-bar__indicator--animated' : ''}} {{indicatorVisible ? '' : 'tab-bar__indicator--hidden'}}"
       style="transform: translateX({{selected * 100}}%);"
     ></view>
     <view
