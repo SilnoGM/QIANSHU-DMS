@@ -2,8 +2,6 @@ interface TabPageLike {
   setData(data: Record<string, unknown>): void
 }
 
-export const TAB_EXIT_DURATION_MS = 140
-
 let lastTabIndex = -1
 
 /** 在 switchTab 之前给当前页挂上滑出动画类，动画结束后再真正切换。 */

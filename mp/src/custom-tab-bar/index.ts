@@ -1,5 +1,3 @@
-import { prepareTabExit, TAB_EXIT_DURATION_MS } from '../lib/tab-transition'
-
 interface TabBarItem {
   pagePath: string
   text: string
@@ -15,10 +13,14 @@ type SwitchTapEvent = {
   }
 }
 
+/** 与选中色块的 transform 过渡时长保持一致，滑到位后再切换页面。 */
+const SEGMENT_SLIDE_MS = 220
+
 Component({
   data: {
     selected: 0,
     switching: false,
+    animated: false,
     items: [
       {
         pagePath: '/pages/business/index',
@@ -39,6 +41,15 @@ Component({
         activeIcon: '/assets/tabbar/profile-active.png',
       },
     ] as TabBarItem[],
+  },
+
+  lifetimes: {
+    ready() {
+      // 首帧先按当前 tab 就位，之后再开启过渡，避免进入页面时色块从左侧滑过来。
+      setTimeout(() => {
+        this.setData({ animated: true })
+      }, 60)
+    },
   },
 
   methods: {
@@ -62,21 +73,14 @@ Component({
         return
       }
 
-      const direction = index > this.data.selected ? 'left' : 'right'
-      const pages = getCurrentPages()
-      const current = pages[pages.length - 1]
-      if (current !== undefined) {
-        // 当前页先滑出，动画结束后再切换，避免两页瞬间硬切。
-        prepareTabExit(current, direction)
-      }
-
-      this.setData({ switching: true })
+      // 先让选中色块滑到目标按钮，再切页；色块动效在切页前后保持连续。
+      this.setData({ selected: index, switching: true })
       setTimeout(() => {
         wx.switchTab({
           url: item.pagePath,
           complete: () => this.setData({ switching: false }),
         })
-      }, TAB_EXIT_DURATION_MS)
+      }, SEGMENT_SLIDE_MS)
     },
   },
 })

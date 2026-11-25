@@ -1,6 +1,10 @@
 <view class="tab-bar">
   <view class="tab-bar__dock">
     <view
+      class="tab-bar__indicator {{animated ? 'tab-bar__indicator--animated' : ''}}"
+      style="transform: translateX({{selected * 100}}%);"
+    ></view>
+    <view
       wx:for="{{items}}"
       wx:key="pagePath"
       class="tab-bar__item {{selected === index ? 'tab-bar__item--active' : ''}}"
