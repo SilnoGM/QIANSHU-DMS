@@ -16,6 +16,9 @@ type SwitchTapEvent = {
 /** 与选中色块的 transform 过渡时长（220ms）留足余量，滑到位后再切换页面。 */
 const SEGMENT_SLIDE_MS = 300
 
+/** 每个 tabBar 实例只保留一个待执行切换；再次点击会取消并改投新目标。 */
+const switchTimers = new WeakMap<object, ReturnType<typeof setTimeout>>()
+
 function appPendingTabIndex(): number | null {
   const value = getApp<IAppOption>().globalData.pendingTabIndex
   return typeof value === 'number' ? value : null
@@ -25,11 +28,18 @@ function setAppPendingTabIndex(value: number | null): void {
   getApp<IAppOption>().globalData.pendingTabIndex = value
 }
 
+function clearSwitchTimer(instance: object): void {
+  const timer = switchTimers.get(instance)
+  if (timer !== undefined) {
+    clearTimeout(timer)
+    switchTimers.delete(instance)
+  }
+}
+
 Component({
   data: {
     selected: 0,
     indicatorIndex: 0,
-    switching: false,
     animated: false,
     indicatorVisible: false,
     items: [
@@ -102,38 +112,42 @@ Component({
         return
       }
 
-      // 再次点击当前 tab 时回到页首，符合小程序底部导航的常见预期。
+      // 再次点击当前 tab：取消尚未执行的切换并回到页首。
       if (index === this.data.selected) {
+        clearSwitchTimer(this)
+        setAppPendingTabIndex(null)
+        this.restoreIndicator()
         wx.pageScrollTo({ scrollTop: 0, duration: 0 })
-        return
-      }
-      if (this.data.switching) {
         return
       }
 
       // 只移动视觉色块，不改 selected：selected 表示“该页面是不是当前 tab”，
       // 被切走的页面会保留实例，改它会让下次返回时反向滑一次。
+      clearSwitchTimer(this)
       setAppPendingTabIndex(index)
-      this.setData({ indicatorIndex: index, switching: true })
-      setTimeout(() => {
+      this.setData({ indicatorIndex: index })
+
+      const timer = setTimeout(() => {
+        switchTimers.delete(this)
         wx.switchTab({
           url: item.pagePath,
           complete: () => {
-            this.setData({ switching: false })
             // 页面切走后仍可能残留几帧渲染；延后归位，避免旧页回闪一帧旧位置。
             setTimeout(() => {
               this.restoreIndicator()
             }, 240)
           },
           fail: () => {
+            // 切换失败必须恢复，否则页面停留在目标位置且 pending 变成脏值。
             setAppPendingTabIndex(null)
             this.restoreIndicator()
           },
         })
       }, SEGMENT_SLIDE_MS)
+      switchTimers.set(this, timer)
     },
 
-    /** 无动画地把色块恢复到本页自己的 tab；仅在页面隐藏后调用。 */
+    /** 无动画地把色块恢复到本页自己的 tab；切页后或取消切换时调用。 */
     restoreIndicator() {
       this.setData({
         indicatorIndex: this.data.selected,
