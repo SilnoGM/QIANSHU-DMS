@@ -4,17 +4,24 @@
   retryText="重试"
   bind:retry="load"
 >
-  <ui-group title="账号">
-    <ui-cell title="密码状态" value="{{passwordStatus}}" />
-    <ui-cell title="账号最近登录" value="{{accountLastLogin}}" divider="{{false}}" />
+  <ui-group title="密码">
+    <ui-cell title="密码状态" divider="{{false}}">
+      <view slot="right">
+        <ui-tag variant="{{passwordVariant}}" text="{{passwordStatus}}" />
+      </view>
+    </ui-cell>
   </ui-group>
 
-  <ui-group title="当前微信">
+  <ui-group title="最近登录">
+    <ui-cell title="账号最近登录" value="{{accountLastLogin}}" />
+    <ui-cell title="当前微信最近登录" value="{{currentBindingLastLogin}}" divider="{{false}}" />
+  </ui-group>
+
+  <ui-group
+    title="当前微信"
+    footer="修改密码、重置密码请在公司电脑端 DMS 操作。"
+  >
     <ui-cell title="微信标识" value="{{currentBindingOpenid}}" />
-    <ui-cell title="最近登录" value="{{currentBindingLastLogin}}" divider="{{false}}" />
+    <ui-cell title="绑定时间" value="{{currentBindingBoundAt}}" divider="{{false}}" />
   </ui-group>
-
-  <view class="security__hint ui-footnote">
-    如需修改密码，请在公司电脑端打开 DMS 操作。
-  </view>
 </ui-page-shell>

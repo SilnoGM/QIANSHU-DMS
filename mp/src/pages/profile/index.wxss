@@ -1,32 +1,29 @@
+.profile__header {
+  display: flex;
+  align-items: center;
+  margin-bottom: var(--section-gap);
+}
+
 .profile__identity {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: var(--space-2) 0;
-}
-
-.profile__avatar {
-  width: 128rpx;
-  height: 128rpx;
-  border-radius: var(--radius-pill);
-  background: var(--color-fill);
-}
-
-.profile__avatar--fallback {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--color-primary-soft);
-  color: var(--color-primary);
-  font-size: var(--font-size-title);
-  font-weight: var(--font-weight-semibold);
+  flex: 1;
+  min-width: 0;
+  margin-left: var(--space-4);
 }
 
 .profile__name {
-  margin-top: var(--space-2);
-  text-align: center;
+  color: var(--color-text-primary);
+  font-size: var(--font-size-page-title);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-tight);
+}
+
+.profile__meta {
+  margin-top: var(--space-1);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-subhead);
+  line-height: var(--line-height-normal);
 }
 
 .profile__logout {
-  margin-top: var(--space-2);
+  margin-top: var(--space-7);
 }

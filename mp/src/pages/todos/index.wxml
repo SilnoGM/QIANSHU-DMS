@@ -1,6 +1,16 @@
-<ui-page-shell
-  tab-page
-  placeholder
-  emptyTitle="待办中心"
-  emptyDescription="这里将汇总开票退回、收款确认等需要你处理的事项。"
-></ui-page-shell>
+<ui-page-shell tab-page>
+  <view class="todos__filter">
+    <ui-segmented
+      items="{{filters}}"
+      value="{{activeFilter}}"
+      bind:change="onFilterChange"
+    />
+  </view>
+
+  <ui-status-view
+    mode="empty"
+    icon="task"
+    title="暂无待办"
+    description="{{emptyDescription}}"
+  />
+</ui-page-shell>

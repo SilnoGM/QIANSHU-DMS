@@ -21,6 +21,7 @@ Page({
     version: 'dev',
     canOpenPrivacy: false,
     contactEmail: CONTACT_EMAIL,
+    year: new Date().getFullYear(),
   },
 
   onLoad() {

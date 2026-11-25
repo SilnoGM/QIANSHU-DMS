@@ -1,17 +1,33 @@
 .ui-page-shell {
   box-sizing: border-box;
   min-height: 100vh;
-  padding: var(--space-4) var(--page-padding-x) var(--space-6);
+  padding: var(--space-5) var(--page-padding-x) calc(var(--space-7) + env(safe-area-inset-bottom));
+  background: var(--color-bg);
 }
 
 .ui-page-shell--tab {
   padding-bottom: calc(var(--tabbar-reserved-height) + env(safe-area-inset-bottom));
 }
 
-.ui-page-shell__state {
-  padding-top: var(--space-6);
-}
-
 .ui-page-shell__content {
   min-width: 0;
+  animation: page-enter var(--duration-page) var(--easing-standard) both;
+}
+
+@keyframes page-enter {
+  from {
+    opacity: 0;
+    transform: translateY(4rpx);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-page-shell__content {
+    animation: none;
+  }
 }

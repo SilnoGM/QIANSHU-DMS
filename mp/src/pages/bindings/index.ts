@@ -2,7 +2,7 @@ import { errorMessage, listBindings, removeBinding } from '../../lib/auth'
 import { formatShanghai } from '../../lib/datetime'
 import { redirectToLogin, requiresLogin } from '../../lib/session'
 import type { MpBinding } from '../../lib/types'
-import { confirmModal } from '../../lib/ui'
+import { confirmModal, DANGER_CONFIRM_COLOR } from '../../lib/ui'
 
 interface BindingView extends MpBinding {
   boundAtText: string
@@ -63,12 +63,12 @@ Page({
     }
 
     const confirmed = await confirmModal({
-      title: '移除微信绑定',
+      title: '解绑微信',
       content: current
-        ? '移除当前微信后需要重新用工号密码绑定，是否继续？'
-        : '移除后该微信需要重新用工号密码绑定，是否继续？',
-      confirmText: '移除',
-      confirmColor: '#ff3b30',
+        ? '解绑当前微信后需要重新用工号密码绑定，是否继续？'
+        : '解绑后该微信需要重新用工号密码绑定，是否继续？',
+      confirmText: '解绑',
+      confirmColor: DANGER_CONFIRM_COLOR,
     })
     if (!confirmed) {
       return
@@ -80,7 +80,7 @@ Page({
         redirectToLogin()
         return
       }
-      wx.showToast({ title: '已移除', icon: 'success' })
+      wx.showToast({ title: '已解绑', icon: 'success' })
       await this.load()
     }
     catch (error) {

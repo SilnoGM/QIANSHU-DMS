@@ -1,5 +1,6 @@
-<view class="ui-status-view">
+<view class="ui-status-view {{mode === 'loading' ? 'ui-status-view--loading' : ''}}">
   <block wx:if="{{mode === 'loading'}}">
+    <view class="ui-status-view__skeleton-title"></view>
     <view
       wx:for="{{skeletonList}}"
       wx:key="index"
@@ -8,12 +9,10 @@
   </block>
 
   <block wx:else>
-    <view class="ui-status-view__icon {{mode === 'error' ? 'ui-status-view__icon--error' : ''}}">
-      {{mode === 'error' ? '!' : mode === 'placeholder' ? '…' : '○'}}
+    <view class="ui-status-view__icon ui-status-view__icon--{{mode}}">
+      <t-icon name="{{iconName}}" size="64rpx" aria-hidden="true" />
     </view>
-    <view class="ui-status-view__title">
-      {{title || (mode === 'error' ? '加载失败' : mode === 'placeholder' ? '功能建设中' : '暂无内容')}}
-    </view>
+    <view class="ui-status-view__title">{{title || defaultTitle}}</view>
     <view wx:if="{{description}}" class="ui-status-view__description">{{description}}</view>
     <view wx:if="{{actionText}}" class="ui-status-view__action">
       <ui-button

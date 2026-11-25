@@ -1,5 +1,5 @@
 <ui-page-shell
   placeholder
-  emptyTitle="财务"
+  emptyTitle="功能建设中"
   emptyDescription="资金账户、提款与付款记录将在后续版本开放。"
 ></ui-page-shell>

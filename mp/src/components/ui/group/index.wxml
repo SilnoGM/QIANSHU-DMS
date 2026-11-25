@@ -1,9 +1,8 @@
-<view class="ui-group {{inset ? 'ui-group--inset' : ''}}">
+<view class="ui-group">
   <view wx:if="{{title}}" class="ui-group__title">{{title}}</view>
   <view class="ui-group__body">
     <slot />
   </view>
-  <view class="ui-group__footer">
-    <slot name="footer" />
-  </view>
+  <view wx:if="{{footer}}" class="ui-group__footer">{{footer}}</view>
+  <slot name="footer" />
 </view>

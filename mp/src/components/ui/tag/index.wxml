@@ -1,0 +1,4 @@
+<view class="ui-tag ui-tag--{{variant}}">
+  <view wx:if="{{dot}}" class="ui-tag__dot"></view>
+  <text>{{text}}</text>
+</view>

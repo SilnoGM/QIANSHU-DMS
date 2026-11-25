@@ -1,4 +1,8 @@
 Component({
+  options: {
+    multipleSlots: true,
+  },
+
   properties: {
     title: {
       type: String,
@@ -8,7 +12,7 @@ Component({
       type: String,
       value: '',
     },
-    inset: {
+    padding: {
       type: Boolean,
       value: true,
     },

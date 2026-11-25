@@ -1,4 +1,8 @@
 Component({
+  options: {
+    multipleSlots: true,
+  },
+
   properties: {
     title: {
       type: String,
@@ -9,6 +13,10 @@ Component({
       value: '',
     },
     note: {
+      type: String,
+      value: '',
+    },
+    icon: {
       type: String,
       value: '',
     },

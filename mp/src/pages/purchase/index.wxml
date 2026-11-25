@@ -1,5 +1,5 @@
 <ui-page-shell
   placeholder
-  emptyTitle="采购"
+  emptyTitle="功能建设中"
   emptyDescription="采购单查询、审核与货件跟踪将在后续版本开放。"
 ></ui-page-shell>

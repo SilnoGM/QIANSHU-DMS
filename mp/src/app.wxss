@@ -8,16 +8,23 @@ page {
   line-height: var(--line-height-normal);
 }
 
-.ui-large-title {
+.ui-metric {
   color: var(--color-text-primary);
-  font-size: var(--font-size-large-title);
-  font-weight: var(--font-weight-bold);
+  font-size: var(--font-size-metric);
+  font-weight: var(--font-weight-semibold);
   line-height: var(--line-height-tight);
 }
 
-.ui-title {
+.ui-page-title {
   color: var(--color-text-primary);
-  font-size: var(--font-size-title);
+  font-size: var(--font-size-page-title);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-tight);
+}
+
+.ui-card-title {
+  color: var(--color-text-primary);
+  font-size: var(--font-size-card-title);
   font-weight: var(--font-weight-semibold);
   line-height: var(--line-height-tight);
 }

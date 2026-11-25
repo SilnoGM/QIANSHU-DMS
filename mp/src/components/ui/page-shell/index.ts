@@ -1,4 +1,8 @@
 Component({
+  options: {
+    multipleSlots: true,
+  },
+
   properties: {
     loading: {
       type: Boolean,

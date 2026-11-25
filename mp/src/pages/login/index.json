@@ -1,6 +1,3 @@
 {
-  "navigationBarTitleText": "千树数管系统小助理",
-  "usingComponents": {
-    "t-input": "tdesign-miniprogram/input/input"
-  }
+  "navigationBarTitleText": ""
 }

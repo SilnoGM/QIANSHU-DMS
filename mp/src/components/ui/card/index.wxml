@@ -1,4 +1,4 @@
-<view class="ui-card {{inset ? 'ui-card--inset' : ''}}">
+<view class="ui-card {{padding ? '' : 'ui-card--no-padding'}}">
   <slot name="header" />
   <view wx:if="{{title || subtitle}}" class="ui-card__header">
     <view wx:if="{{title}}" class="ui-card__title">{{title}}</view>

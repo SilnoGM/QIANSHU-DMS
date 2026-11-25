@@ -17,9 +17,10 @@
 
 ## 页面与路由
 
-- tabBar：自定义悬浮分段胶囊（`src/custom-tab-bar/`），业务 / 待办 / 我的；选中色块在三个按钮间滑动（220ms），跟随系统蓝，Dock 使用毛玻璃与深浅色适配；双态图标在 `src/assets/tabbar/`；
+- tabBar：自定义标准白底底栏（`src/custom-tab-bar/`），业务 / 待办 / 我的；选中项品牌绿 + 底部短横线，图标使用 TDesign `t-icon`；深色跟随系统切为深灰底；
 - 登录页 `pages/login` 是启动入口，不在 tabBar；登录成功后进入「业务」tab；
-- 业务 tab 内是开票、采购、销售、财务入口；待办是中间 tab；
+- 业务 tab 内是开票、采购、销售、财务快捷入口网格；
+- 待办是中间 tab，首阶段为空态 + 状态筛选；
 - 「我的」是个人资料主页：个人信息、微信绑定、账号安全、关于与帮助四个二级页；头像通过 Bearer 下载并本地缓存，无头像回退姓名首字；
 - 占位页统一复用 `components/ui/page-shell` 与 `components/ui/status-view`；
 - 路由常量集中在 `src/lib/routes.ts`：tabBar 页面走 `wx.switchTab`，普通页面走 `wx.navigateTo`，调用方统一用 `openRoute()`；
@@ -27,6 +28,8 @@
 - 自定义 tabBar 的选中态由 `src/lib/tab-bar.ts` 的 `selectTabBar()` 在各 tab 页 `onShow` 同步。
 
 UI 与样式规范见 [`docs/前端文档/小程序UI与样式规范.md`](../docs/前端文档/小程序UI与样式规范.md)，基础组件在 `src/components/ui/`。
+
+TDesign 图标依赖 `tdesign.gtimg.com` 的远程字体；正式环境需要把该域名加入微信公众平台的 downloadFile 合法域名，否则图标会显示为空白。
 
 ## 检查
 

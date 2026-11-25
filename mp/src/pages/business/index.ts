@@ -5,11 +5,9 @@ import { redirectToLogin, requiresLogin } from '../../lib/session'
 import { selectTabBar } from '../../lib/tab-bar'
 import type { MpMe } from '../../lib/types'
 
-type EntryTapEvent = {
-  currentTarget: {
-    dataset: {
-      route?: unknown
-    }
+type ShortcutTapEvent = {
+  detail: {
+    route?: unknown
   }
 }
 
@@ -40,9 +38,9 @@ Page({
     }
   },
 
-  /** dataset 值来自模板，仍按常量表反查，避免任意字符串进入导航函数。 */
-  onEntry(event: EntryTapEvent) {
-    const route = event.currentTarget.dataset.route
+  /** 组件 detail 来自模板，仍按常量表反查，避免任意字符串进入导航函数。 */
+  onShortcut(event: ShortcutTapEvent) {
+    const route = event.detail.route
     const entry = BUSINESS_ENTRIES.find(item => item.route === route)
     if (entry !== undefined) {
       openRoute(entry.route)

@@ -1,3 +1,1 @@
-.security__hint {
-  padding: 0 var(--space-1);
-}
+/* 账号安全页由 ui-page-shell、ui-group、ui-cell 与 ui-tag 组合。 */

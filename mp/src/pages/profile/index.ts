@@ -1,17 +1,16 @@
-import { avatarInitial, resolveAvatar } from '../../lib/avatar'
+import { resolveAvatar } from '../../lib/avatar'
 import { errorMessage, loadMe, logout } from '../../lib/auth'
 import { openRoute, ROUTES } from '../../lib/routes'
 import { redirectToLogin, requiresLogin } from '../../lib/session'
 import { selectTabBar } from '../../lib/tab-bar'
 import type { MpMe } from '../../lib/types'
-import { confirmModal } from '../../lib/ui'
+import { confirmModal, DANGER_CONFIRM_COLOR } from '../../lib/ui'
 
 Page({
   data: {
     loading: true,
     me: null as MpMe | null,
     avatarSrc: '',
-    avatarText: '?',
     error: '',
   },
 
@@ -24,11 +23,7 @@ Page({
     this.setData({ loading: true, error: '' })
     try {
       const me = await loadMe()
-      this.setData({
-        loading: false,
-        me,
-        avatarText: avatarInitial(me.user.displayName),
-      })
+      this.setData({ loading: false, me })
       const avatarSrc = await resolveAvatar(me.user)
       if (this.data.me?.user.id === me.user.id) {
         this.setData({ avatarSrc: avatarSrc ?? '' })
@@ -63,6 +58,7 @@ Page({
       title: '退出登录',
       content: '退出后下次进入需要重新登录。',
       confirmText: '退出',
+      confirmColor: DANGER_CONFIRM_COLOR,
     })
     if (!confirmed) {
       return

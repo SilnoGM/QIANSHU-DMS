@@ -1,18 +1,24 @@
 .ui-card {
   box-sizing: border-box;
-  margin-bottom: var(--section-gap);
-  padding: var(--space-4);
+  margin-bottom: var(--card-gap);
+  padding: var(--space-5);
   background: var(--color-surface);
+  border: var(--border-width) solid var(--color-border);
   border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+}
+
+.ui-card--no-padding {
+  padding: 0;
 }
 
 .ui-card__header {
-  margin-bottom: var(--space-2);
+  margin-bottom: var(--space-3);
 }
 
 .ui-card__title {
   color: var(--color-text-primary);
-  font-size: var(--font-size-headline);
+  font-size: var(--font-size-card-title);
   font-weight: var(--font-weight-semibold);
   line-height: var(--line-height-tight);
 }

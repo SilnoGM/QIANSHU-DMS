@@ -12,6 +12,8 @@ Page({
     loggedOut: false,
     username: '',
     password: '',
+    usernameFocused: false,
+    passwordFocused: false,
     error: '',
   },
 
@@ -59,11 +61,27 @@ Page({
   },
 
   onUsername(event: InputChangeEvent) {
-    this.setData({ username: event.detail.value })
+    this.setData({ username: event.detail.value, error: '' })
   },
 
   onPassword(event: InputChangeEvent) {
-    this.setData({ password: event.detail.value })
+    this.setData({ password: event.detail.value, error: '' })
+  },
+
+  onUsernameFocus() {
+    this.setData({ usernameFocused: true })
+  },
+
+  onUsernameBlur() {
+    this.setData({ usernameFocused: false })
+  },
+
+  onPasswordFocus() {
+    this.setData({ passwordFocused: true })
+  },
+
+  onPasswordBlur() {
+    this.setData({ passwordFocused: false })
   },
 
   async onSubmit() {
@@ -74,7 +92,7 @@ Page({
     const username = this.data.username.trim()
     const password = this.data.password
     if (username.length === 0 || password.length === 0) {
-      wx.showToast({ title: '请输入工号和密码', icon: 'none' })
+      this.setData({ error: '请输入工号和密码' })
       return
     }
 

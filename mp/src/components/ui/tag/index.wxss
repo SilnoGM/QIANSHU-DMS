@@ -1,0 +1,40 @@
+.ui-tag {
+  display: inline-flex;
+  align-items: center;
+  box-sizing: border-box;
+  height: 40rpx;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-tag);
+  font-size: var(--font-size-caption);
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.ui-tag__dot {
+  width: var(--space-1);
+  height: var(--space-1);
+  margin-right: var(--space-1);
+  border-radius: var(--radius-pill);
+  background: currentColor;
+}
+
+.ui-tag--success {
+  background: var(--color-success-soft);
+  color: var(--color-success);
+}
+
+.ui-tag--warning {
+  background: var(--color-warning-soft);
+  color: var(--color-warning);
+}
+
+.ui-tag--danger {
+  background: var(--color-danger-soft);
+  color: var(--color-danger);
+}
+
+.ui-tag--info,
+.ui-tag--neutral {
+  background: var(--color-info-soft);
+  color: var(--color-info);
+}

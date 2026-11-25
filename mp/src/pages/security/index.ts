@@ -8,9 +8,11 @@ Page({
     loading: true,
     error: '',
     passwordStatus: '',
+    passwordVariant: 'info',
     accountLastLogin: '',
     currentBindingOpenid: '',
     currentBindingLastLogin: '',
+    currentBindingBoundAt: '',
   },
 
   onShow() {
@@ -24,10 +26,12 @@ Page({
       const current = me.bindings.find(binding => binding.current) ?? null
       this.setData({
         loading: false,
-        passwordStatus: me.user.mustChangePassword ? '需修改' : '正常',
+        passwordStatus: me.user.mustChangePassword ? '需修改' : '已设置',
+        passwordVariant: me.user.mustChangePassword ? 'warning' : 'success',
         accountLastLogin: formatShanghai(me.user.lastLoginAt),
         currentBindingOpenid: current?.maskedOpenid ?? '—',
         currentBindingLastLogin: formatShanghai(current?.lastLoginAt ?? null),
+        currentBindingBoundAt: formatShanghai(current?.boundAt ?? null),
       })
     }
     catch (error) {

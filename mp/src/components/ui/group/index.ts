@@ -1,12 +1,16 @@
 Component({
+  options: {
+    multipleSlots: true,
+  },
+
   properties: {
     title: {
       type: String,
       value: '',
     },
-    inset: {
-      type: Boolean,
-      value: true,
+    footer: {
+      type: String,
+      value: '',
     },
   },
 })
