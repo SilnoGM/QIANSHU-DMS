@@ -103,6 +103,15 @@ else {
         fail('登录页不能作为 tabBar 页面')
       }
     }
+
+    if (tabBar !== null && tabBar.custom === true) {
+      for (const extension of REQUIRED_PAGE_EXTENSIONS) {
+        await requireFile(
+          path.join(sourceRoot, `custom-tab-bar/index${extension}`),
+          `custom-tab-bar/index${extension}`,
+        )
+      }
+    }
   }
 
   if (!failed) {

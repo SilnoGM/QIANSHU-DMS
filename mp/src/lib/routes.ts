@@ -6,7 +6,6 @@
  */
 export const ROUTES = {
   login: '/pages/login/index',
-  home: '/pages/home/index',
   business: '/pages/business/index',
   profile: '/pages/profile/index',
   todos: '/pages/todos/index',
@@ -20,8 +19,8 @@ export const ROUTES = {
 export type RoutePath = (typeof ROUTES)[keyof typeof ROUTES]
 
 const TAB_ROUTES: ReadonlySet<string> = new Set([
-  ROUTES.home,
   ROUTES.business,
+  ROUTES.todos,
   ROUTES.profile,
 ])
 

@@ -34,7 +34,7 @@ Page({
     try {
       const result = await loginSilently()
       if (result.status === 'BOUND') {
-        wx.switchTab({ url: ROUTES.home })
+        wx.switchTab({ url: ROUTES.business })
         return
       }
       this.setData({ loading: false, unbound: true })
@@ -85,7 +85,7 @@ Page({
         title: result.addedBinding ? '已新增微信绑定' : '登录成功',
         icon: 'success',
       })
-      wx.switchTab({ url: ROUTES.home })
+      wx.switchTab({ url: ROUTES.business })
     }
     catch (error) {
       this.setData({ error: errorMessage(error) })

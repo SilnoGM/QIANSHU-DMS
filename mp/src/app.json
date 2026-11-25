@@ -1,7 +1,6 @@
 {
   "pages": [
     "pages/login/index",
-    "pages/home/index",
     "pages/business/index",
     "pages/profile/index",
     "pages/todos/index",
@@ -18,18 +17,19 @@
     "backgroundColor": "#f5f6f7"
   },
   "tabBar": {
+    "custom": true,
     "color": "#8f959e",
-    "selectedColor": "#0052d9",
+    "selectedColor": "#008236",
     "backgroundColor": "#ffffff",
-    "borderStyle": "black",
+    "borderStyle": "white",
     "list": [
-      {
-        "pagePath": "pages/home/index",
-        "text": "首页"
-      },
       {
         "pagePath": "pages/business/index",
         "text": "业务"
+      },
+      {
+        "pagePath": "pages/todos/index",
+        "text": "待办"
       },
       {
         "pagePath": "pages/profile/index",

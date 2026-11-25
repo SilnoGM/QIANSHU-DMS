@@ -1,5 +1,5 @@
 .profile {
-  padding: 32rpx 24rpx 48rpx;
+  padding: 32rpx 24rpx 200rpx;
 }
 
 .profile__state {

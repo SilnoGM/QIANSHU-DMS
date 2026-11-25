@@ -1,17 +1,33 @@
 <view class="business">
-  <view class="business__hint">首阶段仅提供页面框架，以下模块将在后续版本开放。</view>
+  <view wx:if="{{loading}}" class="business__state">加载中…</view>
 
-  <view
-    wx:for="{{entries}}"
-    wx:key="route"
-    class="business__item"
-    data-route="{{item.route}}"
-    bind:tap="onEntry"
-  >
-    <view class="business__item-main">
-      <view class="business__item-label">{{item.label}}</view>
-      <view class="business__item-note">{{item.note}}</view>
+  <block wx:elif="{{me}}">
+    <view class="business__hello">你好，{{me.user.displayName}}</view>
+    <view class="business__meta">{{me.user.username}} · 已绑定 {{me.bindings.length}} 个微信</view>
+
+    <view wx:if="{{me.user.mustChangePassword}}" class="business__warn">
+      请先在电脑端修改密码后再使用小程序。
     </view>
-    <view class="business__item-arrow">›</view>
+
+    <view class="business__section">业务入口</view>
+    <view class="business__grid">
+      <view
+        wx:for="{{entries}}"
+        wx:key="route"
+        class="business__grid-item"
+        data-route="{{item.route}}"
+        bind:tap="onEntry"
+      >
+        <view class="business__grid-label">{{item.label}}</view>
+        <view class="business__grid-note">{{item.note}}</view>
+      </view>
+    </view>
+
+    <view class="business__placeholder">当前版本提供登录、绑定管理与页面框架，业务功能将在后续版本开放。</view>
+  </block>
+
+  <view wx:else class="business__state">
+    <view class="business__error">{{error}}</view>
+    <t-button theme="primary" size="large" block bind:tap="load">重试</t-button>
   </view>
 </view>
