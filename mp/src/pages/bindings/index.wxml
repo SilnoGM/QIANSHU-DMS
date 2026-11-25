@@ -1,0 +1,39 @@
+<ui-page-shell
+  loading="{{loading}}"
+  error="{{error}}"
+  empty="{{bindings.length === 0}}"
+  emptyTitle="暂无绑定"
+  emptyDescription="在当前微信下完成一次工号密码绑定后，会显示在这里。"
+  retryText="重试"
+  bind:retry="load"
+>
+  <block wx:if="{{bindings.length > 0}}">
+    <ui-group title="已绑定的微信（{{bindings.length}}/3）">
+      <view
+        wx:for="{{bindings}}"
+        wx:key="id"
+        class="bindings__row {{index !== bindings.length - 1 ? 'bindings__row--divider' : ''}}"
+      >
+        <view class="bindings__main">
+          <view class="bindings__id">
+            {{item.maskedOpenid}}
+            <text wx:if="{{item.current}}" class="bindings__current">当前</text>
+          </view>
+          <view class="bindings__note ui-footnote">
+            绑定于 {{item.boundAtText}} · 最近登录 {{item.lastLoginAtText}}
+          </view>
+        </view>
+        <view
+          class="bindings__remove"
+          data-id="{{item.id}}"
+          data-current="{{item.current}}"
+          bind:tap="onRemove"
+        >移除</view>
+      </view>
+    </ui-group>
+
+    <view class="bindings__hint ui-footnote">
+      要绑定另一个微信：请在微信中切换到另一个账号，再打开本小程序，用同一工号密码完成绑定。
+    </view>
+  </block>
+</ui-page-shell>

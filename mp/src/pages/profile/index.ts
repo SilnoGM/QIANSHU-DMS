@@ -1,46 +1,22 @@
-import { errorMessage, loadMe, logout, removeBinding } from '../../lib/auth'
-import { formatShanghai } from '../../lib/datetime'
+import { avatarInitial, resolveAvatar } from '../../lib/avatar'
+import { errorMessage, loadMe, logout } from '../../lib/auth'
 import { openRoute, ROUTES } from '../../lib/routes'
 import { redirectToLogin, requiresLogin } from '../../lib/session'
 import { selectTabBar } from '../../lib/tab-bar'
-import type { MpBinding, MpMe } from '../../lib/types'
+import type { MpMe } from '../../lib/types'
 import { confirmModal } from '../../lib/ui'
-
-interface BindingView extends MpBinding {
-  boundAtText: string
-  lastLoginAtText: string
-}
-
-type RemoveTapEvent = {
-  currentTarget: {
-    dataset: {
-      id?: unknown
-      current?: unknown
-    }
-  }
-}
-
-function toBindingView(binding: MpBinding): BindingView {
-  return {
-    ...binding,
-    boundAtText: formatShanghai(binding.boundAt),
-    lastLoginAtText: formatShanghai(binding.lastLoginAt),
-  }
-}
 
 Page({
   data: {
     loading: true,
     me: null as MpMe | null,
-    bindings: [] as BindingView[],
-    version: 'dev',
+    avatarSrc: '',
+    avatarText: '?',
     error: '',
   },
 
   onShow() {
     selectTabBar(this, 2)
-    const account = wx.getAccountInfoSync()
-    this.setData({ version: account.miniProgram.version || 'dev' })
     void this.load()
   },
 
@@ -51,53 +27,35 @@ Page({
       this.setData({
         loading: false,
         me,
-        bindings: me.bindings.map(toBindingView),
+        avatarText: avatarInitial(me.user.displayName),
       })
+      const avatarSrc = await resolveAvatar(me.user)
+      if (this.data.me?.user.id === me.user.id) {
+        this.setData({ avatarSrc: avatarSrc ?? '' })
+      }
     }
     catch (error) {
-      const message = errorMessage(error)
-      this.setData({ loading: false, me: null, error: message })
+      this.setData({ loading: false, me: null, error: errorMessage(error) })
       if (requiresLogin(error)) {
         redirectToLogin()
       }
     }
   },
 
-  onMyProfile() {
+  onPersonalInfo() {
     openRoute(ROUTES.myProfile)
   },
 
-  async onRemove(event: RemoveTapEvent) {
-    const id = event.currentTarget.dataset.id
-    const current = event.currentTarget.dataset.current === true
-    if (typeof id !== 'string' || id.length === 0) {
-      return
-    }
+  onBindings() {
+    openRoute(ROUTES.bindings)
+  },
 
-    const confirmed = await confirmModal({
-      title: '移除微信绑定',
-      content: current
-        ? '移除当前微信后需要重新用工号密码绑定，是否继续？'
-        : '移除后该微信需要重新用工号密码绑定，是否继续？',
-      confirmText: '移除',
-      confirmColor: '#e7000b',
-    })
-    if (!confirmed) {
-      return
-    }
+  onSecurity() {
+    openRoute(ROUTES.security)
+  },
 
-    try {
-      await removeBinding(id)
-      if (current) {
-        redirectToLogin()
-        return
-      }
-      wx.showToast({ title: '已移除', icon: 'success' })
-      await this.load()
-    }
-    catch (error) {
-      wx.showToast({ title: errorMessage(error), icon: 'none' })
-    }
+  onAbout() {
+    openRoute(ROUTES.about)
   },
 
   async onLogout() {

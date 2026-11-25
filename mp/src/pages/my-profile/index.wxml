@@ -1,5 +1,24 @@
 <ui-page-shell
-  placeholder
-  emptyTitle="我的资料"
-  emptyDescription="个人资料查看与偏好设置将在后续版本开放。"
-></ui-page-shell>
+  loading="{{loading}}"
+  error="{{error}}"
+  retryText="重试"
+  bind:retry="load"
+>
+  <block wx:if="{{me}}">
+    <ui-group>
+      <ui-cell title="姓名" value="{{me.user.displayName}}" />
+      <ui-cell title="工号" value="{{me.user.username}}" />
+      <ui-cell title="手机号" value="{{me.user.mobileE164 || '未填写'}}" />
+      <ui-cell title="邮箱" value="{{me.user.email || '未填写'}}" />
+      <ui-cell
+        title="密码状态"
+        value="{{me.user.mustChangePassword ? '需修改' : '正常'}}"
+        divider="{{false}}"
+      />
+    </ui-group>
+
+    <view class="detail__hint ui-footnote">
+      如需修改，请在公司电脑端打开 DMS「我的资料」修改。
+    </view>
+  </block>
+</ui-page-shell>

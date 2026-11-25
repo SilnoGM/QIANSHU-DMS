@@ -1,0 +1,20 @@
+<ui-page-shell
+  loading="{{loading}}"
+  error="{{error}}"
+  retryText="重试"
+  bind:retry="load"
+>
+  <ui-group title="账号">
+    <ui-cell title="密码状态" value="{{passwordStatus}}" />
+    <ui-cell title="账号最近登录" value="{{accountLastLogin}}" divider="{{false}}" />
+  </ui-group>
+
+  <ui-group title="当前微信">
+    <ui-cell title="微信标识" value="{{currentBindingOpenid}}" />
+    <ui-cell title="最近登录" value="{{currentBindingLastLogin}}" divider="{{false}}" />
+  </ui-group>
+
+  <view class="security__hint ui-footnote">
+    如需修改密码，请在公司电脑端打开 DMS 操作。
+  </view>
+</ui-page-shell>

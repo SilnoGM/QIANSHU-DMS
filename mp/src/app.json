@@ -8,7 +8,10 @@
     "pages/purchase/index",
     "pages/sales/index",
     "pages/finance/index",
-    "pages/my-profile/index"
+    "pages/my-profile/index",
+    "pages/bindings/index",
+    "pages/security/index",
+    "pages/about/index"
   ],
   "window": {
     "navigationBarTitleText": "千树数管系统小助理",

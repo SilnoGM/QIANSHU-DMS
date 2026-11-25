@@ -28,6 +28,10 @@ Component({
       type: String,
       value: '重试',
     },
+    tabPage: {
+      type: Boolean,
+      value: false,
+    },
   },
 
   methods: {

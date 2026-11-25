@@ -1,4 +1,5 @@
 <ui-page-shell
+  tab-page
   loading="{{loading}}"
   error="{{error}}"
   retryText="重试"
@@ -7,58 +8,45 @@
   <block wx:if="{{me}}">
     <ui-card>
       <view class="profile__identity">
-        <view class="ui-title">{{me.user.displayName}}</view>
-        <view class="profile__meta ui-subhead">{{me.user.username}} · v{{version}}</view>
+        <image
+          wx:if="{{avatarSrc}}"
+          class="profile__avatar"
+          src="{{avatarSrc}}"
+          mode="aspectFill"
+        />
+        <view wx:else class="profile__avatar profile__avatar--fallback">{{avatarText}}</view>
+        <view class="profile__name ui-title">{{me.user.displayName}}</view>
       </view>
     </ui-card>
 
     <ui-group>
+      <ui-cell title="个人信息" arrow bind:tap="onPersonalInfo" />
       <ui-cell
-        title="我的资料"
-        note="个人信息查看（建设中）"
+        title="微信绑定"
+        value="已绑定 {{me.bindings.length}} 个"
+        arrow
+        bind:tap="onBindings"
+      />
+      <ui-cell
+        title="账号安全"
         arrow
         divider="{{false}}"
-        bind:tap="onMyProfile"
+        bind:tap="onSecurity"
       />
     </ui-group>
 
-    <ui-group title="已绑定的微信">
-      <view
-        wx:for="{{bindings}}"
-        wx:key="id"
-        class="profile__binding {{index !== bindings.length - 1 ? 'profile__binding--divider' : ''}}"
-      >
-        <view class="profile__binding-main">
-          <view class="profile__binding-id">
-            {{item.maskedOpenid}}
-            <text wx:if="{{item.current}}" class="profile__current">当前</text>
-          </view>
-          <view class="profile__binding-note ui-footnote">
-            绑定于 {{item.boundAtText}} · 最近登录 {{item.lastLoginAtText}}
-          </view>
-        </view>
-        <view
-          class="profile__remove"
-          data-id="{{item.id}}"
-          data-current="{{item.current}}"
-          bind:tap="onRemove"
-        >移除</view>
-      </view>
-      <view wx:if="{{bindings.length === 0}}" class="profile__empty ui-subhead">
-        暂无绑定
-      </view>
+    <ui-group>
+      <ui-cell title="关于与帮助" arrow divider="{{false}}" bind:tap="onAbout" />
     </ui-group>
 
-    <view class="profile__hint ui-footnote">
-      要绑定第二个微信：请在微信中切换到另一个账号，再打开本小程序，用同一工号密码完成绑定。
+    <view class="profile__logout">
+      <ui-button
+        style="display: block; width: 100%;"
+        variant="danger-text"
+        size="large"
+        block
+        bind:tap="onLogout"
+      >退出登录</ui-button>
     </view>
-
-    <ui-button
-      style="display: block; width: 100%;"
-      variant="danger-text"
-      size="large"
-      block
-      bind:tap="onLogout"
-    >退出登录</ui-button>
   </block>
 </ui-page-shell>

@@ -3,6 +3,10 @@ export interface MpUser {
   username: string
   displayName: string
   mustChangePassword: boolean
+  mobileE164: string | null
+  email: string | null
+  avatarAssetId: string | null
+  lastLoginAt: string | null
 }
 
 export interface MpBinding {

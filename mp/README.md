@@ -19,7 +19,9 @@
 
 - tabBar：自定义悬浮分段胶囊（`src/custom-tab-bar/`），业务 / 待办 / 我的；选中色块在三个按钮间滑动（220ms），跟随系统蓝，Dock 使用毛玻璃与深浅色适配；双态图标在 `src/assets/tabbar/`；
 - 登录页 `pages/login` 是启动入口，不在 tabBar；登录成功后进入「业务」tab；
-- 业务 tab 内是开票、采购、销售、财务入口；待办是中间 tab；我的资料从「我的」进入；占位页统一复用 `components/ui/page-shell` 与 `components/ui/status-view`；
+- 业务 tab 内是开票、采购、销售、财务入口；待办是中间 tab；
+- 「我的」是个人资料主页：个人信息、微信绑定、账号安全、关于与帮助四个二级页；头像通过 Bearer 下载并本地缓存，无头像回退姓名首字；
+- 占位页统一复用 `components/ui/page-shell` 与 `components/ui/status-view`；
 - 路由常量集中在 `src/lib/routes.ts`：tabBar 页面走 `wx.switchTab`，普通页面走 `wx.navigateTo`，调用方统一用 `openRoute()`；
 - 受保护页面统一调用 `guardAuthenticatedPage()`（`src/lib/session.ts`），登录失效时回到登录页；
 - 自定义 tabBar 的选中态由 `src/lib/tab-bar.ts` 的 `selectTabBar()` 在各 tab 页 `onShow` 同步。

@@ -1,8 +1,11 @@
 .ui-page-shell {
   box-sizing: border-box;
   min-height: 100vh;
-  padding: var(--space-4) var(--page-padding-x)
-    calc(var(--tabbar-reserved-height) + env(safe-area-inset-bottom));
+  padding: var(--space-4) var(--page-padding-x) var(--space-6);
+}
+
+.ui-page-shell--tab {
+  padding-bottom: calc(var(--tabbar-reserved-height) + env(safe-area-inset-bottom));
 }
 
 .ui-page-shell__state {

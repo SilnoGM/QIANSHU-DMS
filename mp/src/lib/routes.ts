@@ -14,6 +14,9 @@ export const ROUTES = {
   sales: '/pages/sales/index',
   finance: '/pages/finance/index',
   myProfile: '/pages/my-profile/index',
+  bindings: '/pages/bindings/index',
+  security: '/pages/security/index',
+  about: '/pages/about/index',
 } as const
 
 export type RoutePath = (typeof ROUTES)[keyof typeof ROUTES]
