@@ -36,6 +36,10 @@ interface MpUserBody {
   username: string
   displayName: string
   mustChangePassword: boolean
+  mobileE164: string | null
+  email: string | null
+  avatarAssetId: string | null
+  lastLoginAt: string | null
 }
 
 interface MpBindingBody {
@@ -309,12 +313,16 @@ describe('Mini Program auth API with Bearer sessions and PostgreSQL', () => {
       'me',
       'token',
     ])
-    expect(bindBody.me.user).toEqual({
+    expect(bindBody.me.user).toMatchObject({
       id: user.id,
       username: user.username,
       displayName: user.displayName,
       mustChangePassword: false,
+      mobileE164: null,
+      email: null,
+      avatarAssetId: null,
     })
+    expect(typeof bindBody.me.user.lastLoginAt).toBe('string')
     expect(bindBody.me.currentBindingId).toBe(bindBody.me.bindings[0]?.id)
     expect(bindBody.me.bindings).toHaveLength(1)
     expect(bindBody.me.bindings[0]?.maskedOpenid).toBe(truncateOpenid(openid))
@@ -361,6 +369,57 @@ describe('Mini Program auth API with Bearer sessions and PostgreSQL', () => {
     await request(application.getHttpServer())
       .get('/api/mp/auth/me')
       .set('Cookie', webCookiePair)
+      .expect(401)
+  })
+
+  it('returns self profile fields and serves avatar only over Bearer', async () => {
+    const { user, password } = await createUser()
+    const email = `mp-e2e-${randomUUID()}@example.com`
+    const mobileE164 = `+8869${Date.now().toString().slice(-8)}`
+    await prisma.userProfile.update({
+      where: { userId: user.id },
+      data: { email, emailNormalized: email.toLowerCase(), mobileE164 },
+    })
+    const openid = newOpenid()
+
+    const bindBody = readResponseBody<MpBindBody>(
+      await bindMp({ openid, username: user.username, password }).expect(200),
+    )
+    const meBody = readResponseBody<MpMeBody>(
+      await meWithToken(bindBody.token).expect(200),
+    )
+
+    expect(meBody.user).toMatchObject({
+      mobileE164,
+      email,
+      avatarAssetId: null,
+    })
+    expect(typeof meBody.user.lastLoginAt).toBe('string')
+
+    const avatarResponse = await request(application.getHttpServer())
+      .get('/api/mp/profile/avatar')
+      .set('Authorization', `Bearer ${bindBody.token}`)
+      .expect(404)
+    expect(readResponseBody<ApiErrorBody>(avatarResponse).code).toBe(
+      'MP_AVATAR_NOT_FOUND',
+    )
+    expect(avatarResponse.headers['cache-control']).toBe('private, no-store')
+
+    await request(application.getHttpServer())
+      .get('/api/mp/profile/avatar')
+      .expect(401)
+
+    const webLogin = await request(application.getHttpServer())
+      .post('/api/auth/login')
+      .set(CSRF_HEADERS)
+      .send({ username: user.username, password })
+      .expect(200)
+    const webCookiePair = readSetCookie(webLogin).split(';', 1)[0] ?? ''
+    const webToken = webCookiePair.slice('qianshu_session_dev='.length)
+
+    await request(application.getHttpServer())
+      .get('/api/mp/profile/avatar')
+      .set('Authorization', `Bearer ${webToken}`)
       .expect(401)
   })
 

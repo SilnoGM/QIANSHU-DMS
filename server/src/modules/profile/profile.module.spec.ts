@@ -4,6 +4,7 @@ import { AuthModule } from '../auth/auth.module'
 import { MediaModule } from '../media/media.module'
 import { ProfileAvatarService } from './profile-avatar.service'
 import { ProfileController } from './profile.controller'
+import { MpProfileAvatarController } from './mp-profile-avatar.controller'
 import { ProfileModule } from './profile.module'
 import { UserProfileService } from './user-profile.service'
 
@@ -16,6 +17,7 @@ describe('ProfileModule metadata', () => {
     ])
     expect(Reflect.getMetadata('controllers', ProfileModule)).toEqual([
       ProfileController,
+      MpProfileAvatarController,
     ])
     expect(Reflect.getMetadata('providers', ProfileModule)).toEqual([
       ProfileAvatarService,

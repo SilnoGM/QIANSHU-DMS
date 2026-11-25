@@ -50,6 +50,18 @@ export class MpUserDto {
 
   @ApiProperty({ type: 'boolean' })
   mustChangePassword!: boolean
+
+  @ApiProperty({ type: 'string', maxLength: 16, nullable: true })
+  mobileE164!: string | null
+
+  @ApiProperty({ type: 'string', maxLength: 254, nullable: true })
+  email!: string | null
+
+  @ApiProperty({ type: 'string', format: 'uuid', nullable: true })
+  avatarAssetId!: string | null
+
+  @ApiProperty({ type: 'string', format: 'date-time', nullable: true })
+  lastLoginAt!: string | null
 }
 
 export class MpBindingDto {

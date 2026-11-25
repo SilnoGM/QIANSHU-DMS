@@ -44,6 +44,13 @@ export type MpIdentityWithUserRecord = MpIdentityRecord & Readonly<{
   user: MpIdentityUserSummary
 }>
 
+export type MpUserProfileSnapshot = Readonly<{
+  lastLoginAt: Date | null
+  mobileE164: string | null
+  email: string | null
+  avatarAssetId: string | null
+}>
+
 const UNIQUE_VIOLATION_CODE = 'P2002'
 
 /**
@@ -82,6 +89,36 @@ export class MpIdentityRepository {
       where: { usernameNormalized },
       select: { id: true, username: true, displayName: true },
     })
+  }
+
+  /** 本人资料展示只需要安全快照；不读取密码、权限或任何管理字段。 */
+  async findUserProfileSnapshot(
+    userId: string,
+  ): Promise<MpUserProfileSnapshot | null> {
+    const row = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: {
+        lastLoginAt: true,
+        profile: {
+          select: {
+            mobileE164: true,
+            email: true,
+            avatarMediaAssetId: true,
+          },
+        },
+      },
+    })
+
+    if (row === null) {
+      return null
+    }
+
+    return {
+      lastLoginAt: row.lastLoginAt,
+      mobileE164: row.profile?.mobileE164 ?? null,
+      email: row.profile?.email ?? null,
+      avatarAssetId: row.profile?.avatarMediaAssetId ?? null,
+    }
   }
 
   listByOpenid(openid: string): Promise<MpIdentityWithUserRecord[]> {

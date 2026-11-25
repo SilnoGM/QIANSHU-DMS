@@ -40,6 +40,13 @@ const BINDING = {
   createdAt: NOW,
 }
 
+const PROFILE_SNAPSHOT = {
+  lastLoginAt: NOW,
+  mobileE164: '886912345678',
+  email: 'mp@example.com',
+  avatarAssetId: '7c1f2b3a-4d5e-4f60-8a91-b2c3d4e5f601',
+}
+
 const AUTH_CONTEXT = {
   sessionId: SESSION.id,
   userId: USER_ID,
@@ -81,6 +88,7 @@ function createFixture() {
     createInTransaction: jest.fn(),
     touchLastLoginInTransaction: jest.fn(),
     listForUser: jest.fn(),
+    findUserProfileSnapshot: jest.fn().mockResolvedValue(PROFILE_SNAPSHOT),
     findForUserInTransaction: jest.fn(),
     deleteForUserInTransaction: jest.fn(),
     transaction: jest.fn(async (run: (tx: unknown) => Promise<unknown>) => run(TX)),
@@ -282,6 +290,10 @@ describe('MpAuthService', () => {
         username: 'mp-admin',
         displayName: '小程序测试管理员',
         mustChangePassword: false,
+        mobileE164: '886912345678',
+        email: 'mp@example.com',
+        avatarAssetId: '7c1f2b3a-4d5e-4f60-8a91-b2c3d4e5f601',
+        lastLoginAt: NOW.toISOString(),
       },
       permissions: ['mp:read'],
       bindings: [
@@ -294,6 +306,22 @@ describe('MpAuthService', () => {
         },
       ],
       currentBindingId: BINDING_ID,
+    })
+  })
+
+  it('资料快照缺失时返回可空字段而不是报错', async () => {
+    const fixture = createFixture()
+    fixture.accessControl.getPermissionCodes.mockResolvedValue([])
+    fixture.identities.listForUser.mockResolvedValue([])
+    fixture.identities.findUserProfileSnapshot.mockResolvedValue(null)
+
+    const result = await fixture.service.me(AUTH_CONTEXT)
+
+    expect(result.user).toMatchObject({
+      mobileE164: null,
+      email: null,
+      avatarAssetId: null,
+      lastLoginAt: null,
     })
   })
 

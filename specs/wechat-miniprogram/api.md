@@ -19,7 +19,11 @@
     "id": "uuid",
     "username": "mp-test",
     "displayName": "张三",
-    "mustChangePassword": false
+    "mustChangePassword": false,
+    "mobileE164": "+886912345678",
+    "email": "zhangsan@example.com",
+    "avatarAssetId": "uuid-or-null",
+    "lastLoginAt": "2026-11-23T10:05:00.000Z"
   },
   "permissions": ["invoice-requests:read", "invoice-requests:return"],
   "bindings": [
@@ -36,6 +40,8 @@
 ```
 
 `maskedOpenid` 只保留前 4 位与后 4 位；完整 `openid` 不出接口、不进审计。
+
+`user` 中的 `mobileE164`、`email`、`avatarAssetId`、`lastLoginAt` 均可为 `null`，仅返回当前登录人自己的资料；`lastLoginAt` 是账号全局最近登录时间，当前微信最近登录仍取绑定项的 `lastLoginAt`。
 
 ## 1. `POST /api/mp/auth/login`
 
@@ -120,6 +126,18 @@
 - 删除的是其他绑定：当前会话不受影响；
 - 删除最后一条绑定后，该账号只能重新走账密绑定。
 
+## 7. `GET /api/mp/profile/avatar`
+
+| 项 | 内容 |
+| --- | --- |
+| 鉴权 | Bearer（`session: required` + `auth: bearer`） |
+| 请求 | 无（只取当前登录人自己的头像） |
+| 成功 | `200` 图片流（`image/jpeg` / `image/png` / `image/webp`）+ `ETag`，`Cache-Control: private, no-store` |
+| 无上传头像 | `404 MP_AVATAR_NOT_FOUND`（包括历史外链头像） |
+| 错误 | `401 AUTHENTICATION_REQUIRED`、`404 MP_AVATAR_NOT_FOUND`、`503 MEDIA_STORAGE_UNAVAILABLE` |
+
+客户端用 `wx.downloadFile` 携带 Bearer 下载，成功后保存到本地并按 `userId + avatarAssetId` 缓存；无头像或下载失败时回退姓名首字。服务端不接受任意 `assetId`，避免通过头像接口枚举媒体对象。
+
 ## 错误码汇总
 
 | HTTP | code | 场景 |
@@ -129,6 +147,7 @@
 | 401 | `AUTHENTICATION_REQUIRED` | Bearer 缺失、过期、已撤销或通道不匹配 |
 | 403 | `PASSWORD_CHANGE_REQUIRED` | 强制改密状态下访问业务接口（首阶段不出现） |
 | 404 | `MP_BINDING_NOT_FOUND` | 删除不属于本人或不存在的绑定 |
+| 404 | `MP_AVATAR_NOT_FOUND` | 当前账号没有可用的媒体头像 |
 | 409 | `MP_IDENTITY_ALREADY_BOUND` | 该微信已绑定其他账号 |
 | 409 | `MP_BINDING_LIMIT_REACHED` | 超过 3 条绑定 |
 | 422 | `VALIDATION_FAILED` | 字段缺失、超长或类型错误 |
@@ -136,6 +155,7 @@
 | 503 | `MP_AUTH_UNAVAILABLE` | 服务端未配置小程序凭据 |
 | 503 | `WECHAT_UNAVAILABLE` | 微信接口超时或网络失败 |
 | 503 | `AUTH_SERVICE_UNAVAILABLE` | 数据库或权限读取暂时不可用 |
+| 503 | `MEDIA_STORAGE_UNAVAILABLE` | 头像存储暂时不可用 |
 
 ## 契约元数据
 
@@ -166,6 +186,8 @@
 ```
 
 写操作（`logout`、`DELETE bindings`）额外声明 `csrf: false`。`auth: 'bearer'` 只在显式声明时输出到 `x-qianshu-contract`，Web 的既有 operation 保持字节不变。
+
+头像读取接口 `mp_profile_avatar` 同样使用 `session: 'required'` + `auth: 'bearer'`，并声明 `privateNoStore` 与 `404 MP_AVATAR_NOT_FOUND`。
 
 ## 第二阶段接口（本阶段不实现）
 

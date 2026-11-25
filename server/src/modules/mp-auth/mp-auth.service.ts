@@ -16,10 +16,12 @@ import { ApiException } from '../../infrastructure/http/api.exception'
 import {
   type MpBindingDto,
   type MpMeDto,
+  type MpUserDto,
 } from './dto/mp-auth.dto'
 import {
   MpIdentityRepository,
   type MpIdentityRecord,
+  type MpUserProfileSnapshot,
 } from './mp-identity.repository'
 import { maskOpenid } from './mp-identity.mask'
 import {
@@ -188,15 +190,18 @@ export class MpAuthService {
 
   async me(auth: RequestAuthContext): Promise<MpMeDto> {
     const permissions = await this.readPermissions(auth.userId)
-    const bindings = await this.identities.listForUser(auth.userId)
+    const [bindings, snapshot] = await Promise.all([
+      this.identities.listForUser(auth.userId),
+      this.identities.findUserProfileSnapshot(auth.userId),
+    ])
 
     return {
-      user: {
+      user: this.toUserDto({
         id: auth.userId,
         username: auth.username,
         displayName: auth.displayName,
         mustChangePassword: auth.mustChangePassword,
-      },
+      }, snapshot),
       permissions,
       bindings: bindings.map(binding =>
         this.toBindingDto(binding, auth.mpIdentityId),
@@ -269,20 +274,44 @@ export class MpAuthService {
     permissions: string[],
     currentBindingId: string | null,
   ): Promise<MpMeDto> {
-    const bindings = await this.identities.listForUser(session.userId)
+    const [bindings, snapshot] = await Promise.all([
+      this.identities.listForUser(session.userId),
+      this.identities.findUserProfileSnapshot(session.userId),
+    ])
 
     return {
-      user: {
+      user: this.toUserDto({
         id: session.userId,
         username: session.username,
         displayName: session.displayName,
         mustChangePassword: session.mustChangePassword,
-      },
+      }, snapshot),
       permissions,
       bindings: bindings.map(binding =>
         this.toBindingDto(binding, currentBindingId),
       ),
       currentBindingId,
+    }
+  }
+
+  private toUserDto(
+    user: {
+      id: string
+      username: string
+      displayName: string
+      mustChangePassword: boolean
+    },
+    snapshot: MpUserProfileSnapshot | null,
+  ): MpUserDto {
+    return {
+      id: user.id,
+      username: user.username,
+      displayName: user.displayName,
+      mustChangePassword: user.mustChangePassword,
+      mobileE164: snapshot?.mobileE164 ?? null,
+      email: snapshot?.email ?? null,
+      avatarAssetId: snapshot?.avatarAssetId ?? null,
+      lastLoginAt: snapshot?.lastLoginAt?.toISOString() ?? null,
     }
   }
 
