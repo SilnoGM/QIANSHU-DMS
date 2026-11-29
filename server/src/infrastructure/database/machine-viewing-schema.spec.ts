@@ -31,6 +31,10 @@ const rescheduleNotificationMigration = readFileSync(
   resolve(serverRoot, 'prisma/migrations/20261122130000_machine_viewing_reschedule_notification/migration.sql'),
   'utf8',
 )
+const feedbackNotificationMigration = readFileSync(
+  resolve(serverRoot, 'prisma/migrations/20261129100000_machine_viewing_feedback_notification/migration.sql'),
+  'utf8',
+)
 const permissionConstants = readFileSync(
   resolve(serverRoot, 'src/modules/access-control/permission.constants.ts'),
   'utf8',
@@ -172,6 +176,18 @@ describe('machine viewing appointment database contract', () => {
     expect(rescheduleNotificationMigration).toContain('machine viewing created policy quiet hours were not updated')
     // 通知模板由管理员配置，迁移不内置默认文案。
     expect(rescheduleNotificationMigration).not.toContain('INSERT INTO "notification_templates"')
+  })
+
+  it('pre-creates the feedback event channels without seeding content', () => {
+    expect(feedbackNotificationMigration).toContain(`'MACHINE_VIEWING_APPOINTMENT_FEEDBACK'`)
+    expect(feedbackNotificationMigration).toContain(`'IN_APP'`)
+    expect(feedbackNotificationMigration).toContain(`'WECOM'`)
+    expect(feedbackNotificationMigration).toContain(`'COMMAND_TARGET'`)
+    expect(feedbackNotificationMigration).toContain(
+      `'{"enabled":true,"start":"23:00","end":"08:45","timezone":"Asia/Shanghai"}'::jsonb`,
+    )
+    // 内容由管理员在事件配置页补充，迁移只建渠道。
+    expect(feedbackNotificationMigration).not.toContain('INSERT INTO "notification_event_channel_messages"')
   })
 
   it('adds the update permission and mutation audit events in a separate additive migration', () => {

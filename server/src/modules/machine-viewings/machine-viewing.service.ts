@@ -43,6 +43,7 @@ import {
   isMachineViewingToday,
   MachineViewingNotificationTextUnavailableError,
   publishAppointmentNotification,
+  publishFeedbackNotification,
   publishRescheduleNotification,
   renderManualAppointmentNotificationText,
   type MachineViewingManualNotificationText,
@@ -96,6 +97,7 @@ const EDITABLE_SELECT = {
   status: true,
   feedback: true,
   scheduleRevision: true,
+  createdByUserId: true,
 } satisfies Prisma.MachineViewingAppointmentSelect
 
 @Injectable()
@@ -553,6 +555,18 @@ export class MachineViewingService {
             ...(normalized.cancelReason === null ? {} : { cancelReason: normalized.cancelReason }),
           },
         })
+        // 只有首次填写反馈才通知预约提交人；已反馈后的修改走上面的 FEEDBACK_EDIT 分支，不发事件。
+        if (normalized.status === 'FEEDBACK_GIVEN' && normalized.feedback !== null) {
+          await publishFeedbackNotification(
+            transaction,
+            this.notifications,
+            previous,
+            previous.createdByUserId,
+            normalized.feedback,
+            now,
+            context.actorUserId,
+          )
+        }
         return await this.requireDto(transaction, id)
       }, { timeout: 30_000 })
     }

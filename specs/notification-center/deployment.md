@@ -399,6 +399,8 @@ pnpm -C server notifications:machine-viewing-scan --dry-run
 
 按通知中心现行约定，迁移只创建 `MACHINE_VIEWING_APPOINTMENT_RESCHEDULED` 的策略行，不内置模板；上线前需在通知策略页为 `operations.machine-viewing.rescheduled` 配置站内/小助理正文。`operations.machine-viewing.created` 沿用既有已配置模板；迁移会把该事件小助理渠道的静默时间覆盖为 `22:00–08:30`，确保 08:30 批次不再被延后到 09:00。
 
+`MACHINE_VIEWING_APPOINTMENT_FEEDBACK` 由迁移预建站内与企业微信两条事件渠道，默认 `COMMAND_TARGET` 且 `enabled=false`、不带任何消息内容；上线前需在事件配置页为两条渠道补充正文并启用，否则通知只落 `FAILED`，但不会阻断反馈提交。反馈只通知预约提交人，且仅在首次填写反馈时发布。
+
 仓库资产：
 
 - [`qianshu-dms-machine-viewing-notification-scan.service`](../../deploy/docker/systemd/qianshu-dms-machine-viewing-notification-scan.service)
