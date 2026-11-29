@@ -3,7 +3,7 @@ import { parseReleaseNoteItem } from '../../components/business/QsReleaseNotesCo
 
 const TWD_PREFIX = 'NT$'
 
-/** 首页金额统一按台币展示；≥1 万使用「萬」，完整金额用于 tooltip/aria。 */
+/** 首页金额统一按台币展示；≥1 万使用「万」，≥1 亿使用「亿」，完整金额用于 tooltip/aria。 */
 export function formatTwdAmount(amount: string | null | undefined): string {
   if (amount === null || amount === undefined || amount.trim() === '') {
     return '—'
@@ -13,10 +13,22 @@ export function formatTwdAmount(amount: string | null | undefined): string {
     return '—'
   }
   const absolute = Math.abs(value)
+  const roundedWan = Math.abs(Number((value / 10_000).toFixed(1)))
+  if (absolute >= 100_000_000 || roundedWan >= 10_000) {
+    const scaled = value / 100_000_000
+    const text = scaled.toLocaleString('zh-TW', {
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 3,
+    })
+    return `${TWD_PREFIX}${text}亿`
+  }
   if (absolute >= 10_000) {
     const scaled = value / 10_000
-    const text = scaled.toFixed(1).replace(/\.0$/u, '')
-    return `${TWD_PREFIX}${text}萬`
+    const text = scaled.toLocaleString('zh-TW', {
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 1,
+    })
+    return `${TWD_PREFIX}${text}万`
   }
   return `${TWD_PREFIX}${value.toLocaleString('zh-TW', {
     minimumFractionDigits: 0,

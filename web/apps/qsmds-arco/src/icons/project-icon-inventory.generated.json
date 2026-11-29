@@ -1786,6 +1786,7 @@
       "apps/qsmds-arco/src/views/admin/fund-account-management/list/fund-account-create-modal.vue",
       "apps/qsmds-arco/src/views/admin/product-management/list/index.vue",
       "apps/qsmds-arco/src/views/component_library/basic/components/QsToastShowcase.vue",
+      "apps/qsmds-arco/src/views/home/components/HomeTargetCard.vue",
       "apps/qsmds-arco/src/views/operations/purchase-orders/purchase-order-list-payment-action.vue",
       "apps/qsmds-arco/src/views/operations/sales-orders/sales-order-terminate-modal.vue",
       "apps/qsmds-arco/src/views/operations/warehouse-arrivals/packaging-history-modal.vue",
@@ -2349,6 +2350,7 @@
     "category": "通用图标",
     "source": "iconify",
     "usages": [
+      "apps/qsmds-arco/src/views/home/components/HomeTargetCard.vue",
       "apps/qsmds-arco/src/views/system/basic-data/regions/region-scope-tree.vue"
     ]
   },
@@ -4056,6 +4058,7 @@
     "category": "通用图标",
     "source": "iconify",
     "usages": [
+      "apps/qsmds-arco/src/views/home/components/HomeTargetCard.vue",
       "apps/qsmds-arco/src/views/system/sales-performance/index.vue"
     ]
   },
@@ -4549,7 +4552,8 @@
     "category": "通用图标",
     "source": "iconify",
     "usages": [
-      "apps/qsmds-arco/src/components/AppAccountButton/index.vue"
+      "apps/qsmds-arco/src/components/AppAccountButton/index.vue",
+      "apps/qsmds-arco/src/views/home/components/HomeTargetCard.vue"
     ]
   },
   {

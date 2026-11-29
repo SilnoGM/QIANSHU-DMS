@@ -14,9 +14,14 @@ import {
   versionSummary,
 } from '../../src/views/home/home.logic'
 
-test('首页台币金额按万缩写，完整金额保留两位小数', () => {
-  assert.equal(formatTwdAmount('500000.00'), 'NT$50萬')
-  assert.equal(formatTwdAmount('86500.00'), 'NT$8.7萬')
+test('首页台币金额按万/亿缩写，完整金额保留两位小数', () => {
+  assert.equal(formatTwdAmount('500000.00'), 'NT$50万')
+  assert.equal(formatTwdAmount('86500.00'), 'NT$8.7万')
+  assert.equal(formatTwdAmount('10000000.00'), 'NT$1,000万')
+  assert.equal(formatTwdAmount('99999000.00'), 'NT$9,999.9万')
+  assert.equal(formatTwdAmount('99999999.00'), 'NT$1亿')
+  assert.equal(formatTwdAmount('100000000.00'), 'NT$1亿')
+  assert.equal(formatTwdAmount('162200100.00'), 'NT$1.622亿')
   assert.equal(formatTwdAmount('1234.00'), 'NT$1,234')
   assert.equal(formatTwdAmount('0.00'), 'NT$0')
   assert.equal(formatTwdAmount(null), '—')

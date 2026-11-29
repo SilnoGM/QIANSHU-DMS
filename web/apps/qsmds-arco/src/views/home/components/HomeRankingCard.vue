@@ -88,7 +88,7 @@ function isZeroAmount(amount: string): boolean {
         </span>
       </div>
 
-      <div class="mt-2 border-b border-border/60 flex gap-3 items-end justify-between">
+      <div class="mt-2 flex gap-3 items-end justify-between">
         <div class="flex gap-4 min-w-0" role="tablist" :aria-label="t('home.ranking.title')">
           <button
             v-for="option in [
@@ -106,7 +106,7 @@ function isZeroAmount(amount: string): boolean {
             {{ option.label }}
             <span
               v-if="period === option.value"
-              class="rounded-full bg-primary h-0.5 left-0 right-0 absolute -bottom-px"
+              class="rounded-full bg-primary h-0.5 bottom-0 left-0 right-0 absolute"
               aria-hidden="true"
             />
           </button>
