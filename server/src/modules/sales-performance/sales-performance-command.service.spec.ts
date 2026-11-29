@@ -33,7 +33,13 @@ function createFixture(existing: { targetAmount: { toFixed: () => string } } | n
   const prisma = {
     $transaction: jest.fn(async (callback: (client: typeof transaction) => Promise<unknown>) => callback(transaction)),
     user: {
-      findUnique: jest.fn().mockResolvedValue({ id: TARGET_USER_ID }),
+      findUnique: jest.fn().mockResolvedValue({
+        id: TARGET_USER_ID,
+        roles: [{ userId: TARGET_USER_ID }],
+      }),
+    },
+    userRole: {
+      count: jest.fn().mockResolvedValue(1),
     },
   }
   const audit = { record: jest.fn().mockResolvedValue({}) }
@@ -42,6 +48,7 @@ function createFixture(existing: { targetAmount: { toFixed: () => string } } | n
       prisma as unknown as PrismaService,
       audit,
     ),
+    prisma,
     transaction,
     audit,
   }
@@ -105,6 +112,38 @@ describe('SalesPerformanceCommandService', () => {
       TARGET_USER_ID,
       { year: 2026, annualTargetAmount: '6000000' },
     )).rejects.toBeInstanceOf(ApiException)
+    expect(transaction.salesPerformanceTarget.upsert).not.toHaveBeenCalled()
+  })
+
+  it('rejects a self update from a non-operations user', async () => {
+    const { service, prisma, transaction } = createFixture()
+    prisma.userRole.count.mockResolvedValue(0)
+
+    await expect(service.updateSelf(
+      { actorUserId: ACTOR_ID, requestId: 'req-target-5' },
+      { monthlyTargetAmount: '500000' },
+    )).rejects.toMatchObject({
+      status: HttpStatus.FORBIDDEN,
+      code: 'SALES_PERFORMANCE_PARTICIPANT_ONLY',
+    })
+    expect(transaction.salesPerformanceTarget.upsert).not.toHaveBeenCalled()
+  })
+
+  it('rejects an admin update for a user without the operations role', async () => {
+    const { service, prisma, transaction } = createFixture()
+    prisma.user.findUnique.mockResolvedValue({
+      id: TARGET_USER_ID,
+      roles: [],
+    })
+
+    await expect(service.updateForUser(
+      { actorUserId: ACTOR_ID, requestId: 'req-target-6' },
+      TARGET_USER_ID,
+      { year: 2026, annualTargetAmount: '6000000' },
+    )).rejects.toMatchObject({
+      status: HttpStatus.NOT_FOUND,
+      code: 'SALES_PERFORMANCE_TARGET_USER_NOT_FOUND',
+    })
     expect(transaction.salesPerformanceTarget.upsert).not.toHaveBeenCalled()
   })
 })

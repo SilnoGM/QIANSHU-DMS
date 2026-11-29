@@ -1,6 +1,5 @@
 import type { PrismaService } from '../../infrastructure/database/prisma.service'
 import { Prisma } from '../../generated/prisma/client'
-import type { AccessControlService } from '../access-control/access-control.service'
 import { SalesPerformanceQueryService } from './sales-performance-query.service'
 
 type PrismaMock = {
@@ -11,6 +10,9 @@ type PrismaMock = {
   user: {
     findMany: jest.Mock
     findUnique: jest.Mock
+    count: jest.Mock
+  }
+  userRole: {
     count: jest.Mock
   }
   salesPerformanceTarget: {
@@ -30,21 +32,17 @@ function createFixture() {
       findUnique: jest.fn(),
       count: jest.fn(),
     },
+    userRole: {
+      count: jest.fn().mockResolvedValue(0),
+    },
     salesPerformanceTarget: {
       findUnique: jest.fn(),
       findMany: jest.fn(),
     },
   }
-  const accessControl = {
-    getPermissionCodes: jest.fn(),
-  }
   return {
-    service: new SalesPerformanceQueryService(
-      prisma as unknown as PrismaService,
-      accessControl as unknown as AccessControlService,
-    ),
+    service: new SalesPerformanceQueryService(prisma as unknown as PrismaService),
     prisma,
-    accessControl,
   }
 }
 
@@ -71,17 +69,24 @@ describe('SalesPerformanceQueryService leaderboard', () => {
       person('u1', '甲'),
       person('u2', '乙'),
     ])
-    prisma.user.findUnique.mockResolvedValue(person('u3', '丙'))
 
     const result = await service.leaderboard('MONTH', 'u3', 12)
 
     expect(result.items.map(item => item.userId)).toEqual(['u2', 'u1'])
     expect(result.items.map(item => item.rank)).toEqual([1, 2])
-    expect(result.currentUser).toMatchObject({
-      userId: 'u3',
-      rank: null,
-      amount: '0.00',
-      orderCount: 0,
+    // 非运营人员不在参与人列表中，即使有订单也不参与排名。
+    expect(result.currentUser).toBeNull()
+
+    const participantCall = prisma.user.findMany.mock.calls[0] as [{
+      where: {
+        status: string
+        roles: { some: { role: { code: string } } }
+      }
+    }]
+    const participantWhere = participantCall[0].where
+    expect(participantWhere).toMatchObject({
+      status: 'ACTIVE',
+      roles: { some: { role: { code: 'operations_staff' } } },
     })
 
     const call = prisma.salesOrder.groupBy.mock.calls[0] as [{
@@ -100,6 +105,37 @@ describe('SalesPerformanceQueryService leaderboard', () => {
     ])
     expect(where.orderDate.gte).toBeInstanceOf(Date)
     expect(where.orderDate.lt).toBeInstanceOf(Date)
+  })
+
+  it('includes active operations staff with no orders in the participant pool', async () => {
+    const { service, prisma } = createFixture()
+    prisma.salesOrder.groupBy.mockResolvedValue([
+      {
+        issuerUserId: 'u2',
+        _sum: { agreedTotalAmount: new Prisma.Decimal('2000.00') },
+        _count: { _all: 3 },
+      },
+    ])
+    prisma.user.findMany.mockResolvedValue([
+      person('u1', '甲'),
+      person('u2', '乙'),
+      person('u3', '丙'),
+    ])
+
+    const result = await service.leaderboard('MONTH', 'u3', 12)
+
+    expect(result.items).toHaveLength(3)
+    expect(result.items[0]).toMatchObject({ userId: 'u2', rank: 1, amount: '2000.00' })
+    expect(result.items.find(item => item.userId === 'u3')).toMatchObject({
+      amount: '0.00',
+      orderCount: 0,
+    })
+    expect(result.currentUser).toMatchObject({
+      userId: 'u3',
+      amount: '0.00',
+      orderCount: 0,
+      isCurrentUser: true,
+    })
   })
 
   it('returns the real rank for the current user outside the top limit', async () => {
@@ -135,16 +171,13 @@ describe('SalesPerformanceQueryService leaderboard', () => {
 })
 
 describe('SalesPerformanceQueryService current targets', () => {
-  it('prompts only a sales participant when the current month target is missing', async () => {
-    const { service, prisma, accessControl } = createFixture()
+  it('prompts only an operations participant when the current month target is missing', async () => {
+    const { service, prisma } = createFixture()
     prisma.salesPerformanceTarget.findUnique.mockResolvedValue(null)
     prisma.salesOrder.aggregate.mockResolvedValue({
       _sum: { agreedTotalAmount: new Prisma.Decimal('120000.00') },
     })
-    accessControl.getPermissionCodes.mockResolvedValue([
-      'sales-performance:read',
-      'sales-orders:create',
-    ])
+    prisma.userRole.count.mockResolvedValue(1)
 
     const result = await service.currentTargets('u1')
 
@@ -152,11 +185,26 @@ describe('SalesPerformanceQueryService current targets', () => {
     expect(result.annual).toBeNull()
     expect(result.monthlyAchievedAmount).toBe('120000.00')
     expect(result.monthlyProgressPercent).toBeNull()
+    expect(result.isParticipant).toBe(true)
     expect(result.shouldPromptMonthly).toBe(true)
   })
 
-  it('does not prompt a non-participant and computes progress from the target', async () => {
-    const { service, prisma, accessControl } = createFixture()
+  it('does not prompt a non-participant even when the current month target is missing', async () => {
+    const { service, prisma } = createFixture()
+    prisma.salesPerformanceTarget.findUnique.mockResolvedValue(null)
+    prisma.salesOrder.aggregate.mockResolvedValue({
+      _sum: { agreedTotalAmount: new Prisma.Decimal('0.00') },
+    })
+    prisma.userRole.count.mockResolvedValue(0)
+
+    const result = await service.currentTargets('u1')
+
+    expect(result.isParticipant).toBe(false)
+    expect(result.shouldPromptMonthly).toBe(false)
+  })
+
+  it('computes progress for an operations participant with a target', async () => {
+    const { service, prisma } = createFixture()
     prisma.salesPerformanceTarget.findUnique
       .mockResolvedValueOnce({
         periodType: 'MONTH',
@@ -167,10 +215,11 @@ describe('SalesPerformanceQueryService current targets', () => {
     prisma.salesOrder.aggregate
       .mockResolvedValueOnce({ _sum: { agreedTotalAmount: new Prisma.Decimal('392500.00') } })
       .mockResolvedValueOnce({ _sum: { agreedTotalAmount: new Prisma.Decimal('392500.00') } })
-    accessControl.getPermissionCodes.mockResolvedValue(['sales-performance:read'])
+    prisma.userRole.count.mockResolvedValue(1)
 
     const result = await service.currentTargets('u1')
 
+    expect(result.isParticipant).toBe(true)
     expect(result.monthly).toMatchObject({
       periodType: 'MONTH',
       targetAmount: '500000.00',
@@ -178,5 +227,27 @@ describe('SalesPerformanceQueryService current targets', () => {
     })
     expect(result.monthlyProgressPercent).toBe('78.5')
     expect(result.shouldPromptMonthly).toBe(false)
+  })
+})
+
+describe('SalesPerformanceQueryService admin target list', () => {
+  it('limits the configurable users to active operations staff', async () => {
+    const { service, prisma } = createFixture()
+    prisma.user.count.mockResolvedValue(0)
+    prisma.user.findMany.mockResolvedValue([])
+
+    const result = await service.adminTargets({ year: 2026 })
+
+    expect(result.items).toEqual([])
+    const countCall = prisma.user.count.mock.calls[0] as [{
+      where: {
+        status: string
+        roles: { some: { role: { code: string } } }
+      }
+    }]
+    expect(countCall[0].where).toMatchObject({
+      status: 'ACTIVE',
+      roles: { some: { role: { code: 'operations_staff' } } },
+    })
   })
 })

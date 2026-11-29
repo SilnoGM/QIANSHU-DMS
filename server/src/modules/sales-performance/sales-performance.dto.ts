@@ -76,7 +76,10 @@ export class SalesPerformanceCurrentTargetsDto {
   @ApiProperty({ type: 'string', nullable: true, description: '当年完成率，保留 1 位小数；无目标时为 null。' })
   annualProgressPercent!: string | null
 
-  @ApiProperty({ type: 'boolean', description: '仅销售参与人且当月无目标时为 true。' })
+  @ApiProperty({ type: 'boolean', description: '当前用户是否持有运营人员角色；只有参与人设置目标并出现在排行榜。' })
+  isParticipant!: boolean
+
+  @ApiProperty({ type: 'boolean', description: '仅运营人员且当月无目标时为 true。' })
   shouldPromptMonthly!: boolean
 }
 

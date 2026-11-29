@@ -81,7 +81,9 @@ export class SalesPerformanceController {
   @Put('targets/self')
   @RequirePermissions(SALES_PERFORMANCE_READ_PERMISSION)
   @ApiContractResponse({ status: HttpStatus.OK, type: SalesPerformanceCurrentTargetsDto })
-  @contract('sales_performance_targets_self_update', true)
+  @contract('sales_performance_targets_self_update', true, [
+    { status: 403, codes: ['SALES_PERFORMANCE_PARTICIPANT_ONLY'] },
+  ])
   async updateSelf(
     @Body() body: SalesPerformanceTargetSelfUpdateDto,
     @Req() request: object,

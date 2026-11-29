@@ -5,6 +5,7 @@ import { PrismaService } from '../../infrastructure/database/prisma.service'
 import { applyTransactionTimeouts } from '../../infrastructure/database/transaction-timeouts'
 import { ApiException } from '../../infrastructure/http/api.exception'
 import { AuditService } from '../audit/audit.service'
+import { SALES_PERFORMANCE_PARTICIPANT_ROLE_CODE } from './sales-performance.contract'
 import {
   currentPeriodStart,
   normalizeTargetAmount,
@@ -39,6 +40,13 @@ export class SalesPerformanceCommandService {
     context: SalesPerformanceCommandContext,
     input: SalesPerformanceTargetSelfUpdateDto,
   ): Promise<void> {
+    if (!await this.isOperationsStaff(context.actorUserId)) {
+      throw new ApiException(
+        HttpStatus.FORBIDDEN,
+        'SALES_PERFORMANCE_PARTICIPANT_ONLY',
+        '仅运营人员可设置业绩目标',
+      )
+    }
     const monthlyProvided = input.monthlyTargetAmount !== undefined
     const annualProvided = input.annualTargetAmount !== undefined
     if (!monthlyProvided && !annualProvided) {
@@ -75,13 +83,19 @@ export class SalesPerformanceCommandService {
   ): Promise<void> {
     const targetUser = await this.prisma.user.findUnique({
       where: { id: targetUserId },
-      select: { id: true },
+      select: {
+        id: true,
+        roles: {
+          where: { role: { code: SALES_PERFORMANCE_PARTICIPANT_ROLE_CODE } },
+          select: { userId: true },
+        },
+      },
     })
-    if (targetUser === null) {
+    if (targetUser === null || targetUser.roles.length === 0) {
       throw new ApiException(
         HttpStatus.NOT_FOUND,
         'SALES_PERFORMANCE_TARGET_USER_NOT_FOUND',
-        '目标用户不存在',
+        '目标用户不存在或不是运营人员',
       )
     }
 
@@ -223,6 +237,16 @@ export class SalesPerformanceCommandService {
       }
       throw error
     }
+  }
+
+  private async isOperationsStaff(userId: string): Promise<boolean> {
+    const count = await this.prisma.userRole.count({
+      where: {
+        userId,
+        role: { code: SALES_PERFORMANCE_PARTICIPANT_ROLE_CODE },
+      },
+    })
+    return count > 0
   }
 
   private normalizeOptionalAmount(value: string | null | undefined): string | null {

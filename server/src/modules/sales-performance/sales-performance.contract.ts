@@ -25,7 +25,7 @@ export const SALES_PERFORMANCE_TARGET_AMOUNT_PATTERN =
 export const SALES_PERFORMANCE_TARGET_MAX_INTEGER_DIGITS = 12
 export const SALES_PERFORMANCE_TARGET_MIN_AMOUNT = '0.01'
 
-/** 月初弹窗只面向销售参与人；财务、采运、管理员即使能看板也不被强制设定目标。 */
-export const SALES_PERFORMANCE_PARTICIPANT_PERMISSION = 'sales-orders:create' as const
+/** 目标设置与排行榜参与只认运营人员角色；财务、采运、管理员可查看但不参与。 */
+export const SALES_PERFORMANCE_PARTICIPANT_ROLE_CODE = 'operations_staff' as const
 
 export const SALES_PERFORMANCE_TIME_ZONE = 'Asia/Shanghai' as const

@@ -3,11 +3,10 @@ import { Injectable } from '@nestjs/common'
 import type { Prisma } from '../../generated/prisma/client'
 import { PrismaService } from '../../infrastructure/database/prisma.service'
 import { PERSON_REFERENCE_SELECT, toPersonReference, type PersonReference } from '../../infrastructure/database/person-reference'
-import { AccessControlService } from '../access-control/access-control.service'
 import {
   SALES_PERFORMANCE_CURRENCY_CODE,
   SALES_PERFORMANCE_ORDER_STATUSES,
-  SALES_PERFORMANCE_PARTICIPANT_PERMISSION,
+  SALES_PERFORMANCE_PARTICIPANT_ROLE_CODE,
   type SalesPerformancePeriod,
 } from './sales-performance.contract'
 import type {
@@ -51,20 +50,17 @@ interface LeaderboardAggregate {
 
 @Injectable()
 export class SalesPerformanceQueryService {
-  constructor(
-    private readonly prisma: PrismaService,
-    private readonly accessControl: AccessControlService,
-  ) {}
+  constructor(private readonly prisma: PrismaService) {}
 
   async currentTargets(userId: string): Promise<SalesPerformanceCurrentTargetsDto> {
     const monthRange = periodRange('MONTH')
     const yearRange = periodRange('YEAR')
-    const [monthly, annual, monthlyAggregate, annualAggregate, permissions] = await Promise.all([
+    const [monthly, annual, monthlyAggregate, annualAggregate, isParticipant] = await Promise.all([
       this.findTarget(userId, 'MONTH', monthRange.periodStart),
       this.findTarget(userId, 'YEAR', yearRange.periodStart),
       this.sumOrders(userId, monthRange),
       this.sumOrders(userId, yearRange),
-      this.accessControl.getPermissionCodes(userId),
+      this.isOperationsStaff(userId),
     ])
 
     const monthlyAchievedAmount = monthlyAggregate
@@ -78,8 +74,8 @@ export class SalesPerformanceQueryService {
       annualAchievedAmount,
       monthlyProgressPercent: progressPercent(monthlyAchievedAmount, monthly?.targetAmount.toFixed(2)),
       annualProgressPercent: progressPercent(annualAchievedAmount, annual?.targetAmount.toFixed(2)),
-      shouldPromptMonthly: monthly === null
-        && permissions.includes(SALES_PERFORMANCE_PARTICIPANT_PERMISSION),
+      isParticipant,
+      shouldPromptMonthly: isParticipant && monthly === null,
     }
   }
 
@@ -89,45 +85,42 @@ export class SalesPerformanceQueryService {
     limit: number,
   ): Promise<SalesPerformanceLeaderboardDto> {
     const range = periodRange(period)
-    const groups = await this.prisma.salesOrder.groupBy({
-      by: ['issuerUserId'],
-      where: {
-        currencyCode: SALES_PERFORMANCE_CURRENCY_CODE,
-        orderStatus: { in: [...SALES_PERFORMANCE_ORDER_STATUSES] },
-        orderDate: {
-          gte: toDateOnly(range.periodStart),
-          lt: toDateOnly(range.nextPeriodStart),
+    const [participants, groups] = await Promise.all([
+      this.prisma.user.findMany({
+        where: {
+          status: 'ACTIVE',
+          roles: { some: { role: { code: SALES_PERFORMANCE_PARTICIPANT_ROLE_CODE } } },
         },
-      },
-      _sum: { agreedTotalAmount: true },
-      _count: { _all: true },
-    })
+        select: PERSON_REFERENCE_SELECT,
+      }),
+      this.prisma.salesOrder.groupBy({
+        by: ['issuerUserId'],
+        where: {
+          currencyCode: SALES_PERFORMANCE_CURRENCY_CODE,
+          orderStatus: { in: [...SALES_PERFORMANCE_ORDER_STATUSES] },
+          orderDate: {
+            gte: toDateOnly(range.periodStart),
+            lt: toDateOnly(range.nextPeriodStart),
+          },
+        },
+        _sum: { agreedTotalAmount: true },
+        _count: { _all: true },
+      }),
+    ])
 
-    const userIds = groups.map(group => group.issuerUserId)
-    const users = await this.prisma.user.findMany({
-      where: {
-        id: { in: userIds },
-        status: 'ACTIVE',
-      },
-      select: PERSON_REFERENCE_SELECT,
-    })
-    const usersById = new Map(users.map(user => [user.id, toPersonReference(user)]))
-
-    const rows: LeaderboardAggregate[] = []
-    for (const group of groups) {
-      const person = usersById.get(group.issuerUserId)
-      if (person === undefined) {
-        continue
-      }
-      const amount = group._sum.agreedTotalAmount?.toFixed(2) ?? '0.00'
-      rows.push({
-        userId: group.issuerUserId,
+    const groupsByUser = new Map(groups.map(group => [group.issuerUserId, group]))
+    const rows: LeaderboardAggregate[] = participants.map((user) => {
+      const person = toPersonReference(user)
+      const group = groupsByUser.get(person.id)
+      const amount = group?._sum.agreedTotalAmount?.toFixed(2) ?? '0.00'
+      return {
+        userId: person.id,
         amount,
         amountUnits: parseAmountUnits(amount),
-        orderCount: group._count._all,
+        orderCount: group?._count._all ?? 0,
         person,
-      })
-    }
+      }
+    })
 
     rows.sort((left, right) => {
       const amountOrder = compareAmountUnits(left.amountUnits, right.amountUnits)
@@ -141,7 +134,8 @@ export class SalesPerformanceQueryService {
     })
 
     const top = rows.slice(0, limit)
-    const currentInTop = top.find(row => row.userId === currentUserId)
+    const currentIndex = rows.findIndex(row => row.userId === currentUserId)
+    const currentRow = currentIndex >= 0 ? rows[currentIndex] : null
     const items: SalesPerformanceLeaderboardItemDto[] = top.map((row, index) => ({
       rank: index + 1,
       userId: row.userId,
@@ -151,10 +145,17 @@ export class SalesPerformanceQueryService {
       orderCount: row.orderCount,
       isCurrentUser: row.userId === currentUserId,
     }))
-
-    const currentUser = currentInTop === undefined
-      ? await this.resolveCurrentUser(currentUserId, rows)
-      : items.find(item => item.userId === currentUserId) ?? null
+    const currentUser = currentRow === null
+      ? null
+      : {
+          rank: currentIndex + 1,
+          userId: currentRow.userId,
+          displayName: currentRow.person.displayName,
+          avatarUrl: currentRow.person.avatarUrl,
+          amount: currentRow.amount,
+          orderCount: currentRow.orderCount,
+          isCurrentUser: true,
+        }
 
     return {
       period,
@@ -173,6 +174,7 @@ export class SalesPerformanceQueryService {
     const keyword = query.keyword?.trim() ?? ''
     const where: Prisma.UserWhereInput = {
       status: 'ACTIVE',
+      roles: { some: { role: { code: SALES_PERFORMANCE_PARTICIPANT_ROLE_CODE } } },
       ...(keyword === ''
         ? {}
         : {
@@ -290,41 +292,14 @@ export class SalesPerformanceQueryService {
     }
   }
 
-  private async resolveCurrentUser(
-    userId: string,
-    rows: readonly LeaderboardAggregate[],
-  ): Promise<SalesPerformanceLeaderboardItemDto | null> {
-    const index = rows.findIndex(row => row.userId === userId)
-    if (index >= 0) {
-      const row = rows[index]
-      return {
-        rank: index + 1,
-        userId: row.userId,
-        displayName: row.person.displayName,
-        avatarUrl: row.person.avatarUrl,
-        amount: row.amount,
-        orderCount: row.orderCount,
-        isCurrentUser: true,
-      }
-    }
-
-    const user = await this.prisma.user.findUnique({
-      where: { id: userId },
-      select: PERSON_REFERENCE_SELECT,
+  private async isOperationsStaff(userId: string): Promise<boolean> {
+    const count = await this.prisma.userRole.count({
+      where: {
+        userId,
+        role: { code: SALES_PERFORMANCE_PARTICIPANT_ROLE_CODE },
+      },
     })
-    if (user === null) {
-      return null
-    }
-    const person = toPersonReference(user)
-    return {
-      rank: null,
-      userId: person.id,
-      displayName: person.displayName,
-      avatarUrl: person.avatarUrl,
-      amount: '0.00',
-      orderCount: 0,
-      isCurrentUser: true,
-    }
+    return count > 0
   }
 }
 
