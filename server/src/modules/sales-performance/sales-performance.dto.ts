@@ -237,6 +237,12 @@ export class SalesPerformanceLeaderboardDto {
   @ApiProperty({ enum: [SALES_PERFORMANCE_CURRENCY_CODE] })
   currencyCode!: typeof SALES_PERFORMANCE_CURRENCY_CODE
 
+  @ApiProperty({ type: 'integer', minimum: 0, description: '参与排行的运营人员总数。' })
+  participantCount!: number
+
+  @ApiProperty({ type: 'string', description: '全部参与人的台币业绩合计，两位小数。' })
+  teamTotalAmount!: string
+
   @ApiProperty({ type: () => [SalesPerformanceLeaderboardItemDto] })
   items!: SalesPerformanceLeaderboardItemDto[]
 

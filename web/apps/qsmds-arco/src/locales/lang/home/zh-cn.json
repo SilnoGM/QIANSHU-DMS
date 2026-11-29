@@ -75,7 +75,11 @@
       "myRank": "我的排名",
       "notRanked": "未上榜",
       "loadFailed": "排行榜加载失败",
-      "retry": "重试"
+      "retry": "重试",
+      "realtime": "实时",
+      "unit": "单位：新台币(NT$)",
+      "memberCount": "共 {count} 位成员上榜",
+      "teamTotal": "团队总计："
     },
     "targetPrompt": {
       "title": "设置本月业绩目标",

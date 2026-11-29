@@ -24,6 +24,29 @@ export function formatTwdAmount(amount: string | null | undefined): string {
   })}`
 }
 
+/**
+ * 排行榜专用金额：原型使用「万」并保留一位小数（含 .0），零值显示 NT$0。
+ * 目标卡仍使用 formatTwdAmount 的「萬」缩写，避免两处口径互相影响。
+ */
+export function formatLeaderboardAmount(amount: string | null | undefined): string {
+  if (amount === null || amount === undefined || amount.trim() === '') {
+    return 'NT$0'
+  }
+  const value = Number(amount)
+  if (!Number.isFinite(value)) {
+    return '—'
+  }
+  if (value === 0) {
+    return 'NT$0'
+  }
+  if (Math.abs(value) >= 10_000) {
+    return `${TWD_PREFIX}${(value / 10_000).toFixed(1)} 万`
+  }
+  return `${TWD_PREFIX}${value.toLocaleString('zh-TW', {
+    maximumFractionDigits: 0,
+  })}`
+}
+
 export function formatTwdFull(amount: string | null | undefined): string {
   if (amount === null || amount === undefined || amount.trim() === '') {
     return '—'

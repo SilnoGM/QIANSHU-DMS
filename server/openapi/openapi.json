@@ -149752,6 +149752,15 @@
               "TWD"
             ]
           },
+          "participantCount": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "参与排行的运营人员总数。"
+          },
+          "teamTotalAmount": {
+            "type": "string",
+            "description": "全部参与人的台币业绩合计，两位小数。"
+          },
           "items": {
             "type": "array",
             "items": {
@@ -149773,6 +149782,8 @@
           "periodStart",
           "periodEnd",
           "currencyCode",
+          "participantCount",
+          "teamTotalAmount",
           "items",
           "currentUser"
         ]

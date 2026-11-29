@@ -38,6 +38,7 @@ const bannerError = ref<string | null>(null)
 const targetController = ref<AbortController | null>(null)
 const leaderboardController = ref<AbortController | null>(null)
 const bannerController = ref<AbortController | null>(null)
+let leaderboardRefreshTimer: number | undefined
 
 async function loadTargets(): Promise<void> {
   if (!canReadPerformance.value) {
@@ -138,12 +139,22 @@ onMounted(() => {
     loadBanners(),
   ])
   eventBus.on('sales-performance-target-updated', loadTargets)
+  // 排行榜标注“实时”，页面可见时每分钟刷新一次；隐藏标签页不发请求。
+  leaderboardRefreshTimer = window.setInterval(() => {
+    if (document.visibilityState === 'visible') {
+      void loadLeaderboard()
+    }
+  }, 60_000)
 })
 
 onBeforeUnmount(() => {
   targetController.value?.abort()
   leaderboardController.value?.abort()
   bannerController.value?.abort()
+  if (leaderboardRefreshTimer !== undefined) {
+    window.clearInterval(leaderboardRefreshTimer)
+    leaderboardRefreshTimer = undefined
+  }
   eventBus.off('sales-performance-target-updated', loadTargets)
 })
 </script>

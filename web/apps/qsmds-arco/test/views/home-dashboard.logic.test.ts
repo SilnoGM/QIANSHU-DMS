@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
   clampProgressPercent,
+  formatLeaderboardAmount,
   formatPercent,
   formatTwdAmount,
   formatTwdFull,
@@ -21,6 +22,14 @@ test('首页台币金额按万缩写，完整金额保留两位小数', () => {
   assert.equal(formatTwdAmount(null), '—')
   assert.equal(formatTwdFull('500000.00'), 'NT$500,000.00')
   assert.equal(formatTwdFull(null), '—')
+})
+
+test('排行榜金额使用万并保留一位小数，零值显示 NT$0', () => {
+  assert.equal(formatLeaderboardAmount('7105000.00'), 'NT$710.5 万')
+  assert.equal(formatLeaderboardAmount('5070000.00'), 'NT$507.0 万')
+  assert.equal(formatLeaderboardAmount('0.00'), 'NT$0')
+  assert.equal(formatLeaderboardAmount('1.00'), 'NT$1')
+  assert.equal(formatLeaderboardAmount(null), 'NT$0')
 })
 
 test('完成率、进度环与差额使用同一口径', () => {

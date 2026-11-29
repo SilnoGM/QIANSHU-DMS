@@ -2106,6 +2106,15 @@
     ]
   },
   {
+    "name": "i-lucide:crown",
+    "label": "i-lucide:crown",
+    "category": "通用图标",
+    "source": "iconify",
+    "usages": [
+      "apps/qsmds-arco/src/views/home/components/HomeRankingCard.vue"
+    ]
+  },
+  {
     "name": "i-lucide:database",
     "label": "i-lucide:database",
     "category": "通用图标",

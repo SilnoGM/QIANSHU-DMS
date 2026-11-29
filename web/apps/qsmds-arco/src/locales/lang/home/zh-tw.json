@@ -75,7 +75,11 @@
       "myRank": "我的排名",
       "notRanked": "未上榜",
       "loadFailed": "排行榜載入失敗",
-      "retry": "重試"
+      "retry": "重試",
+      "realtime": "即時",
+      "unit": "單位：新台幣(NT$)",
+      "memberCount": "共 {count} 位成員上榜",
+      "teamTotal": "團隊總計："
     },
     "targetPrompt": {
       "title": "設定本月業績目標",

@@ -21,6 +21,7 @@ import type {
 } from './sales-performance.dto'
 import {
   compareAmountUnits,
+  formatAmountUnits,
   parseAmountUnits,
   periodRange,
   periodStartForYear,
@@ -162,6 +163,10 @@ export class SalesPerformanceQueryService {
       periodStart: range.periodStart,
       periodEnd: range.periodEnd,
       currencyCode: SALES_PERFORMANCE_CURRENCY_CODE,
+      participantCount: rows.length,
+      teamTotalAmount: formatAmountUnits(
+        rows.reduce((total, row) => total + row.amountUnits, 0n),
+      ),
       items,
       currentUser,
     }

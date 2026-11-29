@@ -75,7 +75,11 @@
       "myRank": "My rank",
       "notRanked": "Not ranked",
       "loadFailed": "Failed to load ranking",
-      "retry": "Retry"
+      "retry": "Retry",
+      "realtime": "Live",
+      "unit": "Unit: New Taiwan Dollar (NT$)",
+      "memberCount": "{count} members ranked",
+      "teamTotal": "Team total: "
     },
     "targetPrompt": {
       "title": "Set this month's target",

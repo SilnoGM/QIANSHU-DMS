@@ -74,6 +74,8 @@ describe('SalesPerformanceQueryService leaderboard', () => {
 
     expect(result.items.map(item => item.userId)).toEqual(['u2', 'u1'])
     expect(result.items.map(item => item.rank)).toEqual([1, 2])
+    expect(result.participantCount).toBe(2)
+    expect(result.teamTotalAmount).toBe('3000.00')
     // 非运营人员不在参与人列表中，即使有订单也不参与排名。
     expect(result.currentUser).toBeNull()
 
@@ -125,6 +127,8 @@ describe('SalesPerformanceQueryService leaderboard', () => {
     const result = await service.leaderboard('MONTH', 'u3', 12)
 
     expect(result.items).toHaveLength(3)
+    expect(result.participantCount).toBe(3)
+    expect(result.teamTotalAmount).toBe('2000.00')
     expect(result.items[0]).toMatchObject({ userId: 'u2', rank: 1, amount: '2000.00' })
     expect(result.items.find(item => item.userId === 'u3')).toMatchObject({
       amount: '0.00',
@@ -160,6 +164,8 @@ describe('SalesPerformanceQueryService leaderboard', () => {
     const result = await service.leaderboard('MONTH', 'u1', 1)
 
     expect(result.items.map(item => item.userId)).toEqual(['u2'])
+    expect(result.participantCount).toBe(2)
+    expect(result.teamTotalAmount).toBe('3000.00')
     expect(result.currentUser).toMatchObject({
       userId: 'u1',
       rank: 2,
