@@ -126,6 +126,207 @@ describe('WecomAdminService', () => {
     expect(result).toMatchObject({ key: 'default', isDefault: true, hasSecret: true })
   })
 
+  it('verifies one app membership through its own app and records the verification time', async () => {
+    const membership = {
+      id: 'membership-1',
+      userId: 'user-1',
+      verifiedAt: null,
+      user: { displayName: '孔凤来', username: 'qs-kongfenglai' },
+    }
+    const update = jest.fn().mockResolvedValue({})
+    const tx = { wecomAppMembership: { update } }
+    const prisma = {
+      wecomApp: {
+        findUnique: jest.fn().mockResolvedValue({
+          id: 'app-1',
+          key: 'company-finance',
+          corpId: 'ww-1',
+          agentId: 1000008,
+          secretEncrypted: 'enc:secret',
+          enabled: true,
+          status: 'ACTIVE',
+        }),
+      },
+      wecomAppMembership: { findUnique: jest.fn().mockResolvedValue(membership) },
+      wecomBinding: {
+        findUnique: jest.fn().mockResolvedValue({
+          wecomUserId: 'kfl-work@qianshuwork.cn',
+          status: 'ACTIVE',
+          verifiedAt: now,
+        }),
+      },
+      $transaction: jest.fn((callback: (value: typeof tx) => unknown) => Promise.resolve(callback(tx))),
+    }
+    const sendText = jest.fn().mockResolvedValue({ ok: true, msgId: 'msg-1' })
+    const instance = service(prisma, {
+      appTransport: {
+        sendText,
+        uploadImage: jest.fn(),
+        uploadImageUrl: jest.fn(),
+        sendImage: jest.fn(),
+        sendMpnews: jest.fn(),
+        sendMarkdown: jest.fn(),
+        sendTextcard: jest.fn(),
+        uploadFile: jest.fn(),
+        sendFile: jest.fn(),
+        sendNews: jest.fn(),
+      },
+    })
+
+    const result = await instance.verifyAppMember(
+      { actorUserId: 'actor-1', requestId: 'request-1' },
+      'app-1',
+      'user-1',
+    )
+
+    expect(result).toMatchObject({ userId: 'user-1', status: 'VERIFIED' })
+    expect(sendText).toHaveBeenCalledWith({
+      accessToken: 'token-1',
+      agentId: 1000008,
+      toUser: 'kfl-work@qianshuwork.cn',
+      content: expect.stringContaining('测试消息'),
+    })
+    expect(update).toHaveBeenCalledWith({
+      where: { id: 'membership-1' },
+      data: expect.objectContaining({
+        status: 'ACTIVE',
+        verifiedAt: expect.any(Date),
+        lastTestSentAt: expect.any(Date),
+      }),
+    })
+  })
+
+  it('does not mark a membership verified when the app test send fails', async () => {
+    const prisma = {
+      wecomApp: {
+        findUnique: jest.fn().mockResolvedValue({
+          id: 'app-1',
+          key: 'company-finance',
+          corpId: 'ww-1',
+          agentId: 1000008,
+          secretEncrypted: 'enc:secret',
+          enabled: true,
+          status: 'ACTIVE',
+        }),
+      },
+      wecomAppMembership: {
+        findUnique: jest.fn().mockResolvedValue({
+          id: 'membership-1',
+          userId: 'user-1',
+          verifiedAt: null,
+          user: { displayName: '孔凤来', username: 'qs-kongfenglai' },
+        }),
+      },
+      wecomBinding: {
+        findUnique: jest.fn().mockResolvedValue({
+          wecomUserId: 'kfl-work@qianshuwork.cn',
+          status: 'ACTIVE',
+          verifiedAt: now,
+        }),
+      },
+      $transaction: jest.fn(),
+    }
+    const instance = service(prisma, {
+      appTransport: {
+        sendText: jest.fn().mockResolvedValue({
+          ok: false,
+          kind: 'REJECTED',
+          code: 'WECOM_MEMBER_TEST_FAILED',
+          message: '当前服务器出口 IP 不在企业微信应用可信 IP 列表',
+        }),
+        uploadImage: jest.fn(),
+        uploadImageUrl: jest.fn(),
+        sendImage: jest.fn(),
+        sendMpnews: jest.fn(),
+        sendMarkdown: jest.fn(),
+        sendTextcard: jest.fn(),
+        uploadFile: jest.fn(),
+        sendFile: jest.fn(),
+        sendNews: jest.fn(),
+      },
+    })
+
+    await expect(instance.verifyAppMember(
+      { actorUserId: 'actor-1', requestId: 'request-1' },
+      'app-1',
+      'user-1',
+    )).rejects.toMatchObject({
+      status: 422,
+      code: 'WECOM_MEMBER_TEST_FAILED',
+    })
+    expect(prisma.$transaction).not.toHaveBeenCalled()
+  })
+
+  it('skips already verified members while verifying the rest of the batch', async () => {
+    const update = jest.fn().mockResolvedValue({})
+    const prisma = {
+      wecomApp: {
+        findUnique: jest.fn().mockResolvedValue({
+          id: 'app-1',
+          key: 'company-finance',
+          corpId: 'ww-1',
+          agentId: 1000008,
+          secretEncrypted: 'enc:secret',
+          enabled: true,
+          status: 'ACTIVE',
+        }),
+      },
+      wecomAppMembership: {
+        findMany: jest.fn().mockResolvedValue([
+          {
+            id: 'membership-1',
+            userId: 'user-1',
+            verifiedAt: now,
+            user: { displayName: '已验证', username: 'verified' },
+          },
+          {
+            id: 'membership-2',
+            userId: 'user-2',
+            verifiedAt: null,
+            user: { displayName: '待验证', username: 'pending' },
+          },
+        ]),
+        update,
+      },
+      wecomBinding: {
+        findUnique: jest.fn().mockResolvedValue({
+          wecomUserId: 'pending-work@qianshuwork.cn',
+          status: 'ACTIVE',
+          verifiedAt: now,
+        }),
+      },
+      $transaction: jest.fn((callback: (value: { wecomAppMembership: { update: jest.Mock } }) => unknown) => (
+        Promise.resolve(callback({ wecomAppMembership: { update } }))
+      )),
+    }
+    const sendText = jest.fn().mockResolvedValue({ ok: true, msgId: 'msg-2' })
+    const instance = service(prisma, {
+      appTransport: {
+        sendText,
+        uploadImage: jest.fn(),
+        uploadImageUrl: jest.fn(),
+        sendImage: jest.fn(),
+        sendMpnews: jest.fn(),
+        sendMarkdown: jest.fn(),
+        sendTextcard: jest.fn(),
+        uploadFile: jest.fn(),
+        sendFile: jest.fn(),
+        sendNews: jest.fn(),
+      },
+    })
+
+    const result = await instance.verifyAppMembers(
+      { actorUserId: 'actor-1', requestId: 'request-1' },
+      'app-1',
+      { userIds: ['user-1', 'user-2'], skipVerified: true },
+    )
+
+    expect(result).toMatchObject({ total: 2, verified: 1, failed: 0, skipped: 1 })
+    expect(sendText).toHaveBeenCalledTimes(1)
+    expect(result.results[0]).toMatchObject({ status: 'SKIPPED', code: 'ALREADY_VERIFIED' })
+    expect(result.results[1]).toMatchObject({ status: 'VERIFIED' })
+  })
+
   it('names only the missing fields when testing an incomplete app', async () => {
     const prisma = {
       wecomApp: {

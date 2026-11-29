@@ -1,5 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 import {
+  ArrayMaxSize,
   ArrayUnique,
   IsArray,
   IsBoolean,
@@ -143,6 +144,39 @@ export class WecomMembershipDto {
 
 export class WecomMembershipCreateDto {
   @ApiProperty({ format: 'uuid' }) @IsUUID() userId!: string
+}
+
+export class WecomAppMemberVerifyBatchDto {
+  @ApiProperty({ type: [String], maxItems: 50 })
+  @IsArray()
+  @ArrayMaxSize(50)
+  @ArrayUnique()
+  @IsUUID('4', { each: true })
+  userIds!: string[]
+
+  @ApiPropertyOptional({ default: true, description: '已验证成员默认跳过，避免重复发送测试消息' })
+  @IsOptional()
+  @IsBoolean()
+  skipVerified?: boolean
+}
+
+export class WecomMemberVerificationResultDto {
+  @ApiProperty({ format: 'uuid' }) userId!: string
+  @ApiProperty() userName!: string
+  @ApiProperty() username!: string
+  @ApiProperty({ enum: ['VERIFIED', 'FAILED', 'SKIPPED'] }) status!: string
+  @ApiProperty({ type: 'string', nullable: true }) code!: string | null
+  @ApiProperty({ type: 'string', nullable: true }) message!: string | null
+}
+
+export class WecomAppMemberVerifyBatchResultDto {
+  @ApiProperty({ format: 'uuid' }) appId!: string
+  @ApiProperty({ type: 'integer' }) total!: number
+  @ApiProperty({ type: 'integer' }) verified!: number
+  @ApiProperty({ type: 'integer' }) failed!: number
+  @ApiProperty({ type: 'integer' }) skipped!: number
+  @ApiProperty({ type: () => [WecomMemberVerificationResultDto] })
+  results!: WecomMemberVerificationResultDto[]
 }
 
 export class WecomTargetDto {
