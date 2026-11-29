@@ -1,0 +1,93 @@
+{
+  "home": {
+    "personal": {
+      "alias": "别名",
+      "noAlias": "未设置",
+      "phone": "电话",
+      "email": "邮箱",
+      "noPhone": "未填写",
+      "noEmail": "未填写"
+    },
+    "target": {
+      "title": "业绩目标",
+      "monthProgress": "{month}月进度",
+      "monthlyTarget": "本月目标",
+      "achieved": "已完成",
+      "remaining": "距离还差",
+      "annualTarget": "年度目标",
+      "annualAchieved": "年度达成",
+      "noMonthlyTarget": "未设置本月目标",
+      "noAnnualTarget": "未设置年度目标",
+      "setTarget": "设置目标",
+      "overachieved": "已超额",
+      "loadFailed": "目标加载失败",
+      "retry": "重试",
+      "noPermission": "当前账号没有查看业绩目标的权限"
+    },
+    "banner": {
+      "empty": "暂无公告",
+      "defaultCta": "查看详情",
+      "title": "通知公告",
+      "badge": "公告"
+    },
+    "posts": {
+      "title": "社群帖子",
+      "all": "全部",
+      "publish": "发布帖子",
+      "emptyTitle": "还没有帖子",
+      "emptyDescription": "发布第一条经验分享或签单战报。",
+      "loadFailed": "帖子加载失败",
+      "retry": "重试",
+      "delete": "删除",
+      "deleteTitle": "删除帖子",
+      "deleteDescription": "删除后不可恢复，确认删除这条帖子吗？",
+      "cancel": "取消",
+      "confirmDelete": "确认删除",
+      "deleting": "删除中…",
+      "createTitle": "发布帖子",
+      "category": "分类",
+      "postTitle": "标题",
+      "postTitlePlaceholder": "一句话概括这条帖子",
+      "content": "正文",
+      "contentPlaceholder": "写下你的经验、战报或技巧…",
+      "submit": "发布",
+      "submitting": "发布中…",
+      "validationTitle": "请填写标题",
+      "validationContent": "请填写正文"
+    },
+    "versions": {
+      "title": "系统版本",
+      "allLogs": "全部日志",
+      "latest": "Latest",
+      "current": "当前版本",
+      "empty": "暂无发布记录",
+      "loadFailed": "版本记录加载失败",
+      "retry": "重试"
+    },
+    "ranking": {
+      "title": "业绩排行榜",
+      "month": "本月度",
+      "year": "本年度",
+      "twdOnly": "仅统计台币订单",
+      "empty": "暂无业绩数据",
+      "noPermission": "当前账号没有查看业绩排行榜的权限",
+      "myRank": "我的排名",
+      "notRanked": "未上榜",
+      "loadFailed": "排行榜加载失败",
+      "retry": "重试"
+    },
+    "targetPrompt": {
+      "title": "设置本月业绩目标",
+      "description": "月初需要先设定本月台币业绩目标；设定后本月不再自动弹出。",
+      "monthLabel": "{month}月目标（台币）",
+      "amountLabel": "目标金额",
+      "placeholder": "例如 500000",
+      "annualHint": "年度目标 {amount}，月均建议 {suggested}",
+      "save": "保存目标",
+      "saving": "保存中…",
+      "error": "目标保存失败，请重试",
+      "logout": "退出登录",
+      "validation": "请输入大于 0 的台币目标金额"
+    }
+  }
+}

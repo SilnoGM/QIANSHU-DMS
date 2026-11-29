@@ -540,7 +540,7 @@ watch(() => props.modelValue, (visible) => {
               :disabled="loading"
             />
           </FaFormItem>
-          <FaFormItem name="issuerPrefix" label="出单人前缀" class="md:col-span-2">
+          <FaFormItem name="issuerPrefix" label="别名" class="md:col-span-2">
             <FaInput
               v-model="model.issuerPrefix"
               maxlength="3"

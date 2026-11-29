@@ -3,8 +3,10 @@ import type { RouteRecordRaw } from 'vue-router'
 import { $t } from '@/locales'
 import pinia from '@/store'
 import UserRoles from './modules/admin.user-roles'
+import Announcements from './modules/announcements'
 import ApplicationSettings from './modules/application.settings'
 import BasicData from './modules/basic.data'
+import CommunityManagement from './modules/community.management'
 import ComponentLibraryRoutes, {
   createRegionSelectorBrowserE2eRoutes,
   shouldEnableComponentLibrary,
@@ -16,6 +18,7 @@ import OperationsWorkbenchRoutes from './modules/operations.workbench'
 import ProductManagement from './modules/product.management'
 import ReleaseNotes from './modules/release.notes'
 import { financeWorkbench, purchaseTransportWorkbench } from './modules/role.workbenches'
+import SalesPerformance from './modules/sales.performance'
 import SupplierPaymentProfiles from './modules/supplier.payment.profiles'
 import SystemAudit from './modules/system.audit'
 import SystemNotifications from './modules/system.notifications'
@@ -119,6 +122,9 @@ const asyncRoutes: RouteRecordMainRaw[] = [
       ProductManagement,
       UserRoles,
       SupplierPaymentProfiles,
+      SalesPerformance,
+      Announcements,
+      CommunityManagement,
     ],
   },
   {

@@ -1,0 +1,93 @@
+{
+  "home": {
+    "personal": {
+      "alias": "Alias",
+      "noAlias": "Not set",
+      "phone": "Phone",
+      "email": "Email",
+      "noPhone": "Not provided",
+      "noEmail": "Not provided"
+    },
+    "target": {
+      "title": "Performance target",
+      "monthProgress": "{month} progress",
+      "monthlyTarget": "Monthly target",
+      "achieved": "Achieved",
+      "remaining": "Remaining",
+      "annualTarget": "Annual target",
+      "annualAchieved": "Annual achieved",
+      "noMonthlyTarget": "No monthly target set",
+      "noAnnualTarget": "No annual target set",
+      "setTarget": "Set target",
+      "overachieved": "Exceeded",
+      "loadFailed": "Failed to load target",
+      "retry": "Retry",
+      "noPermission": "You do not have permission to view performance targets"
+    },
+    "banner": {
+      "empty": "No announcements",
+      "defaultCta": "View details",
+      "title": "Announcements",
+      "badge": "Notice"
+    },
+    "posts": {
+      "title": "Community posts",
+      "all": "All",
+      "publish": "New post",
+      "emptyTitle": "No posts yet",
+      "emptyDescription": "Share the first experience or deal update.",
+      "loadFailed": "Failed to load posts",
+      "retry": "Retry",
+      "delete": "Delete",
+      "deleteTitle": "Delete post",
+      "deleteDescription": "Deletion cannot be undone. Delete this post?",
+      "cancel": "Cancel",
+      "confirmDelete": "Delete",
+      "deleting": "Deleting…",
+      "createTitle": "New post",
+      "category": "Category",
+      "postTitle": "Title",
+      "postTitlePlaceholder": "Summarize this post in one line",
+      "content": "Content",
+      "contentPlaceholder": "Share your experience, deal update, or tips…",
+      "submit": "Publish",
+      "submitting": "Publishing…",
+      "validationTitle": "Please enter a title",
+      "validationContent": "Please enter content"
+    },
+    "versions": {
+      "title": "System versions",
+      "allLogs": "All logs",
+      "latest": "Latest",
+      "current": "Current",
+      "empty": "No release notes",
+      "loadFailed": "Failed to load release notes",
+      "retry": "Retry"
+    },
+    "ranking": {
+      "title": "Performance ranking",
+      "month": "This month",
+      "year": "This year",
+      "twdOnly": "TWD orders only",
+      "empty": "No performance data",
+      "noPermission": "You do not have permission to view the performance ranking",
+      "myRank": "My rank",
+      "notRanked": "Not ranked",
+      "loadFailed": "Failed to load ranking",
+      "retry": "Retry"
+    },
+    "targetPrompt": {
+      "title": "Set this month's target",
+      "description": "Set your TWD performance target for this month. This prompt will not appear again this month after saving.",
+      "monthLabel": "{month} target (TWD)",
+      "amountLabel": "Target amount",
+      "placeholder": "e.g. 500000",
+      "annualHint": "Annual target {amount}; monthly suggestion {suggested}",
+      "save": "Save target",
+      "saving": "Saving…",
+      "error": "Failed to save target. Please retry.",
+      "logout": "Sign out",
+      "validation": "Enter a TWD target amount greater than 0"
+    }
+  }
+}

@@ -1,0 +1,329 @@
+<script setup lang="ts">
+import type {
+  SalesPerformanceAdminTargetUserDto,
+  SalesPerformanceTargetAdminUpdateDto,
+} from '@/api/generated/types.gen'
+import { computed, onMounted, ref } from 'vue'
+import { getApiClientFailureMessage } from '@/api/errors'
+import salesPerformanceApi from '@/api/modules/sales-performance'
+import QsGenericModal from '@/components/business/QsGenericModal/index.vue'
+import QsPersonDisplay from '@/components/business/QsPersonDisplay/index.vue'
+import { useAppAuth } from '@/composables/app/auth'
+import { formatTwdFull } from '@/views/home/home.logic'
+
+defineOptions({ name: 'SystemSalesPerformanceTargets' })
+
+const AMOUNT_PATTERN = /^\d{1,12}(?:\.\d{1,2})?$/u
+const MONTHS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] as const
+const now = new Date()
+const currentYear = now.getFullYear()
+
+const { auth } = useAppAuth()
+const canManage = computed(() => auth('sales-performance:manage'))
+
+const year = ref(currentYear)
+const yearOptions = computed(() =>
+  [currentYear - 1, currentYear, currentYear + 1].map(value => ({
+    label: String(value),
+    value,
+  })),
+)
+const keyword = ref('')
+const page = ref(1)
+const pageSize = 20
+const items = ref<SalesPerformanceAdminTargetUserDto[]>([])
+const total = ref(0)
+const loading = ref(false)
+const error = ref<string | null>(null)
+let controller: AbortController | null = null
+
+const editOpen = ref(false)
+const editUser = ref<SalesPerformanceAdminTargetUserDto | null>(null)
+const editAnnual = ref('')
+const editMonths = ref<string[]>(Array.from<string>({ length: 12 }).fill(''))
+const editError = ref<string | null>(null)
+const editSubmitting = ref(false)
+
+const totalPages = computed(() => Math.max(1, Math.ceil(total.value / pageSize)))
+
+async function load(targetPage = page.value): Promise<void> {
+  if (!canManage.value) {
+    return
+  }
+  controller?.abort()
+  const next = new AbortController()
+  controller = next
+  loading.value = true
+  error.value = null
+  try {
+    const response = await salesPerformanceApi.adminTargets(
+      {
+        year: year.value,
+        ...(keyword.value.trim() === '' ? {} : { keyword: keyword.value.trim() }),
+        page: targetPage,
+        pageSize,
+      },
+      next.signal,
+    )
+    items.value = response.data.items
+    total.value = response.data.total
+    page.value = response.data.page
+  }
+  catch (failure) {
+    if (!next.signal.aborted) {
+      error.value = getApiClientFailureMessage(failure, '目标列表加载失败')
+    }
+  }
+  finally {
+    if (controller === next) {
+      loading.value = false
+      controller = null
+    }
+  }
+}
+
+function search(): void {
+  void load(1)
+}
+
+function openEdit(user: SalesPerformanceAdminTargetUserDto): void {
+  editUser.value = user
+  editAnnual.value = user.annualTargetAmount ?? ''
+  editMonths.value = user.monthlyTargets
+    .slice()
+    .sort((left, right) => left.month - right.month)
+    .map(month => month.targetAmount ?? '')
+  editError.value = null
+  editOpen.value = true
+}
+
+function validateAmounts(): string | null {
+  const annual = editAnnual.value.trim()
+  if (annual !== '' && (!AMOUNT_PATTERN.test(annual) || Number(annual) <= 0)) {
+    return '年度目标必须是大于 0 的金额，最多 2 位小数'
+  }
+  for (const [index, value] of editMonths.value.entries()) {
+    const trimmed = value.trim()
+    if (trimmed !== '' && (!AMOUNT_PATTERN.test(trimmed) || Number(trimmed) <= 0)) {
+      return `${index + 1} 月目标必须是大于 0 的金额，最多 2 位小数`
+    }
+  }
+  return null
+}
+
+async function saveEdit(): Promise<void> {
+  if (editSubmitting.value || editUser.value === null) {
+    return
+  }
+  const validation = validateAmounts()
+  if (validation !== null) {
+    editError.value = validation
+    return
+  }
+  editSubmitting.value = true
+  editError.value = null
+  const payload: SalesPerformanceTargetAdminUpdateDto = {
+    year: year.value,
+    annualTargetAmount: editAnnual.value.trim() === '' ? null : editAnnual.value.trim(),
+    monthlyTargets: MONTHS.map(month => ({
+      month,
+      targetAmount: editMonths.value[month - 1]?.trim() === ''
+        ? null
+        : editMonths.value[month - 1]?.trim() ?? null,
+    })),
+  }
+  const abort = new AbortController()
+  try {
+    await salesPerformanceApi.updateUserTargets(editUser.value.userId, payload, abort.signal)
+    editSubmitting.value = false
+    editOpen.value = false
+    await load(page.value)
+  }
+  catch (failure) {
+    editError.value = getApiClientFailureMessage(failure, '目标保存失败')
+  }
+  finally {
+    editSubmitting.value = false
+  }
+}
+
+onMounted(() => {
+  void load(1)
+})
+</script>
+
+<template>
+  <FaPageHeader
+    title="业绩目标配置"
+    description="按自然年维护销售人员的年度与月度台币业绩目标；用户也可以在首页自助维护当前月/年目标。"
+  >
+    <div class="flex flex-wrap gap-2 items-center">
+      <FaSelect v-model="year" :options="yearOptions" class="w-28" @change="search" />
+      <FaInput
+        v-model="keyword"
+        placeholder="搜索姓名或用户名"
+        class="w-56"
+        @keyup.enter="search"
+      />
+      <FaButton variant="outline" :loading="loading" @click="search">
+        <FaIcon name="i-lucide:search" class="size-4" aria-hidden="true" />
+        查询
+      </FaButton>
+    </div>
+  </FaPageHeader>
+
+  <FaPageMain main-class="min-w-0">
+    <FaEmpty
+      v-if="!canManage"
+      icon="i-lucide:shield-x"
+      title="没有权限"
+      description="当前账号不能配置业绩目标。"
+      class="min-h-64"
+    />
+
+    <div v-else class="flex flex-col gap-3 min-w-0">
+      <div v-if="error" class="text-sm text-destructive px-3 py-2 border border-destructive/30 rounded-lg bg-destructive/5">
+        {{ error }}
+      </div>
+
+      <div class="border border-border/70 rounded-lg overflow-x-auto">
+        <table class="min-w-[760px] w-full border-collapse">
+          <thead class="bg-muted/40">
+            <tr>
+              <th class="qs-type-table-header px-3 py-2 text-start">
+                用户
+              </th>
+              <th class="qs-type-table-header px-3 py-2 text-end">
+                年度目标
+              </th>
+              <th class="qs-type-table-header px-3 py-2 text-start">
+                月度目标
+              </th>
+              <th class="qs-type-table-header px-3 py-2 text-end">
+                操作
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-if="loading">
+              <td colspan="4" class="px-3 py-6">
+                <div class="flex flex-col gap-2" aria-busy="true">
+                  <div v-for="index in 5" :key="index" class="rounded bg-muted/50 h-10 animate-pulse motion-reduce:animate-none" aria-hidden="true" />
+                </div>
+              </td>
+            </tr>
+            <tr v-else-if="items.length === 0">
+              <td colspan="4" class="px-3 py-10">
+                <FaEmpty icon="i-lucide:target" title="暂无用户" class="min-h-40" />
+              </td>
+            </tr>
+            <template v-else>
+              <tr
+                v-for="user in items"
+                :key="user.userId"
+                class="border-t border-border/60"
+              >
+                <td class="px-3 py-2">
+                  <div class="min-w-0">
+                    <QsPersonDisplay
+                      :display-name="user.displayName"
+                      :avatar-url="user.avatarUrl"
+                      size="sm"
+                    />
+                    <p class="qs-type-meta m-0 mt-0.5 truncate">
+                      {{ user.username }}
+                    </p>
+                  </div>
+                </td>
+                <td class="qs-type-data px-3 py-2 text-end">
+                  {{ user.annualTargetAmount === null ? '—' : formatTwdFull(user.annualTargetAmount) }}
+                </td>
+                <td class="px-3 py-2">
+                  <span class="qs-type-meta">
+                    已设置 {{ user.monthlyTargets.filter(month => month.targetAmount !== null).length }} / 12 个月
+                  </span>
+                </td>
+                <td class="px-3 py-2 text-end">
+                  <FaButton size="sm" variant="outline" @click="openEdit(user)">
+                    编辑
+                  </FaButton>
+                </td>
+              </tr>
+            </template>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="flex flex-wrap gap-2 items-center justify-between">
+        <span class="qs-type-meta">共 {{ total }} 位用户</span>
+        <div class="flex gap-2 items-center">
+          <FaButton
+            size="sm"
+            variant="outline"
+            :disabled="loading || page <= 1"
+            @click="load(page - 1)"
+          >
+            上一页
+          </FaButton>
+          <span class="qs-type-meta">{{ page }} / {{ totalPages }}</span>
+          <FaButton
+            size="sm"
+            variant="outline"
+            :disabled="loading || page >= totalPages"
+            @click="load(page + 1)"
+          >
+            下一页
+          </FaButton>
+        </div>
+      </div>
+    </div>
+  </FaPageMain>
+
+  <QsGenericModal
+    v-model="editOpen"
+    :title="`编辑 ${editUser?.displayName ?? ''} 的 ${year} 年目标`"
+    size="2xl"
+    :submitting="editSubmitting"
+  >
+    <div class="flex flex-col gap-4">
+      <div v-if="editError" class="text-sm text-destructive px-3 py-2 border border-destructive/30 rounded-lg bg-destructive/5">
+        {{ editError }}
+      </div>
+
+      <div class="flex flex-col gap-1.5">
+        <label for="admin-annual-target" class="qs-type-form-label">年度目标（台币）</label>
+        <FaInput
+          id="admin-annual-target"
+          v-model="editAnnual"
+          inputmode="decimal"
+          placeholder="输入台币金额"
+          :disabled="editSubmitting"
+        />
+      </div>
+
+      <div class="gap-3 grid sm:grid-cols-3">
+        <div v-for="month in MONTHS" :key="month" class="flex flex-col gap-1.5">
+          <label :for="`admin-month-${month}`" class="qs-type-form-label">{{ month }} 月</label>
+          <FaInput
+            :id="`admin-month-${month}`"
+            v-model="editMonths[month - 1]"
+            inputmode="decimal"
+            placeholder="输入台币金额"
+            :disabled="editSubmitting"
+          />
+        </div>
+      </div>
+    </div>
+
+    <template #footer>
+      <div class="flex gap-2 w-full items-center justify-end">
+        <FaButton variant="outline" :disabled="editSubmitting" @click="editOpen = false">
+          取消
+        </FaButton>
+        <FaButton :loading="editSubmitting" @click="saveEdit">
+          {{ editSubmitting ? '保存中…' : '保存' }}
+        </FaButton>
+      </div>
+    </template>
+  </QsGenericModal>
+</template>

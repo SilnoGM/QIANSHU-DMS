@@ -128,7 +128,7 @@
       "customerPhonePlaceholder": "選填",
       "contactPerson": "業務對接人",
       "contactPersonPlaceholder": "請輸入業務對接人",
-      "contactPersonHint": "預設為你的出單人前綴，可以修改",
+      "contactPersonHint": "預設為你的別名，可以修改",
       "submit": "提交預約",
       "save": "儲存修改",
       "cancel": "取消",
