@@ -373,7 +373,6 @@ test('系统管理页面按现有业务能力配置通用表格操作列与分�
 const clearableStringModelContracts = [
   { file: '../../src/views/system/users/password-reset-modal.vue', model: 'model.newPassword' },
   { file: '../../src/views/system/users/password-reset-modal.vue', model: 'model.confirmPassword' },
-  { file: '../../src/views/system/users/role-assignment-modal.vue', model: 'roleSearch' },
   { file: '../../src/views/system/users/user-form-modal.vue', model: 'model.username' },
   { file: '../../src/views/system/users/user-form-modal.vue', model: 'model.displayName' },
   { file: '../../src/views/system/users/user-form-modal.vue', model: 'model.email' },
@@ -416,7 +415,7 @@ test('角色分配提交期间锁定 auto-bind 之外的交互控件', () => {
 
   assert.match(
     source,
-    /<FaInput[^>]+v-model="roleSearch"[^>]+:disabled="loading"[^>]*>/u,
+    /<QsSearchInput[^>]+v-model="roleSearch"[^>]+:disabled="loading"[^>]*>/u,
   )
   assert.match(
     source,

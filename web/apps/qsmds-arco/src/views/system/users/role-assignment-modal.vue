@@ -4,6 +4,7 @@ import type { RoleDto, UserDto } from '@/api/generated/types.gen'
 import managementApi from '@/api/modules/management'
 import { useQsToast } from '@/components/base/QsToast/useQsToast'
 import QsGenericModal from '@/components/business/QsGenericModal/index.vue'
+import QsSearchInput from '@/components/business/QsSearchInput/index.vue'
 import { createSearchMatcher } from '@/utils/search-keyword'
 
 import { canSubmitRoleAssignment, getApiFailure } from './users.logic'
@@ -151,19 +152,14 @@ watch(() => props.modelValue, (visible) => {
       </FaFormItem>
       <FaFormItem name="roleIds" label="角色" :auto-bind="false">
         <div class="gap-3 grid">
-          <FaInput
+          <QsSearchInput
             v-model="roleSearch"
-            type="search"
+            submit-on-input
+            :show-button="false"
             :disabled="loading"
             class="w-full"
-            clearable
             placeholder="搜索角色名称或编码"
-            @clear="roleSearch = ''"
-          >
-            <template #start>
-              <FaIcon name="i-lucide:search" />
-            </template>
-          </FaInput>
+          />
 
           <div v-if="rolesLoading" class="py-8 flex-center">
             <FaIcon name="i-lucide:loader-circle" class="text-primary size-6 animate-spin" />

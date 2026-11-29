@@ -11,8 +11,9 @@
 | `placeholder` | 输入框占位文本 |
 | `showButton` | 是否显示“查询”按钮，默认 `true` |
 | `buttonLabel` | 查询按钮文案，默认 `查询` |
-| `debounce` | 输入后自动提交的防抖毫秒数，默认 `0`（只在 Enter/按钮/清空时提交） |
+| `debounce` | 输入后自动提交的防抖毫秒数，默认 `0`；大于 0 时无需再开 `submitOnInput`，只在 Enter/按钮/清空时提交 |
 | `submitOnInput` | 逐键过滤页面使用；开启后每次输入都触发 `search` |
+| `inputClass` | 输入框自身宽度/高度类；默认吃满父容器，列表工具栏可传 `sm-max-w-80` |
 | `loading` | 在输入框尾部显示加载图标 |
 | `maxlength` | 最大输入长度，默认 `128` |
 | `ariaLabel` | 输入框可访问名称，默认取 `placeholder` |

@@ -14,6 +14,7 @@ import { useFaImagePreview } from '@fantastic-admin/components'
 import { useDictionaryCatalog } from '@/dictionary-catalog/use-dictionary-catalog'
 import { mediaThumbnailUrl } from '@/utils/media-variant'
 import QsGenericModal from '../QsGenericModal/index.vue'
+import QsSearchInput from '../QsSearchInput/index.vue'
 import {
   canApplyProductSelectorResponse,
   confirmProductIncrement,
@@ -78,7 +79,6 @@ const expandedCategories = ref<ReadonlySet<string>>(new Set())
 let requestVersion = 0
 let activeQueryKey = ''
 let activeController: AbortController | null = null
-let keywordTimer: ReturnType<typeof setTimeout> | undefined
 
 const existingByProductId = computed(() => (
   createExistingCatalogLineIndex(props.existingLines)
@@ -191,15 +191,7 @@ function toggleCategory(name: string): void {
   expandedCategories.value = next
 }
 
-function clearKeywordTimer(): void {
-  if (keywordTimer !== undefined) {
-    clearTimeout(keywordTimer)
-    keywordTimer = undefined
-  }
-}
-
 function resetSession(): void {
-  clearKeywordTimer()
   activeController?.abort()
   activeController = null
   requestVersion += 1
@@ -342,18 +334,12 @@ function refreshProducts(): void {
 }
 
 function applyKeyword(): void {
-  clearKeywordTimer()
   const normalized = normalizeProductSelectorKeyword(keywordDraft.value)
   if (normalized === appliedKeyword.value) {
     return
   }
   appliedKeyword.value = normalized
   refreshProducts()
-}
-
-function scheduleKeyword(): void {
-  clearKeywordTimer()
-  keywordTimer = setTimeout(applyKeyword, 300)
 }
 
 function handleSupplierChange(value: unknown): void {
@@ -532,7 +518,6 @@ watch(() => props.disabled, (disabled) => {
 })
 
 onBeforeUnmount(() => {
-  clearKeywordTimer()
   activeController?.abort()
 })
 </script>
@@ -552,14 +537,15 @@ onBeforeUnmount(() => {
         class="p-4 border border-border rounded-xl bg-muted/20 shrink-0 gap-3 grid"
         :class="fixedSupplierValue === undefined ? 'sm:grid-cols-[minmax(0,1fr)_14rem]' : 'sm:grid-cols-1'"
       >
-        <FaInput
+        <QsSearchInput
           v-model="keywordDraft"
+          :debounce="300"
+          :show-button="false"
           class="w-full"
           placeholder="搜索产品名称或编号"
           aria-label="搜索产品名称或编号"
           :disabled="disabled"
-          @update:model-value="scheduleKeyword"
-          @keydown.enter.prevent="applyKeyword"
+          @search="applyKeyword"
         />
         <FaSelect
           v-if="fixedSupplierValue === undefined"

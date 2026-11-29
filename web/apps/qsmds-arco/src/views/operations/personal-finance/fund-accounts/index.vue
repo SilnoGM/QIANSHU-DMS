@@ -10,6 +10,7 @@ import DateTimeDisplay from '@/components/base/DateTimeDisplay/index.vue'
 import { useQsToast } from '@/components/base/QsToast/useQsToast'
 import QsGenericTable from '@/components/business/QsGenericTable/index.vue'
 import QsPersonalFundAccountCard from '@/components/business/QsPersonalFundAccountCard/index.vue'
+import QsSearchInput from '@/components/business/QsSearchInput/index.vue'
 import { useCurrencyCatalog } from '@/currency-catalog/use-currency-catalog'
 import ApplyWithdrawalModal from './apply-withdrawal-modal.vue'
 import FundTransactionDetailModal from './fund-transaction-detail-modal.vue'
@@ -395,26 +396,17 @@ onBeforeUnmount(() => {
         <!-- 标题位置直接放搜索：关键词跨摘要、客户名、供应商名与单号。 -->
         <template #query-leading>
           <div class="flex flex-wrap gap-2 min-w-0 items-center">
-            <FaInput
+            <QsSearchInput
               v-model="transactionKeywordDraft"
-              type="search"
-              clearable
-              autocomplete="off"
-              maxlength="128"
-              class="min-h-11 w-full sm:min-h-9 sm:w-80"
+              class="flex-none w-full sm:w-80"
+              input-class="min-h-11 sm:min-h-9"
+              :maxlength="128"
+              :button-label="t('personalFinanceLedger.search')"
               :placeholder="t('personalFinanceLedger.searchPlaceholder')"
               :disabled="transactionLoading"
               data-testid="personal-finance-ledger-search"
-              @keydown.enter.prevent="applyTransactionKeyword"
+              @search="applyTransactionKeyword"
             />
-            <FaButton
-              variant="outline"
-              class="min-h-11 sm:min-h-9"
-              :disabled="transactionLoading"
-              @click="applyTransactionKeyword"
-            >
-              {{ t('personalFinanceLedger.search') }}
-            </FaButton>
             <FaButton
               v-if="transactionKeyword !== ''"
               variant="ghost"

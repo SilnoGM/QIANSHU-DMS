@@ -58,7 +58,8 @@ watch(draft, () => {
   if (syncingDraft) {
     return
   }
-  if (props.submitOnInput) {
+  // debounce > 0 本身即表示“输入后自动提交”，无需再额外声明 submitOnInput。
+  if (props.submitOnInput || props.debounce > 0) {
     if (props.debounce > 0) {
       debouncedEmit()
     }
@@ -140,7 +141,7 @@ defineExpose({ blur, focus })
         <FaIcon name="i-lucide:loader-circle" class="animate-spin" />
       </template>
     </FaInput>
-    <FaButton v-if="props.showButton" variant="outline" :disabled="props.disabled" @click="submit">
+    <FaButton v-if="props.showButton" variant="outline" class="shrink-0 min-h-11 md:min-h-9" :disabled="props.disabled" @click="submit">
       {{ props.buttonLabel }}
     </FaButton>
   </div>

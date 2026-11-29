@@ -3,6 +3,7 @@ import type { TargetValueOption } from '../target-options'
 
 import { FaPopover } from '@fantastic-admin/components'
 import { computed, ref, watch } from 'vue'
+import QsSearchInput from '@/components/business/QsSearchInput/index.vue'
 import { filterTargetOptions, targetOptionLabel, toggleTargetValue } from '../target-options'
 
 const props = withDefaults(defineProps<{
@@ -79,10 +80,10 @@ watch(open, (value) => {
       <template #panel>
         <div class="flex flex-col">
           <div class="p-2 border-b border-border">
-            <FaInput
+            <QsSearchInput
               v-model="search"
-              type="search"
-              clearable
+              submit-on-input
+              :show-button="false"
               class="w-full"
               placeholder="搜索选项"
               aria-label="搜索选项"

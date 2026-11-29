@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { PurchaseShipmentListItemDto } from '@/api/generated/types.gen'
 import shipmentApi from '@/api/modules/purchase-shipments'
+import QsSearchInput from '@/components/business/QsSearchInput/index.vue'
 import { containerMarkDisplay, containerMarkTitle } from './container-swap.logic'
 import { useContainerResource } from './use-container-resource'
 
@@ -47,11 +48,6 @@ function applySearch(): void {
   page.value = 1
 }
 
-function clearSearch(): void {
-  searchDraft.value = ''
-  applySearch()
-}
-
 function changePage(next: number): void {
   if (next !== page.value) {
     page.value = next
@@ -71,19 +67,13 @@ function choose(shipment: PurchaseShipmentListItemDto): void {
       </h3>
       <span class="qs-type-meta text-muted-foreground">{{ t('containerPage.swapPickerHint') }}</span>
     </div>
-    <div class="flex flex-wrap gap-2 items-center">
-      <FaInput
-        v-model="searchDraft"
-        class="flex-1 min-w-48"
-        clearable
-        :placeholder="t('containerPage.swapSearchPlaceholder')"
-        @keyup.enter="applySearch"
-        @clear="clearSearch"
-      />
-      <FaButton type="button" variant="outline" @click="applySearch">
-        {{ t('containerPage.swapSearchAction') }}
-      </FaButton>
-    </div>
+    <QsSearchInput
+      v-model="searchDraft"
+      class="min-w-48"
+      :button-label="t('containerPage.swapSearchAction')"
+      :placeholder="t('containerPage.swapSearchPlaceholder')"
+      @search="applySearch"
+    />
     <div v-if="loading" class="flex flex-col gap-2" role="status" :aria-label="t('containerPage.loading')">
       <div v-for="index in 3" :key="index" class="rounded-lg bg-muted/40 h-20 animate-pulse" aria-hidden="true" />
     </div>

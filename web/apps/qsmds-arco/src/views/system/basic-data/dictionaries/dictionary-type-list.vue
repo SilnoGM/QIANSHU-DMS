@@ -4,6 +4,7 @@ import type {
   DictionaryTypeEmptyKind,
 } from './dictionary-management.logic'
 import type { DictionaryTypeDto } from '@/api/generated/types.gen'
+import QsSearchInput from '@/components/business/QsSearchInput/index.vue'
 
 defineOptions({ name: 'DictionaryTypeList' })
 
@@ -69,12 +70,6 @@ function applySearch(): void {
   emit('search', searchDraft.value)
 }
 
-function clearSearch(): void {
-  searchDraft.value = ''
-  emit('update:search', '')
-  emit('search', searchDraft.value)
-}
-
 function changeStatus(value: unknown): void {
   emit(
     'statusChange',
@@ -110,20 +105,16 @@ watch(
       <span class="qs-type-meta tabular-nums">{{ total }} 项</span>
     </div>
 
-    <form class="gap-2 grid" role="search" @submit.prevent="applySearch">
-      <FaInput
+    <div class="gap-2 grid" role="search">
+      <QsSearchInput
         v-model="searchDraft"
-        aria-label="搜索字典类型"
-        autocomplete="off"
-        class="min-h-11 w-full"
+        :show-button="false"
+        class="w-full"
         input-class="min-h-11"
+        aria-label="搜索字典类型"
         placeholder="搜索 code、名称或说明"
-        @clear="clearSearch"
-      >
-        <template #start>
-          <FaIcon name="i-lucide:search" />
-        </template>
-      </FaInput>
+        @search="applySearch"
+      />
       <div class="gap-2 grid grid-cols-[minmax(0,1fr)_auto]">
         <label class="min-w-0">
           <span class="sr-only">筛选字典类型状态</span>
@@ -134,11 +125,11 @@ watch(
             @update:model-value="changeStatus"
           />
         </label>
-        <FaButton type="submit" variant="outline" class="px-3 min-h-11">
+        <FaButton type="button" variant="outline" class="px-3 min-h-11" @click="applySearch">
           查询
         </FaButton>
       </div>
-    </form>
+    </div>
 
     <div
       v-if="busy && items.length === 0"

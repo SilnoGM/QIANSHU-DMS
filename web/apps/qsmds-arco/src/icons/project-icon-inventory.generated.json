@@ -3595,15 +3595,10 @@
     "category": "通用图标",
     "source": "iconify",
     "usages": [
-      "apps/qsmds-arco/src/components/business/QsSalesOrderSelectorModal/index.vue",
       "apps/qsmds-arco/src/components/business/QsSearchInput/index.vue",
       "apps/qsmds-arco/src/views/admin/fund-account-management/transactions/fund-transaction-filters.vue",
       "apps/qsmds-arco/src/views/component_library/basic/components/IconLibraryShowcase.vue",
       "apps/qsmds-arco/src/views/operations/purchase-orders/create.vue",
-      "apps/qsmds-arco/src/views/system/basic-data/dictionaries/dictionary-type-list.vue",
-      "apps/qsmds-arco/src/views/system/notifications/events/index.vue",
-      "apps/qsmds-arco/src/views/system/roles/permission-assignment-modal.vue",
-      "apps/qsmds-arco/src/views/system/users/role-assignment-modal.vue",
       "apps/qsmds-arco/src/views/workbenches/containers/import/shipment-match-drawer.vue",
       "packages/components/src/pro/tree/index.vue"
     ]

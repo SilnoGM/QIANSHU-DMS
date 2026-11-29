@@ -42,6 +42,7 @@ test('QsSearchInput 支持提交式、防抖式与逐键式三种时序', () => 
   assert.match(source, /submitOnInput\?: boolean/u)
   assert.match(source, /useDebounceFn/u)
   assert.match(source, /props\.submitOnInput/u)
+  assert.match(source, /props\.submitOnInput \|\| props\.debounce > 0/u)
   assert.match(source, /props\.debounce > 0/u)
 })
 

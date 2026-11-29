@@ -74,7 +74,7 @@ test('字典管理在页头下使用三个独立面板与适中间距', () => {
 test('Type 列表组件组合服务端搜索、状态筛选、分页与原生按钮语义', () => {
   const source = typeListSource
 
-  assert.match(source, /<FaInput\b/u)
+  assert.match(source, /<QsSearchInput\b/u)
   assert.match(source, /const searchDraft = ref\(props\.search\)/u)
   assert.match(source, /emit\('search', searchDraft\.value\)/u)
   assert.doesNotMatch(source, /const searchModel = computed/u)

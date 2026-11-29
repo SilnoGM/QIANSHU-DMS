@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { FundTransactionFilterState } from './fund-transaction.logic'
 import QsDateTimeField from '@/components/business/QsDateTimeField/index.vue'
+import QsSearchInput from '@/components/business/QsSearchInput/index.vue'
 import { comboboxSearchFilter } from '@/utils/search-keyword'
 
 defineOptions({ name: 'FundTransactionFilters' })
@@ -76,6 +77,16 @@ function updateDraft(
     [key]: typeof value === 'string' && value !== '' ? value : undefined,
   }
 }
+
+const keywordModel = computed({
+  get: () => draft.value.keyword ?? '',
+  set: value => updateDraft('keyword', value),
+})
+
+const businessNoModel = computed({
+  get: () => draft.value.businessNo ?? '',
+  set: value => updateDraft('businessNo', value),
+})
 
 function submit(): void {
   if (!props.disabled) {
@@ -240,33 +251,31 @@ watch(() => props.modelValue, (value) => {
 
       <label class="gap-1.5 grid min-w-0">
         <span class="qs-type-compact-label">关键词</span>
-        <FaInput
-          :model-value="draft.keyword"
-          type="search"
-          clearable
-          autocomplete="off"
-          class="min-h-11 w-full sm:min-h-9"
-          maxlength="128"
+        <QsSearchInput
+          v-model="keywordModel"
+          submit-on-input
+          :show-button="false"
+          class="w-full"
+          input-class="min-h-11 sm:min-h-9"
+          :maxlength="128"
           placeholder="客户名、供应商名、摘要或单号"
           :disabled="disabled"
-          @update:model-value="value => updateDraft('keyword', value)"
-          @keydown.enter.prevent="submit"
+          @keyup.enter="submit"
         />
       </label>
 
       <label class="gap-1.5 grid min-w-0">
         <span class="qs-type-compact-label">业务单号</span>
-        <FaInput
-          :model-value="draft.businessNo"
-          type="search"
-          clearable
-          autocomplete="off"
-          class="min-h-11 w-full sm:min-h-9"
-          maxlength="128"
+        <QsSearchInput
+          v-model="businessNoModel"
+          submit-on-input
+          :show-button="false"
+          class="w-full"
+          input-class="min-h-11 sm:min-h-9"
+          :maxlength="128"
           placeholder="输入完整编号或片段"
           :disabled="disabled"
-          @update:model-value="value => updateDraft('businessNo', value)"
-          @keydown.enter.prevent="submit"
+          @keyup.enter="submit"
         />
       </label>
 

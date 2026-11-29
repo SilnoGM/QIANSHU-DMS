@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { ShippingMarkRuleSummaryDto } from '@/api/generated/types.gen'
 import api from '@/api/modules/shipping-mark-bindings'
+import QsSearchInput from '@/components/business/QsSearchInput/index.vue'
 import { bindingErrorMessage, canApplyBindingResponse, isBindableRule } from './shipping-mark-binding.logic'
 
 const props = defineProps<{
@@ -20,7 +21,6 @@ const searchDraft = ref('')
 const dropdownOpen = ref(false)
 let generation = 0
 let controller: AbortController | undefined
-let timer: ReturnType<typeof setTimeout> | undefined
 let disposed = false
 const choices = computed(() => {
   const rows = [...options.value]
@@ -73,13 +73,12 @@ async function load(append = false) {
 }
 function search(value: string | undefined) {
   keyword.value = (value ?? '').trim().slice(0, 128)
-  clearTimeout(timer)
   controller?.abort()
   generation += 1
   options.value = []
   page.value = 0
   total.value = 0
-  timer = setTimeout(() => void load(), 250)
+  void load()
 }
 function more() {
   if (!loading.value && page.value * 20 < total.value) {
@@ -91,7 +90,6 @@ onBeforeUnmount(() => {
   disposed = true
   generation += 1
   controller?.abort()
-  clearTimeout(timer)
 })
 </script>
 
@@ -112,12 +110,13 @@ onBeforeUnmount(() => {
       </FaButton>
       <template #panel>
         <div class="space-y-2">
-          <FaInput
+          <QsSearchInput
             v-model="searchDraft"
+            :debounce="250"
+            :show-button="false"
             placeholder="搜索规则名称或编码"
-            clearable
             :aria-label="t('shippingMarkBinding.selectRule')"
-            @update:model-value="search"
+            @search="search"
           />
           <div class="max-h-72 overflow-y-auto" role="listbox" :aria-label="t('shippingMarkBinding.selectRule')">
             <button

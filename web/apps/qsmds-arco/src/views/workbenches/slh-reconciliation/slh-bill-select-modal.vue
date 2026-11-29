@@ -4,6 +4,7 @@ import type { SlhReconciliationBatchDetailDto, SlhReconciliationBillOptionDto } 
 import slhReconciliationBatchesApi from '@/api/modules/slh-reconciliation-batches'
 import AmountDisplay from '@/components/base/AmountDisplay/index.vue'
 import QsGenericModal from '@/components/business/QsGenericModal/index.vue'
+import QsSearchInput from '@/components/business/QsSearchInput/index.vue'
 import QsStatusSwitchToolbar from '@/components/business/QsStatusSwitchToolbar/index.vue'
 import { useCurrencyCatalog } from '@/currency-catalog/use-currency-catalog'
 import { containerFailure } from '../containers/use-container-resource'
@@ -195,19 +196,14 @@ onBeforeUnmount(() => {
 <template>
   <QsGenericModal v-model="open" :title="t('slhReconciliation.billSelect.title')" size="lg" :submitting="submitting">
     <div class="flex flex-col gap-3 min-w-0">
-      <div class="flex gap-2 items-center">
-        <FaInput
-          v-model="keyword"
-          class="flex-1"
-          clearable
-          :placeholder="t('slhReconciliation.billSelect.searchPlaceholder')"
-          @clear="search"
-          @keyup.enter="search"
-        />
-        <FaButton type="button" variant="outline" @click="search">
-          {{ t('slhReconciliation.billSelect.search') }}
-        </FaButton>
-      </div>
+      <QsSearchInput
+        v-model="keyword"
+        class="w-full"
+        role="search"
+        :button-label="t('slhReconciliation.billSelect.search')"
+        :placeholder="t('slhReconciliation.billSelect.searchPlaceholder')"
+        @search="search"
+      />
 
       <QsStatusSwitchToolbar :model-value="group" :items="groupItems" :aria-label="t('slhReconciliation.billSelect.title')" @update:model-value="selectGroup" />
 
