@@ -81,8 +81,10 @@ onBeforeUnmount(stopTimer)
 
 <template>
   <div
-    class="text-primary-foreground border border-border/70 rounded-xl h-full shadow-sm relative overflow-hidden bg-gradient-to-br"
-    :class="themeClass"
+    class="border border-border/70 rounded-xl h-full shadow-sm relative overflow-hidden"
+    :class="active === null
+      ? 'bg-muted/30 text-muted-foreground'
+      : ['bg-gradient-to-br', themeClass, 'text-primary-foreground']"
     tabindex="0"
     :aria-label="t('home.banner.title')"
     @mouseenter="paused = true; stopTimer()"
@@ -94,9 +96,9 @@ onBeforeUnmount(stopTimer)
     <div class="rounded-full bg-white/10 size-40 pointer-events-none end-24 absolute -bottom-20" aria-hidden="true" />
 
     <div v-if="loading" class="p-6 flex flex-col gap-3 h-full justify-center" aria-busy="true">
-      <div class="rounded bg-white/20 h-5 w-24 animate-pulse motion-reduce:animate-none" aria-hidden="true" />
-      <div class="rounded bg-white/20 h-8 w-2/3 animate-pulse motion-reduce:animate-none" aria-hidden="true" />
-      <div class="rounded bg-white/20 h-4 w-1/2 animate-pulse motion-reduce:animate-none" aria-hidden="true" />
+      <div class="rounded bg-muted-foreground/10 h-5 w-24 animate-pulse motion-reduce:animate-none" aria-hidden="true" />
+      <div class="rounded bg-muted-foreground/10 h-8 w-2/3 animate-pulse motion-reduce:animate-none" aria-hidden="true" />
+      <div class="rounded bg-muted-foreground/10 h-4 w-1/2 animate-pulse motion-reduce:animate-none" aria-hidden="true" />
     </div>
 
     <div v-else-if="error !== null" class="p-6 text-center flex flex-col gap-3 h-full items-center justify-center">
@@ -104,7 +106,7 @@ onBeforeUnmount(stopTimer)
       <p class="qs-type-body m-0">
         {{ error }}
       </p>
-      <FaButton size="sm" variant="outline" class="text-primary-foreground border-white/40 bg-white/10 hover:bg-white/20" @click="emit('refresh')">
+      <FaButton size="sm" variant="outline" @click="emit('refresh')">
         重试
       </FaButton>
     </div>

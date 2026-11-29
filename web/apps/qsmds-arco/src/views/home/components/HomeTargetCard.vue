@@ -17,10 +17,12 @@ const props = withDefaults(defineProps<{
   loading?: boolean
   error?: string | null
   canRead?: boolean
+  isParticipant?: boolean
 }>(), {
   loading: false,
   error: null,
   canRead: true,
+  isParticipant: true,
 })
 
 const emit = defineEmits<{
@@ -53,12 +55,12 @@ const annualTarget = computed(() => props.targets?.annual?.targetAmount ?? null)
         <h2 class="qs-type-component-title truncate">
           {{ t('home.target.title') }}
         </h2>
-        <p class="qs-type-meta mt-0.5">
+        <p v-if="isParticipant" class="qs-type-meta mt-0.5">
           {{ t('home.target.monthProgress', { month: monthNumber }) }}
         </p>
       </div>
       <FaButton
-        v-if="canRead && !loading"
+        v-if="canRead && isParticipant && !loading"
         size="sm"
         variant="outline"
         @click="emit('edit')"
@@ -93,6 +95,13 @@ const annualTarget = computed(() => props.targets?.annual?.targetAmount ?? null)
         <FaButton size="sm" variant="outline" @click="emit('refresh')">
           {{ t('home.target.retry') }}
         </FaButton>
+      </div>
+
+      <div v-else-if="!isParticipant" class="text-center flex flex-col gap-2 h-full items-center justify-center">
+        <FaIcon name="i-lucide:shield-check" class="text-muted-foreground size-8" aria-hidden="true" />
+        <p class="qs-type-meta m-0">
+          {{ t('home.target.participantOnly') }}
+        </p>
       </div>
 
       <div v-else class="flex flex-col h-full">

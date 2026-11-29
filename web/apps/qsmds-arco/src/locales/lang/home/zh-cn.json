@@ -22,7 +22,8 @@
       "overachieved": "已超额",
       "loadFailed": "目标加载失败",
       "retry": "重试",
-      "noPermission": "当前账号没有查看业绩目标的权限"
+      "noPermission": "当前账号没有查看业绩目标的权限",
+      "participantOnly": "仅运营人员设置业绩目标"
     },
     "banner": {
       "empty": "暂无公告",

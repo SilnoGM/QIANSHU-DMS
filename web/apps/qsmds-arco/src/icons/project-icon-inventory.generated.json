@@ -3799,6 +3799,7 @@
       "apps/qsmds-arco/src/views/component_library/business/region-selector.vue",
       "apps/qsmds-arco/src/views/component_library/business/sales-order-products-editor-modal.vue",
       "apps/qsmds-arco/src/views/component_library/business/sales-order-selector-modal.vue",
+      "apps/qsmds-arco/src/views/home/components/HomeTargetCard.vue",
       "apps/qsmds-arco/src/views/system/basic-data/numbering/numbering-rule-form.vue",
       "apps/qsmds-arco/src/views/system/roles/permission-assignment-modal.vue",
       "apps/qsmds-arco/src/views/system/status/index.vue"

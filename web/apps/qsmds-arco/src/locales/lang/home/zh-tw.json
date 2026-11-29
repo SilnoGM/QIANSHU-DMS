@@ -22,7 +22,8 @@
       "overachieved": "已超額",
       "loadFailed": "目標載入失敗",
       "retry": "重試",
-      "noPermission": "目前帳號沒有查看業績目標的權限"
+      "noPermission": "目前帳號沒有查看業績目標的權限",
+      "participantOnly": "僅運營人員設定業績目標"
     },
     "banner": {
       "empty": "暫無公告",

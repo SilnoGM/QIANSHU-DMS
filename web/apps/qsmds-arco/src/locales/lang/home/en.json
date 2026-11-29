@@ -22,7 +22,8 @@
       "overachieved": "Exceeded",
       "loadFailed": "Failed to load target",
       "retry": "Retry",
-      "noPermission": "You do not have permission to view performance targets"
+      "noPermission": "You do not have permission to view performance targets",
+      "participantOnly": "Only operations staff can set performance targets"
     },
     "banner": {
       "empty": "No announcements",
