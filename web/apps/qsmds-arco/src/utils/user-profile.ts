@@ -82,7 +82,7 @@ const DEFAULT_VALIDATION_MESSAGES: Required<CurrentUserProfileValidationMessages
   avatarUrlTooLong: '头像地址不能超过 2048 个字符',
   emailInvalid: '请输入有效的邮箱地址',
   emailTooLong: '邮箱不能超过 254 个字符',
-  issuerPrefixInvalid: '出单人前缀最多 3 个汉字',
+  issuerPrefixInvalid: '别名最多 3 个汉字',
   mobileDigitsInvalid: '手机号只能输入数字',
   mobileE164Invalid: '请输入有效的 E.164 手机号',
   mobileForeignInvalid: '仅支持中国大陆 +86 手机号',
