@@ -17,6 +17,7 @@ const ALLOWED_PERSON_TEXT_FILES = new Map([
   ['components/business/QsSalesOrderDesc/index.vue', '销售订单单据/打印预览'],
   ['components/business/QsPurchaseOrderDesc/index.vue', '采购订单单据/打印预览'],
   ['views/home/components/HomePersonalCard.vue', '首页本人资料卡使用大尺寸头像与姓名组合，不属于列表人员引用'],
+  ['views/home/components/HomeRankingCard.vue', '排行榜领奖台使用奖章头像与纯文本姓名，不属于列表人员引用'],
 ])
 
 const PERSON_FIELD_PATTERN = /\b(?:accountOwner|actorDisplayName|actorName|actorUserId|applicantName|changedBy|createdBy|createdByDisplayName|creatorName|displayName|issuer|loadedBy|owner|paidBy|receivedBy|reviewedBy|reviewerName|shippedBy|submittedBy|submitterName|updatedBy|warehouseReceivedBy)\b/u

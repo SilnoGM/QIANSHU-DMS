@@ -2111,7 +2111,7 @@
     "category": "通用图标",
     "source": "iconify",
     "usages": [
-      "apps/qsmds-arco/src/views/home/components/HomeRankingCard.vue"
+      "apps/qsmds-arco/src/views/home/components/RankingMedal.vue"
     ]
   },
   {
