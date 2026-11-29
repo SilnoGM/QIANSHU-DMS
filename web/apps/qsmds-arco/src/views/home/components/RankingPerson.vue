@@ -74,16 +74,17 @@ const rankTone = computed(() => {
       />
       <span
         v-if="rank !== null"
-        class="text-[10px] font-bold rounded-full flex size-5 items-center start-1/2 justify-center absolute tabular-nums -translate-x-1/2 -bottom-1"
+        class="text-[10px] font-bold rounded-full flex size-5 shadow-sm items-center justify-center absolute z-10 tabular-nums -end-1.5 -bottom-1.5"
         :class="rankTone"
-        aria-hidden="true"
+        role="img"
+        :aria-label="`第 ${rank} 名`"
       >
         {{ rank }}
       </span>
     </span>
     <span
       class="flex gap-1 min-w-0 items-center"
-      :class="layout === 'vertical' ? 'mt-1 max-w-full justify-center' : 'flex-1'"
+      :class="layout === 'vertical' ? 'mt-2 max-w-full justify-center' : 'flex-1'"
     >
       <span class="font-medium min-w-0 truncate" :class="sizeClass.name">
         {{ personName }}

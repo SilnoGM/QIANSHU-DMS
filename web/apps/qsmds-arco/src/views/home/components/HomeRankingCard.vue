@@ -39,19 +39,19 @@ const PODIUM_META = {
     card: 'border-amber-200 bg-gradient-to-b from-amber-100/80 to-amber-50 dark:border-amber-800 dark:from-amber-900/20 dark:to-amber-900/5',
     person: 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-2 border-amber-400',
     amount: 'text-amber-700 dark:text-amber-300',
-    padding: 'pt-1',
+    height: 'h-[180px]',
   },
   2: {
     card: 'border-slate-200 bg-slate-50 dark:border-slate-700 dark:bg-slate-800/40',
     person: 'bg-slate-500/10 text-slate-600 dark:text-slate-300 border-2 border-slate-300 dark:border-slate-600',
     amount: 'text-foreground',
-    padding: 'pt-3',
+    height: 'h-[160px]',
   },
   3: {
     card: 'border-orange-200 bg-orange-50 dark:border-orange-900 dark:bg-orange-900/20',
     person: 'bg-orange-500/10 text-orange-700 dark:text-orange-300 border-2 border-orange-300 dark:border-orange-800',
     amount: 'text-foreground',
-    padding: 'pt-3',
+    height: 'h-[140px]',
   },
 } as const
 
@@ -150,8 +150,8 @@ function isZeroAmount(amount: string): boolean {
         <div
           v-for="slot in podiumSlots"
           :key="slot.rank"
-          class="px-1 pb-2 border-x border-t rounded-t-xl flex flex-col items-center"
-          :class="[PODIUM_META[slot.rank].card, PODIUM_META[slot.rank].padding]"
+          class="px-1 pb-2 border-x border-t rounded-t-xl flex flex-col items-center justify-between"
+          :class="[PODIUM_META[slot.rank].card, PODIUM_META[slot.rank].height]"
         >
           <FaIcon
             v-if="slot.rank === 1"
@@ -171,7 +171,10 @@ function isZeroAmount(amount: string): boolean {
               :person-tone="PODIUM_META[slot.rank].person"
               :is-current-user="slot.item.isCurrentUser"
             />
-            <span class="text-[11px] leading-4 font-bold mt-1.5 tabular-nums" :class="PODIUM_META[slot.rank].amount">
+            <span
+              class="text-[11px] leading-4 font-bold mt-1.5 tabular-nums"
+              :class="isZeroAmount(slot.item.amount) ? 'text-muted-foreground/60' : PODIUM_META[slot.rank].amount"
+            >
               {{ formatLeaderboardAmount(slot.item.amount) }}
             </span>
           </template>
@@ -184,7 +187,7 @@ function isZeroAmount(amount: string): boolean {
         </div>
       </div>
 
-      <div class="overscroll-contain border-t border-border/60 flex-1 min-h-0 overflow-y-auto" tabindex="0" :aria-label="t('home.ranking.title')">
+      <div class="overscroll-contain border-t border-border/60 flex-1 min-h-0 [scrollbar-width:none] overflow-y-auto [&::-webkit-scrollbar]:hidden" tabindex="0" :aria-label="t('home.ranking.title')">
         <div
           v-for="item in restItems"
           :key="item.userId"
@@ -204,7 +207,7 @@ function isZeroAmount(amount: string): boolean {
           />
           <span
             class="text-sm font-semibold shrink-0 tabular-nums"
-            :class="isZeroAmount(item.amount) ? 'text-muted-foreground' : 'text-foreground'"
+            :class="isZeroAmount(item.amount) ? 'text-muted-foreground/60' : 'text-foreground'"
           >
             {{ formatLeaderboardAmount(item.amount) }}
           </span>
@@ -227,7 +230,7 @@ function isZeroAmount(amount: string): boolean {
           />
           <span
             class="text-sm font-semibold shrink-0 tabular-nums"
-            :class="isZeroAmount(currentUserOutsideTop.amount) ? 'text-muted-foreground' : 'text-foreground'"
+            :class="isZeroAmount(currentUserOutsideTop.amount) ? 'text-muted-foreground/60' : 'text-foreground'"
           >
             {{ formatLeaderboardAmount(currentUserOutsideTop.amount) }}
           </span>
