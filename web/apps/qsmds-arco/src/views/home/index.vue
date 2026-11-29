@@ -223,9 +223,12 @@ onBeforeUnmount(() => {
   height: var(--home-page-height);
 }
 
-/* 个人信息卡与 Banner 共用同一高度，保证首行对齐。 */
+/*
+ * 个人信息卡与 Banner 共用同一高度，保证首行对齐。
+ * 210px 配合个人信息卡内部间距收紧，把更多高度留给左侧业绩目标卡。
+ */
 .home-hero {
-  height: 248px;
+  height: 210px;
 }
 
 /*
