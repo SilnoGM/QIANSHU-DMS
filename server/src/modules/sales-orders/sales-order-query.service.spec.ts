@@ -1,4 +1,6 @@
 import type { PrismaService } from '../../infrastructure/database/prisma.service'
+import { Prisma } from '../../generated/prisma/client'
+import type { DataScopeService } from '../access-control/data-scope.service'
 import { SalesOrderQueryService } from './sales-order-query.service'
 
 const PRODUCT_ID = '11111111-1111-4111-8111-111111111111'
@@ -849,5 +851,131 @@ describe('SalesOrderQueryService product options', () => {
     expect(findFirst).toHaveBeenCalledWith(expect.objectContaining({
       where: { id: SALES_ORDER_ID, issuerUserId: ISSUER_ID },
     }))
+  })
+})
+
+function createCalendarFixture(scope: 'ALL' | 'SELF' = 'ALL') {
+  const salesOrder = {
+    groupBy: jest.fn().mockResolvedValue([
+      {
+        orderDate: new Date('2026-11-03T00:00:00.000Z'),
+        _sum: { agreedTotalAmount: new Prisma.Decimal('6000.00') },
+        _count: { _all: 2 },
+      },
+      {
+        orderDate: new Date('2026-11-11T00:00:00.000Z'),
+        _sum: { agreedTotalAmount: new Prisma.Decimal('21000.00') },
+        _count: { _all: 3 },
+      },
+    ]),
+    findMany: jest.fn().mockResolvedValue([{
+      id: SALES_ORDER_ID,
+      orderNo: 'SO-20261129-0001',
+      customerName: '张伟民',
+      createdAt: new Date('2026-11-29T01:15:00.000Z'),
+      agreedTotalAmount: new Prisma.Decimal('5800.00'),
+    }]),
+  }
+  const dataScope = {
+    resolve: jest.fn().mockResolvedValue(scope),
+  }
+  const service = new SalesOrderQueryService(
+    { salesOrder } as unknown as PrismaService,
+    dataScope as unknown as DataScopeService,
+  )
+  return { service, salesOrder, dataScope }
+}
+
+describe('SalesOrderQueryService calendar', () => {
+  it('aggregates TWD valid orders by Shanghai business date', async () => {
+    const { service, salesOrder, dataScope } = createCalendarFixture()
+
+    const result = await service.calendar({ month: '2026-11' }, 'actor-1')
+
+    expect(result).toEqual({
+      month: '2026-11',
+      currencyCode: 'TWD',
+      summary: {
+        orderCount: 5,
+        salesAmount: '27000.00',
+        averageOrderValue: '5400.00',
+      },
+      days: [
+        { date: '2026-11-03', orderCount: 2, salesAmount: '6000.00' },
+        { date: '2026-11-11', orderCount: 3, salesAmount: '21000.00' },
+      ],
+      selectedDate: null,
+      orders: [],
+    })
+    expect(dataScope.resolve).toHaveBeenCalledWith('actor-1')
+    expect(salesOrder.findMany).not.toHaveBeenCalled()
+    const groupCall = salesOrder.groupBy.mock.calls[0] as [{
+      where: {
+        currencyCode: string
+        orderStatus: { in: string[] }
+        orderDate: { gte: Date, lt: Date }
+        issuerUserId?: string
+      }
+    }]
+    const groupWhere = groupCall[0].where
+    expect(groupWhere.currencyCode).toBe('TWD')
+    expect(groupWhere.orderStatus.in).toEqual([
+      'CONFIRMED',
+      'PENDING_RECONCILIATION',
+      'COMPLETED',
+    ])
+    expect(groupWhere.orderDate).toEqual({
+      gte: new Date('2026-11-01T00:00:00.000Z'),
+      lt: new Date('2026-12-01T00:00:00.000Z'),
+    })
+    expect(groupWhere.issuerUserId).toBeUndefined()
+  })
+
+  it('adds the actor filter when data scope is SELF', async () => {
+    const { service, salesOrder } = createCalendarFixture('SELF')
+
+    await service.calendar({ month: '2026-11' }, 'actor-1')
+
+    const groupCall = salesOrder.groupBy.mock.calls[0] as [{ where: { issuerUserId?: string } }]
+    expect(groupCall[0].where.issuerUserId).toBe('actor-1')
+  })
+
+  it('returns selected-day details in descending creation order', async () => {
+    const { service, salesOrder } = createCalendarFixture()
+
+    const result = await service.calendar({ month: '2026-11', date: '2026-11-29' }, 'actor-1')
+
+    expect(result.selectedDate).toBe('2026-11-29')
+    expect(result.orders).toEqual([{
+      id: SALES_ORDER_ID,
+      orderNo: 'SO-20261129-0001',
+      customerName: '张伟民',
+      occurredAt: '2026-11-29T01:15:00.000Z',
+      amount: '5800.00',
+    }])
+    const detailCall = salesOrder.findMany.mock.calls[0] as [{
+      where: { orderDate: Date }
+      orderBy: Array<{ createdAt?: string, orderNo?: string }>
+    }]
+    expect(detailCall[0].where.orderDate).toEqual(new Date('2026-11-29T00:00:00.000Z'))
+    expect(detailCall[0].orderBy).toEqual([{ createdAt: 'desc' }, { orderNo: 'desc' }])
+  })
+
+  it('rejects a date outside the requested month', async () => {
+    const { service } = createCalendarFixture()
+
+    await expect(service.calendar({ month: '2026-11', date: '2026-12-01' })).rejects.toMatchObject({
+      code: 'VALIDATION_FAILED',
+      status: 422,
+    })
+  })
+
+  it('rejects an invalid month', async () => {
+    const { service } = createCalendarFixture()
+
+    await expect(service.calendar({ month: '2026-13' })).rejects.toMatchObject({
+      code: 'VALIDATION_FAILED',
+      status: 422,
+    })
   })
 })
