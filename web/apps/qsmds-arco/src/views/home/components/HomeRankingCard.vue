@@ -39,19 +39,22 @@ const PODIUM_META = {
     card: 'border-amber-200 bg-gradient-to-b from-amber-100/80 to-amber-50 dark:border-amber-800 dark:from-amber-900/20 dark:to-amber-900/5',
     person: 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-2 border-amber-400',
     amount: 'text-amber-700 dark:text-amber-300',
-    height: 'h-[180px]',
+    number: 'text-amber-500 dark:text-amber-300',
+    height: 'h-[150px]',
   },
   2: {
     card: 'border-slate-200 bg-slate-50 dark:border-slate-700 dark:bg-slate-800/40',
     person: 'bg-slate-500/10 text-slate-600 dark:text-slate-300 border-2 border-slate-300 dark:border-slate-600',
     amount: 'text-foreground',
-    height: 'h-[160px]',
+    number: 'text-slate-500 dark:text-slate-300',
+    height: 'h-[142px]',
   },
   3: {
     card: 'border-orange-200 bg-orange-50 dark:border-orange-900 dark:bg-orange-900/20',
     person: 'bg-orange-500/10 text-orange-700 dark:text-orange-300 border-2 border-orange-300 dark:border-orange-800',
     amount: 'text-foreground',
-    height: 'h-[140px]',
+    number: 'text-orange-500 dark:text-orange-300',
+    height: 'h-[134px]',
   },
 } as const
 
@@ -150,40 +153,52 @@ function isZeroAmount(amount: string): boolean {
         <div
           v-for="slot in podiumSlots"
           :key="slot.rank"
-          class="px-1 pb-2 border-x border-t rounded-t-xl flex flex-col items-center justify-between"
+          class="px-1 pb-2 border-x border-t rounded-t-xl relative overflow-hidden"
           :class="[PODIUM_META[slot.rank].card, PODIUM_META[slot.rank].height]"
+          role="group"
+          :aria-label="`第 ${slot.rank} 名`"
         >
-          <FaIcon
-            v-if="slot.rank === 1"
-            name="i-lucide:crown"
-            class="text-amber-500 mb-0.5 size-5"
+          <!-- 名次用大字背景水印呈现，占满卡片且不干扰前景信息。 -->
+          <span
+            class="text-[9rem] leading-none font-black opacity-[0.14] flex pointer-events-none select-none items-center inset-0 justify-center absolute"
+            :class="PODIUM_META[slot.rank].number"
             aria-hidden="true"
-          />
-          <div v-else class="h-6" aria-hidden="true" />
+          >
+            {{ slot.rank }}
+          </span>
 
-          <template v-if="slot.item">
-            <RankingPerson
-              :person-name="slot.item.displayName"
-              :avatar-url="slot.item.avatarUrl"
-              layout="vertical"
-              :size="slot.rank === 1 ? 'xl' : 'lg'"
-              :rank="slot.item.rank"
-              :person-tone="PODIUM_META[slot.rank].person"
-              :is-current-user="slot.item.isCurrentUser"
+          <div class="flex flex-col h-full items-center justify-between relative z-10">
+            <FaIcon
+              v-if="slot.rank === 1"
+              name="i-lucide:crown"
+              class="text-amber-500 mb-0.5 size-5"
+              aria-hidden="true"
             />
-            <span
-              class="text-[11px] leading-4 font-bold mt-1.5 tabular-nums"
-              :class="isZeroAmount(slot.item.amount) ? 'text-muted-foreground/60' : PODIUM_META[slot.rank].amount"
-            >
-              {{ formatLeaderboardAmount(slot.item.amount) }}
-            </span>
-          </template>
-          <template v-else>
-            <div class="text-xs text-muted-foreground rounded-full bg-muted/50 flex size-12 items-center justify-center" aria-hidden="true">
-              —
-            </div>
-            <span class="text-[11px] text-muted-foreground mt-1">—</span>
-          </template>
+            <div v-else class="h-6" aria-hidden="true" />
+
+            <template v-if="slot.item">
+              <RankingPerson
+                :person-name="slot.item.displayName"
+                :avatar-url="slot.item.avatarUrl"
+                layout="vertical"
+                :size="slot.rank === 1 ? 'xl' : 'lg'"
+                :person-tone="PODIUM_META[slot.rank].person"
+                :is-current-user="slot.item.isCurrentUser"
+              />
+              <span
+                class="text-[11px] leading-4 font-bold mt-1.5 tabular-nums"
+                :class="isZeroAmount(slot.item.amount) ? 'text-muted-foreground/60' : PODIUM_META[slot.rank].amount"
+              >
+                {{ formatLeaderboardAmount(slot.item.amount) }}
+              </span>
+            </template>
+            <template v-else>
+              <div class="text-xs text-muted-foreground rounded-full bg-muted/50 flex size-12 items-center justify-center" aria-hidden="true">
+                —
+              </div>
+              <span class="text-[11px] text-muted-foreground mt-1">—</span>
+            </template>
+          </div>
         </div>
       </div>
 

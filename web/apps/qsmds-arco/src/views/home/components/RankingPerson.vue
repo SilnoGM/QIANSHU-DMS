@@ -8,14 +8,12 @@ const props = withDefaults(defineProps<{
   avatarUrl?: string | null
   layout?: 'horizontal' | 'vertical'
   size?: 'sm' | 'md' | 'lg' | 'xl'
-  rank?: number | null
   personTone?: string
   isCurrentUser?: boolean
 }>(), {
   avatarUrl: null,
   layout: 'horizontal',
   size: 'md',
-  rank: null,
   personTone: undefined,
   isCurrentUser: false,
 })
@@ -46,18 +44,6 @@ const tone = computed(() => {
   return TONES[hash % TONES.length]
 })
 const sizeClass = computed(() => SIZE_CLASSES[props.size])
-const rankTone = computed(() => {
-  if (props.rank === 1) {
-    return 'bg-amber-500 text-white ring-2 ring-amber-200 dark:ring-amber-900'
-  }
-  if (props.rank === 2) {
-    return 'bg-slate-400 text-white ring-2 ring-slate-200 dark:ring-slate-700'
-  }
-  if (props.rank === 3) {
-    return 'bg-orange-500 text-white ring-2 ring-orange-200 dark:ring-orange-900'
-  }
-  return ''
-})
 </script>
 
 <template>
@@ -65,22 +51,13 @@ const rankTone = computed(() => {
     class="min-w-0"
     :class="layout === 'vertical' ? 'flex flex-col items-center' : 'flex items-center gap-2'"
   >
-    <span class="inline-flex shrink-0 relative">
+    <span class="inline-flex shrink-0">
       <FaAvatar
         :src="avatarUrl ?? ''"
         :fallback="initial"
         class="font-semibold rounded-full"
         :class="[sizeClass.avatar, tone]"
       />
-      <span
-        v-if="rank !== null"
-        class="text-[10px] font-bold rounded-full flex size-5 shadow-sm items-center justify-center absolute z-10 tabular-nums -end-1.5 -bottom-1.5"
-        :class="rankTone"
-        role="img"
-        :aria-label="`第 ${rank} 名`"
-      >
-        {{ rank }}
-      </span>
     </span>
     <span
       class="flex gap-1 min-w-0 items-center"
