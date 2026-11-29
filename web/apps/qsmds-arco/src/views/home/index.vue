@@ -11,6 +11,7 @@ import salesPerformanceApi from '@/api/modules/sales-performance'
 import { useAppAuth } from '@/composables/app/auth'
 import eventBus from '@/utils/eventBus'
 import HomeBannerCarousel from './components/HomeBannerCarousel.vue'
+import HomeOrderCalendar from './components/HomeOrderCalendar.vue'
 import HomePersonalCard from './components/HomePersonalCard.vue'
 import HomeRankingCard from './components/HomeRankingCard.vue'
 import HomeTargetCard from './components/HomeTargetCard.vue'
@@ -187,7 +188,7 @@ onBeforeUnmount(() => {
             @refresh="loadBanners"
           />
         </div>
-        <!-- 社群帖子与系统版本区块已下线，后续社群独立页面接入；此处保留空白。 -->
+        <HomeOrderCalendar class="home-calendar flex-1 min-h-0" />
       </div>
 
       <div class="home-ranking flex min-h-0">
@@ -231,6 +232,10 @@ onBeforeUnmount(() => {
   height: 210px;
 }
 
+.home-calendar {
+  min-height: 0;
+}
+
 /*
  * 保留二级侧边栏后，内容宽度比视口少约 220px。
  * 三列使用百分比而不是固定最大宽度，1280 视口下中间列仍能容纳 Banner。
@@ -259,6 +264,11 @@ onBeforeUnmount(() => {
 
   .home-layout > * {
     flex: none;
+  }
+
+  .home-calendar {
+    flex: none;
+    height: 620px;
   }
 }
 </style>

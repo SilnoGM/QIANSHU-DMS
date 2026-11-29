@@ -5,6 +5,7 @@ import type {
   PurchaseCorrectionContextDto,
   PurchaseCorrectionRequestDto,
   PurchaseCorrectionResultDto,
+  SalesOrderCalendarDto,
   SalesOrderDeliveryReceiptRequestDto,
   SalesOrderDetailDto,
   SalesOrderEditContextDto,
@@ -21,6 +22,7 @@ import type {
   SalesOrderProductOptionsDto,
   SalesOrderProductsUpdateRequestDto,
   SalesOrderProductsUpdateResultDto,
+  SalesOrdersCalendarData,
   SalesOrdersGetProductEditOptionsData,
   SalesOrdersListData,
   SalesOrdersProductOptionsData,
@@ -38,6 +40,7 @@ import type {
 import api from '../index'
 
 export type SalesOrderListQuery = NonNullable<SalesOrdersListData['query']>
+export type SalesOrderCalendarQuery = NonNullable<SalesOrdersCalendarData['query']>
 export type SalesOrderProductOptionsQuery = NonNullable<
   SalesOrdersProductOptionsData['query']
 >
@@ -57,6 +60,12 @@ export function createSalesOrdersApi(client: AxiosInstance) {
   return {
     list: (query: SalesOrderListQuery, signal: AbortSignal) =>
       client.get<SalesOrderPageDto>('sales-orders', {
+        errorPresentation: 'local',
+        params: query,
+        signal,
+      }),
+    calendar: (query: SalesOrderCalendarQuery, signal: AbortSignal) =>
+      client.get<SalesOrderCalendarDto>('sales-orders/calendar', {
         errorPresentation: 'local',
         params: query,
         signal,

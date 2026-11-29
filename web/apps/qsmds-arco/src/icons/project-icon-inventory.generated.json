@@ -1619,6 +1619,7 @@
     "source": "iconify",
     "usages": [
       "apps/qsmds-arco/src/components/business/QsReconciliationLineSwitcher/index.vue",
+      "apps/qsmds-arco/src/views/home/components/HomeOrderCalendar.vue",
       "packages/components/src/basic/image-preview/preview.vue"
     ]
   },
@@ -1636,6 +1637,7 @@
       "apps/qsmds-arco/src/components/business/QsReconciliationLineSwitcher/index.vue",
       "apps/qsmds-arco/src/components/business/QsStatusSwitchToolbar/index.vue",
       "apps/qsmds-arco/src/views/admin/product-management/list/index.vue",
+      "apps/qsmds-arco/src/views/home/components/HomeOrderCalendar.vue",
       "apps/qsmds-arco/src/views/operations/sales-orders/index.vue",
       "apps/qsmds-arco/src/views/system/notifications/events/index.vue",
       "packages/components/src/basic/image-preview/preview.vue",
@@ -1725,6 +1727,7 @@
       "apps/qsmds-arco/src/views/component_library/business/components/GenericModalShowcase.vue",
       "apps/qsmds-arco/src/views/component_library/business/components/SalesOrderSelectorModalShowcase.vue",
       "apps/qsmds-arco/src/views/home/components/HomeBannerCarousel.vue",
+      "apps/qsmds-arco/src/views/home/components/HomeOrderCalendar.vue",
       "apps/qsmds-arco/src/views/home/components/HomePostsCard.vue",
       "apps/qsmds-arco/src/views/home/components/HomeRankingCard.vue",
       "apps/qsmds-arco/src/views/home/components/HomeTargetCard.vue",
@@ -2299,6 +2302,7 @@
       "apps/qsmds-arco/src/components/business/QsSalesOrderDesc/index.vue",
       "apps/qsmds-arco/src/components/business/QsSalesOrderDrawer/OrderDocument.vue",
       "apps/qsmds-arco/src/components/business/QsSalesOrderDrawer/OrderRecords.vue",
+      "apps/qsmds-arco/src/views/home/components/HomeOrderCalendar.vue",
       "apps/qsmds-arco/src/views/operations/personal-finance/fund-accounts/index.vue",
       "apps/qsmds-arco/src/views/operations/purchase-orders/purchase-order-document-modal.vue",
       "apps/qsmds-arco/src/views/operations/purchase-orders/purchase-order-record-list.vue",
@@ -2885,6 +2889,7 @@
       "apps/qsmds-arco/src/views/component_library/business/components/GenericDrawerShowcase.vue",
       "apps/qsmds-arco/src/views/component_library/business/components/GenericModalShowcase.vue",
       "apps/qsmds-arco/src/views/component_library/business/components/SalesOrderSelectorModalShowcase.vue",
+      "apps/qsmds-arco/src/views/home/components/HomeOrderCalendar.vue",
       "apps/qsmds-arco/src/views/operations/purchase-orders/purchase-order-price-quotation-sheet-modal.vue",
       "apps/qsmds-arco/src/views/system/basic-data/currency-exchange-rate/index.vue",
       "apps/qsmds-arco/src/views/system/basic-data/dictionaries/dictionary-type-list.vue",
@@ -3831,6 +3836,7 @@
     "category": "通用图标",
     "source": "iconify",
     "usages": [
+      "apps/qsmds-arco/src/views/home/components/HomeOrderCalendar.vue",
       "apps/qsmds-arco/src/views/home/components/HomeRankingCard.vue",
       "apps/qsmds-arco/src/views/home/components/HomeTargetCard.vue",
       "apps/qsmds-arco/src/views/system/announcements/index.vue",

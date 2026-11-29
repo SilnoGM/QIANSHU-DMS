@@ -1,0 +1,184 @@
+import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
+// eslint-disable-next-line test/no-import-node-test -- 执行首页出单日历脚本，核实真实查询参数、日期选择与窄屏弹窗边界。
+import test from 'node:test'
+import { runInNewContext } from 'node:vm'
+import ts from 'typescript'
+import { computed, effectScope, nextTick, ref } from 'vue'
+
+interface CalendarQuery {
+  month: string
+  date: string
+}
+
+async function fixture(options: { read?: boolean, narrow?: boolean } = {}) {
+  const source = await readFile(new URL('../../src/views/home/components/HomeOrderCalendar.vue', import.meta.url), 'utf8')
+  const script = source.split('<script setup lang="ts">')[1]!.split('</script>')[0]!.replace(/^import[\s\S]*?from ['"][^'"]+['"]\s*$/gm, '')
+  const read = ref(options.read ?? true)
+  const calls: Array<{ query: CalendarQuery, signal: AbortSignal }> = []
+  const lifecycle: Record<string, () => void> = {}
+  const mediaListeners: Array<(event: { matches: boolean }) => void> = []
+  const media = { matches: options.narrow ?? false }
+  const api = {
+    calendar: async (query: CalendarQuery, signal: AbortSignal) => {
+      calls.push({ query, signal })
+      const month = query.month
+      return {
+        data: {
+          month,
+          currencyCode: 'TWD',
+          summary: { orderCount: 2, salesAmount: '12500.00', averageOrderValue: '6250.00' },
+          days: [
+            { date: `${month}-04`, orderCount: 1, salesAmount: '10000.00' },
+            { date: `${month}-05`, orderCount: 1, salesAmount: '2500.00' },
+          ],
+          selectedDate: query.date,
+          orders: query.date === `${month}-04`
+            ? [{
+                id: 'order-1',
+                orderNo: 'SO/20261104-00001',
+                customerName: '测试客户',
+                occurredAt: '2026-11-04T03:53:00.000Z',
+                amount: '10000.00',
+              }]
+            : [],
+        },
+      }
+    },
+  }
+  const scope = effectScope()
+  const state = scope.run(() => runInNewContext(ts.transpileModule(`${script}\n;({ todayKey, canRead, currentMonth, selectedDate, calendar, summary, calendarCells, orders, selectedDay, isNarrow, detailModalOpen, loadCalendar, shiftMonth, goToday, selectDate, formatAmount, heatClass })`, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.None } }).outputText, {
+    AbortController,
+    computed,
+    ref,
+    useI18n: () => ({ t: (key: string) => key }),
+    useAppAuth: () => ({ auth: () => read.value }),
+    salesOrdersApi: api,
+    getApiClientFailureMessage: (failure: unknown, fallback: string) => failure instanceof Error ? failure.message : fallback,
+    window: {
+      matchMedia: () => ({
+        matches: media.matches,
+        addEventListener: (_event: string, listener: (event: { matches: boolean }) => void) => mediaListeners.push(listener),
+        removeEventListener: () => {},
+      }),
+    },
+    defineOptions: () => {},
+    onMounted: (callback: () => void) => lifecycle.mount = callback,
+    onBeforeUnmount: (callback: () => void) => lifecycle.unmount = callback,
+  })) as {
+    todayKey: string
+    canRead: { value: boolean }
+    currentMonth: { value: string }
+    selectedDate: { value: string }
+    calendar: { value: any }
+    summary: { value: any }
+    calendarCells: { value: Array<{ date: string, heatClass: string, isSelected: boolean } | null> }
+    orders: { value: Array<{ customerName: string, amount: string }> }
+    selectedDay: { value: { orderCount: number, salesAmount: string } }
+    isNarrow: { value: boolean }
+    detailModalOpen: { value: boolean }
+    loadCalendar: (mode?: 'month' | 'detail') => Promise<void>
+    shiftMonth: (offset: number) => void
+    goToday: () => void
+    selectDate: (date: string) => void
+    formatAmount: (value: string | null | undefined, compact?: boolean) => string
+    heatClass: (amount: number) => string
+  }
+  lifecycle.mount!()
+  await nextTick()
+  await new Promise(resolve => setImmediate(resolve))
+  return {
+    state,
+    read,
+    calls,
+    media,
+    mediaListeners,
+    dispose: () => {
+      lifecycle.unmount!()
+      scope.stop()
+    },
+  }
+}
+
+test('首页出单日历按当前月份与今天读取真实订单并渲染汇总与热力格', async (context) => {
+  const f = await fixture()
+  context.after(f.dispose)
+  const todayKey = f.state.todayKey
+  assert.equal(f.calls.length, 1)
+  assert.equal(f.calls[0]!.query.month, todayKey.slice(0, 7))
+  assert.equal(f.calls[0]!.query.date, todayKey)
+  assert.equal(f.state.summary.value.orderCount, 2)
+  assert.equal(f.state.summary.value.salesAmount, '12500.00')
+  assert.equal(f.state.calendarCells.value.find(cell => cell?.date === `${todayKey.slice(0, 7)}-04`)?.heatClass, 'heat-high')
+  assert.equal(f.state.calendarCells.value.find(cell => cell?.date === todayKey)?.isSelected, true)
+})
+
+test('选择日期只读取该日明细并更新右侧有效单量与销售额', async (context) => {
+  const f = await fixture()
+  context.after(f.dispose)
+  const targetDate = `${f.state.todayKey.slice(0, 7)}-04` === f.state.todayKey
+    ? `${f.state.todayKey.slice(0, 7)}-05`
+    : `${f.state.todayKey.slice(0, 7)}-04`
+  f.state.selectDate(targetDate)
+  await new Promise(resolve => setImmediate(resolve))
+  assert.equal(f.calls.at(-1)?.query.date, targetDate)
+  assert.equal(f.state.selectedDate.value, targetDate)
+  if (targetDate.endsWith('-04')) {
+    assert.equal(f.state.orders.value[0]?.customerName, '测试客户')
+    assert.equal(f.state.selectedDay.value.orderCount, 1)
+    assert.equal(f.state.selectedDay.value.salesAmount, '10000.00')
+  }
+  else {
+    assert.equal(f.state.orders.value.length, 0)
+  }
+  // 桌面端重复点击当前日期不重复请求。
+  const callCount = f.calls.length
+  f.state.selectDate(targetDate)
+  assert.equal(f.calls.length, callCount)
+})
+
+test('切换月份选择当月首日，今天按钮恢复当前月与今天', async (context) => {
+  const f = await fixture()
+  context.after(f.dispose)
+  const [year, month] = f.state.todayKey.split('-').map(Number)
+  const previous = new Date(Date.UTC(year!, month! - 2, 1))
+  const previousMonth = `${previous.getUTCFullYear()}-${String(previous.getUTCMonth() + 1).padStart(2, '0')}`
+  f.state.shiftMonth(-1)
+  await new Promise(resolve => setImmediate(resolve))
+  assert.equal(f.state.currentMonth.value, previousMonth)
+  assert.equal(f.state.selectedDate.value, `${previousMonth}-01`)
+  assert.equal(f.calls.at(-1)?.query.month, previousMonth)
+  assert.equal(f.calls.at(-1)?.query.date, `${previousMonth}-01`)
+  f.state.goToday()
+  await new Promise(resolve => setImmediate(resolve))
+  assert.equal(f.state.currentMonth.value, f.state.todayKey.slice(0, 7))
+  assert.equal(f.state.selectedDate.value, f.state.todayKey)
+})
+
+test('窄屏隐藏右侧明细，点击日期打开只读明细弹窗', async (context) => {
+  const f = await fixture({ narrow: true })
+  context.after(f.dispose)
+  assert.equal(f.state.isNarrow.value, true)
+  f.state.selectDate(`${f.state.todayKey.slice(0, 7)}-04`)
+  assert.equal(f.state.detailModalOpen.value, true)
+  // 再次点击当前日期仍可再次打开弹窗，不依赖日期变化。
+  f.state.detailModalOpen.value = false
+  f.state.selectDate(`${f.state.todayKey.slice(0, 7)}-04`)
+  assert.equal(f.state.detailModalOpen.value, true)
+})
+
+test('无销售订单查看权限时不发请求，金额与热力档位保持首页口径', async (context) => {
+  const f = await fixture({ read: false })
+  context.after(f.dispose)
+  assert.equal(f.state.canRead.value, false)
+  assert.equal(f.calls.length, 0)
+  assert.equal(f.state.formatAmount('9999.99', true), 'NT$9,999.99')
+  assert.equal(f.state.formatAmount('10000.00', true), 'NT$1.00万')
+  assert.equal(f.state.formatAmount('99994999.00', true), 'NT$9999.50万')
+  assert.equal(f.state.formatAmount('99995000.00', true), 'NT$1亿')
+  assert.equal(f.state.formatAmount('123456789.00', true), 'NT$1.235亿')
+  assert.equal(f.state.heatClass(0), 'heat-none')
+  assert.equal(f.state.heatClass(4999), 'heat-low')
+  assert.equal(f.state.heatClass(5000), 'heat-mid')
+  assert.equal(f.state.heatClass(10000), 'heat-high')
+})
