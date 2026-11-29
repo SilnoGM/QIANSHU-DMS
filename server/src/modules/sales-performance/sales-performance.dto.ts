@@ -58,16 +58,16 @@ export class SalesPerformanceCurrentTargetsDto {
   @ApiProperty({ type: 'string', format: 'date' })
   yearStart!: string
 
-  @ApiProperty({ type: () => SalesPerformanceTargetDto, nullable: true })
+  @ApiProperty({ type: () => SalesPerformanceTargetDto, nullable: true, description: '当月目标；运营参与人为本人目标，持有 read-team 的只读角色为全部运营汇总。' })
   monthly!: SalesPerformanceTargetDto | null
 
-  @ApiProperty({ type: () => SalesPerformanceTargetDto, nullable: true })
+  @ApiProperty({ type: () => SalesPerformanceTargetDto, nullable: true, description: '当年目标；运营参与人为本人目标，持有 read-team 的只读角色为全部运营汇总。' })
   annual!: SalesPerformanceTargetDto | null
 
-  @ApiProperty({ type: 'string', description: '当月台币有效订单金额，两位小数。' })
+  @ApiProperty({ type: 'string', description: '当月台币有效订单金额；团队视角为全部运营（含已禁用/离职）汇总。' })
   monthlyAchievedAmount!: string
 
-  @ApiProperty({ type: 'string', description: '当年台币有效订单金额，两位小数。' })
+  @ApiProperty({ type: 'string', description: '当年台币有效订单金额；团队视角为全部运营（含已禁用/离职）汇总。' })
   annualAchievedAmount!: string
 
   @ApiProperty({ type: 'string', nullable: true, description: '当月完成率，保留 1 位小数；无目标时为 null。' })
@@ -76,7 +76,7 @@ export class SalesPerformanceCurrentTargetsDto {
   @ApiProperty({ type: 'string', nullable: true, description: '当年完成率，保留 1 位小数；无目标时为 null。' })
   annualProgressPercent!: string | null
 
-  @ApiProperty({ type: 'boolean', description: '当前用户是否持有运营人员角色；只有参与人设置目标并出现在排行榜。' })
+  @ApiProperty({ type: 'boolean', description: '当前用户是否持有运营人员角色；true 时返回本人目标，false 且持有 read-team 时返回团队汇总。' })
   isParticipant!: boolean
 
   @ApiProperty({ type: 'boolean', description: '仅运营人员且当月无目标时为 true。' })

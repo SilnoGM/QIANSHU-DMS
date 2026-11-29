@@ -15,6 +15,10 @@ const communityMigration = readFileSync(
   resolve(serverRoot, 'prisma/migrations/20261129120000_community_posts/migration.sql'),
   'utf8',
 )
+const teamReadMigration = readFileSync(
+  resolve(serverRoot, 'prisma/migrations/20261129130000_sales_performance_team_read/migration.sql'),
+  'utf8',
+)
 const permissionConstants = readFileSync(
   resolve(serverRoot, 'src/modules/access-control/permission.constants.ts'),
   'utf8',
@@ -80,16 +84,24 @@ describe('首页六区块数据结构', () => {
     expect(communityMigration).toContain('"community_posts_state_check"')
     expect(communityMigration).toContain("'00000000-0000-4000-8000-000000002453'")
     expect(communityMigration).toContain('community:manage')
+
+    expect(teamReadMigration).toContain("'00000000-0000-4000-8000-000000002454'")
+    expect(teamReadMigration).toContain('sales-performance:read-team')
+    expect(teamReadMigration).toContain('MigrationSelfCheck')
   })
 
   it('registers permissions in the catalog and sales read grants in the seed', () => {
     expect(permissionConstants).toContain("'sales-performance:read'")
     expect(permissionConstants).toContain("'sales-performance:manage'")
+    expect(permissionConstants).toContain("'sales-performance:read-team'")
     expect(permissionConstants).toContain("'announcements:manage'")
     expect(permissionConstants).toContain("'community:manage'")
     expect(seedDataset).toContain("'sales-performance:read'")
     expect(seedDataset).toMatch(/code: 'operations_staff'[\s\S]*?'sales-performance:read'/u)
-    expect(seedDataset).toMatch(/code: 'finance_staff'[\s\S]*?'sales-performance:read'/u)
+    expect(seedDataset).toMatch(/code: 'finance_staff'[\s\S]*?'sales-performance:read-team'/u)
     expect(seedDataset).toMatch(/code: 'purchasing_staff'[\s\S]*?'sales-performance:read'/u)
+    expect(seedDataset).toMatch(/code: 'purchasing_staff'[\s\S]*?'sales-performance:read-team'/u)
+    // 只给采运、财务两条内置角色 seed；运营角色不授予团队汇总。
+    expect(seedDataset.match(/'sales-performance:read-team'/gu)).toHaveLength(2)
   })
 })

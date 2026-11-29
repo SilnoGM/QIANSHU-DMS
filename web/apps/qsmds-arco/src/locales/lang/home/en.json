@@ -23,7 +23,10 @@
       "loadFailed": "Failed to load target",
       "retry": "Retry",
       "noPermission": "You do not have permission to view performance targets",
-      "participantOnly": "Only operations staff can set performance targets"
+      "participantOnly": "Only operations staff can set performance targets",
+      "teamScope": "Operations team",
+      "teamNoMonthlyTarget": "The operations team has not set a monthly target",
+      "teamNoAnnualTarget": "The operations team has not set an annual target"
     },
     "banner": {
       "empty": "No announcements",

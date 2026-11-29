@@ -167,10 +167,11 @@ describe('permission constants', () => {
       'system-status:read',
       'sales-performance:read',
       'sales-performance:manage',
+      'sales-performance:read-team',
       'announcements:manage',
       'community:manage',
     ])
-    expect(new Set(MANAGEMENT_PERMISSION_CODES)).toHaveProperty('size', 138)
+    expect(new Set(MANAGEMENT_PERMISSION_CODES)).toHaveProperty('size', 139)
   })
 })
 

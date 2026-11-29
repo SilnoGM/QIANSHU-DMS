@@ -17,11 +17,13 @@ const props = withDefaults(defineProps<{
   loading?: boolean
   error?: string | null
   canRead?: boolean
+  canViewTeam?: boolean
   isParticipant?: boolean
 }>(), {
   loading: false,
   error: null,
   canRead: true,
+  canViewTeam: false,
   isParticipant: true,
 })
 
@@ -46,16 +48,32 @@ const targetAmount = computed(() => props.targets?.monthly?.targetAmount ?? null
 const remaining = computed(() => remainingAmount(achieved.value, targetAmount.value))
 const isOverachieved = computed(() => Number(remaining.value) < 0)
 const annualTarget = computed(() => props.targets?.annual?.targetAmount ?? null)
+// 运营参与人优先看本人；只有非参与人且持有 read-team 权限时才展示团队汇总。
+const isTeamView = computed(() => !props.isParticipant && props.canViewTeam)
+const noMonthlyTargetText = computed(() => isTeamView.value
+  ? t('home.target.teamNoMonthlyTarget')
+  : t('home.target.noMonthlyTarget'))
+const noAnnualTargetText = computed(() => isTeamView.value
+  ? t('home.target.teamNoAnnualTarget')
+  : t('home.target.noAnnualTarget'))
 </script>
 
 <template>
   <FaCard class="py-0 gap-0 min-h-0" content-class="flex min-h-0 flex-1 flex-col p-0">
     <div class="px-4 py-3 border-b border-border/60 flex shrink-0 gap-2 items-center justify-between">
       <div class="min-w-0">
-        <h2 class="qs-type-component-title truncate">
-          {{ t('home.target.title') }}
-        </h2>
-        <p v-if="isParticipant" class="qs-type-meta mt-0.5">
+        <div class="flex gap-1.5 min-w-0 items-center">
+          <h2 class="qs-type-component-title truncate">
+            {{ t('home.target.title') }}
+          </h2>
+          <span
+            v-if="isTeamView"
+            class="text-[10px] text-primary leading-4 font-semibold px-1.5 py-0.5 rounded bg-primary/10 shrink-0"
+          >
+            {{ t('home.target.teamScope') }}
+          </span>
+        </div>
+        <p v-if="isParticipant || isTeamView" class="qs-type-meta mt-0.5">
           {{ t('home.target.monthProgress', { month: monthNumber }) }}
         </p>
       </div>
@@ -97,7 +115,7 @@ const annualTarget = computed(() => props.targets?.annual?.targetAmount ?? null)
         </FaButton>
       </div>
 
-      <div v-else-if="!isParticipant" class="text-center flex flex-col gap-2 h-full items-center justify-center">
+      <div v-else-if="!isParticipant && !isTeamView" class="text-center flex flex-col gap-2 h-full items-center justify-center">
         <FaIcon name="i-lucide:shield-check" class="text-muted-foreground size-8" aria-hidden="true" />
         <p class="qs-type-meta m-0">
           {{ t('home.target.participantOnly') }}
@@ -135,7 +153,7 @@ const annualTarget = computed(() => props.targets?.annual?.targetAmount ?? null)
           <div v-else class="text-center flex flex-1 flex-col gap-2 items-center justify-center">
             <span class="text-2xl qs-type-data-emphasis text-muted-foreground">—</span>
             <p class="qs-type-meta m-0">
-              {{ t('home.target.noMonthlyTarget') }}
+              {{ noMonthlyTargetText }}
             </p>
           </div>
 
@@ -180,7 +198,7 @@ const annualTarget = computed(() => props.targets?.annual?.targetAmount ?? null)
             <FaTooltip v-if="annualTarget !== null" :text="formatTwdFull(annualTarget)">
               <span class="qs-type-data">{{ formatTwdAmount(annualTarget) }}</span>
             </FaTooltip>
-            <span v-else class="qs-type-data">{{ t('home.target.noAnnualTarget') }}</span>
+            <span v-else class="qs-type-data">{{ noAnnualTargetText }}</span>
           </div>
           <div class="mt-1 flex flex-wrap gap-1 items-center justify-between">
             <span class="qs-type-meta">{{ t('home.target.annualAchieved') }}</span>

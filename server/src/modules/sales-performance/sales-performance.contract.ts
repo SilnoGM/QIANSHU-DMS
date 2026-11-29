@@ -4,6 +4,7 @@
  * 排行榜固定台币与三个已确认状态；目标金额也固定台币，不参与汇率折算。
  */
 export const SALES_PERFORMANCE_READ_PERMISSION = 'sales-performance:read' as const
+export const SALES_PERFORMANCE_READ_TEAM_PERMISSION = 'sales-performance:read-team' as const
 export const SALES_PERFORMANCE_MANAGE_PERMISSION = 'sales-performance:manage' as const
 
 export const SALES_PERFORMANCE_PERIOD_VALUES = ['MONTH', 'YEAR'] as const

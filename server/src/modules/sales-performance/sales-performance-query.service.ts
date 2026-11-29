@@ -3,10 +3,12 @@ import { Injectable } from '@nestjs/common'
 import type { Prisma } from '../../generated/prisma/client'
 import { PrismaService } from '../../infrastructure/database/prisma.service'
 import { PERSON_REFERENCE_SELECT, toPersonReference, type PersonReference } from '../../infrastructure/database/person-reference'
+import { AccessControlService } from '../access-control/access-control.service'
 import {
   SALES_PERFORMANCE_CURRENCY_CODE,
   SALES_PERFORMANCE_ORDER_STATUSES,
   SALES_PERFORMANCE_PARTICIPANT_ROLE_CODE,
+  SALES_PERFORMANCE_READ_TEAM_PERMISSION,
   type SalesPerformancePeriod,
 } from './sales-performance.contract'
 import type {
@@ -51,17 +53,34 @@ interface LeaderboardAggregate {
 
 @Injectable()
 export class SalesPerformanceQueryService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly access: AccessControlService,
+  ) {}
 
   async currentTargets(userId: string): Promise<SalesPerformanceCurrentTargetsDto> {
+    // 运营参与人始终优先看本人；团队汇总只对额外持有 read-team 的只读角色生效。
+    const [isParticipant, permissionCodes] = await Promise.all([
+      this.isOperationsStaff(userId),
+      this.access.getPermissionCodes(userId),
+    ])
+    if (!isParticipant && permissionCodes.includes(SALES_PERFORMANCE_READ_TEAM_PERMISSION)) {
+      return this.teamTargets()
+    }
+    return this.selfTargets(userId, isParticipant)
+  }
+
+  private async selfTargets(
+    userId: string,
+    isParticipant: boolean,
+  ): Promise<SalesPerformanceCurrentTargetsDto> {
     const monthRange = periodRange('MONTH')
     const yearRange = periodRange('YEAR')
-    const [monthly, annual, monthlyAggregate, annualAggregate, isParticipant] = await Promise.all([
+    const [monthly, annual, monthlyAggregate, annualAggregate] = await Promise.all([
       this.findTarget(userId, 'MONTH', monthRange.periodStart),
       this.findTarget(userId, 'YEAR', yearRange.periodStart),
       this.sumOrders(userId, monthRange),
       this.sumOrders(userId, yearRange),
-      this.isOperationsStaff(userId),
     ])
 
     const monthlyAchievedAmount = monthlyAggregate
@@ -77,6 +96,45 @@ export class SalesPerformanceQueryService {
       annualProgressPercent: progressPercent(annualAchievedAmount, annual?.targetAmount.toFixed(2)),
       isParticipant,
       shouldPromptMonthly: isParticipant && monthly === null,
+    }
+  }
+
+  /**
+   * 运营团队汇总：包含已禁用/离职运营人员的历史业绩。
+   *
+   * 目标与订单使用同一批「当前仍持有运营角色关系」的用户，避免分子分母人群不一致；
+   * 不按用户状态过滤是刻意行为，这样离职人员的历史订单仍计入年度达成。
+   */
+  private async teamTargets(): Promise<SalesPerformanceCurrentTargetsDto> {
+    const monthRange = periodRange('MONTH')
+    const yearRange = periodRange('YEAR')
+    const participants = await this.prisma.user.findMany({
+      where: {
+        roles: { some: { role: { code: SALES_PERFORMANCE_PARTICIPANT_ROLE_CODE } } },
+      },
+      select: { id: true },
+    })
+    const participantIds = participants.map(participant => participant.id)
+    const [monthlyTarget, annualTarget, monthlyAchieved, annualAchieved] = await Promise.all([
+      this.sumTeamTargets(participantIds, 'MONTH', monthRange.periodStart),
+      this.sumTeamTargets(participantIds, 'YEAR', yearRange.periodStart),
+      this.sumTeamOrders(participantIds, monthRange),
+      this.sumTeamOrders(participantIds, yearRange),
+    ])
+    const monthly = this.toTeamTargetDto('MONTH', monthRange.periodStart, monthlyTarget)
+    const annual = this.toTeamTargetDto('YEAR', yearRange.periodStart, annualTarget)
+
+    return {
+      monthStart: monthRange.periodStart,
+      yearStart: yearRange.periodStart,
+      monthly,
+      annual,
+      monthlyAchievedAmount: monthlyAchieved,
+      annualAchievedAmount: annualAchieved,
+      monthlyProgressPercent: progressPercent(monthlyAchieved, monthly?.targetAmount ?? null),
+      annualProgressPercent: progressPercent(annualAchieved, annual?.targetAmount ?? null),
+      isParticipant: false,
+      shouldPromptMonthly: false,
     }
   }
 
@@ -286,6 +344,64 @@ export class SalesPerformanceQueryService {
       _sum: { agreedTotalAmount: true },
     })
     return aggregate._sum.agreedTotalAmount?.toFixed(2) ?? '0.00'
+  }
+
+  private async sumTeamTargets(
+    userIds: readonly string[],
+    periodType: SalesPerformancePeriod,
+    periodStart: string,
+  ): Promise<string> {
+    if (userIds.length === 0) {
+      return '0.00'
+    }
+    const aggregate = await this.prisma.salesPerformanceTarget.aggregate({
+      where: {
+        userId: { in: [...userIds] },
+        periodType,
+        periodStart: toDateOnly(periodStart),
+      },
+      _sum: { targetAmount: true },
+    })
+    return aggregate._sum.targetAmount?.toFixed(2) ?? '0.00'
+  }
+
+  private async sumTeamOrders(
+    userIds: readonly string[],
+    range: ReturnType<typeof periodRange>,
+  ): Promise<string> {
+    if (userIds.length === 0) {
+      return '0.00'
+    }
+    const aggregate = await this.prisma.salesOrder.aggregate({
+      where: {
+        issuerUserId: { in: [...userIds] },
+        currencyCode: SALES_PERFORMANCE_CURRENCY_CODE,
+        orderStatus: { in: [...SALES_PERFORMANCE_ORDER_STATUSES] },
+        orderDate: {
+          gte: toDateOnly(range.periodStart),
+          lt: toDateOnly(range.nextPeriodStart),
+        },
+      },
+      _sum: { agreedTotalAmount: true },
+    })
+    return aggregate._sum.agreedTotalAmount?.toFixed(2) ?? '0.00'
+  }
+
+  private toTeamTargetDto(
+    periodType: SalesPerformancePeriod,
+    periodStart: string,
+    targetAmount: string,
+  ): SalesPerformanceTargetDto | null {
+    // 目标金额恒大于 0；汇总为 0 表示团队当前周期没有任何目标行。
+    if (targetAmount === '0.00') {
+      return null
+    }
+    return {
+      periodType,
+      periodStart,
+      targetAmount,
+      currencyCode: SALES_PERFORMANCE_CURRENCY_CODE,
+    }
   }
 
   private toTargetDto(row: TargetRow): SalesPerformanceTargetDto {

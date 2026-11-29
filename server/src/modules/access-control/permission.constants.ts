@@ -303,11 +303,13 @@ export const SYSTEM_STATUS_PERMISSION_CODES = [
  * 首页业绩看板：读取权限可委派给业务角色，配置权限只授内置系统管理员。
  *
  * 排行榜与本人目标读取共用 `:read`；管理员工作台的年度/月度目标维护使用 `:manage`，
- * 该权限 `system_only = true`，不参与普通角色委派。
+ * 该权限 `system_only = true`，不参与普通角色委派。团队汇总读取使用 `:read-team`，
+ * 只授系统管理员、采运、财务；运营人员即使被误授也按参与人优先看本人。
  */
 export const SALES_PERFORMANCE_PERMISSION_CODES = [
   'sales-performance:read',
   'sales-performance:manage',
+  'sales-performance:read-team',
 ] as const
 
 /**

@@ -20,6 +20,7 @@ defineOptions({ name: 'HomeDashboard' })
 
 const { auth } = useAppAuth()
 const canReadPerformance = computed(() => auth('sales-performance:read'))
+const canViewTeamPerformance = computed(() => auth('sales-performance:read-team'))
 
 const targets = ref<SalesPerformanceCurrentTargetsDto | null>(null)
 const targetLoading = ref(false)
@@ -170,6 +171,7 @@ onBeforeUnmount(() => {
           :loading="targetLoading"
           :error="targetError"
           :can-read="canReadPerformance"
+          :can-view-team="canViewTeamPerformance"
           :is-participant="targets?.isParticipant ?? false"
           @edit="openTargetEditor"
           @refresh="loadTargets"

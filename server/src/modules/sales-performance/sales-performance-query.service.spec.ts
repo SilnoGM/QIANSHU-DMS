@@ -1,4 +1,5 @@
 import type { PrismaService } from '../../infrastructure/database/prisma.service'
+import type { AccessControlService } from '../access-control/access-control.service'
 import { Prisma } from '../../generated/prisma/client'
 import { SalesPerformanceQueryService } from './sales-performance-query.service'
 
@@ -18,6 +19,7 @@ type PrismaMock = {
   salesPerformanceTarget: {
     findUnique: jest.Mock
     findMany: jest.Mock
+    aggregate: jest.Mock
   }
 }
 
@@ -38,11 +40,19 @@ function createFixture() {
     salesPerformanceTarget: {
       findUnique: jest.fn(),
       findMany: jest.fn(),
+      aggregate: jest.fn(),
     },
   }
+  const access = {
+    getPermissionCodes: jest.fn().mockResolvedValue([]),
+  }
   return {
-    service: new SalesPerformanceQueryService(prisma as unknown as PrismaService),
+    service: new SalesPerformanceQueryService(
+      prisma as unknown as PrismaService,
+      access as unknown as AccessControlService,
+    ),
     prisma,
+    access,
   }
 }
 
@@ -207,6 +217,114 @@ describe('SalesPerformanceQueryService current targets', () => {
 
     expect(result.isParticipant).toBe(false)
     expect(result.shouldPromptMonthly).toBe(false)
+    // 没有 read-team 的普通读者仍走本人视角，不得偷偷拿到团队汇总。
+    expect(prisma.user.findMany).not.toHaveBeenCalled()
+    expect(prisma.salesPerformanceTarget.aggregate).not.toHaveBeenCalled()
+  })
+
+  it('returns the operations team sum for a team reader, including disabled participants', async () => {
+    const { service, prisma, access } = createFixture()
+    prisma.userRole.count.mockResolvedValue(0)
+    access.getPermissionCodes.mockResolvedValue([
+      'sales-performance:read',
+      'sales-performance:read-team',
+    ])
+    prisma.user.findMany.mockResolvedValue([{ id: 'u1' }, { id: 'u2' }])
+    prisma.salesPerformanceTarget.aggregate
+      .mockResolvedValueOnce({ _sum: { targetAmount: new Prisma.Decimal('500000.00') } })
+      .mockResolvedValueOnce({ _sum: { targetAmount: new Prisma.Decimal('6000000.00') } })
+    prisma.salesOrder.aggregate
+      .mockResolvedValueOnce({ _sum: { agreedTotalAmount: new Prisma.Decimal('392500.00') } })
+      .mockResolvedValueOnce({ _sum: { agreedTotalAmount: new Prisma.Decimal('4700000.00') } })
+
+    const result = await service.currentTargets('team-reader')
+
+    expect(result.isParticipant).toBe(false)
+    expect(result.shouldPromptMonthly).toBe(false)
+    expect(result.monthly).toMatchObject({
+      periodType: 'MONTH',
+      targetAmount: '500000.00',
+      currencyCode: 'TWD',
+    })
+    expect(result.annual).toMatchObject({
+      periodType: 'YEAR',
+      targetAmount: '6000000.00',
+    })
+    expect(result.monthlyAchievedAmount).toBe('392500.00')
+    expect(result.annualAchievedAmount).toBe('4700000.00')
+    expect(result.monthlyProgressPercent).toBe('78.5')
+
+    const participantCall = prisma.user.findMany.mock.calls[0] as [{
+      where: {
+        status?: string
+        roles: { some: { role: { code: string } } }
+      }
+    }]
+    // 汇总包含已禁用/离职运营：刻意不加 status 过滤。
+    expect(participantCall[0].where.status).toBeUndefined()
+    expect(participantCall[0].where.roles).toEqual({
+      some: { role: { code: 'operations_staff' } },
+    })
+
+    const targetCall = prisma.salesPerformanceTarget.aggregate.mock.calls[0] as [{
+      where: {
+        userId: { in: string[] }
+        periodType: string
+      }
+    }]
+    expect(targetCall[0].where.userId).toEqual({ in: ['u1', 'u2'] })
+    expect(targetCall[0].where.periodType).toBe('MONTH')
+
+    const orderCall = prisma.salesOrder.aggregate.mock.calls[0] as [{
+      where: {
+        issuerUserId: { in: string[] }
+        currencyCode: string
+        orderStatus: { in: string[] }
+      }
+    }]
+    expect(orderCall[0].where.issuerUserId).toEqual({ in: ['u1', 'u2'] })
+    expect(orderCall[0].where.currencyCode).toBe('TWD')
+    expect(orderCall[0].where.orderStatus.in).toEqual([
+      'CONFIRMED',
+      'PENDING_RECONCILIATION',
+      'COMPLETED',
+    ])
+  })
+
+  it('keeps an operations participant on the self view even with team permission', async () => {
+    const { service, prisma, access } = createFixture()
+    prisma.userRole.count.mockResolvedValue(1)
+    access.getPermissionCodes.mockResolvedValue(['sales-performance:read-team'])
+    prisma.salesPerformanceTarget.findUnique.mockResolvedValue(null)
+    prisma.salesOrder.aggregate.mockResolvedValue({
+      _sum: { agreedTotalAmount: new Prisma.Decimal('100.00') },
+    })
+
+    const result = await service.currentTargets('ops-user')
+
+    expect(result.isParticipant).toBe(true)
+    expect(result.shouldPromptMonthly).toBe(true)
+    expect(prisma.user.findMany).not.toHaveBeenCalled()
+    expect(prisma.salesPerformanceTarget.aggregate).not.toHaveBeenCalled()
+    expect(prisma.salesOrder.aggregate).toHaveBeenCalledTimes(2)
+  })
+
+  it('returns null team targets when no operations target is configured', async () => {
+    const { service, prisma, access } = createFixture()
+    prisma.userRole.count.mockResolvedValue(0)
+    access.getPermissionCodes.mockResolvedValue(['sales-performance:read-team'])
+    prisma.user.findMany.mockResolvedValue([{ id: 'u1' }])
+    prisma.salesPerformanceTarget.aggregate.mockResolvedValue({ _sum: { targetAmount: null } })
+    prisma.salesOrder.aggregate.mockResolvedValue({ _sum: { agreedTotalAmount: null } })
+
+    const result = await service.currentTargets('team-reader')
+
+    expect(result.monthly).toBeNull()
+    expect(result.annual).toBeNull()
+    expect(result.monthlyAchievedAmount).toBe('0.00')
+    expect(result.annualAchievedAmount).toBe('0.00')
+    expect(result.monthlyProgressPercent).toBeNull()
+    expect(result.annualProgressPercent).toBeNull()
   })
 
   it('computes progress for an operations participant with a target', async () => {
