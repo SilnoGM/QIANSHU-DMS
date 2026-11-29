@@ -1,0 +1,110 @@
+import { HttpStatus } from '@nestjs/common'
+
+import type { PrismaService } from '../../infrastructure/database/prisma.service'
+import { AuditEventType } from '../../generated/prisma/enums'
+import { ApiException } from '../../infrastructure/http/api.exception'
+import { SalesPerformanceCommandService } from './sales-performance-command.service'
+
+const ACTOR_ID = '00000000-0000-4000-8000-000000000001'
+const TARGET_USER_ID = '00000000-0000-4000-8000-000000000002'
+
+interface AuditRecordInput {
+  readonly eventType: unknown
+  readonly metadata: { readonly periods?: unknown }
+}
+
+function firstAuditInput(audit: { record: jest.Mock }): AuditRecordInput {
+  const call = audit.record.mock.calls[0] as [unknown, AuditRecordInput] | undefined
+  if (call === undefined) {
+    throw new Error('audit.record was not called')
+  }
+  return call[1]
+}
+
+function createFixture(existing: { targetAmount: { toFixed: () => string } } | null = null) {
+  const transaction = {
+    $queryRaw: jest.fn().mockResolvedValue([]),
+    salesPerformanceTarget: {
+      findUnique: jest.fn().mockResolvedValue(existing),
+      upsert: jest.fn().mockResolvedValue({}),
+      delete: jest.fn().mockResolvedValue({}),
+    },
+  }
+  const prisma = {
+    $transaction: jest.fn(async (callback: (client: typeof transaction) => Promise<unknown>) => callback(transaction)),
+    user: {
+      findUnique: jest.fn().mockResolvedValue({ id: TARGET_USER_ID }),
+    },
+  }
+  const audit = { record: jest.fn().mockResolvedValue({}) }
+  return {
+    service: new SalesPerformanceCommandService(
+      prisma as unknown as PrismaService,
+      audit,
+    ),
+    transaction,
+    audit,
+  }
+}
+
+describe('SalesPerformanceCommandService', () => {
+  it('upserts the current month target and records changed periods as a scalar', async () => {
+    const { service, transaction, audit } = createFixture()
+
+    await service.updateSelf(
+      { actorUserId: ACTOR_ID, requestId: 'req-target-1' },
+      { monthlyTargetAmount: '500000' },
+    )
+
+    const upsertCall = transaction.salesPerformanceTarget.upsert.mock.calls[0] as [{
+      create: { targetAmount: string, createdByUserId: string, updatedByUserId: string }
+      update: { targetAmount: string, updatedByUserId: string }
+    }]
+    expect(upsertCall[0].create.targetAmount).toBe('500000.00')
+    expect(upsertCall[0].create.createdByUserId).toBe(ACTOR_ID)
+    expect(upsertCall[0].create.updatedByUserId).toBe(ACTOR_ID)
+    expect(upsertCall[0].update.targetAmount).toBe('500000.00')
+    expect(upsertCall[0].update.updatedByUserId).toBe(ACTOR_ID)
+
+    const auditInput = firstAuditInput(audit)
+    expect(auditInput.eventType).toBe(AuditEventType.SALES_PERFORMANCE_TARGET_UPDATED)
+    expect(typeof auditInput.metadata.periods).toBe('string')
+    expect(auditInput.metadata.periods).toMatch(/^MONTH:\d{4}-\d{2}-01$/u)
+  })
+
+  it('clears an existing target when the amount is null', async () => {
+    const { service, transaction, audit } = createFixture({
+      targetAmount: { toFixed: () => '500000.00' },
+    })
+
+    await service.updateSelf(
+      { actorUserId: ACTOR_ID, requestId: 'req-target-2' },
+      { monthlyTargetAmount: null },
+    )
+
+    expect(transaction.salesPerformanceTarget.delete).toHaveBeenCalledTimes(1)
+    expect(firstAuditInput(audit).metadata.periods).toMatch(/^MONTH:\d{4}-\d{2}-01$/u)
+  })
+
+  it('rejects a self update without any target field', async () => {
+    const { service } = createFixture()
+
+    await expect(service.updateSelf(
+      { actorUserId: ACTOR_ID, requestId: 'req-target-3' },
+      {},
+    )).rejects.toMatchObject({ status: HttpStatus.UNPROCESSABLE_ENTITY })
+  })
+
+  it('rejects an admin update for a missing user', async () => {
+    const { service, transaction } = createFixture()
+    const prisma = (service as unknown as { prisma: { user: { findUnique: jest.Mock } } }).prisma
+    prisma.user.findUnique.mockResolvedValue(null)
+
+    await expect(service.updateForUser(
+      { actorUserId: ACTOR_ID, requestId: 'req-target-4' },
+      TARGET_USER_ID,
+      { year: 2026, annualTargetAmount: '6000000' },
+    )).rejects.toBeInstanceOf(ApiException)
+    expect(transaction.salesPerformanceTarget.upsert).not.toHaveBeenCalled()
+  })
+})

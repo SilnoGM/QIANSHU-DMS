@@ -165,8 +165,12 @@ describe('permission constants', () => {
       'wecom-delivery:resend',
       'network-nodes:read',
       'system-status:read',
+      'sales-performance:read',
+      'sales-performance:manage',
+      'announcements:manage',
+      'community:manage',
     ])
-    expect(new Set(MANAGEMENT_PERMISSION_CODES)).toHaveProperty('size', 134)
+    expect(new Set(MANAGEMENT_PERMISSION_CODES)).toHaveProperty('size', 138)
   })
 })
 

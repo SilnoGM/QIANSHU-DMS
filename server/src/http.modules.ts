@@ -28,6 +28,9 @@ import { SlhReconciliationBatchModule } from './modules/slh-reconciliation-batch
 import { InvoiceRequestModule } from './modules/invoice-requests/invoice-request.module'
 import { MachineViewingModule } from './modules/machine-viewings/machine-viewing.module'
 import { NotificationModule } from './modules/notifications/notification.module'
+import { AnnouncementModule } from './modules/announcements/announcement.module'
+import { CommunityModule } from './modules/community/community.module'
+import { SalesPerformanceModule } from './modules/sales-performance/sales-performance.module'
 import { SystemStatusModule } from './modules/system-status/system-status.module'
 import { UsersModule } from './modules/users/users.module'
 
@@ -63,6 +66,9 @@ export const HTTP_MODULES = [
   ProxyNodesModule,
   MachineViewingModule,
   NotificationModule,
+  AnnouncementModule,
+  CommunityModule,
+  SalesPerformanceModule,
   SystemStatusModule,
   AdAccountsModule,
 ] as const
