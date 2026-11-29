@@ -77,17 +77,19 @@ function isZeroAmount(amount: string): boolean {
 
 <template>
   <FaCard class="py-0 gap-0 min-h-0" content-class="flex min-h-0 flex-1 flex-col p-0">
-    <div class="px-3 pb-2 pt-3 shrink-0">
-      <div class="flex flex-wrap gap-2 items-center justify-between">
-        <div class="flex gap-1.5 min-w-0 items-center">
-          <h2 class="text-lg leading-6 font-bold">
-            {{ t('home.ranking.title') }}
-          </h2>
-          <span class="text-[10px] text-amber-700 leading-4 font-medium px-2 py-0.5 border border-amber-500/30 rounded-full bg-amber-500/10 dark:text-amber-300">
-            {{ t('home.ranking.realtime') }}
-          </span>
-        </div>
-        <div class="p-0.5 rounded-lg bg-muted inline-flex" role="tablist" :aria-label="t('home.ranking.title')">
+    <div class="px-3 pt-3 shrink-0">
+      <div class="flex gap-2 items-center justify-between">
+        <h2 class="text-lg leading-6 font-bold">
+          {{ t('home.ranking.title') }}
+        </h2>
+        <span class="text-[11px] text-muted-foreground leading-4 inline-flex shrink-0 gap-1.5 items-center">
+          <span class="rounded-full bg-primary size-1.5 animate-pulse motion-reduce:animate-none" aria-hidden="true" />
+          {{ t('home.ranking.realtime') }}
+        </span>
+      </div>
+
+      <div class="mt-2 border-b border-border/60 flex gap-3 items-end justify-between">
+        <div class="flex gap-4 min-w-0" role="tablist" :aria-label="t('home.ranking.title')">
           <button
             v-for="option in [
               { value: 'MONTH', label: t('home.ranking.month') },
@@ -96,18 +98,26 @@ function isZeroAmount(amount: string): boolean {
             :key="option.value"
             type="button"
             role="tab"
-            class="text-xs font-medium px-2.5 py-1 border-0 rounded-md bg-transparent transition-colors"
-            :class="period === option.value ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'"
+            class="text-xs leading-4 font-medium pb-2 border-0 bg-transparent cursor-pointer transition-colors relative focus-visible:outline-none focus-visible:rounded-sm focus-visible:ring-2 focus-visible:ring-primary/40"
+            :class="period === option.value ? 'text-foreground font-semibold' : 'text-muted-foreground hover:text-foreground'"
             :aria-selected="period === option.value"
             @click="emit('update:period', option.value as 'MONTH' | 'YEAR')"
           >
             {{ option.label }}
+            <span
+              v-if="period === option.value"
+              class="rounded-full bg-primary h-0.5 left-0 right-0 absolute -bottom-px"
+              aria-hidden="true"
+            />
           </button>
         </div>
+        <p
+          class="text-[10px] text-muted-foreground leading-4 pb-2 text-right shrink-0"
+          :title="`${t('home.ranking.twdOnly')} · ${t('home.ranking.unit')}`"
+        >
+          {{ t('home.ranking.twdOnly') }} · NT$
+        </p>
       </div>
-      <p class="text-[11px] text-muted-foreground leading-4 mt-0.5">
-        {{ t('home.ranking.twdOnly') }} · {{ t('home.ranking.unit') }}
-      </p>
     </div>
 
     <div v-if="!canRead" class="px-4 text-center flex flex-1 flex-col gap-2 items-center justify-center">
