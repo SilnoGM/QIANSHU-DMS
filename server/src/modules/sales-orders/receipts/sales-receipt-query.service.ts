@@ -1,6 +1,7 @@
 import { Injectable, HttpStatus } from '@nestjs/common'
 import { Prisma } from '../../../generated/prisma/client'
 import { PrismaService } from '../../../infrastructure/database/prisma.service'
+import { buildKeywordSearch, keywordContains } from '../../../infrastructure/search/keyword-search'
 import {
   PERSON_REFERENCE_SELECT,
   toNullablePersonReference,
@@ -99,12 +100,21 @@ export class SalesReceiptQueryService {
     const from = date(input.submittedFrom)
     const to = date(input.submittedTo)
     if (from && to && from > to) receiptFailure('VALIDATION_FAILED', '提交时间范围无效')
+    const keywordSearch = buildKeywordSearch(input.keyword)
     const common: Prisma.SalesReceiptRequestWhereInput = {
       ...(salesOrderId ? { salesOrderId } : {}),
       ...(input.currencyCode ? { currencyCode: input.currencyCode } : {}),
       ...(input.accountOwnerUserId ? { accountOwnerUserId: input.accountOwnerUserId } : {}),
       ...(from || to ? { submittedAt: { gte: from, lte: to } } : {}),
-      ...(input.keyword ? { OR: [{ collectionNo: { contains: input.keyword, mode: 'insensitive' } }, { salesOrder: { OR: [{ orderNo: { contains: input.keyword, mode: 'insensitive' } }, { customerName: { contains: input.keyword, mode: 'insensitive' } }] } }] } : {}),
+      ...(keywordSearch.isEmpty ? {} : {
+        OR: keywordSearch.variants.flatMap(variant => [
+          { collectionNo: keywordContains(variant) },
+          { salesOrder: { OR: [
+            { orderNo: keywordContains(variant) },
+            { customerName: keywordContains(variant) },
+          ] } },
+        ]),
+      }),
       ...salesReceiptScopeWhere(scope, actorUserId),
     }
     return this.prisma.$transaction(async tx => {

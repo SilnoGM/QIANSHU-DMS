@@ -2,6 +2,7 @@ import type { PaymentRecipientService } from '../payment-recipients/payment-reci
 import type { ProductAliasService } from '../product-aliases/product-alias.service'
 import type { PrismaService } from '../../infrastructure/database/prisma.service'
 import type { DictionaryLookupService } from '../dictionaries/dictionary-lookup.service'
+import { buildKeywordSearch } from '../../infrastructure/search/keyword-search'
 import { PurchaseOrderQueryService } from './purchase-order-query.service'
 
 function decimal(value: string) {
@@ -925,18 +926,18 @@ describe('PurchaseOrderQueryService status counts', () => {
           gte: new Date('2026-08-01T00:00:00.000Z'),
           lte: new Date('2026-08-31T00:00:00.000Z'),
         },
-        OR: [
-          { orderNo: { contains: '客户甲', mode: 'insensitive' } },
+        OR: buildKeywordSearch('客户甲').variants.flatMap(variant => [
+          { orderNo: { contains: variant, mode: 'insensitive' } },
           { salesOrder: { is: {
-            orderNo: { contains: '客户甲', mode: 'insensitive' },
+            orderNo: { contains: variant, mode: 'insensitive' },
           } } },
           { salesOrder: { is: {
-            customerName: { contains: '客户甲', mode: 'insensitive' },
+            customerName: { contains: variant, mode: 'insensitive' },
           } } },
-          { shippingMarkText: { contains: '客户甲', mode: 'insensitive' } },
-          { parts: { some: { shippingMarkText: { contains: '客户甲', mode: 'insensitive' } } } },
-          { customSupplierName: { contains: '客户甲', mode: 'insensitive' } },
-        ],
+          { shippingMarkText: { contains: variant, mode: 'insensitive' } },
+          { parts: { some: { shippingMarkText: { contains: variant, mode: 'insensitive' } } } },
+          { customSupplierName: { contains: variant, mode: 'insensitive' } },
+        ]),
     })
     expect(query._count).toEqual({ _all: true })
   })

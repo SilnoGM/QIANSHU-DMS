@@ -3,6 +3,7 @@ import { HttpStatus, Injectable } from '@nestjs/common'
 import { Prisma } from '../../generated/prisma/client'
 import { PrismaService } from '../../infrastructure/database/prisma.service'
 import { toPersonReference } from '../../infrastructure/database/person-reference'
+import { buildKeywordSearch, keywordContains, sqlKeywordContains } from '../../infrastructure/search/keyword-search'
 import { ApiException } from '../../infrastructure/http/api.exception'
 import { DataScopeService, dataScopeFallback, resolveDataScopeActor } from '../access-control/data-scope.service'
 import {
@@ -126,13 +127,13 @@ function sourceSalesOrderFactsSql(input: {
   readonly supplierValue: string | null
   readonly issuerUserId: string | null
 }): Prisma.Sql {
-  const keyword = input.keyword
-  const keywordFilter = keyword === undefined || keyword.length === 0
+  const keywordSearch = buildKeywordSearch(input.keyword)
+  const keywordFilter = keywordSearch.isEmpty
     ? Prisma.empty
     : Prisma.sql`
         AND (
-          strpos(lower(source_order."order_no"), lower(${keyword})) > 0
-          OR strpos(lower(source_order."customer_name"), lower(${keyword})) > 0
+          ${sqlKeywordContains(Prisma.sql`source_order."order_no"`, keywordSearch.variants)}
+          OR ${sqlKeywordContains(Prisma.sql`source_order."customer_name"`, keywordSearch.variants)}
         )
       `
   const salesOrderFilter = input.salesOrderId === undefined
@@ -344,7 +345,7 @@ export class PurchaseOrderSourceQueryService {
     }
     const page = input.page ?? 1
     const pageSize = input.pageSize ?? 20
-    const keyword = input.keyword?.trim().normalize('NFKC')
+    const keywordSearch = buildKeywordSearch(input.keyword)
     const facetWhere: Prisma.ProductWhereInput = {
       status: 'ACTIVE',
       supplierValue,
@@ -360,12 +361,12 @@ export class PurchaseOrderSourceQueryService {
         ? {}
         : { productHead: { is: { name: input.productHeadName } } }),
       ...(input.unclassified === true ? { categoryId: null } : {}),
-      ...(keyword === undefined || keyword.length === 0
+      ...(keywordSearch.isEmpty
         ? {}
-        : { OR: [
-            { productNo: { contains: keyword, mode: 'insensitive' } },
-            { name: { contains: keyword, mode: 'insensitive' } },
-          ] }),
+        : { OR: keywordSearch.variants.flatMap(variant => [
+            { productNo: keywordContains(variant) },
+            { name: keywordContains(variant) },
+          ]) }),
     }
     const [total, rows, facets] = await Promise.all([
       this.prisma.product.count({ where }),
@@ -462,7 +463,7 @@ export class PurchaseOrderSourceQueryService {
     const scope = await this.dataScope.resolve(actorUserId)
     const page = input.page ?? 1
     const pageSize = input.pageSize ?? 20
-    const keyword = input.keyword?.trim().normalize('NFKC')
+    const keyword = input.keyword
     const factsSql = sourceSalesOrderFactsSql({
       ...filter,
       keyword,

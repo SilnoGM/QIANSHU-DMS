@@ -2,6 +2,7 @@ import { HttpStatus } from '@nestjs/common'
 
 import type { PrismaService } from '../../infrastructure/database/prisma.service'
 import { ApiException } from '../../infrastructure/http/api.exception'
+import { buildKeywordSearch } from '../../infrastructure/search/keyword-search'
 import { CurrencyStatusFilter } from './dto/currency-management.dto'
 import { CurrencyQueryService } from './currency-query.service'
 
@@ -184,26 +185,11 @@ describe('CurrencyQueryService management reads', () => {
 
     const expectedWhere = {
       enabled: false,
-      OR: [
-        {
-          code: {
-            contains: 'US DOLLAR',
-            mode: 'insensitive',
-          },
-        },
-        {
-          name: {
-            contains: 'us dollar',
-            mode: 'insensitive',
-          },
-        },
-        {
-          englishName: {
-            contains: 'us dollar',
-            mode: 'insensitive',
-          },
-        },
-      ],
+      OR: buildKeywordSearch('us dollar').variants.flatMap(variant => [
+        { code: { contains: variant, mode: 'insensitive' } },
+        { name: { contains: variant, mode: 'insensitive' } },
+        { englishName: { contains: variant, mode: 'insensitive' } },
+      ]),
     }
     expect(fixture.count).toHaveBeenCalledWith({
       where: expectedWhere,

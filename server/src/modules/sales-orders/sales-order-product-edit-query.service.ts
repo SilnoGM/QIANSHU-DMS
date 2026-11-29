@@ -2,6 +2,7 @@ import { HttpStatus, Injectable } from '@nestjs/common'
 
 import { Prisma } from '../../generated/prisma/client'
 import { PrismaService } from '../../infrastructure/database/prisma.service'
+import { buildKeywordSearch, keywordContains } from '../../infrastructure/search/keyword-search'
 import { ApiException } from '../../infrastructure/http/api.exception'
 import {
   SALES_ORDER_PRE_SEA_FULFILLMENT_STATUSES,
@@ -213,7 +214,7 @@ export class SalesOrderProductEditQueryService {
     const context = await this.context(salesOrderId, actorUserId)
     const page = input.page ?? 1
     const pageSize = input.pageSize ?? 20
-    const keyword = input.keyword?.trim().normalize('NFKC')
+    const keywordSearch = buildKeywordSearch(input.keyword)
     const facetWhere: Prisma.ProductWhereInput = {
       status: 'ACTIVE',
       supplierValue: input.supplierValue,
@@ -227,12 +228,12 @@ export class SalesOrderProductEditQueryService {
         ? {}
         : { productHead: { is: { name: input.productHeadName } } }),
       ...(input.unclassified === true ? { categoryId: null } : {}),
-      ...(keyword === undefined || keyword.length === 0
+      ...(keywordSearch.isEmpty
         ? {}
-        : { OR: [
-            { productNo: { contains: keyword, mode: 'insensitive' } },
-            { name: { contains: keyword, mode: 'insensitive' } },
-          ] }),
+        : { OR: keywordSearch.variants.flatMap(variant => [
+            { productNo: keywordContains(variant) },
+            { name: keywordContains(variant) },
+          ]) }),
     }
     const [total, rows, facets] = await Promise.all([
       this.prisma.product.count({ where }),

@@ -2,6 +2,7 @@ import { HttpStatus } from '@nestjs/common'
 
 import type { PrismaService } from '../../infrastructure/database/prisma.service'
 import { ApiException } from '../../infrastructure/http/api.exception'
+import { buildKeywordSearch } from '../../infrastructure/search/keyword-search'
 import { ExchangeRateStatusFilter } from './dto/exchange-rate-management.dto'
 import { ExchangeRateQueryService } from './exchange-rate-query.service'
 
@@ -199,16 +200,11 @@ describe('ExchangeRateQueryService list', () => {
       code: { not: 'CNY' },
       AND: [
         {
-          OR: [
-            { code: { contains: 'TWD' } },
-            { name: { contains: 'twd', mode: 'insensitive' } },
-            {
-              englishName: {
-                contains: 'twd',
-                mode: 'insensitive',
-              },
-            },
-          ],
+          OR: buildKeywordSearch(' twd ').variants.flatMap(variant => [
+            { code: { contains: variant, mode: 'insensitive' } },
+            { name: { contains: variant, mode: 'insensitive' } },
+            { englishName: { contains: variant, mode: 'insensitive' } },
+          ]),
         },
         { exchangeRate: { isNot: null } },
       ],

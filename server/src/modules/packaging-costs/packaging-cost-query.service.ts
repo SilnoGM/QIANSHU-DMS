@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common'
 import { Prisma } from '../../generated/prisma/client'
 import { PrismaService } from '../../infrastructure/database/prisma.service'
+import { buildKeywordSearch, keywordContains } from '../../infrastructure/search/keyword-search'
 import {
   PERSON_REFERENCE_SELECT,
   toNullablePersonReference,
@@ -82,9 +83,17 @@ export class PackagingCostQueryService {
     return { ...map(row), paymentRecipientProfile: await this.recipients.getForRequest(this.prisma, row) }
   }
   async list(input: PackagingCostListQueryDto, actorUserId: string = resolveDataScopeActor()): Promise<PackagingCostRequestPageDto> {
-    const page = input.page ?? 1, pageSize = input.pageSize ?? 20, keyword = input.keyword?.trim()
+    const page = input.page ?? 1, pageSize = input.pageSize ?? 20
+    const keywordSearch = buildKeywordSearch(input.keyword)
     const scope = await this.dataScope.resolve(actorUserId)
-    const common: Prisma.PackagingCostRequestWhereInput = keyword ? { OR: ['shipmentNo', 'shippingMarkText', 'purchaseOrderNo', 'salesOrderNo'].map(field => ({ [field]: { contains: keyword, mode: 'insensitive' } })) } : {}
+    const common: Prisma.PackagingCostRequestWhereInput = keywordSearch.isEmpty
+      ? {}
+      : { OR: keywordSearch.variants.flatMap(variant => [
+          { shipmentNo: keywordContains(variant) },
+          { shippingMarkText: keywordContains(variant) },
+          { purchaseOrderNo: keywordContains(variant) },
+          { salesOrderNo: keywordContains(variant) },
+        ]) }
     // 数据范围同时约束列表、分页总数与状态数量，SELF 下不能借计数推断他人提报。
     const scoped: Prisma.PackagingCostRequestWhereInput = { ...common, ...packagingCostScopeWhere(scope, actorUserId) }
     const where = { ...scoped, ...(input.status ? { status: input.status } : {}) }

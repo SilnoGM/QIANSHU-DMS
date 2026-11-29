@@ -1,4 +1,5 @@
 import type { PrismaService } from '../../infrastructure/database/prisma.service'
+import { buildKeywordSearch } from '../../infrastructure/search/keyword-search'
 import { SalesOrderProductEditQueryService } from './sales-order-product-edit-query.service'
 
 function decimal(value: string) {
@@ -225,10 +226,10 @@ describe('SalesOrderProductEditQueryService', () => {
         where: {
           status: 'ACTIVE',
           supplierValue: 'SUPPLIER_TW_01',
-          OR: [
-            { productNo: { contains: '目录', mode: 'insensitive' } },
-            { name: { contains: '目录', mode: 'insensitive' } },
-          ],
+          OR: buildKeywordSearch('目录').variants.flatMap(variant => [
+            { productNo: { contains: variant, mode: 'insensitive' } },
+            { name: { contains: variant, mode: 'insensitive' } },
+          ]),
         },
       }),
     )

@@ -1,4 +1,14 @@
+import { buildKeywordSearch } from '../../infrastructure/search/keyword-search'
 import { buildSlhBillLineWhere } from './slh-bill-line-filter'
+
+function keywordOr(keyword: string) {
+  return buildKeywordSearch(keyword).variants.flatMap(variant => [
+    { warehouseReceiptReference: { contains: variant, mode: 'insensitive' } },
+    { shippingMarkText: { contains: variant, mode: 'insensitive' } },
+    { goodsName: { contains: variant, mode: 'insensitive' } },
+    { recipientInfoRaw: { contains: variant, mode: 'insensitive' } },
+  ])
+}
 
 // 明细筛选只影响查询条件，不参与复算，所以用纯函数把条件拼装与 Prisma 调用解耦后单测。
 describe('slh bill line filter', () => {
@@ -14,12 +24,7 @@ describe('slh bill line filter', () => {
   it('matches the keyword against the four searchable line fields, case-insensitively', () => {
     expect(buildSlhBillLineWhere(billId, { keyword: ' 1211 ' })).toEqual({
       billId,
-      OR: [
-        { warehouseReceiptReference: { contains: '1211', mode: 'insensitive' } },
-        { shippingMarkText: { contains: '1211', mode: 'insensitive' } },
-        { goodsName: { contains: '1211', mode: 'insensitive' } },
-        { recipientInfoRaw: { contains: '1211', mode: 'insensitive' } },
-      ],
+      OR: keywordOr('1211'),
     })
   })
 
@@ -33,7 +38,7 @@ describe('slh bill line filter', () => {
   it('combines the container filter and the keyword when both are present', () => {
     const where = buildSlhBillLineWhere(billId, { containerBatchName: '0102-01柜', keyword: '微耕机' })
     expect(where.containerBatchNameText).toBe('0102-01柜')
-    expect(where.OR).toHaveLength(4)
+    expect(where.OR).toEqual(keywordOr('微耕机'))
     expect(where.billId).toBe(billId)
   })
 })

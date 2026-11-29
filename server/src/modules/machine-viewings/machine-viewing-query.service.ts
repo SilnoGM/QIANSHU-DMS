@@ -6,6 +6,7 @@ import {
   PERSON_REFERENCE_SELECT,
   toPersonReference,
 } from '../../infrastructure/database/person-reference'
+import { buildKeywordSearch, keywordContains } from '../../infrastructure/search/keyword-search'
 import { DATA_SCOPE_ALL } from '../access-control/data-scope'
 import { MACHINE_VIEWING_STATUS_VALUES } from './machine-viewing.contract'
 import type {
@@ -103,15 +104,14 @@ export function buildMachineViewingListWhere(
   if (query.site !== undefined) where.site = query.site
   if (query.machineType !== undefined) where.machineType = query.machineType
 
-  const keyword = query.keyword?.trim()
-  if (keyword !== undefined && keyword !== '') {
-    const contains = { contains: keyword, mode: 'insensitive' as const }
-    where.OR = [
-      { appointmentNo: contains },
-      { customerName: contains },
-      { customerPhone: contains },
-      { contactPerson: contains },
-    ]
+  const keywordSearch = buildKeywordSearch(query.keyword)
+  if (!keywordSearch.isEmpty) {
+    where.OR = keywordSearch.variants.flatMap(variant => [
+      { appointmentNo: keywordContains(variant) },
+      { customerName: keywordContains(variant) },
+      { customerPhone: keywordContains(variant) },
+      { contactPerson: keywordContains(variant) },
+    ])
   }
 
   const dateFrom = query.dateFrom === undefined ? undefined : parseFilterDate(query.dateFrom, '开始日期')

@@ -3,6 +3,7 @@ import { Prisma } from '../../generated/prisma/client'
 import { PrismaService } from '../../infrastructure/database/prisma.service'
 import { hasPersistenceCode, readPersistenceErrorFacts } from '../../infrastructure/database/persistence-error-facts'
 import { applyTransactionTimeouts } from '../../infrastructure/database/transaction-timeouts'
+import { buildKeywordSearch, keywordContains } from '../../infrastructure/search/keyword-search'
 import { ApiException } from '../../infrastructure/http/api.exception'
 import { AuditService } from '../audit/audit.service'
 import { DictionaryLookupService, DictionaryValueUnavailableError } from '../dictionaries/dictionary-lookup.service'
@@ -51,10 +52,13 @@ export class PurchaseShippingMarksService {
     try {
       return await this.prisma.$transaction(async transaction => {
         await applyTransactionTimeouts(transaction)
-        const keyword = query.keyword?.trim()
+        const keywordSearch = buildKeywordSearch(query.keyword)
         const where: Prisma.NumberingRuleWhereInput = {
           purpose: 'SHIPPING_MARK', status: 'ENABLED', versions: { some: { status: 'ACTIVE' } },
-          ...(keyword ? { OR: [{ ruleCode: { contains: keyword, mode: 'insensitive' } }, { name: { contains: keyword, mode: 'insensitive' } }] } : {}),
+          ...(keywordSearch.isEmpty ? {} : { OR: keywordSearch.variants.flatMap(variant => [
+            { ruleCode: keywordContains(variant) },
+            { name: keywordContains(variant) },
+          ]) }),
         }
         const total = await transaction.numberingRule.count({ where })
         const rules = await transaction.numberingRule.findMany({ where, select: SHIPPING_MARK_RULE_SELECT, orderBy: [{ ruleCode: 'asc' }], skip: (query.page - 1) * query.pageSize, take: query.pageSize })

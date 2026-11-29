@@ -3,6 +3,7 @@ import { Injectable } from '@nestjs/common'
 import { Prisma } from '../../../generated/prisma/client'
 import { PrismaService } from '../../../infrastructure/database/prisma.service'
 import { applyTransactionTimeouts } from '../../../infrastructure/database/transaction-timeouts'
+import { buildKeywordSearch, sqlKeywordContains } from '../../../infrastructure/search/keyword-search'
 import { DataScopeService, dataScopeFallback, resolveDataScopeActor } from '../../access-control/data-scope.service'
 import {
   FUND_ACCOUNT_TARGETS,
@@ -386,13 +387,14 @@ function transactionBatchConditions(
   }
   // 关键词跨摘要与来源快照：投影缺失时靠 COALESCE 回落到批次摘要，不会漏掉历史行。
   if (query.keyword !== null) {
+    const variants = buildKeywordSearch(query.keyword).variants
     conditions.push(Prisma.sql`(
-      POSITION(LOWER(${query.keyword}) IN LOWER(COALESCE(batch."summary", ''))) > 0
-      OR POSITION(LOWER(${query.keyword}) IN LOWER(COALESCE(batch."business_no", ''))) > 0
-      OR POSITION(LOWER(${query.keyword}) IN LOWER(COALESCE(source."headline", ''))) > 0
-      OR POSITION(LOWER(${query.keyword}) IN LOWER(COALESCE(source."customer_name", ''))) > 0
-      OR POSITION(LOWER(${query.keyword}) IN LOWER(COALESCE(source."supplier_name", ''))) > 0
-      OR POSITION(LOWER(${query.keyword}) IN LOWER(COALESCE(source."document_no", ''))) > 0
+      ${sqlKeywordContains(Prisma.sql`batch."summary"`, variants)}
+      OR ${sqlKeywordContains(Prisma.sql`batch."business_no"`, variants)}
+      OR ${sqlKeywordContains(Prisma.sql`source."headline"`, variants)}
+      OR ${sqlKeywordContains(Prisma.sql`source."customer_name"`, variants)}
+      OR ${sqlKeywordContains(Prisma.sql`source."supplier_name"`, variants)}
+      OR ${sqlKeywordContains(Prisma.sql`source."document_no"`, variants)}
     )`)
   }
   if (query.occurredFrom !== null) {

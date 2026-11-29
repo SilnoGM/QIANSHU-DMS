@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common'
 import { Prisma } from '../../generated/prisma/client'
 import { PrismaService } from '../../infrastructure/database/prisma.service'
 import { PERSON_REFERENCE_SELECT, toPersonReference } from '../../infrastructure/database/person-reference'
+import { buildKeywordSearch, keywordContains } from '../../infrastructure/search/keyword-search'
 import { DictionaryLookupService } from '../dictionaries/dictionary-lookup.service'
 import type { StoredDictionaryValueResolution } from '../dictionaries/dictionary-lookup.service'
 import { buildSlhBillListWhere, withSlhBillIncompleteReconciliation } from '../slh-bills/slh-bill-list-filter'
@@ -94,15 +95,15 @@ export class SlhReconciliationBatchQueryService {
   async list(query: SlhReconciliationBatchListQueryDto): Promise<SlhReconciliationBatchPageDto> {
     const page = query.page ?? 1
     const pageSize = query.pageSize ?? DEFAULT_PAGE_SIZE
-    const keyword = query.keyword?.trim()
-    const baseWhere: Prisma.SlhReconciliationBatchWhereInput = keyword === undefined || keyword === ''
+    const keywordSearch = buildKeywordSearch(query.keyword)
+    const baseWhere: Prisma.SlhReconciliationBatchWhereInput = keywordSearch.isEmpty
       ? {}
       : {
-          OR: [
-            { batchNo: { contains: keyword, mode: 'insensitive' } },
-            { bill: { slhBillNo: { contains: keyword, mode: 'insensitive' } } },
-            { bill: { billName: { contains: keyword, mode: 'insensitive' } } },
-          ],
+          OR: keywordSearch.variants.flatMap(variant => [
+            { batchNo: keywordContains(variant) },
+            { bill: { slhBillNo: keywordContains(variant) } },
+            { bill: { billName: keywordContains(variant) } },
+          ]),
         }
     const where: Prisma.SlhReconciliationBatchWhereInput = {
       ...baseWhere,

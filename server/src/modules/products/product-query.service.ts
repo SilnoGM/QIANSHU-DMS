@@ -4,6 +4,7 @@ import type { Prisma } from '../../generated/prisma/client'
 import type { ProductStatus } from '../../generated/prisma/enums'
 import { PrismaService } from '../../infrastructure/database/prisma.service'
 import { applyTransactionTimeouts } from '../../infrastructure/database/transaction-timeouts'
+import { buildKeywordSearch, keywordContains } from '../../infrastructure/search/keyword-search'
 import { ApiException } from '../../infrastructure/http/api.exception'
 import {
   DictionaryLookupService,
@@ -114,14 +115,11 @@ export class ProductQueryService {
     if (query.keyword !== undefined) {
       // status/supplierValue 位于顶层、名称和编号位于 OR；Prisma 会把这些
       // 条件组合为 AND，并让 count/findMany 复用同一个 where，避免分页总数与行集漂移。
-      const contains = {
-        contains: query.keyword,
-        mode: 'insensitive' as const,
-      }
-      where.OR = [
-        { name: contains },
-        { productNo: contains },
-      ]
+      const keywordSearch = buildKeywordSearch(query.keyword)
+      where.OR = keywordSearch.variants.flatMap(variant => [
+        { name: keywordContains(variant) },
+        { productNo: keywordContains(variant) },
+      ])
     }
 
     try {

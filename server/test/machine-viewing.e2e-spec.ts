@@ -594,4 +594,37 @@ describe('machine viewing appointments against PostgreSQL', () => {
     await expect(queries.listForActor(purchasingId, { page: 1, pageSize: 100, dateFrom: '2026-02-31' }))
       .rejects.toMatchObject({ code: 'MACHINE_VIEWING_VALIDATION_FAILED', status: 422 })
   })
+
+  it('matches simplified and traditional customer names in both directions', async () => {
+    const traditional = await service.create(
+      commandContext(purchasingId),
+      input({ appointmentDay: 6, customerName: '陳大文' }),
+      randomUUID(),
+      NOW,
+    )
+    const simplified = await service.create(
+      commandContext(purchasingId),
+      input({ appointmentDay: 7, customerName: '陈大文' }),
+      randomUUID(),
+      NOW,
+    )
+
+    const bySimplified = await queries.listForActor(purchasingId, {
+      page: 1,
+      pageSize: 100,
+      keyword: '陈大文',
+    })
+    expect(bySimplified.items.map(item => item.id)).toEqual(
+      expect.arrayContaining([traditional.id, simplified.id]),
+    )
+
+    const byTraditional = await queries.listForActor(purchasingId, {
+      page: 1,
+      pageSize: 100,
+      keyword: '陳大文',
+    })
+    expect(byTraditional.items.map(item => item.id)).toEqual(
+      expect.arrayContaining([traditional.id, simplified.id]),
+    )
+  })
 })
