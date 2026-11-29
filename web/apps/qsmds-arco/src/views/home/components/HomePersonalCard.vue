@@ -16,55 +16,53 @@ const fallback = computed(() => displayName.value.slice(0, 2))
 </script>
 
 <template>
-  <FaCard class="py-0 gap-0 overflow-hidden" content-class="p-0">
-    <div class="text-primary-foreground px-4 pb-10 pt-3 relative from-primary to-primary/70 via-primary bg-gradient-to-br">
-      <div class="flex gap-3 items-start justify-between">
-        <span class="text-primary-foreground/90 qs-type-tag px-2 py-0.5 rounded-full bg-white/15">
-          {{ t('home.personal.alias') }}
-        </span>
-        <span class="text-primary-foreground/90 qs-type-tag truncate">
-          {{ alias || t('home.personal.noAlias') }}
-        </span>
-      </div>
-      <div class="rounded-full bg-white/10 size-32 pointer-events-none absolute -end-6 -top-10" aria-hidden="true" />
-      <div class="rounded-full bg-white/10 size-16 pointer-events-none top-12 absolute -end-2" aria-hidden="true" />
-    </div>
+  <FaCard class="py-0 gap-0 overflow-hidden" content-class="flex min-h-0 flex-1 flex-col p-0">
+    <div class="px-4 border-b border-border/60 flex shrink-0 gap-3.5 h-[104px] items-center relative overflow-hidden from-primary/5 to-card bg-gradient-to-b dark:from-primary/10">
+      <div class="rounded-full bg-primary/10 size-40 pointer-events-none absolute blur-2xl -end-8 -top-12" aria-hidden="true" />
+      <div class="border border-primary/10 rounded-full size-40 pointer-events-none absolute -end-11 -top-11" aria-hidden="true" />
 
-    <div class="px-4 pb-3 relative">
-      <div class="mb-1 flex gap-3 items-end -mt-9">
+      <div class="flex gap-3.5 min-w-0 w-full items-center relative z-10">
         <FaAvatar
           :src="avatarUrl"
           :fallback="fallback"
-          class="text-lg text-muted-foreground font-semibold rounded-full bg-card shrink-0 size-16 ring-4 ring-card"
+          class="text-[17px] text-primary font-semibold border border-primary/15 rounded-full shrink-0 size-[68px] ring-4 ring-card from-primary/5 to-primary/15 bg-gradient-to-br dark:text-emerald-300 dark:from-primary/15 dark:to-primary/20"
         />
-      </div>
-
-      <div class="min-w-0">
-        <h2 class="qs-type-component-title truncate">
-          {{ displayName }}
-        </h2>
-      </div>
-
-      <dl class="mt-2 pt-2 border-t border-border/60 flex flex-col gap-2">
-        <div class="flex gap-2 items-center">
-          <FaIcon name="i-lucide:phone" class="text-muted-foreground shrink-0 size-3.5" aria-hidden="true" />
-          <dt class="qs-type-meta shrink-0">
-            {{ t('home.personal.phone') }}
-          </dt>
-          <dd class="qs-type-body m-0 ms-auto text-end min-w-0 truncate tabular-nums">
-            {{ phone || t('home.personal.noPhone') }}
-          </dd>
+        <div class="min-w-0">
+          <h2 class="text-[21px] leading-tight tracking-tight font-semibold truncate">
+            {{ displayName }}
+          </h2>
+          <p class="text-[11.5px] text-muted-foreground leading-none mt-1.5 flex gap-1.5 items-center">
+            <span class="rounded-full bg-primary size-1 dark:bg-emerald-300" aria-hidden="true" />
+            {{ t('home.personal.alias') }} ·
+            <b class="text-primary font-semibold dark:text-emerald-300">{{ alias || t('home.personal.noAlias') }}</b>
+          </p>
         </div>
-        <div class="flex gap-2 items-center">
-          <FaIcon name="i-lucide:mail" class="text-muted-foreground shrink-0 size-3.5" aria-hidden="true" />
-          <dt class="qs-type-meta shrink-0">
-            {{ t('home.personal.email') }}
-          </dt>
-          <dd class="qs-type-body m-0 ms-auto text-end min-w-0 truncate">
-            {{ email || t('home.personal.noEmail') }}
-          </dd>
-        </div>
-      </dl>
+      </div>
     </div>
+
+    <dl class="px-4 pb-2.5 pt-2 flex flex-1 flex-col justify-center">
+      <div class="py-2 flex gap-2 min-w-0 items-center">
+        <span class="text-primary rounded-[7px] bg-primary/10 flex shrink-0 size-6 items-center justify-center dark:text-emerald-300">
+          <FaIcon name="i-lucide:phone" class="size-3.5" aria-hidden="true" />
+        </span>
+        <dt class="text-[11px] text-muted-foreground shrink-0">
+          {{ t('home.personal.phone') }}
+        </dt>
+        <dd class="text-xs font-medium ms-auto text-right min-w-0 truncate tabular-nums">
+          {{ phone || t('home.personal.noPhone') }}
+        </dd>
+      </div>
+      <div class="py-2 border-t border-border/60 flex gap-2 min-w-0 items-center">
+        <span class="text-primary rounded-[7px] bg-primary/10 flex shrink-0 size-6 items-center justify-center dark:text-emerald-300">
+          <FaIcon name="i-lucide:mail" class="size-3.5" aria-hidden="true" />
+        </span>
+        <dt class="text-[11px] text-muted-foreground shrink-0">
+          {{ t('home.personal.email') }}
+        </dt>
+        <dd class="text-xs font-medium ms-auto text-right min-w-0 truncate">
+          {{ email || t('home.personal.noEmail') }}
+        </dd>
+      </div>
+    </dl>
   </FaCard>
 </template>
