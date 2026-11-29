@@ -6,6 +6,7 @@ import { getApiClientFailureMessage } from '@/api/errors'
 import productAliasesApi from '@/api/modules/product-aliases'
 import productsApi from '@/api/modules/products'
 import { useQsToast } from '@/components/base/QsToast/useQsToast'
+import QsSearchInput from '@/components/business/QsSearchInput/index.vue'
 import { useCurrencyCatalog } from '@/currency-catalog/use-currency-catalog'
 import { useDictionaryCatalog } from '@/dictionary-catalog/use-dictionary-catalog'
 import {
@@ -430,19 +431,15 @@ onBeforeUnmount(() => {
       <template v-else>
         <FaCard class="mb-4 py-0 gap-0" content-class="p-3">
           <div class="flex flex-wrap gap-3 items-center">
-            <FaInput
-              :model-value="keyword"
-              type="search"
-              clearable
+            <QsSearchInput
+              v-model="keyword"
+              submit-on-input
+              :show-button="false"
               placeholder="搜索产品名称或编号"
               aria-label="搜索产品名称或编号"
-              class="w-full sm:w-96"
-              @update:model-value="onKeywordInput"
-            >
-              <template #start>
-                <FaIcon name="i-lucide:search" />
-              </template>
-            </FaInput>
+              class="flex-none w-full sm:w-96"
+              @search="onKeywordInput"
+            />
             <FaSelect
               :model-value="supplierFilter"
               :options="supplierOptions"

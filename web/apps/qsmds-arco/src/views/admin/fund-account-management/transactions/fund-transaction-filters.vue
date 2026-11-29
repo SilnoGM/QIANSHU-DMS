@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { FundTransactionFilterState } from './fund-transaction.logic'
 import QsDateTimeField from '@/components/business/QsDateTimeField/index.vue'
+import { comboboxSearchFilter } from '@/utils/search-keyword'
 
 defineOptions({ name: 'FundTransactionFilters' })
 
@@ -152,6 +153,7 @@ watch(() => props.modelValue, (value) => {
           :input-attrs="{ 'aria-label': '按账户筛选', 'aria-busy': catalogLoading }"
           clearable
           virtual-list
+          :filter="comboboxSearchFilter"
           class="w-full"
           empty-text="暂无可选账户"
           placeholder="搜索账户主体"
@@ -168,6 +170,7 @@ watch(() => props.modelValue, (value) => {
           :input-attrs="{ 'aria-label': '按用户筛选', 'aria-busy': catalogLoading }"
           clearable
           virtual-list
+          :filter="comboboxSearchFilter"
           class="w-full"
           empty-text="暂无可选用户"
           placeholder="搜索用户名或显示名称"
@@ -184,6 +187,7 @@ watch(() => props.modelValue, (value) => {
           :input-attrs="{ 'aria-label': '按业务类型筛选', 'aria-busy': catalogLoading }"
           clearable
           virtual-list
+          :filter="comboboxSearchFilter"
           class="w-full"
           empty-text="暂无可选业务类型"
           placeholder="搜索类型名称"
@@ -213,6 +217,7 @@ watch(() => props.modelValue, (value) => {
           :input-attrs="{ 'aria-label': '按业务来源筛选', 'aria-busy': catalogLoading }"
           clearable
           virtual-list
+          :filter="comboboxSearchFilter"
           class="w-full"
           empty-text="暂无可选业务来源"
           placeholder="搜索来源名称"

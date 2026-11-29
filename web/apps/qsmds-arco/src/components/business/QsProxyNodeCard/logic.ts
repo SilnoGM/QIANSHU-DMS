@@ -1,4 +1,5 @@
 import type { ProxyNodeDto } from '../../../api/generated/types.gen'
+import { createSearchMatcher } from '../../../utils/search-keyword'
 
 export type ProxyNodeCardMode = 'operations' | 'management'
 export type ProxyNodeCardStatus
@@ -213,22 +214,17 @@ export function resolveProxyNodeActionDisabledReason(
   return null
 }
 
-function matchesKeyword(node: ProxyNodeDto, keyword: string): boolean {
-  const normalized = keyword.trim().toLowerCase()
-  if (normalized === '') {
-    return true
-  }
-
-  const assignee = node.assignedUser
-  return [
+function createNodeMatcher(keyword: string): (node: ProxyNodeDto) => boolean {
+  const matcher = createSearchMatcher(keyword)
+  return node => matcher([
     node.host,
     node.providerProxyId,
     node.username,
     node.countryCode ?? '',
     node.countryName ?? '',
-    assignee?.displayName ?? '',
-    assignee?.username ?? '',
-  ].some(value => value.toLowerCase().includes(normalized))
+    node.assignedUser?.displayName ?? '',
+    node.assignedUser?.username ?? '',
+  ])
 }
 
 export function filterProxyNodes(
@@ -237,8 +233,9 @@ export function filterProxyNodes(
   keyword: string,
   nowMs: number,
 ): ProxyNodeDto[] {
+  const matchesNodeKeyword = createNodeMatcher(keyword)
   return rows.filter((node) => {
-    if (!matchesKeyword(node, keyword)) {
+    if (!matchesNodeKeyword(node)) {
       return false
     }
 

@@ -11,6 +11,7 @@ import CopyCellButton from '@/components/business/QsGenericTable/CopyCellButton.
 import QsCopyableText from '@/components/business/QsGenericTable/QsCopyableText.vue'
 import QsPersonDisplay from '@/components/business/QsPersonDisplay/index.vue'
 import QsProductThumbnail from '@/components/business/QsProductThumbnail/index.vue'
+import QsSearchInput from '@/components/business/QsSearchInput/index.vue'
 import QsShipmentStorageCard from '@/components/business/QsShipmentStorageCard/index.vue'
 import QsStatusSwitchToolbar from '@/components/business/QsStatusSwitchToolbar/index.vue'
 import { useCurrencyCatalog } from '@/currency-catalog/use-currency-catalog'
@@ -380,18 +381,14 @@ onMounted(() => {
               @update:model-value="changeWarehouse(String($event))"
             />
           </div>
-          <FaInput
+          <QsSearchInput
             v-model="keyword"
-            type="search"
-            clearable
-            class="w-full sm:w-80"
+            submit-on-input
+            :show-button="false"
+            class="flex-none w-full sm:w-80"
             placeholder="货件编号、货件/装柜唛头、销售单、采购单或客户"
             aria-label="搜索货件编号、货件或装柜唛头、销售单、采购单或客户"
-          >
-            <template #start>
-              <FaIcon name="i-lucide:search" />
-            </template>
-          </FaInput>
+          />
         </div>
 
         <div v-if="error" class="py-12 flex flex-col gap-4 items-center">

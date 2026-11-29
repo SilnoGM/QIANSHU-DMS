@@ -4,6 +4,7 @@ import type {
   RegionScopeTreeNode,
 } from './regions.logic'
 
+import { matchesSearchKeyword } from '@/utils/search-keyword'
 import {
   regionDisplayStatusLabel,
   regionScopeKey,
@@ -80,16 +81,10 @@ function isScopeTreeViewNode(node: FaTreeNode): node is ScopeTreeViewNode {
 }
 
 function filterNode(query: string, node: FaTreeNode): boolean {
-  const normalizedQuery = query
-    .normalize('NFC')
-    .replaceAll(/\s+/gu, ' ')
-    .trim()
-    .toLocaleLowerCase('en-US')
-  return normalizedQuery === ''
-    || (
-      isScopeTreeViewNode(node)
-      && node.searchText.includes(normalizedQuery)
-    )
+  return matchesSearchKeyword(
+    query,
+    [isScopeTreeViewNode(node) ? node.searchText : null],
+  )
 }
 
 function handleSelection(node: FaTreeNode | null): void {

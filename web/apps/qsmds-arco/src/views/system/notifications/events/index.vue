@@ -6,6 +6,7 @@ import { computed, onMounted, ref } from 'vue'
 
 import { useRouter } from 'vue-router'
 import notificationsApi from '@/api/modules/notifications'
+import { createSearchMatcher } from '@/utils/search-keyword'
 
 defineOptions({ name: 'SystemNotificationEvents' })
 
@@ -180,12 +181,9 @@ function clearFilters(): void {
 }
 
 const filtered = computed(() => {
-  const keywordValue = keyword.value.trim().toLowerCase()
+  const matchesKeyword = createSearchMatcher(keyword.value)
   return events.value.filter((event) => {
-    const matchesKeyword = keywordValue.length === 0
-      || event.label.toLowerCase().includes(keywordValue)
-      || event.eventType.toLowerCase().includes(keywordValue)
-    return matchesKeyword
+    return matchesKeyword([event.label, event.eventType])
       && (domain.value === 'ALL' || event.domain === domain.value)
       && (state.value === 'ALL' || eventState(event) === state.value)
       && (method.value !== 'IN_APP' || inAppChannel(event) !== undefined)

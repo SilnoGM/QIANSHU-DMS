@@ -9,6 +9,7 @@ import { validatePaymentRecipientAccounts } from '@/components/business/QsPaymen
 import RecipientImage from '@/components/business/QsPaymentRecipientEditor/RecipientImage.vue'
 import QsPersonDisplay from '@/components/business/QsPersonDisplay/index.vue'
 import { useCurrencyCatalog } from '@/currency-catalog/use-currency-catalog'
+import { comboboxSearchFilter } from '@/utils/search-keyword'
 import { IMAGE_ONLY_ACCEPT } from '@/utils/upload-policy'
 import { PACKAGING_DEFAULT_VENDOR, PACKAGING_IMAGE_LIMIT, PACKAGING_RECIPIENT_METHODS, validatePackagingCost } from './packaging-cost.logic'
 import { createPackagingImagePreview } from './packaging-image-preview'
@@ -211,7 +212,7 @@ onBeforeUnmount(releasePreviews)
                 <span :id="vendorLabelId">{{ t('warehousePackagingCost.vendor') }}</span>
                 <span class="text-destructive" aria-hidden="true">*</span>
               </template>
-              <FaCombobox :model-value="fields.vendor ?? undefined" :options="vendorOptions" :disabled="submitting || draftLocked" :placeholder="t('warehousePackagingCost.selectVendor')" :input-attrs="{ 'aria-labelledby': vendorLabelId, 'aria-required': true }" class="w-full" @update:model-value="updateVendor" />
+              <FaCombobox :model-value="fields.vendor ?? undefined" :options="vendorOptions" :disabled="submitting || draftLocked" :filter="comboboxSearchFilter" :placeholder="t('warehousePackagingCost.selectVendor')" :input-attrs="{ 'aria-labelledby': vendorLabelId, 'aria-required': true }" class="w-full" @update:model-value="updateVendor" />
             </FaFormItem>
             <FaFormItem name="amount" :label="t('warehousePackagingCost.amount')" :rules="rules.amount" :auto-bind="false" required>
               <MoneyInput v-model="fields.amount" currency="CNY" :currencies="currencies" :currency-selectable="false" :disabled="submitting || draftLocked || !currencyReady" min="0.01" />

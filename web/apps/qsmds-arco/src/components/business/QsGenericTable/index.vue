@@ -15,6 +15,7 @@ import type { QsGenericTableGrouping } from './grouping'
 
 import type { QsGenericTableActionColumn, QsGenericTableColumn, QsGenericTableColumnSettingItem, QsGenericTableColumnSettings, QsGenericTableFilterDefinition, QsGenericTableFilterValue, QsGenericTableFilterValues, QsGenericTableSummaryValue } from './logic'
 import { useMediaQuery, useResizeObserver } from '@vueuse/core'
+import QsSearchInput from '../QsSearchInput/index.vue'
 import ColumnSettingsPanel from './ColumnSettingsPanel.vue'
 import CopyCellButton from './CopyCellButton.vue'
 import FilterPanel from './FilterPanel.vue'
@@ -417,8 +418,8 @@ function submitSearch() {
   emit('search', nextSearch)
 }
 
-function clearSearch() {
-  searchDraft.value = ''
+function handleSearch(nextSearch: string) {
+  searchDraft.value = nextSearch
   submitSearch()
 }
 
@@ -637,27 +638,14 @@ watch([tableColumns, isNarrow], () => {
           <slot name="query-leading" />
         </div>
 
-        <div v-if="searchable" class="flex flex-1 basis-full gap-2 min-w-0 items-center sm-basis-auto">
-          <!-- FaInput 已提供统一的 clearable 按钮，使用 text 可避免浏览器为 search 再渲染原生清除控件。 -->
-          <FaInput
-            v-model="searchDraft"
-            type="text"
-            clearable
-            class="w-full sm-max-w-80"
-            enterkeyhint="search"
-            inputmode="search"
-            :placeholder="searchPlaceholder"
-            @clear="clearSearch"
-            @keyup.enter="submitSearch"
-          >
-            <template #start>
-              <FaIcon name="i-lucide:search" />
-            </template>
-          </FaInput>
-          <FaButton variant="outline" @click="submitSearch">
-            查询
-          </FaButton>
-        </div>
+        <QsSearchInput
+          v-if="searchable"
+          v-model="searchDraft"
+          class="flex-1 basis-full sm-basis-auto"
+          input-class="sm-max-w-80"
+          :placeholder="searchPlaceholder"
+          @search="handleSearch"
+        />
       </div>
 
       <div class="ms-auto flex flex-wrap gap-2 items-center">

@@ -2,6 +2,8 @@
 import type { FundBusinessSourceDto } from '@/api/generated/types.gen'
 
 import DateTimeDisplay from '@/components/base/DateTimeDisplay/index.vue'
+import QsSearchInput from '@/components/business/QsSearchInput/index.vue'
+import { createSearchMatcher } from '@/utils/search-keyword'
 
 defineOptions({ name: 'FundBusinessSourcePanel' })
 
@@ -21,11 +23,8 @@ const emit = defineEmits<{
 
 const search = ref('')
 const filteredItems = computed(() => {
-  const keyword = search.value.trim().toLocaleLowerCase()
-  return props.items.filter(item => keyword.length === 0 || (
-    item.code.toLocaleLowerCase().includes(keyword)
-    || item.name.toLocaleLowerCase().includes(keyword)
-  ))
+  const matcher = createSearchMatcher(search.value)
+  return props.items.filter(item => matcher([item.code, item.name]))
 })
 
 watch(() => props.stateKey, () => {
@@ -54,11 +53,7 @@ watch(() => props.stateKey, () => {
       </div>
     </div>
 
-    <FaInput v-model="search" type="search" clearable class="mb-4 w-full" placeholder="搜索来源名称或稳定编码">
-      <template #start>
-        <FaIcon name="i-lucide:search" />
-      </template>
-    </FaInput>
+    <QsSearchInput v-model="search" submit-on-input :show-button="false" class="mb-4 w-full" placeholder="搜索来源名称或稳定编码" />
 
     <FaAlert v-if="error" variant="destructive" icon="i-lucide:circle-alert" title="业务来源加载失败" class="mb-4">
       <template #description>

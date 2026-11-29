@@ -5,6 +5,7 @@ import test from 'node:test'
 import { runInNewContext } from 'node:vm'
 import ts from 'typescript'
 import { computed, effectScope, reactive, ref, watch } from 'vue'
+import { createSearchMatcher } from '../../src/utils/search-keyword'
 
 async function fixture() {
   const source = await readFile(new URL('../../src/views/admin/supplier-payment-profiles/packaging-payment-profile.vue', import.meta.url), 'utf8')
@@ -39,6 +40,7 @@ async function fixture() {
   const scope = effectScope()
   const state = scope.run(() => runInNewContext(ts.transpileModule(`${script}\n;({ rows, search, editorVisible, discardVisible, uploading, open, close, submit, finishLeave, busy })`, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.None } }).outputText, {
     computed,
+    createSearchMatcher,
     ref,
     watch,
     useI18n: () => ({ t: (key: string) => key }),

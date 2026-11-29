@@ -4,6 +4,7 @@ import type { RoleDto, UserDto } from '@/api/generated/types.gen'
 import managementApi from '@/api/modules/management'
 import { useQsToast } from '@/components/base/QsToast/useQsToast'
 import QsGenericModal from '@/components/business/QsGenericModal/index.vue'
+import { createSearchMatcher } from '@/utils/search-keyword'
 
 import { canSubmitRoleAssignment, getApiFailure } from './users.logic'
 
@@ -29,9 +30,9 @@ const model = reactive({
   roleIds: [] as string[],
 })
 const filteredRoleOptions = computed(() => {
-  const keyword = roleSearch.value.trim().toLocaleLowerCase()
+  const matcher = createSearchMatcher(roleSearch.value)
   return props.roles
-    .filter(role => keyword === '' || `${role.name} ${role.code}`.toLocaleLowerCase().includes(keyword))
+    .filter(role => matcher([role.name, role.code]))
     .map(role => ({
       label: role.name,
       value: role.id,
