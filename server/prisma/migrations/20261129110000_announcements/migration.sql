@@ -88,8 +88,12 @@ BEGIN
 
   SELECT count(*)::integer
   INTO actual_count
-  FROM pg_constraint
-  WHERE conname IN (
+  FROM pg_constraint AS constraint_entry
+  JOIN pg_class AS table_entry ON table_entry.oid = constraint_entry.conrelid
+  JOIN pg_namespace AS namespace_entry ON namespace_entry.oid = table_entry.relnamespace
+  WHERE namespace_entry.nspname = current_schema()
+    AND table_entry.relname = 'announcements'
+    AND constraint_entry.conname IN (
     'announcements_title_check',
     'announcements_sort_order_check',
     'announcements_window_check'

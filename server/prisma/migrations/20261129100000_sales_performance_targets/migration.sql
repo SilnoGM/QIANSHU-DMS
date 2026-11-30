@@ -107,8 +107,12 @@ BEGIN
 
   SELECT count(*)::integer
   INTO actual_count
-  FROM pg_constraint
-  WHERE conname IN (
+  FROM pg_constraint AS constraint_entry
+  JOIN pg_class AS table_entry ON table_entry.oid = constraint_entry.conrelid
+  JOIN pg_namespace AS namespace_entry ON namespace_entry.oid = table_entry.relnamespace
+  WHERE namespace_entry.nspname = current_schema()
+    AND table_entry.relname = 'sales_performance_targets'
+    AND constraint_entry.conname IN (
     'sales_performance_targets_user_period_key',
     'sales_performance_targets_amount_check',
     'sales_performance_targets_period_shape_check'

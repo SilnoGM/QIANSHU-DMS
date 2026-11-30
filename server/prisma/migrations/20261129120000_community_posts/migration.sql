@@ -109,8 +109,12 @@ BEGIN
 
   SELECT count(*)::integer
   INTO actual_count
-  FROM pg_constraint
-  WHERE conname IN (
+  FROM pg_constraint AS constraint_entry
+  JOIN pg_class AS table_entry ON table_entry.oid = constraint_entry.conrelid
+  JOIN pg_namespace AS namespace_entry ON namespace_entry.oid = table_entry.relnamespace
+  WHERE namespace_entry.nspname = current_schema()
+    AND table_entry.relname = 'community_posts'
+    AND constraint_entry.conname IN (
     'community_posts_title_check',
     'community_posts_content_check',
     'community_posts_state_check'

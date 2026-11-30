@@ -86,16 +86,19 @@ describe('首页六区块数据结构', () => {
     expect(targetMigration).toContain("'00000000-0000-4000-8000-000000002451'")
     expect(targetMigration).toContain("role.\"code\" IN (")
     expect(targetMigration).toContain('MigrationSelfCheck')
+    expect(targetMigration).toContain('namespace_entry.nspname = current_schema()')
 
     expect(announcementMigration).toContain('CREATE TABLE "announcements"')
     expect(announcementMigration).toContain('"announcements_window_check"')
     expect(announcementMigration).toContain("'00000000-0000-4000-8000-000000002452'")
     expect(announcementMigration).toContain('announcements:manage')
+    expect(announcementMigration).toContain('namespace_entry.nspname = current_schema()')
 
     expect(communityMigration).toContain('CREATE TABLE "community_posts"')
     expect(communityMigration).toContain('"community_posts_state_check"')
     expect(communityMigration).toContain("'00000000-0000-4000-8000-000000002453'")
     expect(communityMigration).toContain('community:manage')
+    expect(communityMigration).toContain('namespace_entry.nspname = current_schema()')
 
     expect(teamReadMigration).toContain("'00000000-0000-4000-8000-000000002454'")
     expect(teamReadMigration).toContain('sales-performance:read-team')
@@ -105,6 +108,7 @@ describe('首页六区块数据结构', () => {
     expect(targetNoticeMigration).toContain('"sales_performance_target_notices_version_check"')
     expect(targetNoticeMigration).toContain('"sales_performance_target_notices_changes_check"')
     expect(targetNoticeMigration).toContain('MigrationSelfCheck')
+    expect(targetNoticeMigration).toContain('namespace_entry.nspname = current_schema()')
   })
 
   it('registers permissions in the catalog and sales read grants in the seed', () => {
