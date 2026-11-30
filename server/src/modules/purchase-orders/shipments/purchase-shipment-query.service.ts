@@ -365,7 +365,11 @@ export class PurchaseShipmentQueryService {
         })),
       }))
       return [counts, warehouseCounts, buyers] as const
-    }, { isolationLevel: 'RepeatableRead' })
+    }, {
+      isolationLevel: 'RepeatableRead',
+      // 五个视图的聚合顺序执行；关键词变体与 CI 冷库下默认 5s 容易误超时。
+      timeout: 15_000,
+    })
     return {
       items: PURCHASE_SHIPMENT_VIEWS.map(value => ({ value, count: counts.get(value) ?? 0 })),
       buyerOptions: buyers.map(toPersonReference),

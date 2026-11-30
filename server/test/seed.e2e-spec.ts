@@ -45,9 +45,9 @@ const expectedDictionaries: ReadonlyArray<readonly [string, readonly string[]]> 
   ['warehouse.packaging_type', ['WOODEN_BOX', 'WOODEN_FRAME']],
 ]
 const expectedRoles: ReadonlyArray<readonly [string, number]> = [
-  ['finance_staff', 29],
-  ['operations_staff', 35],
-  ['purchasing_staff', 20],
+  ['finance_staff', 31],
+  ['operations_staff', 36],
+  ['purchasing_staff', 22],
 ]
 const expectedRolePermissionCodes: ReadonlyArray<
   readonly [string, readonly string[]]
