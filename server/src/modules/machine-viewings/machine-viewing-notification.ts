@@ -94,6 +94,10 @@ export function rescheduleNotificationDedupeKey(id: string, revision: number): s
   return `machine-viewing-rescheduled:${id}:r${revision}`
 }
 
+export function feedbackNotificationDedupeKey(id: string): string {
+  return `machine-viewing-feedback:${id}`
+}
+
 export function appointmentNotificationVariables(
   appointment: MachineViewingNoticeAppointment,
 ): Readonly<Record<string, string | number | null>> {
@@ -127,6 +131,22 @@ export function rescheduleNotificationVariables(
       previous.hour,
     ),
     site: machineViewingSiteLabel(next.site),
+  }
+}
+
+export function feedbackNotificationVariables(
+  appointment: MachineViewingNoticeAppointment,
+  feedback: string,
+): Readonly<Record<string, string | number | null>> {
+  return {
+    appointmentNo: appointment.appointmentNo,
+    appointmentTime: formatMachineViewingNoticeTime(appointment.appointmentDate, appointment.period, appointment.hour),
+    contactPerson: appointment.contactPerson,
+    customerName: appointment.customerName,
+    customerPhone: appointment.customerPhone ?? '—',
+    feedback,
+    machineType: machineViewingMachineTypeLabel(appointment.machineType),
+    site: machineViewingSiteLabel(appointment.site),
   }
 }
 
@@ -177,6 +197,30 @@ export async function publishRescheduleNotification(
     target: { kind: 'ROLE', roleCodes: ['purchasing_staff'] },
     variables: rescheduleNotificationVariables(previous, next),
     dedupeKey: rescheduleNotificationDedupeKey(next.id, next.scheduleRevision),
+    priority: 'NORMAL',
+    ...(requestedByUserId === undefined ? {} : { requestedByUserId }),
+  }, { transaction, now })
+  return isNotificationAccepted(transaction, result)
+}
+
+/**
+ * 首次填写反馈只通知预约提交人；同一预约只发一次，后续修改反馈不再触发。
+ */
+export async function publishFeedbackNotification(
+  transaction: Prisma.TransactionClient,
+  notifications: SystemNotificationService,
+  appointment: MachineViewingNoticeAppointment,
+  submitterUserId: string,
+  feedback: string,
+  now: Date,
+  requestedByUserId?: string,
+): Promise<boolean> {
+  const result = await notifications.publish({
+    eventType: 'MACHINE_VIEWING_APPOINTMENT_FEEDBACK',
+    source: { type: 'MACHINE_VIEWING_APPOINTMENT', id: appointment.id },
+    target: { kind: 'USERS', userIds: [submitterUserId] },
+    variables: feedbackNotificationVariables(appointment, feedback),
+    dedupeKey: feedbackNotificationDedupeKey(appointment.id),
     priority: 'NORMAL',
     ...(requestedByUserId === undefined ? {} : { requestedByUserId }),
   }, { transaction, now })

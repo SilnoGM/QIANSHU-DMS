@@ -26,7 +26,7 @@ const DEFERRED_SHIPMENT_DELIVERY_MIGRATIONS = [
  * 但这条迁移只依赖早期 users/auth_sessions 表，因此必须始终应用，且不能被
  * 后续“恢复延后迁移”再次重放。
  */
-const MP_CHANNEL_MIGRATION = '20261124021246_mp_identity_and_channel'
+const MP_CHANNEL_MIGRATION = '20261130110000_mp_identity_and_channel'
 
 /** 永久派发账本不能逐行清理；完整业务回归使用临时 schema，结束时整体释放。 */
 export async function createPurchaseShippingMarkDatabase(deferPartsMigration = false, deferReviewMigration = false, deferShipmentNumbers = false, deferWarehouseReceipt = false, deferPayablesMigration = false, deferShipmentDelivery = false): Promise<IsolatedNumberingDatabase & { applyPartsMigration(): Promise<void>, applyReviewMigration(): Promise<void>, applyShipmentNumbers(): Promise<void>, applyWarehouseReceipt(): Promise<void>, applyPayablesMigration(): Promise<void>, applyShipmentDeliveryMigration(): Promise<void> }> {

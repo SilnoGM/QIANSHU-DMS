@@ -25,6 +25,8 @@ import type {
   NotificationsRecordsListData,
   WecomAppCreateDto,
   WecomAppDto,
+  WecomAppMemberVerifyBatchDto,
+  WecomAppMemberVerifyBatchResultDto,
   WecomAppSecretUpdateDto,
   WecomAppTestResultDto,
   WecomAppUpdateDto,
@@ -37,6 +39,7 @@ import type {
   WecomEventRoutesUpdateDto,
   WecomMembershipCreateDto,
   WecomMembershipDto,
+  WecomMemberVerificationResultDto,
   WecomTargetCreateDto,
   WecomTargetDto,
   WecomTargetUpdateDto,
@@ -172,6 +175,18 @@ export function createNotificationsApi(client: AxiosInstance) {
             client.get<WecomMembershipDto[]>(path('notifications', 'wecom', 'apps', id, 'members'), { errorPresentation: 'local', signal }),
           add: (id: string, input: WecomMembershipCreateDto) =>
             client.post<WecomMembershipDto>(path('notifications', 'wecom', 'apps', id, 'members'), input, { errorPresentation: 'local', retry: false }),
+          verify: (id: string, userId: string) =>
+            client.post<WecomMemberVerificationResultDto>(
+              path('notifications', 'wecom', 'apps', id, 'members', userId, 'verify'),
+              {},
+              { errorPresentation: 'local', retry: false },
+            ),
+          verifyBatch: (id: string, input: WecomAppMemberVerifyBatchDto) =>
+            client.post<WecomAppMemberVerifyBatchResultDto>(
+              path('notifications', 'wecom', 'apps', id, 'members', 'verify'),
+              input,
+              { errorPresentation: 'local', retry: false },
+            ),
           remove: (id: string, userId: string) =>
             client.delete<void>(path('notifications', 'wecom', 'apps', id, 'members', userId), { errorPresentation: 'local', retry: false }),
         },

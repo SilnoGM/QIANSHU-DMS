@@ -12,6 +12,7 @@ import { MachineViewingService } from './machine-viewing.service'
 import { MachineViewingQueryService } from './machine-viewing-query.service'
 
 const ACTOR = 'c1a2b3c4-d5e6-47f8-9a0b-c1d2e3f4a5b6'
+const SUBMITTER = 'd2b3c4d5-e6f7-4a8b-9c0d-1e2f3a4b5c6d'
 const REQUEST_ID = 'req_11111111-1111-4111-8111-111111111111'
 const IDEMPOTENCY_KEY = '3f2504e0-4f89-41d3-9a0c-0305e82c3301'
 const CREATED_ID = '9f8e7d6c-5b4a-4392-8170-6f5e4d3c2b1a'
@@ -326,6 +327,7 @@ function existingRow(overrides: Record<string, unknown> = {}) {
     status: 'PENDING_APPOINTMENT',
     feedback: null,
     scheduleRevision: 1,
+    createdByUserId: SUBMITTER,
     ...overrides,
   }
 }
@@ -713,8 +715,42 @@ describe('MachineViewingService.transition', () => {
     })
   })
 
-  it('allows editing feedback in place without changing status', async () => {
-    const { service, appointment, audit } = createHarness({
+  it('publishes the first feedback to the appointment submitter', async () => {
+    const { service, notifications, transaction } = createHarness({
+      existing: existingRow({
+        status: 'APPOINTED',
+        appointmentDate: new Date('2026-11-20T00:00:00.000Z'),
+      }),
+    })
+
+    await service.transition(
+      { actorUserId: ACTOR, requestId: REQUEST_ID },
+      CREATED_ID,
+      { status: 'FEEDBACK_GIVEN', feedback: '客户到场，倾向年底下单。' },
+      NOW,
+    )
+
+    expect(notifications.publish).toHaveBeenCalledTimes(1)
+    expect(notifications.publish).toHaveBeenCalledWith(expect.objectContaining({
+      eventType: 'MACHINE_VIEWING_APPOINTMENT_FEEDBACK',
+      source: { type: 'MACHINE_VIEWING_APPOINTMENT', id: CREATED_ID },
+      target: { kind: 'USERS', userIds: [SUBMITTER] },
+      dedupeKey: `machine-viewing-feedback:${CREATED_ID}`,
+      variables: {
+        appointmentNo: 'MV/20261106-0001',
+        appointmentTime: '11/20 下午 3點',
+        site: '新北林口',
+        machineType: '微耕机',
+        customerName: '陈先生',
+        customerPhone: '0912-345-678',
+        contactPerson: '李华',
+        feedback: '客户到场，倾向年底下单。',
+      },
+    }), { transaction, now: NOW })
+  })
+
+  it('allows editing feedback in place without changing status or notifying again', async () => {
+    const { service, appointment, audit, notifications } = createHarness({
       existing: existingRow({ status: 'FEEDBACK_GIVEN', feedback: '旧反馈' }),
     })
 
@@ -732,6 +768,7 @@ describe('MachineViewingService.transition', () => {
       eventType: 'MACHINE_VIEWING_APPOINTMENT_UPDATED',
       metadata: { changedFields: 'feedback', status: 'FEEDBACK_GIVEN', feedback: '新反馈' },
     })
+    expect(notifications.publish).not.toHaveBeenCalled()
   })
 
   it('cancels with an audit-only reason and rejects cancelling after feedback', async () => {
