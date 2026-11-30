@@ -49,6 +49,10 @@ const newsEditorSource = readFileSync(
   new URL('../../src/views/system/notifications/events/components/editor/NewsMessageEditor.vue', import.meta.url),
   'utf8',
 )
+const miniprogramEditorSource = readFileSync(
+  new URL('../../src/views/system/notifications/events/components/editor/MiniprogramNoticeMessageEditor.vue', import.meta.url),
+  'utf8',
+)
 const richTextSource = readFileSync(
   new URL('../../src/views/system/notifications/events/components/RichTextEditor.vue', import.meta.url),
   'utf8',
@@ -134,6 +138,22 @@ function newsDraft(overrides: Record<string, unknown> = {}): MessageDraft {
   }
 }
 
+function miniprogramDraft(overrides: Record<string, unknown> = {}): MessageDraft {
+  return {
+    kind: 'MINIPROGRAM_NOTICE',
+    payload: {
+      page: 'pages/todos/index',
+      title: '采购单即将超时',
+      description: '请及时处理',
+      emphasisFirstItem: true,
+      contentItems: [{ key: '采购单号', value: 'PO-2026-0001' }],
+      ...overrides,
+    },
+    mediaPolicy: {},
+    enabled: true,
+  }
+}
+
 test('消息类型标签与默认草稿保持单一来源', () => {
   assert.equal(messageKindLabel('TEXT'), '文本消息')
   assert.equal(messageKindLabel('MPNEWS'), '企微图文')
@@ -147,6 +167,42 @@ test('消息类型标签与默认草稿保持单一来源', () => {
     maxCount: 3,
   })
   assert.equal(createDefaultMessageDraft('TEXT', context()).payload.content, '')
+})
+
+test('小程序通知默认草稿与校验覆盖企业微信字段限制', () => {
+  assert.equal(messageKindLabel('MINIPROGRAM_NOTICE'), '小程序通知')
+  const defaultDraft = createDefaultMessageDraft('MINIPROGRAM_NOTICE', context())
+  assert.deepEqual(defaultDraft.payload, {
+    page: null,
+    title: '',
+    description: null,
+    emphasisFirstItem: false,
+    contentItems: [],
+  })
+  assert.equal(validateMessageDraft(defaultDraft, context())[0]?.field, 'title')
+  assert.deepEqual(validateMessageDraft(miniprogramDraft(), context()), [])
+
+  const tooShort = validateMessageDraft(miniprogramDraft({ title: '同意' }), context())
+  assert.ok(tooShort.some(issue => issue.field === 'title' && issue.message.includes('4-12')))
+
+  const tooLongDescription = validateMessageDraft(miniprogramDraft({ description: '一二三四五六七八九十一二三' }), context())
+  assert.ok(tooLongDescription.some(issue => issue.field === 'description'))
+
+  const invalidPage = validateMessageDraft(miniprogramDraft({ page: 'https://dms.example.com/todos' }), context())
+  assert.ok(invalidPage.some(issue => issue.field === 'page'))
+
+  const tooManyItems = validateMessageDraft(miniprogramDraft({
+    contentItems: Array.from({ length: 11 }, (_, index) => ({ key: `键${index}`, value: `值${index}` })),
+  }), context())
+  assert.ok(tooManyItems.some(issue => issue.field === 'contentItems'))
+
+  const tooLongItem = validateMessageDraft(miniprogramDraft({
+    contentItems: [{ key: '一二三四五六七八九十一', value: '值' }],
+  }), context())
+  assert.ok(tooLongItem.some(issue => issue.field === 'contentItems.0.key'))
+
+  const undeclared = validateMessageDraft(miniprogramDraft({ title: '{{unknownTitle}}' }), context())
+  assert.ok(undeclared.some(issue => issue.field === 'title' && issue.message.includes('未声明变量')))
 })
 
 test('图片附件来源为空或缺省时回退到全部已声明来源', () => {
@@ -483,6 +539,7 @@ test('详情页只展示消息列表，编辑统一走弹窗', () => {
   assert.match(modalSource, /<ImageMessageEditor/u)
   assert.match(modalSource, /<MpnewsMessageEditor/u)
   assert.match(modalSource, /<NewsMessageEditor/u)
+  assert.match(modalSource, /<MiniprogramNoticeMessageEditor/u)
   assert.match(modalSource, /<VariablePalette/u)
   assert.match(modalSource, /validateMessageDraft/u)
   assert.match(modalSource, /serverErrors/u)
@@ -520,4 +577,9 @@ test('详情页只展示消息列表，编辑统一走弹窗', () => {
   assert.match(newsEditorSource, /2 \* 1024 \* 1024/u)
   assert.match(newsEditorSource, /contentMedia\.upload/u)
   assert.match(newsEditorSource, /defineExpose\(\{ insertVariable \}\)/u)
+  assert.match(miniprogramEditorSource, /VariableTextInput/u)
+  assert.match(miniprogramEditorSource, /lastFocusedField/u)
+  assert.match(miniprogramEditorSource, /MAX_CONTENT_ITEMS = 10/u)
+  assert.match(miniprogramEditorSource, /FaSwitch/u)
+  assert.match(miniprogramEditorSource, /defineExpose\(\{ insertVariable \}\)/u)
 })

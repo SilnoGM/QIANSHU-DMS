@@ -58,6 +58,11 @@ export interface WecomNewsArticle {
   readonly picurl?: string | null
 }
 
+export interface WecomMiniprogramNoticeContentItem {
+  readonly key: string | null
+  readonly value: string | null
+}
+
 export interface WecomAppTransport {
   sendText(input: {
     readonly accessToken: string
@@ -121,6 +126,17 @@ export interface WecomAppTransport {
     readonly agentId: number
     readonly toUser: string
     readonly articles: readonly WecomNewsArticle[]
+  }): Promise<WecomTransportResult>
+  sendMiniprogramNotice(input: {
+    readonly accessToken: string
+    readonly agentId: number
+    readonly toUser: string
+    readonly appid: string
+    readonly page?: string | null
+    readonly title: string
+    readonly description?: string | null
+    readonly emphasisFirstItem?: boolean
+    readonly contentItems?: readonly WecomMiniprogramNoticeContentItem[]
   }): Promise<WecomTransportResult>
 }
 

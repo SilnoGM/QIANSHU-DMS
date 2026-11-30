@@ -20,8 +20,17 @@ const configuration: WecomConfiguration = {
   maxTextBytes: 2_048,
 }
 
-function configService(): ConfigService {
-  return { get: () => configuration } as unknown as ConfigService
+const MP_APP_ID = 'wxc777a586ba953fbb'
+
+function configService(mpAppId: string | null = MP_APP_ID): ConfigService {
+  return {
+    get: (key: string) => {
+      if (key === 'MP_APP_ID') {
+        return mpAppId
+      }
+      return key === 'wecom' ? configuration : undefined
+    },
+  } as unknown as ConfigService
 }
 
 const secretService = {
@@ -62,6 +71,84 @@ function appDelivery(overrides: Record<string, unknown> = {}) {
     mention_mode: null,
     content_sent_at: null,
     ...overrides,
+  }
+}
+
+function miniprogramDeliveryMessage(payloadSnapshot: Record<string, unknown>, id = 'delivery-message-mini') {
+  return {
+    id,
+    deliveryId: 'delivery-2',
+    renderedMessageId: `rendered-${id}`,
+    sortOrder: 0,
+    status: 'PENDING',
+    attemptCount: 0,
+    nextAttemptAt: new Date('2026-11-25T10:00:00.000Z'),
+    providerMsgId: null,
+    failureCode: null,
+    failureMessage: null,
+    acceptedAt: null,
+    renderedMessage: { kind: 'MINIPROGRAM_NOTICE', payloadSnapshot },
+  }
+}
+
+function appDeliveryPrisma(deliveryMessages: unknown[]) {
+  return basePrisma({
+    wecomApp: {
+      findUnique: jest.fn().mockResolvedValue({
+        key: 'wecom-app',
+        agentId: 100001,
+        corpId: 'corp-1',
+        enabled: true,
+        status: 'ACTIVE',
+        secretEncrypted: 'encrypted-secret',
+      }),
+    },
+    wecomBinding: {
+      findUnique: jest.fn().mockResolvedValue({
+        wecomUserId: 'zhangsan',
+        status: 'ACTIVE',
+        verifiedAt: new Date('2026-11-25T10:00:00.000Z'),
+      }),
+    },
+    wecomAppMembership: {
+      findUnique: jest.fn().mockResolvedValue({
+        status: 'ACTIVE',
+        verifiedAt: new Date('2026-11-25T10:00:00.000Z'),
+      }),
+    },
+    notificationDeliveryMessage: {
+      findMany: jest.fn().mockResolvedValue(deliveryMessages),
+      update: jest.fn().mockResolvedValue({}),
+      updateMany: jest.fn().mockResolvedValue({ count: 0 }),
+    },
+  })
+}
+
+function appTransport(overrides: Record<string, unknown> = {}) {
+  return {
+    sendText: jest.fn(),
+    uploadImage: jest.fn(),
+    uploadImageUrl: jest.fn(),
+    sendImage: jest.fn(),
+    sendMpnews: jest.fn(),
+    sendMarkdown: jest.fn(),
+    sendTextcard: jest.fn(),
+    sendMiniprogramNotice: jest.fn(),
+    uploadFile: jest.fn(),
+    sendFile: jest.fn(),
+    sendNews: jest.fn(),
+    ...overrides,
+  }
+}
+
+function robotTransport() {
+  return {
+    sendText: jest.fn(),
+    sendImage: jest.fn(),
+    sendMarkdown: jest.fn(),
+    uploadFile: jest.fn(),
+    sendFile: jest.fn(),
+    sendNews: jest.fn(),
   }
 }
 
@@ -125,12 +212,14 @@ function service(
     sendMpnews: jest.fn(),
     sendMarkdown: jest.fn(),
     sendTextcard: jest.fn(),
+    sendMiniprogramNotice: jest.fn(),
       uploadFile: jest.fn(),
       sendFile: jest.fn(),
       sendNews: jest.fn(),
   },
   mediaOverrides: Record<string, unknown> = {},
   assetUrls?: NotificationAssetUrlService,
+  mpAppId: string | null = MP_APP_ID,
 ): WecomDispatchService {
   const mediaService = {
     read: jest.fn(),
@@ -141,7 +230,7 @@ function service(
   }
   return new WecomDispatchService(
     prisma as unknown as PrismaService,
-    configService(),
+    configService(mpAppId),
     secretService,
     tokenService,
     mediaService as unknown as import('./wecom-media.service').WecomMediaService,
@@ -290,6 +379,7 @@ describe('WecomDispatchService', () => {
       sendMpnews: jest.fn(),
       sendMarkdown: jest.fn(),
       sendTextcard: jest.fn(),
+      sendMiniprogramNotice: jest.fn(),
       uploadFile: jest.fn(),
       sendFile: jest.fn(),
       sendNews: jest.fn(),
@@ -345,7 +435,7 @@ describe('WecomDispatchService', () => {
         }),
       },
     })
-    const app = { sendText: jest.fn(), uploadImage: jest.fn(), uploadImageUrl: jest.fn(), sendImage: jest.fn(), sendMpnews: jest.fn(), sendMarkdown: jest.fn(), sendTextcard: jest.fn(), uploadFile: jest.fn(), sendFile: jest.fn(), sendNews: jest.fn() }
+    const app = { sendText: jest.fn(), uploadImage: jest.fn(), uploadImageUrl: jest.fn(), sendImage: jest.fn(), sendMpnews: jest.fn(), sendMarkdown: jest.fn(), sendTextcard: jest.fn(), sendMiniprogramNotice: jest.fn(), uploadFile: jest.fn(), sendFile: jest.fn(), sendNews: jest.fn() }
     const instance = service(prisma, { sendText: jest.fn(), sendImage: jest.fn(), sendMarkdown: jest.fn(), uploadFile: jest.fn(), sendFile: jest.fn(), sendNews: jest.fn() }, app)
 
     await runDelivery(instance, appDelivery())
@@ -540,6 +630,7 @@ describe('WecomDispatchService', () => {
       sendMpnews: jest.fn(),
       sendMarkdown: jest.fn(),
       sendTextcard: jest.fn(),
+      sendMiniprogramNotice: jest.fn(),
       uploadFile: jest.fn(),
       sendFile: jest.fn(),
       sendNews: jest.fn(),
@@ -836,6 +927,7 @@ describe('WecomDispatchService', () => {
       sendMpnews: jest.fn().mockResolvedValue({ ok: true, msgId: 'msg-2' }),
       sendMarkdown: jest.fn(),
       sendTextcard: jest.fn(),
+      sendMiniprogramNotice: jest.fn(),
       uploadFile: jest.fn(),
       sendFile: jest.fn(),
       sendNews: jest.fn(),
@@ -870,6 +962,75 @@ describe('WecomDispatchService', () => {
     expect(prisma.notificationDeliveryMessage.update).toHaveBeenCalledWith({
       where: { id: 'delivery-message-mpnews' },
       data: expect.objectContaining({ status: 'ACCEPTED', providerMsgId: 'msg-2' }),
+    })
+  })
+
+  it('sends a miniprogram notice with the configured MP_APP_ID', async () => {
+    const prisma = appDeliveryPrisma([miniprogramDeliveryMessage({
+      page: 'pages/todos/index',
+      title: '采购单即将超时',
+      description: '请及时处理',
+      emphasisFirstItem: true,
+      contentItems: [{ key: '采购单号', value: 'PO-2026-0001' }, { key: null, value: null }],
+    })])
+    const app = appTransport({
+      sendMiniprogramNotice: jest.fn().mockResolvedValue({ ok: true, msgId: 'msg-mini' }),
+    })
+    const instance = service(prisma, robotTransport(), app)
+
+    await runDelivery(instance, appDelivery())
+
+    expect(app.sendMiniprogramNotice).toHaveBeenCalledWith({
+      accessToken: 'token-1',
+      agentId: 100001,
+      toUser: 'zhangsan',
+      appid: MP_APP_ID,
+      page: 'pages/todos/index',
+      title: '采购单即将超时',
+      description: '请及时处理',
+      emphasisFirstItem: true,
+      contentItems: [{ key: '采购单号', value: 'PO-2026-0001' }],
+    })
+    expect(prisma.notificationDeliveryMessage.update).toHaveBeenCalledWith({
+      where: { id: 'delivery-message-mini' },
+      data: expect.objectContaining({ status: 'ACCEPTED', providerMsgId: 'msg-mini' }),
+    })
+  })
+
+  it('fails miniprogram notice delivery when the payload has no title', async () => {
+    const prisma = appDeliveryPrisma([miniprogramDeliveryMessage({ title: '  ' })])
+    const app = appTransport()
+    const instance = service(prisma, robotTransport(), app)
+
+    await runDelivery(instance, appDelivery())
+
+    expect(app.sendMiniprogramNotice).not.toHaveBeenCalled()
+    expect(prisma.notificationDeliveryMessage.update).toHaveBeenCalledWith({
+      where: { id: 'delivery-message-mini' },
+      data: expect.objectContaining({
+        status: 'FAILED',
+        failureCode: 'WECOM_MINIPROGRAM_NOTICE_PAYLOAD_INVALID',
+      }),
+    })
+  })
+
+  it('fails miniprogram notice delivery when MP_APP_ID is missing', async () => {
+    const prisma = appDeliveryPrisma([miniprogramDeliveryMessage({
+      title: '采购单即将超时',
+      contentItems: [],
+    })])
+    const app = appTransport()
+    const instance = service(prisma, robotTransport(), app, {}, undefined, null)
+
+    await runDelivery(instance, appDelivery())
+
+    expect(app.sendMiniprogramNotice).not.toHaveBeenCalled()
+    expect(prisma.notificationDeliveryMessage.update).toHaveBeenCalledWith({
+      where: { id: 'delivery-message-mini' },
+      data: expect.objectContaining({
+        status: 'FAILED',
+        failureCode: 'WECOM_MINIPROGRAM_APP_ID_MISSING',
+      }),
     })
   })
 
@@ -944,6 +1105,7 @@ describe('WecomDispatchService', () => {
       sendMpnews: jest.fn(),
       sendMarkdown: jest.fn(),
       sendTextcard: jest.fn(),
+      sendMiniprogramNotice: jest.fn(),
       uploadFile: jest.fn(),
       sendFile: jest.fn(),
       sendNews: jest.fn().mockResolvedValue({ ok: true, msgId: 'msg-news' }),
@@ -1043,6 +1205,7 @@ describe('WecomDispatchService', () => {
       sendMpnews: jest.fn(),
       sendMarkdown: jest.fn(),
       sendTextcard: jest.fn(),
+      sendMiniprogramNotice: jest.fn(),
       uploadFile: jest.fn(),
       sendFile: jest.fn(),
       sendNews: jest.fn(),

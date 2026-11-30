@@ -439,7 +439,7 @@ export class SystemNotificationService {
       input.warnings.push({ code: 'CONTENT_NOT_CONFIGURED', message: '企业微信渠道未配置消息内容' })
       return { channel: 'WECOM', status: 'SKIPPED', recipientCount: 0, skippedCount: 0, skipReason: 'CONTENT_NOT_CONFIGURED' }
     }
-    if (messages.some(message => !['TEXT', 'MARKDOWN', 'MARKDOWN_V2', 'TEXTCARD', 'NEWS', 'MPNEWS', 'FILE', 'IMAGE'].includes(message.kind))) {
+    if (messages.some(message => !['TEXT', 'MARKDOWN', 'MARKDOWN_V2', 'TEXTCARD', 'NEWS', 'MPNEWS', 'MINIPROGRAM_NOTICE', 'FILE', 'IMAGE'].includes(message.kind))) {
       input.warnings.push({ code: 'MESSAGE_KIND_NOT_IMPLEMENTED', message: '当前发布链路暂不支持该消息类型' })
       return { channel: 'WECOM', status: 'SKIPPED', recipientCount: 0, skippedCount: 0, skipReason: 'MESSAGE_KIND_NOT_IMPLEMENTED' }
     }
@@ -474,6 +474,14 @@ export class SystemNotificationService {
       }
       if (message.kind === 'TEXTCARD') {
         return this.renderEventTextcardMessage({
+          command: input.command,
+          channelConfig: input.channelConfig,
+          message,
+          variables: input.variables,
+        })
+      }
+      if (message.kind === 'MINIPROGRAM_NOTICE') {
+        return this.renderEventMiniprogramNoticeMessage({
           command: input.command,
           channelConfig: input.channelConfig,
           message,
@@ -518,6 +526,7 @@ export class SystemNotificationService {
       if (item.kind === 'MARKDOWN' || item.kind === 'MARKDOWN_V2') return item.payload.content
       if (item.kind === 'TEXTCARD') return item.payload.title
       if (item.kind === 'MPNEWS') return item.payload.title
+      if (item.kind === 'MINIPROGRAM_NOTICE') return item.payload.title
       if (item.kind === 'NEWS') return item.payload.articles[0]?.title ?? '图文卡片'
       if (item.kind === 'FILE') return '文件消息'
       return ''
@@ -1272,6 +1281,131 @@ export class SystemNotificationService {
         description: description.content,
         url: renderedUrl,
         btntxt: btntxt?.ok ? btntxt.content : null,
+      },
+      warnings: [...warnings],
+    }
+  }
+
+  private renderEventMiniprogramNoticeMessage(input: {
+    readonly command: SystemNotificationPublishCommand
+    readonly channelConfig: EventChannelConfig
+    readonly message: EventChannelMessage
+    readonly variables: Readonly<Record<string, string | number | null>>
+  }): {
+    readonly ok: true
+    readonly kind: 'MINIPROGRAM_NOTICE'
+    readonly payload: {
+      readonly page: string | null
+      readonly title: string
+      readonly description: string | null
+      readonly emphasisFirstItem: boolean
+      readonly contentItems: ReadonlyArray<{
+        readonly key: string | null
+        readonly value: string | null
+      }>
+    }
+    readonly warnings: readonly NotificationRenderWarning[]
+  } | {
+    readonly ok: false
+    readonly message: string
+  } {
+    const payload = asRecord(input.message.payload)
+    const allowed = this.eventContentAllowedVariables(input.command.eventType)
+    const allowSensitive = input.channelConfig.allowSensitive
+    const warnings = new Set<NotificationRenderWarning>()
+    const render = (body: string, maxLength: number) => renderNotificationTemplate({
+      body,
+      variables: input.variables,
+      allowed,
+      allowSensitive,
+      maxLength,
+    })
+    const collect = (result: { readonly warnings: readonly NotificationRenderWarning[] }): void => {
+      for (const warning of result.warnings) {
+        warnings.add(warning)
+      }
+    }
+
+    const title = render(typeof payload?.title === 'string' ? payload.title : '', 12)
+    if (!title.ok) return { ok: false, message: title.message }
+    // 企业微信要求小程序通知标题 4-12 个汉字；模板合法不代表变量展开后仍合法。
+    if (title.content.length < 4) {
+      return { ok: false, message: '小程序通知标题渲染后不足 4 个字符' }
+    }
+    collect(title)
+
+    const rawDescription = typeof payload?.description === 'string' ? payload.description.trim() : ''
+    let description: string | null = null
+    if (rawDescription.length > 0) {
+      const rendered = render(rawDescription, 12)
+      if (!rendered.ok) return { ok: false, message: rendered.message }
+      collect(rendered)
+      if (rendered.content.length > 0 && rendered.content.length < 4) {
+        return { ok: false, message: '小程序通知描述渲染后不足 4 个字符' }
+      }
+      description = rendered.content.length === 0 ? null : rendered.content
+    }
+
+    const rawPage = typeof payload?.page === 'string' ? payload.page.trim().replace(/^\/+/u, '') : ''
+    let page: string | null = null
+    if (rawPage.length > 0) {
+      const rendered = renderNotificationTemplate({
+        body: rawPage,
+        variables: input.variables,
+        allowed,
+        allowSensitive,
+        maxLength: 1_024,
+        maxBytes: 1_024,
+      })
+      if (!rendered.ok) return { ok: false, message: rendered.message }
+      collect(rendered)
+      if (rendered.truncated) {
+        return { ok: false, message: '小程序通知页面路径渲染后超过 1024 字节' }
+      }
+      if (!/^pages\/[A-Za-z0-9_-]+(?:\/[A-Za-z0-9_-]+)*(?:\?[^\s]*)?$/u.test(rendered.content)) {
+        return { ok: false, message: '小程序通知页面路径必须以 pages/ 开头' }
+      }
+      page = rendered.content
+    }
+
+    const rawItems = Array.isArray(payload?.contentItems) ? payload.contentItems : []
+    const contentItems: Array<{ key: string | null, value: string | null }> = []
+    for (const rawItem of rawItems) {
+      const item = asRecord(rawItem)
+      const rawKey = typeof item?.key === 'string' ? item.key.trim() : ''
+      const rawValue = typeof item?.value === 'string' ? item.value.trim() : ''
+      let key: string | null = null
+      let value: string | null = null
+      if (rawKey.length > 0) {
+        const rendered = render(rawKey, 10)
+        if (!rendered.ok) return { ok: false, message: rendered.message }
+        collect(rendered)
+        key = rendered.content.length === 0 ? null : rendered.content
+      }
+      if (rawValue.length > 0) {
+        const rendered = render(rawValue, 30)
+        if (!rendered.ok) return { ok: false, message: rendered.message }
+        collect(rendered)
+        value = rendered.content.length === 0 ? null : rendered.content
+      }
+      if (key === null && value === null) {
+        continue
+      }
+      contentItems.push({ key, value })
+    }
+    if (contentItems.length > 10) {
+      return { ok: false, message: '小程序通知内容项最多 10 组' }
+    }
+
+    return {
+      ok: true,
+      kind: 'MINIPROGRAM_NOTICE',
+      payload: {
+        page,
+        title: title.content,
+        description,
+        emphasisFirstItem: payload?.emphasisFirstItem === true,
+        contentItems,
       },
       warnings: [...warnings],
     }

@@ -390,6 +390,69 @@ export class NotificationEventConfigService {
       }
     }
 
+    if (input.message.kind === 'MINIPROGRAM_NOTICE') {
+      const renderField = (value: unknown, maxLength: number, maxBytes?: number) => {
+        const raw = typeof value === 'string' ? value.trim() : ''
+        return {
+          raw,
+          result: raw.length === 0
+            ? null
+            : renderNotificationTemplate({
+                body: raw,
+                variables: input.variables,
+                allowed: input.allowed,
+                allowSensitive: input.channel.allowSensitive,
+                maxLength,
+                ...(maxBytes === undefined ? {} : { maxBytes }),
+              }),
+        }
+      }
+      const title = renderField(payload?.title, 12)
+      const description = renderField(payload?.description, 12)
+      const page = renderField(payload?.page, 1_024, 1_024)
+      const warnings: string[] = []
+      for (const field of [title, description, page]) {
+        if (field.result !== null && !field.result.ok) warnings.push(field.result.message)
+        if (field.result?.ok === true) warnings.push(...field.result.warnings)
+      }
+      if (title.result?.ok === true && title.result.content.length < 4) {
+        warnings.push('小程序通知标题渲染后不足 4 个字符')
+      }
+      if (description.result?.ok === true && description.result.content.length > 0 && description.result.content.length < 4) {
+        warnings.push('小程序通知描述渲染后不足 4 个字符')
+      }
+      if (page.result?.ok === true && page.result.truncated) {
+        warnings.push('小程序通知页面路径渲染后超过 1024 字节')
+      }
+      const rawItems = Array.isArray(payload?.contentItems) ? payload.contentItems : []
+      const contentItems = rawItems.map((rawItem) => {
+        const item = asRecord(rawItem)
+        const key = renderField(item?.key, 10)
+        const value = renderField(item?.value, 30)
+        for (const field of [key, value]) {
+          if (field.result !== null && !field.result.ok) warnings.push(field.result.message)
+          if (field.result?.ok === true) warnings.push(...field.result.warnings)
+        }
+        return {
+          key: key.result?.ok === true ? key.result.content : key.raw.length === 0 ? null : key.raw,
+          value: value.result?.ok === true ? value.result.content : value.raw.length === 0 ? null : value.raw,
+        }
+      })
+      return {
+        kind: input.message.kind,
+        payload: {
+          page: page.result?.ok === true ? page.result.content : page.raw.length === 0 ? null : page.raw,
+          title: title.result?.ok === true ? title.result.content : title.raw,
+          description: description.result?.ok === true
+            ? description.result.content.length === 0 ? null : description.result.content
+            : description.raw.length === 0 ? null : description.raw,
+          emphasisFirstItem: payload?.emphasisFirstItem === true,
+          contentItems,
+        },
+        warnings: [...new Set(warnings)],
+      }
+    }
+
     if (input.message.kind === 'MPNEWS') {
       const cover = asRecord(payload.cover)
       const mediaAssetId = typeof cover.mediaAssetId === 'string' ? cover.mediaAssetId : null

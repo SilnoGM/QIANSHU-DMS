@@ -35,6 +35,23 @@ function news(articles: readonly Record<string, unknown>[] = [{
   return { kind: 'NEWS' as const, payload: { articles } }
 }
 
+function miniprogramNotice(overrides: Record<string, unknown> = {}) {
+  return {
+    kind: 'MINIPROGRAM_NOTICE' as const,
+    payload: {
+      page: 'pages/todos/index',
+      title: '采购单即将超时',
+      description: '请及时处理',
+      emphasisFirstItem: true,
+      contentItems: [
+        { key: '采购单号', value: 'PO-2026-0001' },
+        { key: '', value: '' },
+      ],
+      ...overrides,
+    },
+  }
+}
+
 describe('notification content group validation', () => {
   it('accepts a single in-app text item', () => {
     const result = validateNotificationContentGroup({
@@ -167,6 +184,112 @@ describe('notification content group validation', () => {
       allowedVariables: null,
     })
     expect(textcard.ok).toBe(true)
+  })
+
+  it('accepts miniprogram notice on APP and normalizes page and content items', () => {
+    const result = validateNotificationContentGroup({
+      method: 'APP',
+      items: [{
+        ...miniprogramNotice({
+          page: '/pages/todos/index?orderId={{orderId}}',
+          contentItems: [
+            { key: '采购单号', value: '{{orderNo}}' },
+            { key: '   ', value: '' },
+          ],
+        }),
+        mediaPolicy: { sourceKeys: ['unused.source'], maxCount: 1 },
+      }],
+      allowedVariables: ['orderId', 'orderNo'],
+    })
+    expect(result.ok).toBe(true)
+    if (result.ok) {
+      expect(result.items).toHaveLength(1)
+      expect(result.items[0]?.payload).toEqual({
+        page: 'pages/todos/index?orderId={{orderId}}',
+        title: '采购单即将超时',
+        description: '请及时处理',
+        emphasisFirstItem: true,
+        contentItems: [{ key: '采购单号', value: '{{orderNo}}' }],
+      })
+      // 小程序通知不参与媒体分配，调用方传入的 mediaPolicy 必须被丢弃。
+      expect(result.items[0]?.mediaPolicy).toEqual({})
+    }
+  })
+
+  it('rejects miniprogram notice fields outside WeCom limits', () => {
+    const cases = [
+      {
+        payload: miniprogramNotice({ title: '同意' }).payload,
+        code: 'NOTIFICATION_CONTENT_MINIPROGRAM_NOTICE_TITLE_INVALID',
+      },
+      {
+        payload: miniprogramNotice({ title: '一二三四五六七八九十一二三' }).payload,
+        code: 'NOTIFICATION_CONTENT_MINIPROGRAM_NOTICE_TITLE_INVALID',
+      },
+      {
+        payload: miniprogramNotice({ description: '好' }).payload,
+        code: 'NOTIFICATION_CONTENT_MINIPROGRAM_NOTICE_DESCRIPTION_INVALID',
+      },
+      {
+        payload: miniprogramNotice({ page: 'https://dms.example.com/todos' }).payload,
+        code: 'NOTIFICATION_CONTENT_MINIPROGRAM_NOTICE_PAGE_INVALID',
+      },
+      {
+        payload: miniprogramNotice({ contentItems: Array.from({ length: 11 }, (_, index) => ({ key: `键${index}`, value: `值${index}` })) }).payload,
+        code: 'NOTIFICATION_CONTENT_MINIPROGRAM_NOTICE_ITEM_COUNT',
+      },
+      {
+        payload: miniprogramNotice({ contentItems: [{ key: '一二三四五六七八九十一', value: '值' }] }).payload,
+        code: 'NOTIFICATION_CONTENT_MINIPROGRAM_NOTICE_ITEM_KEY_TOO_LONG',
+      },
+      {
+        payload: miniprogramNotice({ contentItems: [{ key: '键', value: '一二三四五六七八九十一二三四五六七八九十一二三四五六七八九十一' }] }).payload,
+        code: 'NOTIFICATION_CONTENT_MINIPROGRAM_NOTICE_ITEM_VALUE_TOO_LONG',
+      },
+    ]
+    for (const item of cases) {
+      const result = validateNotificationContentGroup({
+        method: 'APP',
+        items: [{ kind: 'MINIPROGRAM_NOTICE', payload: item.payload }],
+        allowedVariables: null,
+      })
+      expect(result.ok).toBe(false)
+      if (!result.ok) {
+        expect(result.issues.map(issue => issue.code)).toContain(item.code)
+      }
+    }
+  })
+
+  it('rejects miniprogram notice variables and keeps it APP-only', () => {
+    const undeclared = validateNotificationContentGroup({
+      method: 'APP',
+      items: [miniprogramNotice({ title: '{{unknownTitle}}' })],
+      allowedVariables: ['orderNo'],
+    })
+    expect(undeclared.ok).toBe(false)
+    if (!undeclared.ok) {
+      expect(undeclared.issues.map(issue => issue.code)).toContain('NOTIFICATION_CONTENT_UNDECLARED_VARIABLE')
+    }
+
+    const singleBrace = validateNotificationContentGroup({
+      method: 'APP',
+      items: [miniprogramNotice({ page: 'pages/todos/index?orderId={orderId}' })],
+      allowedVariables: ['orderId'],
+    })
+    expect(singleBrace.ok).toBe(false)
+    if (!singleBrace.ok) {
+      expect(singleBrace.issues.map(issue => issue.code)).toContain('NOTIFICATION_CONTENT_SINGLE_BRACE')
+    }
+
+    const robot = validateNotificationContentGroup({
+      method: 'ROBOT',
+      items: [miniprogramNotice()],
+      allowedVariables: null,
+    })
+    expect(robot.ok).toBe(false)
+    if (!robot.ok) {
+      expect(robot.issues.map(issue => issue.code)).toContain('NOTIFICATION_CONTENT_KIND_UNSUPPORTED')
+    }
   })
 
   it('accepts fixed and dynamic file messages', () => {

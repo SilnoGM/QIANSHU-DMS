@@ -359,6 +359,52 @@ describe('SystemNotificationService event config branch', () => {
     })
   })
 
+  it('renders miniprogram notice and normalizes its payload snapshot', async () => {
+    const config = wecomConfig({
+      messages: [{
+        ...textMessage('', 0),
+        id: 'message-miniprogram',
+        kind: 'MINIPROGRAM_NOTICE',
+        payload: {
+          page: '/pages/todos/index',
+          title: '采购单即将超时',
+          description: '请及时处理',
+          emphasisFirstItem: true,
+          contentItems: [
+            { key: '采购单号', value: 'PO-2026-0001' },
+            { key: '', value: '' },
+          ],
+        },
+      }],
+    })
+    const prisma = basePrisma([config])
+    prisma.notificationInboxItem.count.mockResolvedValue(0)
+    const service = new SystemNotificationService(
+      prisma as unknown as PrismaService,
+      createNumbering(),
+    )
+
+    await service.publish({
+      eventType: EVENT_TYPE,
+      source: { type: 'sales_order', id: 'order-1' },
+      target: { kind: 'USERS', userIds: [USER_ID] },
+      variables: {},
+    })
+
+    expect(prisma.notificationRenderedMessage.createMany).toHaveBeenCalledWith({
+      data: [expect.objectContaining({
+        kind: 'MINIPROGRAM_NOTICE',
+        payloadSnapshot: {
+          page: 'pages/todos/index',
+          title: '采购单即将超时',
+          description: '请及时处理',
+          emphasisFirstItem: true,
+          contentItems: [{ key: '采购单号', value: 'PO-2026-0001' }],
+        },
+      })],
+    })
+  })
+
   it('renders fixed file messages and records the rendered file reference', async () => {
     const assetId = '00000000-0000-4000-8000-000000000222'
     const config = wecomConfig({

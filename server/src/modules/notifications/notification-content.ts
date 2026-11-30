@@ -26,7 +26,7 @@ export type NotificationMessageKindValue = (typeof NOTIFICATION_MESSAGE_KINDS)[n
  */
 export const IMPLEMENTED_MESSAGE_KINDS_BY_METHOD: Readonly<Record<NotificationSendMethodValue, readonly NotificationMessageKindValue[]>> = Object.freeze({
   IN_APP: ['TEXT'],
-  APP: ['TEXT', 'MARKDOWN', 'TEXTCARD', 'NEWS', 'MPNEWS', 'FILE', 'IMAGE'],
+  APP: ['TEXT', 'MARKDOWN', 'TEXTCARD', 'NEWS', 'MPNEWS', 'MINIPROGRAM_NOTICE', 'FILE', 'IMAGE'],
   ROBOT: ['TEXT', 'MARKDOWN', 'MARKDOWN_V2', 'NEWS', 'FILE', 'IMAGE'],
 })
 
@@ -45,6 +45,17 @@ export const FILE_MAX_BYTES = 20n * 1_024n * 1_024n
 const NEWS_MAX_ARTICLES = 8
 const NEWS_ARTICLE_DESCRIPTION_MAX_BYTES = 512
 const NEWS_ARTICLE_URL_MAX_LENGTH = 2_048
+
+/** 企业微信小程序通知按字符（汉字）限长，不是 UTF-8 字节。 */
+const MINIPROGRAM_NOTICE_TITLE_MIN_LENGTH = 4
+const MINIPROGRAM_NOTICE_TITLE_MAX_LENGTH = 12
+const MINIPROGRAM_NOTICE_DESCRIPTION_MIN_LENGTH = 4
+const MINIPROGRAM_NOTICE_DESCRIPTION_MAX_LENGTH = 12
+const MINIPROGRAM_NOTICE_PAGE_MAX_BYTES = 1_024
+const MINIPROGRAM_NOTICE_MAX_CONTENT_ITEMS = 10
+const MINIPROGRAM_NOTICE_ITEM_KEY_MAX_LENGTH = 10
+const MINIPROGRAM_NOTICE_ITEM_VALUE_MAX_LENGTH = 30
+const MINIPROGRAM_NOTICE_PAGE_PATTERN = /^pages\/[A-Za-z0-9_-]+(?:\/[A-Za-z0-9_-]+)*(?:\?[^\s]*)?$/u
 
 export interface NotificationFilePayload {
   readonly mediaAssetId: string | null
@@ -88,6 +99,23 @@ export interface NotificationMpnewsPayload {
   readonly content: string
 }
 
+export interface NotificationMiniprogramNoticeContentItem {
+  readonly key: string | null
+  readonly value: string | null
+}
+
+/**
+ * 小程序通知：appid 由部署环境的 `MP_APP_ID` 统一提供，不进入消息配置，
+ * 避免同一个小程序在多个事件里重复维护并漂移。
+ */
+export interface NotificationMiniprogramNoticePayload {
+  readonly page: string | null
+  readonly title: string
+  readonly description: string | null
+  readonly emphasisFirstItem: boolean
+  readonly contentItems: readonly NotificationMiniprogramNoticeContentItem[]
+}
+
 /**
  * 图片附件项不绑定固定资产，而是在发布时从业务命令传入的 media 中按来源键选取。
  * `sourceKeys` 为空表示事件契约声明的全部来源；`maxCount` 是该消息项的数量上限。
@@ -107,7 +135,7 @@ export interface NotificationContentItemInput {
 
 export interface NormalizedNotificationContentItem {
   readonly kind: NotificationMessageKindValue
-  readonly payload: NotificationTextPayload | NotificationMpnewsPayload | NotificationMarkdownPayload | NotificationTextcardPayload | NotificationFilePayload | NotificationNewsPayload | Record<string, never>
+  readonly payload: NotificationTextPayload | NotificationMpnewsPayload | NotificationMarkdownPayload | NotificationTextcardPayload | NotificationMiniprogramNoticePayload | NotificationFilePayload | NotificationNewsPayload | Record<string, never>
   readonly mediaPolicy: unknown
   readonly enabled: boolean
   readonly sortOrder: number
@@ -452,6 +480,127 @@ function validateTextcard(input: {
             description: description!,
             url: url!,
             btntxt,
+          },
+        }
+      : {}),
+    issues,
+  }
+}
+
+function validateMiniprogramNotice(input: {
+  readonly payload: unknown
+  readonly allowedVariables: readonly string[] | null
+  readonly itemIndex: number
+}): { readonly payload?: NotificationMiniprogramNoticePayload, readonly issues: readonly NotificationContentIssue[] } {
+  const record = asRecord(input.payload)
+  const title = asTrimmedString(record?.title)
+  const rawDescription = record?.description === null || record?.description === undefined
+    ? null
+    : asTrimmedString(record.description)
+  const description = rawDescription === null || rawDescription.length === 0 ? null : rawDescription
+  const rawPage = asTrimmedString(record?.page)
+  // 企业微信要求 page 不带前导斜杠；这里统一归一化，避免配置端两种写法产生不同结果。
+  const page = rawPage === null || rawPage.length === 0 ? null : rawPage.replace(/^\/+/u, '')
+  const emphasisFirstItem = record?.emphasisFirstItem === true
+  const issues: NotificationContentIssue[] = []
+  if (title === null || title.length === 0) {
+    issues.push(issue('NOTIFICATION_CONTENT_MINIPROGRAM_NOTICE_TITLE_EMPTY', '小程序通知标题不能为空', input.itemIndex, 'title'))
+  }
+  else if (title.length < MINIPROGRAM_NOTICE_TITLE_MIN_LENGTH || title.length > MINIPROGRAM_NOTICE_TITLE_MAX_LENGTH) {
+    issues.push(issue('NOTIFICATION_CONTENT_MINIPROGRAM_NOTICE_TITLE_INVALID', '小程序通知标题需要 4-12 个字符', input.itemIndex, 'title'))
+  }
+  if (description !== null && (description.length < MINIPROGRAM_NOTICE_DESCRIPTION_MIN_LENGTH || description.length > MINIPROGRAM_NOTICE_DESCRIPTION_MAX_LENGTH)) {
+    issues.push(issue('NOTIFICATION_CONTENT_MINIPROGRAM_NOTICE_DESCRIPTION_INVALID', '小程序通知描述需要 4-12 个字符', input.itemIndex, 'description'))
+  }
+  if (page !== null && (bytesOf(page) > MINIPROGRAM_NOTICE_PAGE_MAX_BYTES || !MINIPROGRAM_NOTICE_PAGE_PATTERN.test(page))) {
+    issues.push(issue('NOTIFICATION_CONTENT_MINIPROGRAM_NOTICE_PAGE_INVALID', '小程序通知页面路径必须以 pages/ 开头且不超过 1024 字节', input.itemIndex, 'page'))
+  }
+
+  const rawItems = Array.isArray(record?.contentItems) ? record.contentItems : []
+  const contentItems: NotificationMiniprogramNoticeContentItem[] = []
+  rawItems.forEach((rawItem, rawItemIndex) => {
+    const item = asRecord(rawItem)
+    const key = item?.key === null || item?.key === undefined ? null : asTrimmedString(item.key)
+    const value = item?.value === null || item?.value === undefined ? null : asTrimmedString(item.value)
+    const normalizedKey = key === null || key.length === 0 ? null : key
+    const normalizedValue = value === null || value.length === 0 ? null : value
+    // 企业微信会忽略 key/value 同时为空的键值对，保存时一并丢弃，避免占用 10 项配额。
+    if (normalizedKey === null && normalizedValue === null) {
+      return
+    }
+    if (normalizedKey !== null && normalizedKey.length > MINIPROGRAM_NOTICE_ITEM_KEY_MAX_LENGTH) {
+      issues.push(issue(
+        'NOTIFICATION_CONTENT_MINIPROGRAM_NOTICE_ITEM_KEY_TOO_LONG',
+        '小程序通知内容项名称不能超过 10 个字符',
+        input.itemIndex,
+        `contentItems.${rawItemIndex}.key`,
+      ))
+    }
+    if (normalizedValue !== null && normalizedValue.length > MINIPROGRAM_NOTICE_ITEM_VALUE_MAX_LENGTH) {
+      issues.push(issue(
+        'NOTIFICATION_CONTENT_MINIPROGRAM_NOTICE_ITEM_VALUE_TOO_LONG',
+        '小程序通知内容项取值不能超过 30 个字符',
+        input.itemIndex,
+        `contentItems.${rawItemIndex}.value`,
+      ))
+    }
+    if (normalizedKey !== null) {
+      issues.push(...inspectContentPlaceholders({
+        texts: [normalizedKey],
+        allowedVariables: input.allowedVariables,
+        itemIndex: input.itemIndex,
+        field: `contentItems.${rawItemIndex}.key`,
+      }))
+    }
+    if (normalizedValue !== null) {
+      issues.push(...inspectContentPlaceholders({
+        texts: [normalizedValue],
+        allowedVariables: input.allowedVariables,
+        itemIndex: input.itemIndex,
+        field: `contentItems.${rawItemIndex}.value`,
+      }))
+    }
+    contentItems.push({ key: normalizedKey, value: normalizedValue })
+  })
+  if (contentItems.length > MINIPROGRAM_NOTICE_MAX_CONTENT_ITEMS) {
+    issues.push(issue(
+      'NOTIFICATION_CONTENT_MINIPROGRAM_NOTICE_ITEM_COUNT',
+      '小程序通知内容项最多 10 组',
+      input.itemIndex,
+      'contentItems',
+    ))
+  }
+  issues.push(...inspectContentPlaceholders({
+    texts: [title ?? ''],
+    allowedVariables: input.allowedVariables,
+    itemIndex: input.itemIndex,
+    field: 'title',
+  }))
+  if (description !== null) {
+    issues.push(...inspectContentPlaceholders({
+      texts: [description],
+      allowedVariables: input.allowedVariables,
+      itemIndex: input.itemIndex,
+      field: 'description',
+    }))
+  }
+  if (page !== null) {
+    issues.push(...inspectContentPlaceholders({
+      texts: [page],
+      allowedVariables: input.allowedVariables,
+      itemIndex: input.itemIndex,
+      field: 'page',
+    }))
+  }
+  return {
+    ...(issues.length === 0
+      ? {
+          payload: {
+            page,
+            title: title!,
+            description,
+            emphasisFirstItem,
+            contentItems,
           },
         }
       : {}),
@@ -1044,6 +1193,25 @@ export function validateNotificationContentGroup(input: {
           enabled: item.enabled !== false,
           sortOrder: item.sortOrder ?? index,
           contentHash: hashNotificationContent({ kind: item.kind, payload: result.payload, mediaPolicy: item.mediaPolicy ?? {} }),
+        })
+      }
+      return
+    }
+    if (item.kind === 'MINIPROGRAM_NOTICE') {
+      const result = validateMiniprogramNotice({
+        payload: item.payload,
+        allowedVariables: input.allowedVariables,
+        itemIndex: index,
+      })
+      issues.push(...result.issues)
+      if (result.payload !== undefined) {
+        normalized.push({
+          kind: item.kind,
+          payload: result.payload,
+          mediaPolicy: {},
+          enabled: item.enabled !== false,
+          sortOrder: item.sortOrder ?? index,
+          contentHash: hashNotificationContent({ kind: item.kind, payload: result.payload, mediaPolicy: {} }),
         })
       }
       return

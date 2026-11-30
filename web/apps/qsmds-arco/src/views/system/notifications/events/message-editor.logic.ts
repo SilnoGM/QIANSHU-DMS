@@ -15,10 +15,12 @@ const MESSAGE_FIELD_LABELS: Readonly<Record<string, string>> = {
   author: '作者',
   btntxt: '按钮文字',
   content: '正文',
+  contentItems: '内容项',
   contentSourceUrl: '阅读原文',
   cover: '封面',
   description: '描述',
   digest: '摘要',
+  emphasisFirstItem: '首项放大',
   enabled: '启用状态',
   filename: '文件名',
   kind: '消息类型',
@@ -27,6 +29,7 @@ const MESSAGE_FIELD_LABELS: Readonly<Record<string, string>> = {
   mediaAssetId: '文件资产',
   mediaPolicy: '附件来源',
   message: '消息',
+  page: '页面路径',
   title: '标题',
   url: '链接',
 }
@@ -246,6 +249,20 @@ export function createDefaultMessageDraft(
       enabled: true,
     }
   }
+  if (kind === 'MINIPROGRAM_NOTICE') {
+    return {
+      kind,
+      payload: {
+        page: null,
+        title: '',
+        description: null,
+        emphasisFirstItem: false,
+        contentItems: [],
+      },
+      mediaPolicy: {},
+      enabled: true,
+    }
+  }
   if (kind === 'IMAGE') {
     return {
       kind,
@@ -295,12 +312,15 @@ export function hasStaticTextOutsideImages(html: string): boolean {
     .length > 0
 }
 
-/** 服务端字段可能是 cover.mediaAssetId 这类嵌套路径，编辑器按顶层控件归并。 */
+/** 服务端字段可能是 cover.mediaAssetId、contentItems.0.key 这类嵌套路径，编辑器按顶层控件归并。 */
 export function normalizeMessageField(field: string | null | undefined): string {
   if (field === null || field === undefined || field.trim().length === 0) {
     return 'message'
   }
-  return field.startsWith('cover.') ? 'cover' : field
+  if (field.startsWith('cover.')) {
+    return 'cover'
+  }
+  return field.startsWith('contentItems.') ? 'contentItems' : field
 }
 
 export function messageFieldLabel(field: string): string {
@@ -606,6 +626,61 @@ export function validateMessageDraft(
       ['contentSourceUrl', sourceUrl],
       ['content', content],
     ], context, add)
+  }
+
+  if (message.kind === 'MINIPROGRAM_NOTICE') {
+    const title = stringValue(payload, 'title')
+    const description = optionalString(payload, 'description')
+    const page = optionalString(payload, 'page')
+    if (title.trim().length === 0) {
+      add('title', '标题不能为空')
+    }
+    else if (title.length < 4 || title.length > 12) {
+      add('title', '标题需要 4-12 个字符')
+    }
+    if (description !== null && (description.length < 4 || description.length > 12)) {
+      add('description', '描述需要 4-12 个字符')
+    }
+    const normalizedPage = page === null ? null : page.trim().replace(/^\/+/u, '')
+    if (
+      normalizedPage !== null
+      && (bytesOf(normalizedPage) > 1_024
+        || !/^pages\/[\w-]+(?:\/[\w-]+)*(?:\?\S*)?$/u.test(normalizedPage))
+    ) {
+      add('page', '页面路径必须以 pages/ 开头且不超过 1024 字节')
+    }
+    const rawItems = Array.isArray(payload?.contentItems) ? payload.contentItems : []
+    const contentItems = rawItems
+      .map((rawItem, index) => {
+        const item = asRecord(rawItem)
+        return {
+          index,
+          key: typeof item?.key === 'string' ? item.key.trim() : '',
+          value: typeof item?.value === 'string' ? item.value.trim() : '',
+        }
+      })
+      .filter(item => item.key.length > 0 || item.value.length > 0)
+    if (contentItems.length > 10) {
+      add('contentItems', '内容项最多 10 组')
+    }
+    validateVariables([
+      ['title', title],
+      ['description', description],
+      ['page', normalizedPage],
+    ], context, add)
+    for (const item of contentItems) {
+      if (item.key.length > 10) {
+        add(`contentItems.${item.index}.key`, '内容项名称不能超过 10 个字符')
+      }
+      if (item.value.length > 30) {
+        add(`contentItems.${item.index}.value`, '内容项取值不能超过 30 个字符')
+      }
+      validateVariables([
+        [`contentItems.${item.index}.key`, item.key],
+        [`contentItems.${item.index}.value`, item.value],
+      ], context, add)
+    }
+    return issues
   }
 
   return issues

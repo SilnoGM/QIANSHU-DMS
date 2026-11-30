@@ -391,6 +391,104 @@ describe('NotificationEventConfigService', () => {
   })
 
 
+  it('saves miniprogram notice without creating media rows', async () => {
+    const prisma = createPrismaMock()
+    prisma.notificationEventChannel.findUnique.mockResolvedValue(null)
+    prisma.notificationEventChannel.upsert.mockResolvedValue(channelRow({ version: 1 }))
+    prisma.notificationEventChannel.findMany.mockResolvedValue([channelRow({ version: 1 })])
+    const service = createService(prisma)
+    const input: NotificationEventConfigUpdateDto = {
+      channels: [
+        {
+          channel: 'WECOM',
+          sendMethod: 'APP',
+          targetMode: 'USERS',
+          targetConfig: { userIds: [] },
+          expectedVersion: 0,
+          messages: [{
+            kind: 'MINIPROGRAM_NOTICE',
+            payload: {
+              page: '/pages/todos/index',
+              title: '采购单即将超时',
+              description: '请及时处理',
+              emphasisFirstItem: true,
+              contentItems: [{ key: '采购单号', value: 'PO-2026-0001' }],
+            },
+          }],
+        },
+      ],
+    }
+
+    await service.update(
+      { actorUserId: '00000000-0000-4000-8000-000000000001', requestId: 'request-1' },
+      EVENT_TYPE,
+      input,
+    )
+
+    expect(prisma.notificationEventChannelMessage.createMany).toHaveBeenCalledWith({
+      data: [expect.objectContaining({
+        kind: 'MINIPROGRAM_NOTICE',
+        payload: {
+          page: 'pages/todos/index',
+          title: '采购单即将超时',
+          description: '请及时处理',
+          emphasisFirstItem: true,
+          contentItems: [{ key: '采购单号', value: 'PO-2026-0001' }],
+        },
+        mediaPolicy: {},
+      })],
+    })
+    // 小程序通知不引用任何媒体资产，保存时不能产生 media 行。
+    expect(prisma.notificationEventChannelMessageMedia.createMany).not.toHaveBeenCalled()
+  })
+
+  it('previews miniprogram notice with rendered variables', async () => {
+    const prisma = createPrismaMock()
+    prisma.notificationEventChannel.findMany.mockResolvedValue([
+      channelRow({
+        channel: 'WECOM',
+        sendMethod: 'APP',
+        targetMode: 'USERS',
+        targetConfig: { userIds: [] },
+        ttlSeconds: 3_600,
+        allowSensitive: true,
+        messages: [
+          {
+            id: '00000000-0000-4000-8000-000000000098',
+            sortOrder: 0,
+            kind: 'MINIPROGRAM_NOTICE',
+            payload: {
+              page: 'pages/todos/index?orderId={{orderNo}}',
+              title: '订单 {{orderNo}} 待处理',
+              description: '请及时处理',
+              emphasisFirstItem: true,
+              contentItems: [{ key: '客户', value: '{{customerName}}' }],
+            },
+            mediaPolicy: {},
+            enabled: true,
+            contentHash: CONTENT_HASH,
+          },
+        ],
+      }),
+    ])
+    const service = createService(prisma)
+
+    const result = await service.preview(EVENT_TYPE, {
+      variables: { orderNo: 'PO-1', customerName: '张三' },
+    })
+
+    expect(result.channels[0]?.items[0]).toMatchObject({
+      kind: 'MINIPROGRAM_NOTICE',
+      payload: {
+        page: 'pages/todos/index?orderId=PO-1',
+        title: '订单 PO-1 待处理',
+        description: '请及时处理',
+        emphasisFirstItem: true,
+        contentItems: [{ key: '客户', value: '张三' }],
+      },
+    })
+  })
+
   it('previews mpnews with escaped variables and asset ids', async () => {
     const prisma = createPrismaMock()
     const coverId = '00000000-0000-4000-8000-000000000099'

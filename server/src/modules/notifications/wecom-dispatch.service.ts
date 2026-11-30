@@ -449,6 +449,18 @@ export class WecomDispatchService implements OnApplicationBootstrap, OnModuleDes
             }
             return result
           }
+          if (item.renderedMessage.kind === 'MINIPROGRAM_NOTICE') {
+            const result = await this.sendAppMiniprogramNoticeItem({
+              item,
+              accessToken: token.accessToken,
+              agentId: app.agentId!,
+              toUser: binding.wecomUserId,
+            })
+            if (!result.ok && result.kind === 'TOKEN_INVALID') {
+              this.tokenService.invalidate(app.key)
+            }
+            return result
+          }
           if (item.renderedMessage.kind !== 'TEXT') {
             return {
               ok: false,
@@ -714,6 +726,46 @@ export class WecomDispatchService implements OnApplicationBootstrap, OnModuleDes
       agentId: input.agentId,
       toUser: input.toUser,
       articles,
+    })
+  }
+
+  private async sendAppMiniprogramNoticeItem(input: {
+    readonly item: DeliveryMessageRow
+    readonly accessToken: string
+    readonly agentId: number
+    readonly toUser: string
+  }): Promise<WecomTransportResult> {
+    const payload = asRecord(input.item.renderedMessage.payloadSnapshot)
+    const title = typeof payload?.title === 'string' ? payload.title.trim() : ''
+    if (title.length === 0) {
+      return { ok: false, kind: 'REJECTED', code: 'WECOM_MINIPROGRAM_NOTICE_PAYLOAD_INVALID', message: '小程序通知标题为空' }
+    }
+    // appid 是部署级身份，不随事件配置走；缺失时 fail-closed，避免把消息退化成文本。
+    const appid = String(this.configService.get<string>('MP_APP_ID') ?? '').trim()
+    if (appid.length === 0) {
+      return { ok: false, kind: 'REJECTED', code: 'WECOM_MINIPROGRAM_APP_ID_MISSING', message: '未配置 MP_APP_ID，无法发送小程序通知' }
+    }
+    const rawItems = Array.isArray(payload?.contentItems) ? payload.contentItems : []
+    const contentItems: Array<{ key: string | null, value: string | null }> = []
+    for (const rawItem of rawItems) {
+      const item = asRecord(rawItem)
+      const key = typeof item?.key === 'string' && item.key.length > 0 ? item.key : null
+      const value = typeof item?.value === 'string' && item.value.length > 0 ? item.value : null
+      if (key === null && value === null) {
+        continue
+      }
+      contentItems.push({ key, value })
+    }
+    return this.appTransport.sendMiniprogramNotice({
+      accessToken: input.accessToken,
+      agentId: input.agentId,
+      toUser: input.toUser,
+      appid,
+      page: typeof payload?.page === 'string' && payload.page.length > 0 ? payload.page : null,
+      title,
+      description: typeof payload?.description === 'string' && payload.description.length > 0 ? payload.description : null,
+      emphasisFirstItem: payload?.emphasisFirstItem === true,
+      contentItems,
     })
   }
 

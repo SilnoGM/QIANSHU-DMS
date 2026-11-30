@@ -250,4 +250,80 @@ describe('WecomAppHttpTransport', () => {
       })
     }
   })
+
+  it('sends a miniprogram notice with WeCom snake_case fields', async () => {
+    const fetchSpy = jest.spyOn(globalThis, 'fetch')
+      .mockResolvedValue(jsonResponse({ errcode: 0, errmsg: 'ok', msgid: 'msg-mini' }))
+    const transport = new WecomAppHttpTransport(configService())
+
+    const result = await transport.sendMiniprogramNotice({
+      accessToken: 'token-1',
+      agentId: 1000001,
+      toUser: 'zhangsan',
+      appid: 'wxc777a586ba953fbb',
+      page: 'pages/todos/index',
+      title: '采购单即将超时',
+      description: '请及时处理',
+      emphasisFirstItem: true,
+      contentItems: [{ key: '采购单号', value: 'PO-2026-0001' }],
+    })
+
+    expect(result).toEqual({ ok: true, msgId: 'msg-mini' })
+    const [url, init] = fetchSpy.mock.calls[0] ?? []
+    expect(url).toBeInstanceOf(URL)
+    if (url instanceof URL) {
+      expect(url.pathname).toBe('/cgi-bin/message/send')
+      expect(url.searchParams.get('access_token')).toBe('token-1')
+    }
+    const body = init?.body
+    expect(typeof body).toBe('string')
+    if (typeof body === 'string') {
+      expect(JSON.parse(body)).toEqual({
+        touser: 'zhangsan',
+        agentid: 1000001,
+        msgtype: 'miniprogram_notice',
+        miniprogram_notice: {
+          appid: 'wxc777a586ba953fbb',
+          page: 'pages/todos/index',
+          title: '采购单即将超时',
+          description: '请及时处理',
+          emphasis_first_item: true,
+          content_item: [{ key: '采购单号', value: 'PO-2026-0001' }],
+        },
+      })
+    }
+  })
+
+  it('omits empty optional miniprogram notice fields', async () => {
+    const fetchSpy = jest.spyOn(globalThis, 'fetch')
+      .mockResolvedValue(jsonResponse({ errcode: 0, errmsg: 'ok', msgid: 'msg-mini-2' }))
+    const transport = new WecomAppHttpTransport(configService())
+
+    await transport.sendMiniprogramNotice({
+      accessToken: 'token-1',
+      agentId: 1000001,
+      toUser: 'zhangsan',
+      appid: 'wxc777a586ba953fbb',
+      page: null,
+      title: '采购单即将超时',
+      description: null,
+      emphasisFirstItem: false,
+      contentItems: [{ key: null, value: null }],
+    })
+
+    const [, init] = fetchSpy.mock.calls[0] ?? []
+    const body = init?.body
+    expect(typeof body).toBe('string')
+    if (typeof body === 'string') {
+      expect(JSON.parse(body)).toEqual({
+        touser: 'zhangsan',
+        agentid: 1000001,
+        msgtype: 'miniprogram_notice',
+        miniprogram_notice: {
+          appid: 'wxc777a586ba953fbb',
+          title: '采购单即将超时',
+        },
+      })
+    }
+  })
 })
