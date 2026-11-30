@@ -1,0 +1,49 @@
+import { BUSINESS_ENTRIES } from '../../lib/app-entries'
+import { errorMessage, loadMe } from '../../lib/auth'
+import { openRoute } from '../../lib/routes'
+import { redirectToLogin, requiresLogin } from '../../lib/session'
+import { selectTabBar } from '../../lib/tab-bar'
+import type { MpMe } from '../../lib/types'
+
+type ShortcutTapEvent = {
+  detail: {
+    route?: unknown
+  }
+}
+
+Page({
+  data: {
+    loading: true,
+    me: null as MpMe | null,
+    entries: BUSINESS_ENTRIES,
+    error: '',
+  },
+
+  onShow() {
+    selectTabBar(this, 0)
+    void this.load()
+  },
+
+  async load() {
+    this.setData({ loading: true, error: '' })
+    try {
+      const me = await loadMe()
+      this.setData({ loading: false, me })
+    }
+    catch (error) {
+      this.setData({ loading: false, me: null, error: errorMessage(error) })
+      if (requiresLogin(error)) {
+        redirectToLogin()
+      }
+    }
+  },
+
+  /** 组件 detail 来自模板，仍按常量表反查，避免任意字符串进入导航函数。 */
+  onShortcut(event: ShortcutTapEvent) {
+    const route = event.detail.route
+    const entry = BUSINESS_ENTRIES.find(item => item.route === route)
+    if (entry !== undefined) {
+      openRoute(entry.route)
+    }
+  },
+})

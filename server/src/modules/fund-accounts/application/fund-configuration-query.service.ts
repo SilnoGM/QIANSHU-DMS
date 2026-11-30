@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common'
 
 import { Prisma } from '../../../generated/prisma/client'
 import { PrismaService } from '../../../infrastructure/database/prisma.service'
+import { buildKeywordSearch, keywordContains } from '../../../infrastructure/search/keyword-search'
 import type {
   FundBusinessSourceListQuery,
   FundBusinessSourcePage,
@@ -50,10 +51,10 @@ function postingTypeWhere(
     ...(query.search === null
       ? {}
       : {
-          OR: [
-            { code: { contains: query.search, mode: 'insensitive' as const } },
-            { name: { contains: query.search, mode: 'insensitive' as const } },
-          ],
+          OR: buildKeywordSearch(query.search).variants.flatMap(variant => [
+            { code: keywordContains(variant) },
+            { name: keywordContains(variant) },
+          ]),
         }),
   }
 }
@@ -66,10 +67,10 @@ function businessSourceWhere(
     ...(query.search === null
       ? {}
       : {
-          OR: [
-            { code: { contains: query.search, mode: 'insensitive' as const } },
-            { name: { contains: query.search, mode: 'insensitive' as const } },
-          ],
+          OR: buildKeywordSearch(query.search).variants.flatMap(variant => [
+            { code: keywordContains(variant) },
+            { name: keywordContains(variant) },
+          ]),
         }),
   }
 }

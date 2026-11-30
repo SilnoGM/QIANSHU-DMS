@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import type { CandidateViewContext, ShipmentCandidateView } from './shipment-candidate.logic'
 import type { PurchaseShipmentListItemDto } from '@/api/generated/types.gen'
-import { useDebounceFn } from '@vueuse/core'
 import shipmentApi from '@/api/modules/purchase-shipments'
+import QsSearchInput from '@/components/business/QsSearchInput/index.vue'
 import ShipmentCandidateCard from './shipment-candidate-card.vue'
 import { buildSearchCandidateView } from './shipment-candidate.logic'
 import { useContainerResource } from './use-container-resource'
@@ -59,17 +59,9 @@ const cards = computed(() => (data.value?.items ?? [])
   .map(item => buildSearchCandidateView(item, context.value)))
 const total = computed(() => data.value?.total ?? 0)
 
-const debouncedSearch = useDebounceFn(() => applySearch(), 250)
-watch(searchDraft, () => debouncedSearch())
-
 function applySearch() {
   search.value = searchDraft.value.trim()
   page.value = 1
-}
-
-function clearSearch() {
-  searchDraft.value = ''
-  applySearch()
 }
 
 function searchByRecipient() {
@@ -77,7 +69,6 @@ function searchByRecipient() {
     return
   }
   searchDraft.value = props.recipientName
-  applySearch()
 }
 
 function changePage(next: number) {
@@ -113,19 +104,14 @@ function choose(candidate: ShipmentCandidateView) {
     </p>
     <FaAlert v-if="!auth('purchase-orders:read')" :title="t('containerPage.shipmentPermission')" />
     <template v-else>
-      <div class="flex flex-wrap gap-2 items-center">
-        <FaInput
-          v-model="searchDraft"
-          class="flex-1 min-w-48"
-          clearable
-          :placeholder="t('containerImport.shipmentSearch')"
-          @keyup.enter="applySearch"
-          @clear="clearSearch"
-        />
-        <FaButton type="button" variant="outline" @click="applySearch">
-          {{ t('containerImport.searchAction') }}
-        </FaButton>
-      </div>
+      <QsSearchInput
+        v-model="searchDraft"
+        :debounce="250"
+        class="min-w-48"
+        :button-label="t('containerImport.searchAction')"
+        :placeholder="t('containerImport.shipmentSearch')"
+        @search="applySearch"
+      />
       <div v-if="recipientName && !searchDraft" class="mt-2 flex flex-wrap gap-2 items-center">
         <span class="qs-type-meta text-muted-foreground">{{ t('containerImport.searchByRecipientHint') }}</span>
         <FaButton type="button" variant="outline" size="sm" @click="searchByRecipient">

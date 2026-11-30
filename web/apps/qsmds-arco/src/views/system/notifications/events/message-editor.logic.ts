@@ -9,6 +9,7 @@ import type {
 } from './message-editor.types'
 import type { NotificationEventVariableDto } from '@/api/generated/types.gen'
 import { toRaw } from 'vue'
+import { matchesSearchKeyword } from '../../../../utils/search-keyword'
 
 const MESSAGE_FIELD_LABELS: Readonly<Record<string, string>> = {
   author: '作者',
@@ -359,15 +360,13 @@ export function filterVariables(
   variables: readonly NotificationEventVariableDto[],
   keyword: string,
 ): NotificationEventVariableDto[] {
-  const normalized = keyword.trim().toLowerCase()
-  if (normalized.length === 0) {
-    return [...variables]
-  }
   return variables.filter(variable =>
-    variable.name.toLowerCase().includes(normalized)
-    || variable.label.toLowerCase().includes(normalized)
-    || variable.description.toLowerCase().includes(normalized)
-    || variable.example.toLowerCase().includes(normalized),
+    matchesSearchKeyword(keyword, [
+      variable.name,
+      variable.label,
+      variable.description,
+      variable.example,
+    ]),
   )
 }
 

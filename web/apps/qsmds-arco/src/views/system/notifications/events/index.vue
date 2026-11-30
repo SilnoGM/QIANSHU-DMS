@@ -6,6 +6,8 @@ import { computed, onMounted, ref } from 'vue'
 
 import { useRouter } from 'vue-router'
 import notificationsApi from '@/api/modules/notifications'
+import QsSearchInput from '@/components/business/QsSearchInput/index.vue'
+import { createSearchMatcher } from '@/utils/search-keyword'
 
 defineOptions({ name: 'SystemNotificationEvents' })
 
@@ -180,12 +182,9 @@ function clearFilters(): void {
 }
 
 const filtered = computed(() => {
-  const keywordValue = keyword.value.trim().toLowerCase()
+  const matchesKeyword = createSearchMatcher(keyword.value)
   return events.value.filter((event) => {
-    const matchesKeyword = keywordValue.length === 0
-      || event.label.toLowerCase().includes(keywordValue)
-      || event.eventType.toLowerCase().includes(keywordValue)
-    return matchesKeyword
+    return matchesKeyword([event.label, event.eventType])
       && (domain.value === 'ALL' || event.domain === domain.value)
       && (state.value === 'ALL' || eventState(event) === state.value)
       && (method.value !== 'IN_APP' || inAppChannel(event) !== undefined)
@@ -233,18 +232,14 @@ onMounted(load)
   <FaPageMain main-class="min-w-0">
     <div class="flex flex-col gap-4 min-w-0" data-testid="notification-event-list">
       <div class="p-3 border border-border rounded-xl bg-card flex flex-wrap gap-2 items-center">
-        <FaInput
+        <QsSearchInput
           v-model="keyword"
-          type="search"
-          clearable
+          submit-on-input
+          :show-button="false"
           class="max-w-full w-72"
           placeholder="搜索事件名称或事件编码"
           aria-label="搜索事件"
-        >
-          <template #start>
-            <FaIcon name="i-lucide:search" />
-          </template>
-        </FaInput>
+        />
         <FaSelect v-model="domain" :options="DOMAIN_OPTIONS" class="w-36" aria-label="业务域筛选" />
         <FaSelect v-model="method" :options="METHOD_OPTIONS" class="w-44" aria-label="渠道方式筛选" />
         <FaSelect v-model="state" :options="STATE_OPTIONS" class="w-32" aria-label="配置状态筛选" />

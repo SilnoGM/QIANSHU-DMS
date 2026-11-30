@@ -1,4 +1,5 @@
 export type ApiSessionRequirement = 'none' | 'optional' | 'required'
+export type ApiAuthScheme = 'cookie' | 'bearer'
 
 export const API_CONTRACT_ERROR_STATUSES = [
   400,
@@ -35,6 +36,7 @@ export interface QianshuContractMetadata {
   conflict: boolean
   validation: boolean
   session?: ApiSessionRequirement
+  auth?: ApiAuthScheme
   csrf?: boolean
   privateNoStore?: boolean
   retry?: boolean
@@ -50,6 +52,7 @@ export interface ApiApplicationContractOptions {
   conflict?: boolean
   validation?: boolean
   session?: ApiSessionRequirement
+  auth?: ApiAuthScheme
   csrf?: boolean
   privateNoStore?: boolean
   retry?: boolean

@@ -212,7 +212,7 @@ test('页面使用主题语义、Reduced Motion 和原生键盘提交边界', ()
 
   assert.match(pageSource, /overflow-x-hidden/u)
   assert.match(detailSource, /motion-reduce:animate-none/u)
-  assert.match(filterSource, /@keydown\.enter\.prevent="submit"/u)
+  assert.match(filterSource, /@keyup\.enter="submit"/u)
   assert.match(reversalSource, /<FaForm[^>]*@submit="submit"/u)
   assert.doesNotMatch(allViewSource, /#[\da-f]{3,8}\b/iu)
 })

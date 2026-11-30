@@ -300,6 +300,33 @@ export const SYSTEM_STATUS_PERMISSION_CODES = [
 ] as const
 
 /**
+ * 首页业绩看板：读取权限可委派给业务角色，配置权限只授内置系统管理员。
+ *
+ * 排行榜与本人目标读取共用 `:read`；管理员工作台的年度/月度目标维护使用 `:manage`，
+ * 该权限 `system_only = true`，不参与普通角色委派。团队汇总读取使用 `:read-team`，
+ * 只授系统管理员、采运、财务；运营人员即使被误授也按参与人优先看本人。
+ */
+export const SALES_PERFORMANCE_PERMISSION_CODES = [
+  'sales-performance:read',
+  'sales-performance:manage',
+  'sales-performance:read-team',
+] as const
+
+/**
+ * 首页公告 Banner 的配置权限；公告读取只要求登录，不新增读取权限。
+ */
+export const ANNOUNCEMENT_PERMISSION_CODES = [
+  'announcements:manage',
+] as const
+
+/**
+ * 社群帖子管理权限；发帖与作者删除只要求登录，管理员隐藏/恢复使用该权限。
+ */
+export const COMMUNITY_PERMISSION_CODES = [
+  'community:manage',
+] as const
+
+/**
  * 首期用户、角色与审计管理功能使用的完整权限目录。
  *
  * 顺序与数据库 seed 一致，既便于契约审查，也避免各业务模块各自拼写字符串。
@@ -368,6 +395,9 @@ export const MANAGEMENT_PERMISSION_CODES = [
   ...NOTIFICATION_PERMISSION_CODES,
   ...NETWORK_NODES_PERMISSION_CODES,
   ...SYSTEM_STATUS_PERMISSION_CODES,
+  ...SALES_PERFORMANCE_PERMISSION_CODES,
+  ...ANNOUNCEMENT_PERMISSION_CODES,
+  ...COMMUNITY_PERMISSION_CODES,
 ] as const
 
 export type ManagementPermissionCode =

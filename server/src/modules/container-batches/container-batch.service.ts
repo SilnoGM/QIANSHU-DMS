@@ -5,6 +5,7 @@ import { PrismaService } from '../../infrastructure/database/prisma.service'
 import { applyTransactionTimeouts } from '../../infrastructure/database/transaction-timeouts'
 import { hasPersistenceCode, hasPersistenceConstraint, readPersistenceErrorFacts } from '../../infrastructure/database/persistence-error-facts'
 import { ApiException } from '../../infrastructure/http/api.exception'
+import { buildKeywordSearch, keywordContains } from '../../infrastructure/search/keyword-search'
 import { AccessControlService } from '../access-control/access-control.service'
 import { AuditService } from '../audit/audit.service'
 import { DictionaryLookupService, DictionaryValueUnavailableError } from '../dictionaries/dictionary-lookup.service'
@@ -143,13 +144,13 @@ export class ContainerBatchService {
     await this.get(id)
     const permissions = actorUserId ? await this.access.getPermissionCodes(actorUserId) : []
     const canPurchase = permissions.includes('purchase-orders:read'), canSales = permissions.includes('sales-orders:read')
-    const search = query.search?.trim()
-    const where: Prisma.ContainerLoadingItemWhereInput = { containerBatchId: id, ...(search ? { OR: [
-      { goodsName: { contains: search, mode: 'insensitive' } },
-      { oceanShippingMarkText: { contains: search, mode: 'insensitive' } },
-      { warehouseReceiptReference: { contains: search, mode: 'insensitive' } },
-      { recipientName: { contains: search, mode: 'insensitive' } },
-    ] } : {}) }
+    const keywordSearch = buildKeywordSearch(query.search)
+    const where: Prisma.ContainerLoadingItemWhereInput = { containerBatchId: id, ...(keywordSearch.isEmpty ? {} : { OR: keywordSearch.variants.flatMap(variant => [
+      { goodsName: keywordContains(variant) },
+      { oceanShippingMarkText: keywordContains(variant) },
+      { warehouseReceiptReference: keywordContains(variant) },
+      { recipientName: keywordContains(variant) },
+    ]) }) }
     const [rows, total] = await this.prisma.$transaction([
       this.prisma.containerLoadingItem.findMany({ where, include: { shipment: { select: { shipmentNo: true, shippingMarkText: true, purchaseOrder: { select: { id: true, orderNo: true, salesOrder: { select: { id: true, orderNo: true } } } }, ownershipCurrent: { select: { ownerSalesOrder: { select: { id: true, orderNo: true, customerName: true } } } } } } }, skip: (query.page - 1) * query.pageSize, take: query.pageSize, orderBy: { lineNumber: 'asc' } }),
       this.prisma.containerLoadingItem.count({ where }),

@@ -6,7 +6,10 @@ import {
   AUDIT_EVENT_TYPES,
   buildAuditEventListQuery,
 } from '../../src/views/system/audit/audit.logic'
-import { formatAuditEvent } from '../../src/views/system/audit/presentation'
+import {
+  formatAuditChannel,
+  formatAuditEvent,
+} from '../../src/views/system/audit/presentation'
 
 test('审计列表发送分页、规范化后的精确请求 ID 和已应用筛选', () => {
   assert.deepEqual(buildAuditEventListQuery(
@@ -53,6 +56,8 @@ test('审计事件筛选选项覆盖当前公开契约的全部事件类型', ()
     'AUTH_LOGIN_FAILED',
     'AUTH_LOGOUT',
     'AUTH_LOGOUT_ALL',
+    'MP_IDENTITY_BOUND',
+    'MP_IDENTITY_UNBOUND',
     'USER_CREATED',
     'USER_UPDATED',
     'USER_ENABLED',
@@ -211,4 +216,18 @@ test('静态节点事件使用中文名称且支持独立筛选', () => {
     assert.equal(formatAuditEvent(code), label)
     assert.equal(buildAuditEventListQuery(1, 20, '', code, undefined).eventType, code)
   }
+})
+
+test('小程序绑定事件与来源通道使用中文展示', () => {
+  for (const [code, label] of [
+    ['MP_IDENTITY_BOUND', '微信绑定已创建'],
+    ['MP_IDENTITY_UNBOUND', '微信绑定已解除'],
+  ] as const) {
+    assert.equal(formatAuditEvent(code), label)
+    assert.equal(buildAuditEventListQuery(1, 20, '', code, undefined).eventType, code)
+  }
+  assert.equal(formatAuditChannel('WEB'), 'Web')
+  assert.equal(formatAuditChannel('MP'), '小程序')
+  // 历史或未来未知通道值保留原文，避免静默改写成误导性语义。
+  assert.equal(formatAuditChannel('UNKNOWN'), 'UNKNOWN')
 })

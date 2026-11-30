@@ -26,6 +26,14 @@ enum SessionRevokedReason {
   @@map("session_revoked_reason")
 }
 
+/// 认证通道：Web 使用 Cookie Session，小程序使用 Bearer。
+enum AuthChannel {
+  WEB
+  MP
+
+  @@map("auth_channel")
+}
+
 enum AuthRateLimitScope {
   LOGIN_USERNAME
   LOGIN_IP
@@ -66,6 +74,8 @@ enum AuditEventType {
   AUTH_LOGIN_FAILED
   AUTH_LOGOUT
   AUTH_LOGOUT_ALL
+  MP_IDENTITY_BOUND
+  MP_IDENTITY_UNBOUND
   USER_CREATED
   USER_UPDATED
   USER_ENABLED
@@ -254,6 +264,15 @@ enum AuditEventType {
   WECOM_TARGET_CREATED
   WECOM_TARGET_UPDATED
   WECOM_TARGET_TESTED
+  /// 首页业绩目标、公告与社群帖子。追加在末尾与数据库枚举顺序一致。
+  SALES_PERFORMANCE_TARGET_UPDATED
+  ANNOUNCEMENT_CREATED
+  ANNOUNCEMENT_UPDATED
+  ANNOUNCEMENT_DELETED
+  COMMUNITY_POST_CREATED
+  COMMUNITY_POST_DELETED
+  COMMUNITY_POST_HIDDEN
+  COMMUNITY_POST_RESTORED
 
   @@map("audit_event_type")
 }
@@ -752,6 +771,41 @@ enum AdvertisingRechargeStatus {
   @@map("advertising_recharge_status")
 }
 
+/// 业绩目标周期：月度按自然月首日、年度按自然年首日归档。
+enum SalesPerformanceTargetPeriodType {
+  MONTH
+  YEAR
+
+  @@map("sales_performance_target_period")
+}
+
+/// 首页公告 Banner 的渐变主题；一期不落图片，主题由前端静态映射。
+enum AnnouncementTheme {
+  GREEN
+  BLUE
+  PURPLE
+  AMBER
+
+  @@map("announcement_theme")
+}
+
+enum CommunityPostCategory {
+  EXPERIENCE
+  DEAL_WIN
+  TIPS
+
+  @@map("community_post_category")
+}
+
+/// DELETED 为作者软删除终态，HIDDEN 为管理员隐藏且可恢复。
+enum CommunityPostStatus {
+  PUBLISHED
+  HIDDEN
+  DELETED
+
+  @@map("community_post_status")
+}
+
 model User {
   containerLoadingItemChanges ContainerLoadingItemChange[]
   containerBatchesCreated ContainerBatch[] @relation("ContainerBatchCreatedBy")
@@ -804,6 +858,7 @@ model User {
   disabledUsers               User[]                     @relation("UserDisabledBy")
   roles                       UserRole[]
   sessions                    AuthSession[]
+  mpIdentities                MpIdentity[]
   auditEvents                 AuditEvent[]               @relation("AuditActor")
   profile                     UserProfile?
   productsCreated             Product[]                  @relation("ProductCreatedBy")
@@ -877,6 +932,16 @@ model User {
   wecomDeliveries                   WecomDelivery[]                @relation("WecomDeliveryRecipient")
   notificationInboxItems            NotificationInboxItem[]       @relation("NotificationInboxItemUser")
   notificationMutes                 NotificationUserMute[]        @relation("NotificationUserMuteUser")
+  salesPerformanceTargets           SalesPerformanceTarget[]      @relation("SalesPerformanceTargetUser")
+  salesPerformanceTargetsCreated    SalesPerformanceTarget[]      @relation("SalesPerformanceTargetCreatedBy")
+  salesPerformanceTargetsUpdated    SalesPerformanceTarget[]      @relation("SalesPerformanceTargetUpdatedBy")
+  salesPerformanceTargetNotices     SalesPerformanceTargetNotice[] @relation("SalesPerformanceTargetNoticeUser")
+  salesPerformanceTargetNoticesChanged SalesPerformanceTargetNotice[] @relation("SalesPerformanceTargetNoticeChangedBy")
+  announcementsCreated              Announcement[]                @relation("AnnouncementCreatedBy")
+  announcementsUpdated              Announcement[]                @relation("AnnouncementUpdatedBy")
+  communityPostsAuthored            CommunityPost[]               @relation("CommunityPostAuthor")
+  communityPostsHidden              CommunityPost[]               @relation("CommunityPostHiddenBy")
+  communityPostsDeleted             CommunityPost[]               @relation("CommunityPostDeletedBy")
 
   @@index([status], map: "users_status_idx")
   @@map("users")
@@ -961,12 +1026,34 @@ model AuthSession {
   absoluteExpiresAt DateTime              @map("absolute_expires_at") @db.Timestamptz(6)
   revokedAt         DateTime?             @map("revoked_at") @db.Timestamptz(6)
   revokedReason     SessionRevokedReason? @map("revoked_reason")
+  channel           AuthChannel           @default(WEB)
+  mpIdentityId      String?               @map("mp_identity_id") @db.Uuid
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  mpIdentity MpIdentity? @relation(fields: [mpIdentityId], references: [id], onDelete: SetNull)
 
   @@index([userId, revokedAt, absoluteExpiresAt], map: "auth_sessions_user_id_revoked_at_absolute_expires_at_idx")
   @@index([idleExpiresAt], map: "auth_sessions_idle_expires_at_idx")
+  @@index([mpIdentityId], map: "auth_sessions_mp_identity_id_idx")
   @@map("auth_sessions")
+}
+
+/// 微信小程序身份绑定：一个微信只属于一个账号；单账号上限由服务层控制。
+model MpIdentity {
+  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  appid       String    @db.VarChar(64)
+  openid      String    @db.VarChar(64)
+  userId      String    @map("user_id") @db.Uuid
+  lastLoginAt DateTime? @map("last_login_at") @db.Timestamptz(6)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user     User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sessions AuthSession[]
+
+  @@unique([appid, openid], map: "mp_identities_appid_openid_key")
+  @@index([userId, appid], map: "mp_identities_user_id_appid_idx")
+  @@map("mp_identities")
 }
 
 model AuthRateLimit {
@@ -997,6 +1084,7 @@ model AuditEvent {
   reasonCode    String?        @map("reason_code") @db.VarChar(128)
   sourceIpHash  Bytes?         @map("source_ip_hash") @db.ByteA
   metadata      Json           @default("{}") @db.JsonB
+  clientChannel AuthChannel    @default(WEB) @map("client_channel")
 
   actorUser User? @relation("AuditActor", fields: [actorUserId], references: [id], onDelete: Restrict)
 
@@ -4191,4 +4279,91 @@ model WecomMediaCache {
 
   @@index([expiresAt], map: "wecom_media_cache_expires_idx")
   @@map("wecom_media_cache")
+}
+
+/// 用户年度/月度业绩目标；金额固定台币，按用户与周期唯一。
+model SalesPerformanceTarget {
+  id              String                            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId          String                            @map("user_id") @db.Uuid
+  periodType      SalesPerformanceTargetPeriodType  @map("period_type")
+  periodStart     DateTime                          @map("period_start") @db.Date
+  targetAmount    Decimal                           @map("target_amount") @db.Decimal(30, 2)
+  createdByUserId String                            @map("created_by_user_id") @db.Uuid
+  updatedByUserId String                            @map("updated_by_user_id") @db.Uuid
+  createdAt       DateTime                          @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime                          @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user      User @relation("SalesPerformanceTargetUser", fields: [userId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  createdBy User @relation("SalesPerformanceTargetCreatedBy", fields: [createdByUserId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  updatedBy User @relation("SalesPerformanceTargetUpdatedBy", fields: [updatedByUserId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([userId, periodType, periodStart], map: "sales_performance_targets_user_period_key")
+  @@index([periodType, periodStart, userId], map: "sales_performance_targets_period_user_idx")
+  @@map("sales_performance_targets")
+}
+
+/// 管理员调整运营业绩目标后的待确认提醒；每个运营只保留最新一次调整。
+model SalesPerformanceTargetNotice {
+  userId          String    @id @map("user_id") @db.Uuid
+  version         Int       @default(1)
+  changes         Json      @db.JsonB
+  changedByUserId String    @map("changed_by_user_id") @db.Uuid
+  changedAt       DateTime  @map("changed_at") @db.Timestamptz(6)
+  acknowledgedAt  DateTime? @map("acknowledged_at") @db.Timestamptz(6)
+  updatedAt       DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user      User @relation("SalesPerformanceTargetNoticeUser", fields: [userId], references: [id], onDelete: Cascade, onUpdate: Restrict)
+  changedBy User @relation("SalesPerformanceTargetNoticeChangedBy", fields: [changedByUserId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@map("sales_performance_target_notices")
+}
+
+/// 首页公告 Banner；一期只使用渐变主题，不引用媒体资产。
+model Announcement {
+  id              String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  title           String           @db.VarChar(120)
+  subtitle        String?          @db.VarChar(240)
+  badgeText       String?          @map("badge_text") @db.VarChar(32)
+  ctaLabel        String?          @map("cta_label") @db.VarChar(32)
+  linkUrl         String?          @map("link_url") @db.VarChar(2048)
+  theme           AnnouncementTheme @default(GREEN)
+  sortOrder       Int              @default(0) @map("sort_order")
+  enabled         Boolean          @default(true)
+  startsAt        DateTime?        @map("starts_at") @db.Timestamptz(6)
+  endsAt          DateTime?        @map("ends_at") @db.Timestamptz(6)
+  createdByUserId String           @map("created_by_user_id") @db.Uuid
+  updatedByUserId String           @map("updated_by_user_id") @db.Uuid
+  createdAt       DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime         @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  createdBy User @relation("AnnouncementCreatedBy", fields: [createdByUserId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  updatedBy User @relation("AnnouncementUpdatedBy", fields: [updatedByUserId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([enabled, sortOrder, startsAt, endsAt], map: "announcements_active_sort_idx")
+  @@map("announcements")
+}
+
+/// 社群帖子；作者删除为 DELETED 终态，管理员隐藏为 HIDDEN 且可恢复。
+model CommunityPost {
+  id              String                @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  authorUserId    String                @map("author_user_id") @db.Uuid
+  category        CommunityPostCategory
+  title           String                @db.VarChar(120)
+  content         String                @db.Text
+  status          CommunityPostStatus   @default(PUBLISHED)
+  publishedAt     DateTime              @default(now()) @map("published_at") @db.Timestamptz(6)
+  hiddenAt        DateTime?             @map("hidden_at") @db.Timestamptz(6)
+  hiddenByUserId  String?               @map("hidden_by_user_id") @db.Uuid
+  deletedAt       DateTime?             @map("deleted_at") @db.Timestamptz(6)
+  deletedByUserId String?               @map("deleted_by_user_id") @db.Uuid
+  createdAt       DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime              @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  author    User  @relation("CommunityPostAuthor", fields: [authorUserId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  hiddenBy  User? @relation("CommunityPostHiddenBy", fields: [hiddenByUserId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  deletedBy User? @relation("CommunityPostDeletedBy", fields: [deletedByUserId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([status, publishedAt(sort: Desc), id(sort: Desc)], map: "community_posts_status_published_idx")
+  @@index([category, status, publishedAt(sort: Desc), id(sort: Desc)], map: "community_posts_category_status_published_idx")
+  @@map("community_posts")
 }

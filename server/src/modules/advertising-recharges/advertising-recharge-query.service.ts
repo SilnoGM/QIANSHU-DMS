@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common'
 
 import { Prisma } from '../../generated/prisma/client'
 import { PrismaService } from '../../infrastructure/database/prisma.service'
+import { buildKeywordSearch, keywordContains } from '../../infrastructure/search/keyword-search'
 import {
   PERSON_REFERENCE_SELECT,
   toPersonReference,
@@ -110,15 +111,17 @@ function statusWhere(status: AdvertisingRechargeListQueryDto['status']): Prisma.
 }
 
 function keywordWhere(keyword: string | undefined, includeApplicant: boolean): Prisma.AdvertisingRechargeRequestWhereInput {
-  const normalized = keyword?.trim()
-  if (normalized === undefined || normalized === '') return {}
-  const conditions: Prisma.AdvertisingRechargeRequestWhereInput[] = [
-    { rechargeNo: { contains: normalized, mode: 'insensitive' } },
-    { adAccountName: { contains: normalized, mode: 'insensitive' } },
-    { adAccountNo: { contains: normalized, mode: 'insensitive' } },
-  ]
+  const keywordSearch = buildKeywordSearch(keyword)
+  if (keywordSearch.isEmpty) return {}
+  const conditions: Prisma.AdvertisingRechargeRequestWhereInput[] = keywordSearch.variants.flatMap(variant => [
+    { rechargeNo: keywordContains(variant) },
+    { adAccountName: keywordContains(variant) },
+    { adAccountNo: keywordContains(variant) },
+  ])
   if (includeApplicant) {
-    conditions.push({ applicant: { is: { displayName: { contains: normalized, mode: 'insensitive' } } } })
+    conditions.push(...keywordSearch.variants.map(variant => ({
+      applicant: { is: { displayName: keywordContains(variant) } },
+    })))
   }
   return { OR: conditions }
 }

@@ -20,6 +20,8 @@ const EVENT_LABELS: Readonly<Record<AuditEventDto['eventType'], string>> = {
   AUTH_LOGIN_FAILED: '登录失败',
   AUTH_LOGOUT: '退出登录',
   AUTH_LOGOUT_ALL: '退出全部登录',
+  MP_IDENTITY_BOUND: '微信绑定已创建',
+  MP_IDENTITY_UNBOUND: '微信绑定已解除',
   USER_CREATED: '用户已创建',
   USER_UPDATED: '用户已更新',
   USER_ENABLED: '用户已启用',
@@ -202,6 +204,14 @@ const EVENT_LABELS: Readonly<Record<AuditEventDto['eventType'], string>> = {
   WECOM_TARGET_CREATED: '企业微信群目标已创建',
   WECOM_TARGET_UPDATED: '企业微信群目标已更新',
   WECOM_TARGET_TESTED: '企业微信群目标已测试',
+  SALES_PERFORMANCE_TARGET_UPDATED: '业绩目标已更新',
+  ANNOUNCEMENT_CREATED: '公告已创建',
+  ANNOUNCEMENT_UPDATED: '公告已更新',
+  ANNOUNCEMENT_DELETED: '公告已删除',
+  COMMUNITY_POST_CREATED: '社群帖子已发布',
+  COMMUNITY_POST_DELETED: '社群帖子已删除',
+  COMMUNITY_POST_HIDDEN: '社群帖子已隐藏',
+  COMMUNITY_POST_RESTORED: '社群帖子已恢复',
 }
 
 export function auditMetadataEntries(
@@ -230,6 +240,16 @@ export function formatAuditOutcome(outcome: string): string {
     return '失败'
   }
   return outcome
+}
+
+export function formatAuditChannel(channel: string): string {
+  if (channel === 'WEB') {
+    return 'Web'
+  }
+  if (channel === 'MP') {
+    return '小程序'
+  }
+  return channel
 }
 
 /**

@@ -4,9 +4,11 @@ import {
   AuditActorType,
   AuditEventType,
   AuditOutcome,
+  AuthChannel,
   type AuditActorType as AuditActorTypeValue,
   type AuditEventType as AuditEventTypeValue,
   type AuditOutcome as AuditOutcomeValue,
+  type AuthChannel as AuthChannelValue,
 } from '../../../generated/prisma/enums'
 
 export type AuditMetadataScalar = string | number | boolean | null
@@ -21,6 +23,9 @@ export class AuditEventDto {
 
   @ApiProperty({ enum: AuditOutcome })
   outcome!: AuditOutcomeValue
+
+  @ApiProperty({ enum: AuthChannel })
+  clientChannel!: AuthChannelValue
 
   @ApiProperty({ type: 'string', format: 'date-time' })
   occurredAt!: string

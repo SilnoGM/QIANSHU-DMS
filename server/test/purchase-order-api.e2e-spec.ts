@@ -442,7 +442,7 @@ describe('PurchaseOrder shipping mark HTTP authorization with production guards'
     const accessControl = new AccessControlService({ userRole: { findMany: roleRows } } as unknown as PrismaService)
     // 仅替换 Session/角色持久化数据；Cookie 解析、四层 Guard、ACL 集合判断全部使用生产实现。
     application.useGlobalGuards(
-      new CsrfProtectionGuard(config),
+      new CsrfProtectionGuard(config, new SessionCookieProvider(config)),
       new AuthenticationGuard(reflector, new SessionCookieProvider(config), { authenticate: session } as unknown as AuthSessionService),
       new PasswordChangeRequiredGuard(reflector),
       new PermissionGuard(reflector, accessControl),

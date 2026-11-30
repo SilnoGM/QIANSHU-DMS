@@ -1,4 +1,5 @@
 import { Prisma } from '../../generated/prisma/client'
+import { buildKeywordSearch, keywordContains } from '../../infrastructure/search/keyword-search'
 
 export interface SlhBillLineFilterInput {
   /** 明细模糊搜索关键字：入仓单号、唛头、货名、收货人信息。 */
@@ -15,18 +16,18 @@ export interface SlhBillLineFilterInput {
  * 空白输入一律视为未筛选，否则会返回一个"有筛选条件但搜不到"的空页。
  */
 export function buildSlhBillLineWhere(billId: string, filter: SlhBillLineFilterInput = {}): Prisma.SlhBillLineWhereInput {
-  const keyword = filter.keyword?.trim()
+  const keywordSearch = buildKeywordSearch(filter.keyword)
   const containerBatchName = filter.containerBatchName?.trim()
   return {
     billId,
     ...(containerBatchName === undefined || containerBatchName === '' ? {} : { containerBatchNameText: containerBatchName }),
-    ...(keyword === undefined || keyword === '' ? {} : {
-      OR: [
-        { warehouseReceiptReference: { contains: keyword, mode: 'insensitive' } },
-        { shippingMarkText: { contains: keyword, mode: 'insensitive' } },
-        { goodsName: { contains: keyword, mode: 'insensitive' } },
-        { recipientInfoRaw: { contains: keyword, mode: 'insensitive' } },
-      ],
+    ...(keywordSearch.isEmpty ? {} : {
+      OR: keywordSearch.variants.flatMap(variant => [
+        { warehouseReceiptReference: keywordContains(variant) },
+        { shippingMarkText: keywordContains(variant) },
+        { goodsName: keywordContains(variant) },
+        { recipientInfoRaw: keywordContains(variant) },
+      ]),
     }),
   }
 }

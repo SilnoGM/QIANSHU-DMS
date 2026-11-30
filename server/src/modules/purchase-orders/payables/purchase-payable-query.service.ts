@@ -3,6 +3,7 @@ import type { PaymentRecipientAccountDto, PaymentRecipientProfileDto } from '../
 import { Injectable } from '@nestjs/common'
 import { Prisma } from '../../../generated/prisma/client'
 import { PrismaService } from '../../../infrastructure/database/prisma.service'
+import { buildKeywordSearch, keywordContains } from '../../../infrastructure/search/keyword-search'
 import {
   PERSON_REFERENCE_SELECT,
   toNullablePersonReference,
@@ -289,16 +290,18 @@ export class PurchasePayableQueryService {
     }, { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead })
   }
   async list(input: PurchasePayableListQueryDto, actorUserId: string = resolveDataScopeActor()): Promise<PurchasePayableOrderPageDto> {
-    const page = input.page ?? 1, pageSize = input.pageSize ?? 20, keyword = input.keyword?.trim()
+    const page = input.page ?? 1, pageSize = input.pageSize ?? 20
+    const keywordSearch = buildKeywordSearch(input.keyword)
     const scope = await this.dataScope.resolve(actorUserId)
     // 付款状态由有效付款汇总维护，并由数据库约束核对；零总额同样为 PAID。
     // 先排除已处理采购单再分页，让组数、页码和付款作废后的重新出现保持一致。
     const where: Prisma.PurchaseOrderWhereInput = {
       ...this.outstandingOrderWhere(scope, actorUserId),
-      ...(keyword ? { OR: [
-        { orderNo: { contains: keyword, mode: 'insensitive' } }, { customSupplierName: { contains: keyword, mode: 'insensitive' } },
-        { salesOrder: { orderNo: { contains: keyword, mode: 'insensitive' } } },
-      ] } : {}),
+      ...(keywordSearch.isEmpty ? {} : { OR: keywordSearch.variants.flatMap(variant => [
+        { orderNo: keywordContains(variant) },
+        { customSupplierName: keywordContains(variant) },
+        { salesOrder: { orderNo: keywordContains(variant) } },
+      ]) }),
     }
     // 按父采购单分页，再读取完整定金/尾款；同一快照内取得组数和明细，避免跨页拆单。
     return this.prisma.$transaction(async tx => {

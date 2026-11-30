@@ -1,4 +1,5 @@
 import type { Prisma } from '../../generated/prisma/client'
+import { buildKeywordSearch } from '../../infrastructure/search/keyword-search'
 import {
   escapeNumberingLikeLiteral,
   readDatabaseAsOfInTransaction,
@@ -115,11 +116,11 @@ describe('numbering query persistence', () => {
     expect(countArguments.where).toEqual(findArguments.where)
     expect(findArguments.where).toEqual({
       status: 'ENABLED',
-      OR: [
-        { ruleCode: { contains: '销售', mode: 'insensitive' } },
-        { name: { contains: '销售', mode: 'insensitive' } },
-        { description: { contains: '销售', mode: 'insensitive' } },
-      ],
+      OR: buildKeywordSearch('销售').variants.flatMap(variant => [
+        { ruleCode: { contains: variant, mode: 'insensitive' } },
+        { name: { contains: variant, mode: 'insensitive' } },
+        { description: { contains: variant, mode: 'insensitive' } },
+      ]),
     })
     expect(findArguments.orderBy).toEqual([
       { updatedAt: 'asc' },

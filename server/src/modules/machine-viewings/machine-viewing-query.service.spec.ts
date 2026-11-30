@@ -1,4 +1,5 @@
 import { ApiException } from '../../infrastructure/http/api.exception'
+import { buildKeywordSearch } from '../../infrastructure/search/keyword-search'
 import { buildMachineViewingListWhere, MachineViewingQueryService } from './machine-viewing-query.service'
 
 const ACTOR = 'c1a2b3c4-d5e6-47f8-9a0b-c1d2e3f4a5b6'
@@ -27,12 +28,14 @@ describe('buildMachineViewingListWhere', () => {
         lte: new Date('2026-11-30T00:00:00.000Z'),
       },
     })
-    expect(where.OR).toEqual([
-      { appointmentNo: { contains: '陈先生', mode: 'insensitive' } },
-      { customerName: { contains: '陈先生', mode: 'insensitive' } },
-      { customerPhone: { contains: '陈先生', mode: 'insensitive' } },
-      { contactPerson: { contains: '陈先生', mode: 'insensitive' } },
-    ])
+    expect(where.OR).toEqual(
+      buildKeywordSearch('  陈先生 ').variants.flatMap(variant => [
+        { appointmentNo: { contains: variant, mode: 'insensitive' } },
+        { customerName: { contains: variant, mode: 'insensitive' } },
+        { customerPhone: { contains: variant, mode: 'insensitive' } },
+        { contactPerson: { contains: variant, mode: 'insensitive' } },
+      ]),
+    )
   })
 
   it('does not add a scope filter for data-scope:all viewers', () => {

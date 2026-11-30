@@ -7,6 +7,7 @@ import type {
   DictionaryCatalogItem,
 } from '../../../dictionary-catalog/types'
 import { resolveDictionaryCatalogValue } from '../../../dictionary-catalog/options'
+import { matchesSearchKeyword } from '../../../utils/search-keyword'
 
 export interface BuildDictionarySelectOptionsInput {
   readonly catalog: DictionaryCatalog | null
@@ -291,15 +292,10 @@ export function filterDictionarySelectOption(
   keyword: string,
   option: ComboboxOption,
 ): boolean {
-  const normalizedKeyword = keyword.trim().toLocaleLowerCase()
-  if (!normalizedKeyword) {
-    return true
-  }
-  return option.label.toLocaleLowerCase().includes(normalizedKeyword)
-    || (
-      typeof option.value === 'string'
-      && option.value.toLocaleLowerCase().includes(normalizedKeyword)
-    )
+  return matchesSearchKeyword(keyword, [
+    option.label,
+    typeof option.value === 'string' ? option.value : null,
+  ])
 }
 
 /**

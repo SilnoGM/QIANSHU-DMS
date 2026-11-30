@@ -89,6 +89,7 @@ export class LogoutService {
           targetId: input.auth.sessionId,
           requestId: input.requestId,
           sourceIpHash,
+          clientChannel: input.auth.channel,
         })
         return 1
       })
@@ -164,6 +165,7 @@ export class LogoutService {
           targetId: lockedUser.id,
           requestId: input.requestId,
           sourceIpHash,
+          clientChannel: input.auth.channel,
         })
         return count
       })

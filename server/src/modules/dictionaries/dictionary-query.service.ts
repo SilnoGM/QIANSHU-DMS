@@ -5,6 +5,7 @@ import { Prisma } from '../../generated/prisma/client'
 import type { DictionaryTone } from '../../generated/prisma/enums'
 import { PrismaService } from '../../infrastructure/database/prisma.service'
 import { applyTransactionTimeouts } from '../../infrastructure/database/transaction-timeouts'
+import { buildKeywordSearch, sqlKeywordContains } from '../../infrastructure/search/keyword-search'
 import { ApiException } from '../../infrastructure/http/api.exception'
 import {
   createDictionaryApiException,
@@ -506,13 +507,11 @@ function validationFailure(): never {
 function buildTypeWhere(query: NormalizedTypeListQuery): Prisma.Sql {
   const conditions: Prisma.Sql[] = []
   if (query.query !== undefined) {
+    const variants = buildKeywordSearch(query.query).variants
     conditions.push(Prisma.sql`(
-      strpos(lower(target."code"), lower(${query.query})) > 0
-      OR strpos(lower(target."name"), lower(${query.query})) > 0
-      OR strpos(
-        lower(coalesce(target."description", '')),
-        lower(${query.query})
-      ) > 0
+      ${sqlKeywordContains(Prisma.sql`target."code"`, variants)}
+      OR ${sqlKeywordContains(Prisma.sql`target."name"`, variants)}
+      OR ${sqlKeywordContains(Prisma.sql`target."description"`, variants)}
     )`)
   }
   if (query.status !== undefined) {
@@ -532,13 +531,11 @@ function buildItemWhere(
     Prisma.sql`target."dictionary_type_id" = CAST(${typeId} AS uuid)`,
   ]
   if (query.query !== undefined) {
+    const variants = buildKeywordSearch(query.query).variants
     conditions.push(Prisma.sql`(
-      strpos(lower(target."value"), lower(${query.query})) > 0
-      OR strpos(lower(target."label"), lower(${query.query})) > 0
-      OR strpos(
-        lower(coalesce(target."description", '')),
-        lower(${query.query})
-      ) > 0
+      ${sqlKeywordContains(Prisma.sql`target."value"`, variants)}
+      OR ${sqlKeywordContains(Prisma.sql`target."label"`, variants)}
+      OR ${sqlKeywordContains(Prisma.sql`target."description"`, variants)}
     )`)
   }
   if (query.status !== undefined) {

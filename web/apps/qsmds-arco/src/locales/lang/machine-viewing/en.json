@@ -128,7 +128,7 @@
       "customerPhonePlaceholder": "Optional",
       "contactPerson": "Contact",
       "contactPersonPlaceholder": "Enter the contact person",
-      "contactPersonHint": "Defaults to your issuer prefix and can be changed",
+      "contactPersonHint": "Defaults to your alias and can be changed",
       "submit": "Submit",
       "save": "Save changes",
       "cancel": "Cancel",

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import AppAccountProfile from '@/components/AppAccountButton/profile.vue'
 import EditPassword from '@/components/AppAccountForm/edit-password.vue'
+import AppSalesTargetPrompt from '@/components/AppSalesTargetPrompt/index.vue'
 import AppStartupSplash from '@/components/AppStartupSplash/index.vue'
 import { useAppStartup } from '@/composables/app/startup'
 import {
@@ -190,6 +191,7 @@ watch(() => appSettingsStore.lang, () => {
     v-if="appAccountStore.authState === 'authenticated'"
     v-model="profileVisible"
   />
+  <AppSalesTargetPrompt />
   <FaToast :theme="appSettingsStore.currentColorScheme" />
   <AppCheckUpdates />
   <AppAssetReload />

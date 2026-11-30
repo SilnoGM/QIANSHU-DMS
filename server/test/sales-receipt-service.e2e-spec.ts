@@ -413,7 +413,11 @@ describe('sales receipt atomic posting in isolated PostgreSQL', () => {
 
     const notification = await prisma.notification.findFirstOrThrow({ where: { eventType: 'SALES_RECEIPT_VOUCHER_SENT', sourceId: submitted.id } })
     expect(notification.status).toBe('PENDING')
-    expect(notification.variables).toMatchObject({ amount: '1000.00', currencyCode: 'TWD' })
+    expect(notification.variables).toMatchObject({
+      amount: '1000.00',
+      currencyCode: 'TWD',
+    })
+    expect(typeof (notification.variables as Record<string, unknown>).submitterName).toBe('string')
     const media = await prisma.notificationMedia.findMany({ where: { notificationId: notification.id } })
     expect(media).toEqual([expect.objectContaining({ mediaAssetId: submitted.voucher.mediaAssetId, blockedReason: null })])
     const delivery = await prisma.wecomDelivery.findFirstOrThrow({ where: { notificationId: notification.id } })

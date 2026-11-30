@@ -11,6 +11,8 @@ import {
   WecomAppCreateDto,
   WecomAppDto,
   WecomAppMemberParamDto,
+  WecomAppMemberVerifyBatchDto,
+  WecomAppMemberVerifyBatchResultDto,
   WecomAppSecretUpdateDto,
   WecomAppTestResultDto,
   WecomAppUpdateDto,
@@ -21,6 +23,7 @@ import {
   WecomChannelUpdateDto,
   WecomEventRoutesDto,
   WecomEventRoutesUpdateDto,
+  WecomMemberVerificationResultDto,
   WecomMembershipCreateDto,
   WecomMembershipDto,
   WecomTargetCreateDto,
@@ -189,6 +192,47 @@ export class WecomAdminController {
     @Req() request: object,
   ) {
     return this.wecom.addAppMember(context(request), params.id, input.userId)
+  }
+
+  @Post('apps/:id/members/verify')
+  @HttpCode(200)
+  @RequirePermissions('wecom-membership:manage')
+  @ApiContractResponse({ status: 200, type: WecomAppMemberVerifyBatchResultDto })
+  @contract('notifications_wecom_apps_members_verify_batch', true, [
+    { status: 404, codes: ['WECOM_APP_NOT_FOUND'] },
+    { status: 422, codes: ['WECOM_APP_NOT_CONFIGURED', 'WECOM_APP_TEST_FAILED'] },
+    ...secretErrors,
+  ])
+  verifyAppMembers(
+    @Param() params: WecomUuidParamDto,
+    @Body() input: WecomAppMemberVerifyBatchDto,
+    @Req() request: object,
+  ) {
+    return this.wecom.verifyAppMembers(context(request), params.id, input)
+  }
+
+  @Post('apps/:id/members/:userId/verify')
+  @HttpCode(200)
+  @RequirePermissions('wecom-membership:manage')
+  @ApiContractResponse({ status: 200, type: WecomMemberVerificationResultDto })
+  @contract('notifications_wecom_apps_members_verify', true, [
+    { status: 404, codes: ['WECOM_APP_NOT_FOUND', 'WECOM_MEMBER_NOT_FOUND'] },
+    {
+      status: 422,
+      codes: [
+        'WECOM_APP_NOT_CONFIGURED',
+        'WECOM_APP_TEST_FAILED',
+        'WECOM_MEMBER_BINDING_UNVERIFIED',
+        'WECOM_MEMBER_TEST_FAILED',
+      ],
+    },
+    ...secretErrors,
+  ])
+  verifyAppMember(
+    @Param() params: WecomAppMemberParamDto,
+    @Req() request: object,
+  ) {
+    return this.wecom.verifyAppMember(context(request), params.id, params.userId)
   }
 
   @Delete('apps/:id/members/:userId')

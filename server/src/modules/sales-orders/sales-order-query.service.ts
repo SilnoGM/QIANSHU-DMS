@@ -10,6 +10,7 @@ import type {
   UserStatus,
 } from '../../generated/prisma/enums'
 import { PrismaService } from '../../infrastructure/database/prisma.service'
+import { buildKeywordSearch, keywordContains } from '../../infrastructure/search/keyword-search'
 import {
   PERSON_REFERENCE_SELECT,
   toNullablePersonReference,
@@ -89,6 +90,11 @@ type SalesOrderDetailRow = Prisma.SalesOrderGetPayload<{
 }>
 
 const SALES_ORDER_DOCUMENT_PREVIEW_LIMIT = 3
+const CALENDAR_ORDER_STATUSES = [
+  'CONFIRMED',
+  'PENDING_RECONCILIATION',
+  'COMPLETED',
+] as const satisfies readonly SalesOrderStatus[]
 const SALES_ORDER_LIST_SELECT = {
   id: true,
   orderNo: true,
@@ -274,6 +280,41 @@ export interface SalesOrderIssuerOptions {
   }[]
 }
 
+export interface SalesOrderCalendarQueryInput {
+  readonly month: string
+  readonly date?: string
+}
+
+export interface SalesOrderCalendarSummary {
+  readonly orderCount: number
+  readonly salesAmount: string
+  readonly averageOrderValue: string
+}
+
+export interface SalesOrderCalendarDay {
+  readonly date: string
+  readonly orderCount: number
+  readonly salesAmount: string
+}
+
+export interface SalesOrderCalendarOrder {
+  readonly id: string
+  readonly orderNo: string
+  readonly issuerName: string
+  readonly customerName: string
+  readonly occurredAt: string
+  readonly amount: string
+}
+
+export interface SalesOrderCalendar {
+  readonly month: string
+  readonly currencyCode: 'TWD'
+  readonly summary: SalesOrderCalendarSummary
+  readonly days: readonly SalesOrderCalendarDay[]
+  readonly selectedDate: string | null
+  readonly orders: readonly SalesOrderCalendarOrder[]
+}
+
 export interface SalesOrderListItem {
   readonly id: string
   readonly orderNo: string
@@ -438,7 +479,7 @@ function listCurrencyWhere(
 function buildSalesOrderBaseWhere(
   input: Omit<SalesOrderListQueryInput, 'fulfillmentStatus' | 'orderStatus'>,
 ): Prisma.SalesOrderWhereInput {
-  const keyword = input.keyword?.trim().normalize('NFKC')
+  const keywordSearch = buildKeywordSearch(input.keyword)
   return {
     currencyCode: input.currencyCode,
     issuerUserId: input.issuerUserId,
@@ -453,14 +494,14 @@ function buildSalesOrderBaseWhere(
             ? undefined
             : new Date(`${input.orderDateTo}T00:00:00.000Z`),
         },
-    ...(keyword === undefined || keyword.length === 0
+    ...(keywordSearch.isEmpty
       ? {}
       : {
-          OR: [
-            { orderNo: { contains: keyword, mode: 'insensitive' } },
-            { customerName: { contains: keyword, mode: 'insensitive' } },
-            { customerPhone: { contains: keyword } },
-          ],
+          OR: keywordSearch.variants.flatMap(variant => [
+            { orderNo: keywordContains(variant) },
+            { customerName: keywordContains(variant) },
+            { customerPhone: { contains: variant } },
+          ]),
         }),
   }
 }
@@ -754,6 +795,81 @@ export class SalesOrderQueryService {
       select: { id: true, displayName: true, status: true },
     })
     return { items: users }
+  }
+
+  /**
+   * 首页出单日历：固定 TWD 与三个有效订单状态，叠加与销售订单列表相同的
+   * data scope。日期按 orderDate 自然日聚合；传入 date 时额外返回当日明细。
+   */
+  async calendar(
+    input: SalesOrderCalendarQueryInput,
+    actorUserId: string = resolveDataScopeActor(),
+  ): Promise<SalesOrderCalendar> {
+    const range = resolveCalendarRange(input.month)
+    const selectedDate = input.date === undefined
+      ? null
+      : resolveCalendarDate(input.date, range)
+    const scope = await this.dataScope.resolve(actorUserId)
+    const where: Prisma.SalesOrderWhereInput = {
+      currencyCode: 'TWD',
+      orderStatus: { in: [...CALENDAR_ORDER_STATUSES] },
+      orderDate: { gte: range.start, lt: range.next },
+      ...salesOrderScopeWhere(scope, actorUserId),
+    }
+    const [groups, orders] = await Promise.all([
+      this.prisma.salesOrder.groupBy({
+        by: ['orderDate'],
+        where,
+        _sum: { agreedTotalAmount: true },
+        _count: { _all: true },
+      }),
+      selectedDate === null
+        ? Promise.resolve([])
+        : this.prisma.salesOrder.findMany({
+            where: { ...where, orderDate: selectedDate },
+            orderBy: [{ createdAt: 'desc' }, { orderNo: 'desc' }],
+            select: {
+              id: true,
+              orderNo: true,
+              issuer: { select: { displayName: true } },
+              customerName: true,
+              createdAt: true,
+              agreedTotalAmount: true,
+            },
+          }),
+    ])
+    const totalAmount = groups.reduce(
+      (total, group) => total.plus(group._sum.agreedTotalAmount ?? 0),
+      new Prisma.Decimal(0),
+    )
+    const orderCount = groups.reduce((total, group) => total + group._count._all, 0)
+    const days = groups
+      .map(group => ({
+        date: group.orderDate.toISOString().slice(0, 10),
+        orderCount: group._count._all,
+        salesAmount: (group._sum.agreedTotalAmount ?? new Prisma.Decimal(0)).toFixed(2),
+      }))
+      .sort((left, right) => left.date.localeCompare(right.date))
+
+    return {
+      month: input.month,
+      currencyCode: 'TWD',
+      summary: {
+        orderCount,
+        salesAmount: totalAmount.toFixed(2),
+        averageOrderValue: orderCount === 0 ? '0.00' : totalAmount.div(orderCount).toFixed(2),
+      },
+      days,
+      selectedDate: input.date ?? null,
+      orders: orders.map(order => ({
+        id: order.id,
+        orderNo: order.orderNo,
+        issuerName: order.issuer.displayName,
+        customerName: order.customerName,
+        occurredAt: order.createdAt.toISOString(),
+        amount: order.agreedTotalAmount.toFixed(2),
+      })),
+    }
   }
 
   /**
@@ -1114,7 +1230,7 @@ export class SalesOrderQueryService {
     }
     const page = input.page ?? 1
     const pageSize = input.pageSize ?? 20
-    const normalizedKeyword = input.keyword?.trim().normalize('NFKC')
+    const keywordSearch = buildKeywordSearch(input.keyword)
     const facetWhere: Prisma.ProductWhereInput = {
       status: 'ACTIVE',
       supplierValue: input.supplierValue,
@@ -1128,13 +1244,13 @@ export class SalesOrderQueryService {
         ? {}
         : { productHead: { is: { name: input.productHeadName } } }),
       ...(input.unclassified === true ? { categoryId: null } : {}),
-      ...(normalizedKeyword === undefined || normalizedKeyword.length === 0
+      ...(keywordSearch.isEmpty
         ? {}
         : {
-            OR: [
-              { productNo: { contains: normalizedKeyword, mode: 'insensitive' } },
-              { name: { contains: normalizedKeyword, mode: 'insensitive' } },
-            ],
+            OR: keywordSearch.variants.flatMap(variant => [
+              { productNo: keywordContains(variant) },
+              { name: keywordContains(variant) },
+            ]),
           }),
     }
     const [total, rows, facets] = await Promise.all([
@@ -1224,4 +1340,55 @@ export class SalesOrderQueryService {
       resolveSalesOrderCompletionHold(row, reconciliationStates.get(salesOrderId)),
     )
   }
+}
+
+interface CalendarRange {
+  readonly start: Date
+  readonly next: Date
+}
+
+function resolveCalendarRange(month: string): CalendarRange {
+  const match = month.match(/^(\d{4})-(0[1-9]|1[0-2])$/u)
+  const year = match === null ? Number.NaN : Number(match[1])
+  const monthNumber = match === null ? Number.NaN : Number(match[2])
+  if (!Number.isInteger(year) || year < 2000 || year > 2100 || !Number.isInteger(monthNumber)) {
+    throw new ApiException(
+      HttpStatus.UNPROCESSABLE_ENTITY,
+      'VALIDATION_FAILED',
+      'month 必须为 YYYY-MM',
+    )
+  }
+  return {
+    start: new Date(Date.UTC(year, monthNumber - 1, 1)),
+    next: new Date(Date.UTC(year, monthNumber, 1)),
+  }
+}
+
+function resolveCalendarDate(value: string, range: CalendarRange): Date {
+  const match = value.match(/^(\d{4})-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/u)
+  if (match === null) {
+    throw new ApiException(
+      HttpStatus.UNPROCESSABLE_ENTITY,
+      'VALIDATION_FAILED',
+      'date 必须属于所查询月份',
+    )
+  }
+  const year = Number(match[1])
+  const month = Number(match[2])
+  const day = Number(match[3])
+  const parsed = new Date(Date.UTC(year, month - 1, day))
+  if (
+    parsed.getUTCFullYear() !== year
+    || parsed.getUTCMonth() + 1 !== month
+    || parsed.getUTCDate() !== day
+    || parsed < range.start
+    || parsed >= range.next
+  ) {
+    throw new ApiException(
+      HttpStatus.UNPROCESSABLE_ENTITY,
+      'VALIDATION_FAILED',
+      'date 必须属于所查询月份',
+    )
+  }
+  return parsed
 }

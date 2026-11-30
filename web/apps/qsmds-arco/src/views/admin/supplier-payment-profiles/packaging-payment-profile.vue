@@ -7,6 +7,7 @@ import QsGenericModal from '@/components/business/QsGenericModal/index.vue'
 import QsGenericTable from '@/components/business/QsGenericTable/index.vue'
 import QsPaymentRecipientEditor from '@/components/business/QsPaymentRecipientEditor/index.vue'
 import QsPersonDisplay from '@/components/business/QsPersonDisplay/index.vue'
+import { createSearchMatcher } from '@/utils/search-keyword'
 import { PACKAGING_RECIPIENT_METHODS, usePackagingPaymentProfile } from './use-packaging-payment-profile'
 
 const emit = defineEmits<{ lockedChange: [value: boolean] }>()
@@ -23,8 +24,8 @@ const editorVisible = ref(false)
 const discardVisible = ref(false)
 const search = ref('')
 const rows = computed(() => {
-  const keyword = search.value.trim().toLocaleLowerCase()
-  return profile.value && `${profile.value.vendorName} ${profile.value.vendor}`.toLocaleLowerCase().includes(keyword) ? [profile.value] : []
+  const matcher = createSearchMatcher(search.value)
+  return profile.value && matcher([profile.value.vendorName, profile.value.vendor]) ? [profile.value] : []
 })
 const columns = computed<QsGenericTableColumn<PackagingPaymentProfileDto>[]>(() => [
   { id: 'vendor', accessorKey: 'vendorName', title: t('packagingPaymentProfile.vendorLabel'), minWidth: 180 },

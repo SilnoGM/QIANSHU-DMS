@@ -7,6 +7,7 @@ import { useResizeObserver } from '@vueuse/core'
 import { useQsToast } from '@/components/base/QsToast/useQsToast'
 import QsGenericDrawer from '@/components/business/QsGenericDrawer/index.vue'
 import QsGenericModal from '@/components/business/QsGenericModal/index.vue'
+import QsSearchInput from '@/components/business/QsSearchInput/index.vue'
 import { groupPermissions, sanitizePermissionSelection } from '../permissions/catalog'
 import {
   assignablePermissionIds,
@@ -320,20 +321,15 @@ onBeforeUnmount(() => {
           :style="{ top: `-${scrollPaddingTop}px` }"
         >
           <div class="flex flex-wrap gap-2 items-center">
-            <FaInput
+            <QsSearchInput
               v-model="keyword"
-              type="search"
-              clearable
+              submit-on-input
+              :show-button="false"
               class="flex-1 min-w-0"
               placeholder="搜索权限码、名称或说明"
               aria-label="搜索权限"
               :disabled="loading"
-              @clear="keyword = ''"
-            >
-              <template #start>
-                <FaIcon name="i-lucide:search" />
-              </template>
-            </FaInput>
+            />
             <FaSelect
               v-model="scope"
               :options="[...scopeOptions]"

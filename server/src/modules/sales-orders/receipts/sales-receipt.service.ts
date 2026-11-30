@@ -79,6 +79,10 @@ export class SalesReceiptService {
     const granted = await this.access.getPermissionCodesInTransaction(tx, context.actorUserId)
     if (user?.status !== 'ACTIVE' || !this.access.hasAll(granted, codes)) receiptFailure('FORBIDDEN', '权限不足', HttpStatus.FORBIDDEN)
   }
+  private async submitterName(tx: Tx, userId: string): Promise<string> {
+    const user = await tx.user.findUnique({ where: { id: userId }, select: { displayName: true } })
+    return user?.displayName ?? '—'
+  }
   private async verifyVoucher(objectKey: string) {
     try {
       const stored = await this.delivery.stat(requireMediaObjectKeyNamespace(objectKey, 'assets'))
@@ -232,6 +236,7 @@ export class SalesReceiptService {
           paymentMethodNameSnapshot: method.label, voucherTitle: createSalesOrderDocumentTitle(order.customerName, input.paymentType, new Date()),
           submittedByUserId: context.actorUserId, idempotencyKeyHash, requestFingerprintHash, collectionNo: issuance.number, numberingIssuanceId: issuance.issuanceId } })
         await this.auditEvent(tx, context, AuditEventType.SALES_RECEIPT_SUBMITTED, row.id, salesOrderId)
+        const submitterName = await this.submitterName(tx, context.actorUserId)
         await this.notifications.publish({
           eventType: 'SALES_RECEIPT_REVIEW_PENDING',
           source: { type: 'SALES_RECEIPT_REQUEST', id: row.id },
@@ -246,6 +251,7 @@ export class SalesReceiptService {
             paymentType: salesOrderPaymentTypeLabel(row.paymentType),
             receivedAt: formatNotificationDateTime(row.receivedAt),
             remark: row.remark ?? '',
+            submitterName,
           },
           // 凭证已在本次事务内激活为 READY；这里只传资产 ID，是否真正发送由模板附件策略裁决。
           media: [{ assetId: row.voucherMediaAssetId, sourceKey: 'salesReceipt.voucher' }],
@@ -311,6 +317,7 @@ export class SalesReceiptService {
         await tx.salesReceiptRequest.update({ where: { id }, data: { status: 'APPROVED', reviewedByUserId: context.actorUserId, reviewedAt: now, reviewRemark, approvedPaymentId: payment.id, version: { increment: 1 } } })
         await this.updatePaymentStatus(tx, context, order, true, reviewRemark ?? '收款审核通过，系统重新计算付款状态')
         await this.auditEvent(tx, context, AuditEventType.SALES_RECEIPT_APPROVED, id, order.id, { fromStatus: row.status })
+        const submitterName = await this.submitterName(tx, row.submittedByUserId)
         await this.notifications.publish({
           eventType: 'SALES_RECEIPT_APPROVED',
           source: { type: 'SALES_RECEIPT_REQUEST', id },
@@ -324,6 +331,7 @@ export class SalesReceiptService {
             paymentType: salesOrderPaymentTypeLabel(row.paymentType),
             receivedAt: formatNotificationDateTime(row.receivedAt),
             remark: row.remark ?? '',
+            submitterName,
           },
           media: [{ assetId: row.voucherMediaAssetId, sourceKey: 'salesReceipt.voucher' }],
           dedupeKey: `sales-receipt-approved:${id}:v${row.version + 1}`,
@@ -348,6 +356,7 @@ export class SalesReceiptService {
       const now = new Date()
       await tx.salesReceiptRequest.update({ where: { id }, data: { status: 'REJECTED', reviewedByUserId: context.actorUserId, reviewedAt: now, reviewRemark, version: { increment: 1 } } })
       await this.auditEvent(tx, context, AuditEventType.SALES_RECEIPT_REJECTED, id, order.id, { fromStatus: row.status })
+      const submitterName = await this.submitterName(tx, row.submittedByUserId)
       await this.notifications.publish({
         eventType: 'SALES_RECEIPT_REJECTED',
         source: { type: 'SALES_RECEIPT_REQUEST', id },
@@ -362,6 +371,7 @@ export class SalesReceiptService {
           receivedAt: formatNotificationDateTime(row.receivedAt),
           reason: reviewRemark,
           remark: row.remark ?? '',
+          submitterName,
         },
         media: [{ assetId: row.voucherMediaAssetId, sourceKey: 'salesReceipt.voucher' }],
         dedupeKey: `sales-receipt-rejected:${id}:v${row.version + 1}`,
@@ -390,11 +400,13 @@ export class SalesReceiptService {
       paymentMethodNameSnapshot: string
       receivedAt: Date
       remark: string | null
+      submittedByUserId: string
       voucherMediaAssetId: string
       version: number
     },
     order: { orderNo: string, customerName: string },
   ): Promise<SystemNotificationPublishResult> {
+    const submitterName = await this.submitterName(tx, row.submittedByUserId)
     let result: SystemNotificationPublishResult
     try {
       result = await this.notifications.publish({
@@ -412,6 +424,7 @@ export class SalesReceiptService {
           paymentType: salesOrderPaymentTypeLabel(row.paymentType),
           receivedAt: formatNotificationDateTime(row.receivedAt),
           remark: row.remark ?? '',
+          submitterName,
         },
         media: [{ assetId: row.voucherMediaAssetId, sourceKey: 'salesReceipt.voucher' }],
         dedupeKey: `sales-receipt-voucher-sent:${row.id}:v${row.version}`,

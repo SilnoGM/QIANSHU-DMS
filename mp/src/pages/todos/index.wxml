@@ -1,0 +1,16 @@
+<ui-page-shell tab-page>
+  <view class="todos__filter">
+    <ui-segmented
+      items="{{filters}}"
+      value="{{activeFilter}}"
+      bind:change="onFilterChange"
+    />
+  </view>
+
+  <ui-status-view
+    mode="empty"
+    icon="task"
+    title="暂无待办"
+    description="{{emptyDescription}}"
+  />
+</ui-page-shell>

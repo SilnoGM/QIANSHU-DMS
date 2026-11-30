@@ -9,6 +9,8 @@ import { NOTIFICATION_EVENT_TYPES } from './notification.types'
 import type {
   WecomAppCreateDto,
   WecomAppDto,
+  WecomAppMemberVerifyBatchDto,
+  WecomAppMemberVerifyBatchResultDto,
   WecomAppSecretUpdateDto,
   WecomAppTestResultDto,
   WecomAppUpdateDto,
@@ -19,6 +21,7 @@ import type {
   WecomChannelUpdateDto,
   WecomEventRoutesDto,
   WecomEventRoutesUpdateDto,
+  WecomMemberVerificationResultDto,
   WecomMembershipDto,
   WecomTargetCreateDto,
   WecomTargetDto,
@@ -715,6 +718,204 @@ export class WecomAdminService {
       source: row.source,
       verifiedAt: iso(row.verifiedAt),
       lastSyncedAt: iso(row.lastSyncedAt),
+    }
+  }
+
+  async verifyAppMember(
+    context: WecomAdminContext,
+    appId: string,
+    userId: string,
+  ): Promise<WecomMemberVerificationResultDto> {
+    const prepared = await this.prepareAppMemberVerification(appId)
+    const membership = await this.prisma.wecomAppMembership.findUnique({
+      where: { appId_userId: { appId, userId } },
+      include: { user: { select: { displayName: true, username: true } } },
+    })
+    if (membership === null) {
+      throw new ApiException(404, 'WECOM_MEMBER_NOT_FOUND', '该员工不在应用可见范围')
+    }
+    const result = await this.verifyMembership(context, prepared.app, prepared.accessToken, membership)
+    if (result.status !== 'VERIFIED') {
+      throw new ApiException(422, result.code ?? 'WECOM_MEMBER_TEST_FAILED', result.message ?? '成员验证失败')
+    }
+    return result
+  }
+
+  async verifyAppMembers(
+    context: WecomAdminContext,
+    appId: string,
+    input: WecomAppMemberVerifyBatchDto,
+  ): Promise<WecomAppMemberVerifyBatchResultDto> {
+    const prepared = await this.prepareAppMemberVerification(appId)
+    const memberships = await this.prisma.wecomAppMembership.findMany({
+      where: { appId, userId: { in: input.userIds } },
+      include: { user: { select: { displayName: true, username: true } } },
+    })
+    const membershipByUser = new Map(memberships.map(membership => [membership.userId, membership]))
+    const skipVerified = input.skipVerified ?? true
+    const results: WecomMemberVerificationResultDto[] = []
+    for (const [index, userId] of input.userIds.entries()) {
+      const membership = membershipByUser.get(userId)
+      if (membership === undefined) {
+        results.push({
+          userId,
+          userName: '—',
+          username: '—',
+          status: 'FAILED',
+          code: 'WECOM_MEMBER_NOT_FOUND',
+          message: '该员工不在应用可见范围',
+        })
+      }
+      else if (skipVerified && membership.verifiedAt !== null) {
+        results.push({
+          userId,
+          userName: membership.user.displayName,
+          username: membership.user.username,
+          status: 'SKIPPED',
+          code: 'ALREADY_VERIFIED',
+          message: '成员已验证，本次跳过',
+        })
+      }
+      else {
+        results.push(await this.verifyMembership(context, prepared.app, prepared.accessToken, membership))
+      }
+      if (index < input.userIds.length - 1) {
+        await new Promise(resolve => setTimeout(resolve, 100))
+      }
+    }
+    return {
+      appId,
+      total: results.length,
+      verified: results.filter(result => result.status === 'VERIFIED').length,
+      failed: results.filter(result => result.status === 'FAILED').length,
+      skipped: results.filter(result => result.status === 'SKIPPED').length,
+      results,
+    }
+  }
+
+  private async prepareAppMemberVerification(appId: string): Promise<{
+    readonly app: {
+      readonly id: string
+      readonly key: string
+      readonly corpId: string
+      readonly agentId: number
+      readonly secretEncrypted: string
+    }
+    readonly accessToken: string
+  }> {
+    const app = await this.prisma.wecomApp.findUnique({
+      where: { id: appId },
+      select: {
+        id: true,
+        key: true,
+        corpId: true,
+        agentId: true,
+        secretEncrypted: true,
+        enabled: true,
+        status: true,
+      },
+    })
+    if (app === null) {
+      throw new ApiException(404, 'WECOM_APP_NOT_FOUND', '企业微信应用不存在')
+    }
+    if (!app.enabled || app.status === 'DISABLED') {
+      throw new ApiException(422, 'WECOM_APP_NOT_CONFIGURED', '企业微信应用未启用')
+    }
+    if (app.corpId === null || app.agentId === null || app.secretEncrypted === null) {
+      throw new ApiException(422, 'WECOM_APP_NOT_CONFIGURED', '企业微信应用未完成配置')
+    }
+    let secret: string
+    try {
+      secret = this.secret.decrypt(app.secretEncrypted)
+    }
+    catch {
+      throw new ApiException(503, 'WECOM_SECRET_KEY_MISSING', 'WECOM_APP_SECRET_KEY 不可用')
+    }
+    const token = await this.token.getAccessToken({ appKey: app.key, corpId: app.corpId, secret })
+    if (!token.ok) {
+      throw new ApiException(422, 'WECOM_APP_TEST_FAILED', token.message)
+    }
+    return {
+      app: {
+        id: app.id,
+        key: app.key,
+        corpId: app.corpId,
+        agentId: app.agentId,
+        secretEncrypted: app.secretEncrypted,
+      },
+      accessToken: token.accessToken,
+    }
+  }
+
+  private async verifyMembership(
+    context: WecomAdminContext,
+    app: { readonly id: string, readonly key: string, readonly agentId: number },
+    accessToken: string,
+    membership: {
+      readonly id: string
+      readonly userId: string
+      readonly verifiedAt: Date | null
+      readonly user: { readonly displayName: string, readonly username: string }
+    },
+  ): Promise<WecomMemberVerificationResultDto> {
+    const binding = await this.prisma.wecomBinding.findUnique({
+      where: { userId: membership.userId },
+      select: { wecomUserId: true, status: true, verifiedAt: true },
+    })
+    if (binding === null || binding.status !== 'ACTIVE' || binding.verifiedAt === null) {
+      return {
+        userId: membership.userId,
+        userName: membership.user.displayName,
+        username: membership.user.username,
+        status: 'FAILED',
+        code: 'WECOM_MEMBER_BINDING_UNVERIFIED',
+        message: '员工未完成企业微信绑定验证',
+      }
+    }
+    const result = await this.appTransport.sendText({
+      accessToken,
+      agentId: app.agentId,
+      toUser: binding.wecomUserId,
+      content: TEST_BINDING_CONTENT,
+    })
+    if (!result.ok) {
+      return {
+        userId: membership.userId,
+        userName: membership.user.displayName,
+        username: membership.user.username,
+        status: 'FAILED',
+        code: 'WECOM_MEMBER_TEST_FAILED',
+        message: result.message,
+      }
+    }
+    const now = new Date()
+    await this.prisma.$transaction(async (transaction) => {
+      await transaction.wecomAppMembership.update({
+        where: { id: membership.id },
+        data: { status: 'ACTIVE', verifiedAt: now, lastTestSentAt: now },
+      })
+      await this.audit.record(transaction, {
+        eventType: 'WECOM_MEMBERSHIP_VERIFIED',
+        outcome: 'SUCCESS',
+        actorType: 'USER',
+        actorUserId: context.actorUserId,
+        requestId: context.requestId,
+        targetType: 'WECOM_APP',
+        targetId: app.id,
+        metadata: {
+          appKey: app.key,
+          userId: membership.userId,
+          mode: 'APP_MEMBER_TEST',
+        },
+      })
+    })
+    return {
+      userId: membership.userId,
+      userName: membership.user.displayName,
+      username: membership.user.username,
+      status: 'VERIFIED',
+      code: null,
+      message: null,
     }
   }
 

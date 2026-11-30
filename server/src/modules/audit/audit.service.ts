@@ -7,9 +7,11 @@ import {
   AuditActorType,
   AuditEventType,
   AuditOutcome,
+  AuthChannel,
   type AuditActorType as AuditActorTypeValue,
   type AuditEventType as AuditEventTypeValue,
   type AuditOutcome as AuditOutcomeValue,
+  type AuthChannel as AuditChannelValue,
 } from '../../generated/prisma/enums'
 import { hasPersistenceCode, readPersistenceErrorFacts } from '../../infrastructure/database/persistence-error-facts'
 
@@ -37,6 +39,9 @@ const AUDIT_EVENT_TYPES = new Set<AuditEventTypeValue>(
   Object.values(AuditEventType),
 )
 const AUDIT_OUTCOMES = new Set<AuditOutcomeValue>(Object.values(AuditOutcome))
+const AUDIT_CLIENT_CHANNELS = new Set<AuditChannelValue>(
+  Object.values(AuthChannel),
+)
 
 const SENSITIVE_METADATA_KEY_FRAGMENTS = [
   'authorization',
@@ -71,6 +76,7 @@ export interface RecordAuditEventInput {
   correlationId?: string
   reasonCode?: string
   sourceIpHash?: Buffer
+  clientChannel?: AuditChannelValue
   metadata?: AuditMetadata
 }
 
@@ -103,6 +109,7 @@ interface ValidatedAuditEventInput {
   correlationId: string | null
   reasonCode: string | null
   sourceIpHash: Uint8Array<ArrayBuffer> | null
+  clientChannel: AuditChannelValue
   metadata: AuditMetadata
 }
 
@@ -178,6 +185,7 @@ function validateAuditEventInput(
       MAX_AUDIT_REFERENCE_LENGTH,
     ),
     sourceIpHash: validateSourceIpHash(input.sourceIpHash),
+    clientChannel: validateClientChannel(input.clientChannel),
     metadata: validateMetadata(input.metadata, input.eventType),
   }
 }
@@ -202,6 +210,18 @@ function validateActorIdentity(
   }
 
   return null
+}
+
+function validateClientChannel(
+  value: AuditChannelValue | undefined,
+): AuditChannelValue {
+  if (value === undefined) {
+    return AuthChannel.WEB
+  }
+  if (!AUDIT_CLIENT_CHANNELS.has(value)) {
+    throw new AuditEventValidationError()
+  }
+  return value
 }
 
 function validateOptionalText(

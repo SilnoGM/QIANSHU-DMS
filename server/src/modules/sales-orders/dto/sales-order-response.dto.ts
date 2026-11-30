@@ -633,3 +633,65 @@ export class SalesOrderEditContextDto {
   @ApiProperty({ type: () => SalesOrderEditSalesInfoDto })
   readonly salesInfo!: SalesOrderEditSalesInfoDto
 }
+
+export class SalesOrderCalendarSummaryDto {
+  @ApiProperty({ type: 'integer', minimum: 0 })
+  readonly orderCount!: number
+
+  @ApiProperty({ type: 'string', description: 'TWD 销售额，两位小数。' })
+  readonly salesAmount!: string
+
+  @ApiProperty({ type: 'string', description: 'TWD 平均客单价，两位小数。' })
+  readonly averageOrderValue!: string
+}
+
+export class SalesOrderCalendarDayDto {
+  @ApiProperty({ type: 'string', format: 'date' })
+  readonly date!: string
+
+  @ApiProperty({ type: 'integer', minimum: 0 })
+  readonly orderCount!: number
+
+  @ApiProperty({ type: 'string', description: 'TWD 销售额，两位小数。' })
+  readonly salesAmount!: string
+}
+
+export class SalesOrderCalendarOrderDto {
+  @ApiProperty({ type: 'string', format: 'uuid' })
+  readonly id!: string
+
+  @ApiProperty({ type: 'string' })
+  readonly orderNo!: string
+
+  @ApiProperty({ type: 'string', description: '出单人姓名。' })
+  readonly issuerName!: string
+
+  @ApiProperty({ type: 'string' })
+  readonly customerName!: string
+
+  @ApiProperty({ type: 'string', format: 'date-time' })
+  readonly occurredAt!: string
+
+  @ApiProperty({ type: 'string', description: 'TWD 订单金额，两位小数。' })
+  readonly amount!: string
+}
+
+export class SalesOrderCalendarDto {
+  @ApiProperty({ type: 'string', example: '2026-11' })
+  readonly month!: string
+
+  @ApiProperty({ enum: ['TWD'] })
+  readonly currencyCode!: 'TWD'
+
+  @ApiProperty({ type: () => SalesOrderCalendarSummaryDto })
+  readonly summary!: SalesOrderCalendarSummaryDto
+
+  @ApiProperty({ type: () => [SalesOrderCalendarDayDto] })
+  readonly days!: SalesOrderCalendarDayDto[]
+
+  @ApiProperty({ type: 'string', format: 'date', nullable: true })
+  readonly selectedDate!: string | null
+
+  @ApiProperty({ type: () => [SalesOrderCalendarOrderDto] })
+  readonly orders!: SalesOrderCalendarOrderDto[]
+}

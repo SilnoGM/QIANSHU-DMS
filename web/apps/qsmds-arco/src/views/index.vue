@@ -1,3 +1,9 @@
+<script setup lang="ts">
+import HomeDashboard from './home/index.vue'
+
+defineOptions({ name: 'HomeEntry' })
+</script>
+
 <template>
-  <div class="inset-0 absolute" />
+  <HomeDashboard />
 </template>

@@ -4,6 +4,7 @@ import { AdvertisingRechargeModule } from './modules/advertising-recharges/adver
 import { ContainerBatchModule } from './modules/container-batches/container-batch.module'
 import { AuditModule } from './modules/audit/audit.module'
 import { AuthModule } from './modules/auth/auth.module'
+import { MpAuthModule } from './modules/mp-auth/mp-auth.module'
 import { CurrencyModule } from './modules/currencies/currency.module'
 import { DictionaryModule } from './modules/dictionaries/dictionary.module'
 import { ExchangeRatesModule } from './modules/exchange-rates/exchange-rates.module'
@@ -28,6 +29,9 @@ import { SlhReconciliationBatchModule } from './modules/slh-reconciliation-batch
 import { InvoiceRequestModule } from './modules/invoice-requests/invoice-request.module'
 import { MachineViewingModule } from './modules/machine-viewings/machine-viewing.module'
 import { NotificationModule } from './modules/notifications/notification.module'
+import { AnnouncementModule } from './modules/announcements/announcement.module'
+import { CommunityModule } from './modules/community/community.module'
+import { SalesPerformanceModule } from './modules/sales-performance/sales-performance.module'
 import { SystemStatusModule } from './modules/system-status/system-status.module'
 import { UsersModule } from './modules/users/users.module'
 
@@ -35,6 +39,7 @@ import { UsersModule } from './modules/users/users.module'
 export const HTTP_MODULES = [
   HealthModule,
   AuthModule,
+  MpAuthModule,
   ProfileModule,
   UsersModule,
   RolesModule,
@@ -63,6 +68,9 @@ export const HTTP_MODULES = [
   ProxyNodesModule,
   MachineViewingModule,
   NotificationModule,
+  AnnouncementModule,
+  CommunityModule,
+  SalesPerformanceModule,
   SystemStatusModule,
   AdAccountsModule,
 ] as const

@@ -1,0 +1,4 @@
+{
+  "desc": "内部应用，禁止被微信搜索索引",
+  "rules": [{ "action": "disallow", "page": "*" }]
+}

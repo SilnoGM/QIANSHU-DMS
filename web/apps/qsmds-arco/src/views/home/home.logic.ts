@@ -1,0 +1,179 @@
+import type { ReleaseNotesVersion } from '../release-notes/logic'
+import { parseReleaseNoteItem } from '../../components/business/QsReleaseNotesContent/logic'
+
+const TWD_PREFIX = 'NT$'
+
+/** 首页金额统一按台币展示；≥1 万使用「万」，≥1 亿使用「亿」，完整金额用于 tooltip/aria。 */
+export function formatTwdAmount(amount: string | null | undefined): string {
+  if (amount === null || amount === undefined || amount.trim() === '') {
+    return '—'
+  }
+  const value = Number(amount)
+  if (!Number.isFinite(value)) {
+    return '—'
+  }
+  const absolute = Math.abs(value)
+  const roundedWan = Math.abs(Number((value / 10_000).toFixed(1)))
+  if (absolute >= 100_000_000 || roundedWan >= 10_000) {
+    const scaled = value / 100_000_000
+    const text = scaled.toLocaleString('zh-TW', {
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 3,
+    })
+    return `${TWD_PREFIX}${text}亿`
+  }
+  if (absolute >= 10_000) {
+    const scaled = value / 10_000
+    const text = scaled.toLocaleString('zh-TW', {
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 1,
+    })
+    return `${TWD_PREFIX}${text}万`
+  }
+  return `${TWD_PREFIX}${value.toLocaleString('zh-TW', {
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 2,
+  })}`
+}
+
+/**
+ * 排行榜专用金额：原型使用「万」并保留一位小数（含 .0），零值显示 NT$0。
+ * 目标卡仍使用 formatTwdAmount 的「萬」缩写，避免两处口径互相影响。
+ */
+export function formatLeaderboardAmount(amount: string | null | undefined): string {
+  if (amount === null || amount === undefined || amount.trim() === '') {
+    return 'NT$0'
+  }
+  const value = Number(amount)
+  if (!Number.isFinite(value)) {
+    return '—'
+  }
+  if (value === 0) {
+    return 'NT$0'
+  }
+  if (Math.abs(value) >= 10_000) {
+    return `${TWD_PREFIX}${(value / 10_000).toFixed(1)} 万`
+  }
+  return `${TWD_PREFIX}${value.toLocaleString('zh-TW', {
+    maximumFractionDigits: 0,
+  })}`
+}
+
+export function formatTwdFull(amount: string | null | undefined): string {
+  if (amount === null || amount === undefined || amount.trim() === '') {
+    return '—'
+  }
+  const value = Number(amount)
+  if (!Number.isFinite(value)) {
+    return '—'
+  }
+  return `${TWD_PREFIX}${value.toLocaleString('zh-TW', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })}`
+}
+
+export function formatPercent(value: string | null | undefined): string {
+  if (value === null || value === undefined || value.trim() === '') {
+    return '—'
+  }
+  return `${value}%`
+}
+
+/** 进度环最多画满一圈，文字仍显示真实百分比。 */
+export function clampProgressPercent(value: string | null | undefined): number {
+  if (value === null || value === undefined) {
+    return 0
+  }
+  const parsed = Number(value)
+  if (!Number.isFinite(parsed)) {
+    return 0
+  }
+  return Math.min(100, Math.max(0, parsed))
+}
+
+export function remainingAmount(achieved: string, target: string | null | undefined): string {
+  if (target === null || target === undefined || target.trim() === '') {
+    return '—'
+  }
+  const achievedValue = Number(achieved)
+  const targetValue = Number(target)
+  if (!Number.isFinite(achievedValue) || !Number.isFinite(targetValue)) {
+    return '—'
+  }
+  return (targetValue - achievedValue).toFixed(2)
+}
+
+export function relativeTime(value: string, now: Date = new Date()): string {
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) {
+    return '—'
+  }
+  const diffMs = now.getTime() - date.getTime()
+  if (diffMs < 60_000) {
+    return '刚刚'
+  }
+  if (diffMs < 3_600_000) {
+    return `${Math.floor(diffMs / 60_000)} 分钟前`
+  }
+  if (diffMs < 86_400_000) {
+    return `${Math.floor(diffMs / 3_600_000)} 小时前`
+  }
+  const sameYear = date.getFullYear() === now.getFullYear()
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  const day = String(date.getDate()).padStart(2, '0')
+  return sameYear ? `${month}-${day}` : `${date.getFullYear()}-${month}-${day}`
+}
+
+export type CommunityCategory = 'EXPERIENCE' | 'DEAL_WIN' | 'TIPS'
+
+export const COMMUNITY_CATEGORY_LABELS: Record<CommunityCategory, string> = {
+  EXPERIENCE: '经验分享',
+  DEAL_WIN: '签单战报',
+  TIPS: '使用技巧',
+}
+
+export function communityCategoryLabel(category: CommunityCategory): string {
+  return COMMUNITY_CATEGORY_LABELS[category]
+}
+
+/** 版本分类标签只做短标签；历史分区标题按关键词回退。 */
+export function versionCategoryLabel(title: string): string {
+  if (title.includes('新增') || title.includes('新增') || title.includes('功能新增')) {
+    return '功能'
+  }
+  if (title.includes('优化') || title.includes('体验改进')) {
+    return '优化'
+  }
+  if (title.includes('修复') || title.includes('问题修复') || title.includes('缺陷')) {
+    return '修复'
+  }
+  if (title.includes('已知问题')) {
+    return '问题'
+  }
+  return '变更'
+}
+
+export function isMajorVersion(version: string): boolean {
+  return version.endsWith('.0.0')
+}
+
+export function versionSummary(entry: ReleaseNotesVersion, maxItems = 2): string[] {
+  const items: string[] = []
+  for (const section of entry.sections) {
+    for (const item of section.items) {
+      const parsed = parseReleaseNoteItem(item)
+      if (parsed.text !== '') {
+        items.push(parsed.text)
+      }
+      if (items.length >= maxItems) {
+        return items
+      }
+    }
+  }
+  return items
+}
+
+export function versionPrimaryCategory(entry: ReleaseNotesVersion): string {
+  return versionCategoryLabel(entry.sections[0]?.title ?? '')
+}

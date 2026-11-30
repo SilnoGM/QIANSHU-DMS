@@ -292,9 +292,10 @@ describe('DictionaryQueryService Type management reads', () => {
     const rowsSql = fixture.transactionClient.$queryRaw.mock.calls[1]?.[0]
     for (const sql of [countSql, rowsSql]) {
       const text = getSqlText(sql)
-      expect(text).toContain('strpos(lower(target."code"), lower(')
-      expect(text).toContain('strpos(lower(target."name"), lower(')
-      expect(text).toContain('lower(coalesce(target."description", \'\'))')
+      expect(text).toContain('POSITION(LOWER(')
+      expect(text).toContain('IN LOWER(COALESCE(target."code", \'\'))')
+      expect(text).toContain('IN LOWER(COALESCE(target."name", \'\'))')
+      expect(text).toContain('COALESCE(target."description", \'\')')
       expect(text).not.toMatch(/\b(?:LIKE|ILIKE)\b/u)
       expect(getSqlValues(sql)).toEqual(expect.arrayContaining([
         '%_ Status',
@@ -454,9 +455,10 @@ describe('DictionaryQueryService nested Item management reads', () => {
     const rowsSql = fixture.transactionClient.$queryRaw.mock.calls[1]?.[0]
     for (const sql of [countSql, rowsSql]) {
       const text = getSqlText(sql)
-      expect(text).toContain('strpos(lower(target."value"), lower(')
-      expect(text).toContain('strpos(lower(target."label"), lower(')
-      expect(text).toContain('lower(coalesce(target."description", \'\'))')
+      expect(text).toContain('POSITION(LOWER(')
+      expect(text).toContain('IN LOWER(COALESCE(target."value", \'\'))')
+      expect(text).toContain('IN LOWER(COALESCE(target."label", \'\'))')
+      expect(text).toContain('COALESCE(target."description", \'\')')
       expect(text).not.toMatch(/\b(?:LIKE|ILIKE)\b/u)
       expect(getSqlValues(sql)).toEqual(expect.arrayContaining([
         TYPE_ID,

@@ -1770,6 +1770,8 @@ test('真实 Chrome 覆盖管理员用户、角色、权限与审计 UI', {
     'sales-orders:payment',
     'sales-orders:read',
     'sales-orders:update',
+    'sales-performance:read',
+    'sales-performance:read-team',
     'sales-receipts:read',
     'sales-receipts:review',
     'sales-receipts:void',

@@ -2,6 +2,7 @@ import type { ExecutionContext } from '@nestjs/common'
 import { ConfigService } from '@nestjs/config'
 
 import { ApiException } from '../../../infrastructure/http/api.exception'
+import type { SessionCookieProvider } from '../providers/session-cookie.provider'
 import { CsrfProtectionGuard } from './csrf-protection.guard'
 
 const APP_ORIGIN = 'https://dms.example.com'
@@ -11,6 +12,7 @@ interface RequestFixture {
   headers?: object
   method?: unknown
   path?: string
+  url?: string
   rawHeaders?: unknown
 }
 
@@ -21,7 +23,9 @@ const validHeaders = {
   'x-qianshu-csrf': '1',
 }
 
-function createGuard(): CsrfProtectionGuard {
+function createGuard(
+  sessionCookieValue: string | null = null,
+): CsrfProtectionGuard {
   const configService = {
     getOrThrow: jest.fn((key: string) => {
       if (key !== 'auth.appOrigin') {
@@ -32,7 +36,11 @@ function createGuard(): CsrfProtectionGuard {
     }),
   } as unknown as ConfigService
 
-  return new CsrfProtectionGuard(configService)
+  const cookieProvider = {
+    readValue: jest.fn(() => sessionCookieValue),
+  } as unknown as SessionCookieProvider
+
+  return new CsrfProtectionGuard(configService, cookieProvider)
 }
 
 function createContext(request: RequestFixture): ExecutionContext {
@@ -220,6 +228,132 @@ describe('CsrfProtectionGuard', () => {
           method: 'POST',
           path: '/api/auth/login',
           headers: {},
+        }),
+      ),
+    )
+  })
+
+  it('allows mp bearer requests without a session cookie', () => {
+    const guard = createGuard()
+
+    expect(
+      guard.canActivate(
+        createContext({
+          method: 'POST',
+          url: '/api/mp/auth/login',
+          headers: { authorization: 'Bearer token-value' },
+        }),
+      ),
+    ).toBe(true)
+  })
+
+  it('treats the mp prefix case-insensitively and ignores the query string', () => {
+    const guard = createGuard()
+
+    expect(
+      guard.canActivate(
+        createContext({
+          method: 'POST',
+          url: '/API/MP/auth/login?from=test',
+          headers: { authorization: 'Bearer token-value' },
+        }),
+      ),
+    ).toBe(true)
+  })
+
+  it('does not apply the mp exception when a session cookie is present', () => {
+    const guard = createGuard('session-token')
+
+    expectCsrfRejected(() =>
+      guard.canActivate(
+        createContext({
+          method: 'POST',
+          url: '/api/mp/auth/login',
+          headers: {
+            authorization: 'Bearer token-value',
+            cookie: '__Host-qianshu_session=session-token',
+          },
+        }),
+      ),
+    )
+  })
+
+  it('does not apply the mp exception without a bearer token', () => {
+    const guard = createGuard()
+
+    expectCsrfRejected(() =>
+      guard.canActivate(
+        createContext({
+          method: 'POST',
+          url: '/api/mp/auth/bindings',
+          headers: { cookie: 'other=1' },
+        }),
+      ),
+    )
+  })
+
+  it.each([
+    '/api/mp/auth/login',
+    '/api/mp/auth/bind',
+  ])('allows pre-auth mp endpoint %s without a bearer token', (url) => {
+    const guard = createGuard()
+
+    expect(
+      guard.canActivate(
+        createContext({
+          method: 'POST',
+          url,
+          headers: {},
+        }),
+      ),
+    ).toBe(true)
+  })
+
+  it('does not allow pre-auth mp endpoints with a session cookie', () => {
+    const guard = createGuard('session-token')
+
+    expectCsrfRejected(() =>
+      guard.canActivate(
+        createContext({
+          method: 'POST',
+          url: '/api/mp/auth/login',
+          headers: {
+            cookie: '__Host-qianshu_session=session-token',
+          },
+        }),
+      ),
+    )
+  })
+
+  it('does not apply the mp exception to web routes', () => {
+    const guard = createGuard()
+
+    expectCsrfRejected(() =>
+      guard.canActivate(
+        createContext({
+          method: 'POST',
+          url: '/api/invoice-requests',
+          headers: { authorization: 'Bearer token-value' },
+        }),
+      ),
+    )
+  })
+
+  it('rejects duplicate authorization headers on the mp prefix', () => {
+    const guard = createGuard()
+
+    expectCsrfRejected(() =>
+      guard.canActivate(
+        createContext({
+          method: 'POST',
+          url: '/api/mp/auth/login',
+          headers: { authorization: 'Bearer token-value' },
+          rawHeaders: [
+            'authorization',
+            'Bearer one',
+            'authorization',
+            'Bearer two',
+          ],
         }),
       ),
     )

@@ -1,0 +1,62 @@
+{
+  "pages": [
+    "pages/login/index",
+    "pages/business/index",
+    "pages/profile/index",
+    "pages/todos/index",
+    "pages/invoice/index",
+    "pages/purchase/index",
+    "pages/sales/index",
+    "pages/finance/index",
+    "pages/my-profile/index",
+    "pages/bindings/index",
+    "pages/security/index",
+    "pages/about/index"
+  ],
+  "window": {
+    "navigationBarTitleText": "千树数管系统小助理",
+    "navigationBarBackgroundColor": "@navBgColor",
+    "navigationBarTextStyle": "@navTextStyle",
+    "backgroundColor": "@bgColor",
+    "backgroundTextStyle": "@bgTextStyle"
+  },
+  "tabBar": {
+    "custom": true,
+    "color": "@tabColor",
+    "selectedColor": "@tabSelectedColor",
+    "backgroundColor": "@tabBgColor",
+    "borderStyle": "@tabBorderStyle",
+    "list": [
+      {
+        "pagePath": "pages/business/index",
+        "text": "业务"
+      },
+      {
+        "pagePath": "pages/todos/index",
+        "text": "待办"
+      },
+      {
+        "pagePath": "pages/profile/index",
+        "text": "我的"
+      }
+    ]
+  },
+  "usingComponents": {
+    "t-icon": "tdesign-miniprogram/icon/icon",
+    "ui-page-shell": "/components/ui/page-shell/index",
+    "ui-group": "/components/ui/group/index",
+    "ui-cell": "/components/ui/cell/index",
+    "ui-card": "/components/ui/card/index",
+    "ui-button": "/components/ui/button/index",
+    "ui-status-view": "/components/ui/status-view/index",
+    "ui-tag": "/components/ui/tag/index",
+    "ui-shortcut": "/components/ui/shortcut/index",
+    "ui-avatar": "/components/ui/avatar/index",
+    "ui-segmented": "/components/ui/segmented/index"
+  },
+  "darkmode": true,
+  "themeLocation": "theme.json",
+  "style": "v2",
+  "lazyCodeLoading": "requiredComponents",
+  "sitemapLocation": "sitemap.json"
+}

@@ -131,6 +131,19 @@ describe('machine viewing appointments against PostgreSQL', () => {
         },
       }],
     })
+    await seedNotificationEventChannel(prisma, {
+      eventType: 'MACHINE_VIEWING_APPOINTMENT_FEEDBACK',
+      channel: 'IN_APP',
+      sendMethod: 'IN_APP',
+      messages: [{
+        kind: 'TEXT',
+        payload: {
+          title: '看机预约反馈 {{appointmentNo}}',
+          content: '时间：{{appointmentTime}}\n反馈：{{feedback}}',
+          linkUrl: null,
+        },
+      }],
+    })
   })
 
   afterAll(async () => {
@@ -398,6 +411,50 @@ describe('machine viewing appointments against PostgreSQL', () => {
     expect(lockedEdit).toMatchObject({ code: 'MACHINE_VIEWING_STATE_CHANGED', status: 409 })
   })
 
+  it('notifies the appointment submitter only on the first feedback submission', async () => {
+    const created = await service.create(
+      commandContext(operationsId),
+      input({ customerName: '反馈通知' }),
+      randomUUID(),
+      NOW,
+    )
+    expect(created.status).toBe('APPOINTED')
+
+    const fedBack = await service.transition(
+      commandContext(purchasingId),
+      created.id,
+      { status: 'FEEDBACK_GIVEN', feedback: '客户到场，倾向年底下单。' },
+    )
+    expect(fedBack).toMatchObject({ status: 'FEEDBACK_GIVEN', feedback: '客户到场，倾向年底下单。' })
+
+    const notification = await prisma.notification.findFirst({
+      where: { eventType: 'MACHINE_VIEWING_APPOINTMENT_FEEDBACK', sourceId: created.id },
+      select: { id: true, status: true, variables: true },
+    })
+    expect(notification).not.toBeNull()
+    expect(notification?.status).toBe('COMPLETED')
+    expect(notification?.variables).toMatchObject({
+      appointmentNo: created.appointmentNo,
+      customerName: '反馈通知',
+      feedback: '客户到场，倾向年底下单。',
+    })
+
+    const inboxItems = await prisma.notificationInboxItem.findMany({
+      where: { notificationId: notification!.id },
+      select: { userId: true },
+    })
+    expect(inboxItems.map(item => item.userId)).toEqual([operationsId])
+
+    await service.transition(
+      commandContext(purchasingId),
+      created.id,
+      { status: 'FEEDBACK_GIVEN', feedback: '客户到场，已经下单。' },
+    )
+    await expect(prisma.notification.count({
+      where: { eventType: 'MACHINE_VIEWING_APPOINTMENT_FEEDBACK', sourceId: created.id },
+    })).resolves.toBe(1)
+  })
+
   it('cancels before feedback and records the optional reason only in audit', async () => {
     const created = await service.create(
       commandContext(operationsId),
@@ -593,5 +650,38 @@ describe('machine viewing appointments against PostgreSQL', () => {
 
     await expect(queries.listForActor(purchasingId, { page: 1, pageSize: 100, dateFrom: '2026-02-31' }))
       .rejects.toMatchObject({ code: 'MACHINE_VIEWING_VALIDATION_FAILED', status: 422 })
+  })
+
+  it('matches simplified and traditional customer names in both directions', async () => {
+    const traditional = await service.create(
+      commandContext(purchasingId),
+      input({ appointmentDay: 6, customerName: '陳大文' }),
+      randomUUID(),
+      NOW,
+    )
+    const simplified = await service.create(
+      commandContext(purchasingId),
+      input({ appointmentDay: 7, customerName: '陈大文' }),
+      randomUUID(),
+      NOW,
+    )
+
+    const bySimplified = await queries.listForActor(purchasingId, {
+      page: 1,
+      pageSize: 100,
+      keyword: '陈大文',
+    })
+    expect(bySimplified.items.map(item => item.id)).toEqual(
+      expect.arrayContaining([traditional.id, simplified.id]),
+    )
+
+    const byTraditional = await queries.listForActor(purchasingId, {
+      page: 1,
+      pageSize: 100,
+      keyword: '陳大文',
+    })
+    expect(byTraditional.items.map(item => item.id)).toEqual(
+      expect.arrayContaining([traditional.id, simplified.id]),
+    )
   })
 })

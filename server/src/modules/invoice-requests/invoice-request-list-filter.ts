@@ -1,4 +1,5 @@
 import { Prisma } from '../../generated/prisma/client'
+import { buildKeywordSearch, keywordContains } from '../../infrastructure/search/keyword-search'
 import { INVOICE_REQUEST_STATUS_VALUES } from './invoice-request.contract'
 import { INVOICE_SETTLE_WAIT_HOURS } from './invoice-request.logic'
 
@@ -34,7 +35,7 @@ export function buildInvoiceRequestListWhere(
   filter: InvoiceRequestListFilterInput,
   options: { now?: Date, omitStatus?: boolean } = {},
 ): Prisma.InvoiceRequestWhereInput {
-  const keyword = filter.keyword?.trim()
+  const keywordSearch = buildKeywordSearch(filter.keyword)
   const status = options.omitStatus === true ? undefined : filter.status
   // 计数基准必须忽略二级视图，否则等待中/可结算会互相排斥、拿不到同一分母。
   const issuedView = options.omitStatus === true ? undefined : filter.issuedView
@@ -48,17 +49,17 @@ export function buildInvoiceRequestListWhere(
   return {
     ...(filter.ownerId === undefined ? {} : { createdById: filter.ownerId }),
     ...statusCondition,
-    ...(keyword === undefined || keyword === ''
+    ...(keywordSearch.isEmpty
       ? {}
       : {
-          OR: [
-            { invoiceNo: { contains: keyword, mode: 'insensitive' } },
-            { buyerName: { contains: keyword, mode: 'insensitive' } },
-            { buyerTaxId: { contains: keyword, mode: 'insensitive' } },
-            { invoiceRemark: { contains: keyword, mode: 'insensitive' } },
-            { internalRemark: { contains: keyword, mode: 'insensitive' } },
-            { recipientName: { contains: keyword, mode: 'insensitive' } },
-          ],
+          OR: keywordSearch.variants.flatMap(variant => [
+            { invoiceNo: keywordContains(variant) },
+            { buyerName: keywordContains(variant) },
+            { buyerTaxId: keywordContains(variant) },
+            { invoiceRemark: keywordContains(variant) },
+            { internalRemark: keywordContains(variant) },
+            { recipientName: keywordContains(variant) },
+          ]),
         }),
   }
 }

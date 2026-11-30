@@ -1,0 +1,6 @@
+{
+  "component": true,
+  "usingComponents": {
+    "ui-status-view": "/components/ui/status-view/index"
+  }
+}

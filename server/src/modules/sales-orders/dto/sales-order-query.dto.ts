@@ -304,3 +304,14 @@ export class SalesOrderPaymentIdParamDto extends SalesOrderIdParamDto {
   @Matches(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/u)
   paymentId!: string
 }
+
+export class SalesOrderCalendarQueryDto {
+  @ApiProperty({ type: 'string', example: '2026-11', description: '自然月，格式 YYYY-MM。' })
+  @Matches(/^\d{4}-(?:0[1-9]|1[0-2])$/u)
+    month!: string
+
+  @ApiPropertyOptional({ type: 'string', format: 'date', example: '2026-11-29', description: '可选；传入时额外返回该日订单明细。' })
+  @IsOptional()
+  @Matches(/^\d{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])$/u)
+    date?: string
+}

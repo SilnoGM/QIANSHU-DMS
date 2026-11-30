@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common'
 import { Prisma } from '../../generated/prisma/client'
 import { PrismaService } from '../../infrastructure/database/prisma.service'
+import { buildKeywordSearch, keywordContains } from '../../infrastructure/search/keyword-search'
 import { DataScopeService, dataScopeFallback, resolveDataScopeActor } from '../access-control/data-scope.service'
 import { DictionaryLookupService } from '../dictionaries/dictionary-lookup.service'
 import type { ContainerBatchListQueryDto } from './container-batch.dto'
@@ -69,19 +70,18 @@ export class OperationsOceanContainerService {
     options: { personalOnly: boolean, measure: 'own' | 'all', dataScope: 'SELF' | 'ALL' },
   ): Promise<OperationsOceanContainerPageDto> {
     const personal = personalWhere(actorUserId)
-    const search = query.search?.trim()
-    const match = search === undefined || search === '' ? null : { contains: search, mode: 'insensitive' as const }
+    const keywordSearch = buildKeywordSearch(query.search)
     const where: Prisma.ContainerBatchWhereInput = {
       ...(options.personalOnly ? { items: { some: personal } } : {}),
       ...(query.warehouseValue ? { warehouseValue: query.warehouseValue } : {}),
-      ...(match === null ? {} : { OR: [
-        { containerBatchName: match },
-        { containerBatchNo: match },
+      ...(keywordSearch.isEmpty ? {} : { OR: keywordSearch.variants.flatMap(variant => [
+        { containerBatchName: keywordContains(variant) },
+        { containerBatchNo: keywordContains(variant) },
         // SELF 只按包含本人明细的那一行匹配收件人，避免同柜他人的姓名把柜次带回“我的柜次”。
         options.personalOnly
-          ? { items: { some: { ...personal, recipientName: match } } }
-          : { items: { some: { recipientName: match } } },
-      ] }),
+          ? { items: { some: { ...personal, recipientName: keywordContains(variant) } } }
+          : { items: { some: { recipientName: keywordContains(variant) } } },
+      ]) }),
     }
     return this.prisma.$transaction(async tx => {
       const rows = await tx.containerBatch.findMany({ where, select: overviewSelect, skip: (query.page - 1) * query.pageSize, take: query.pageSize, orderBy: { containerBatchNo: 'desc' } })

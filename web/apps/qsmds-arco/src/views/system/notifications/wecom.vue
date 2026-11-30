@@ -55,6 +55,11 @@ const memberModalOpen = ref(false)
 const memberApp = ref<WecomAppDto | null>(null)
 const members = ref<WecomMembershipDto[]>([])
 const memberUserId = ref<string | undefined>(undefined)
+const verifyingMemberId = ref<string | null>(null)
+const verifyBatchOpen = ref(false)
+const verifyBatchRunning = ref(false)
+const unverifiedMembers = computed(() => members.value.filter(member => member.verifiedAt === null))
+const verifyBatchCount = computed(() => Math.min(unverifiedMembers.value.length, 50))
 const bindingModalOpen = ref(false)
 const bindingDraft = ref({ userId: undefined as string | undefined, wecomUserId: '', displayName: '' })
 const targetModalOpen = ref(false)
@@ -149,6 +154,10 @@ function membershipLabel(status: string): string {
     return '失效'
   }
   return '停用'
+}
+
+function membershipVerificationLabel(member: WecomMembershipDto): string {
+  return member.verifiedAt === null ? '待验证' : '已验证'
 }
 
 async function load(): Promise<void> {
@@ -339,12 +348,78 @@ async function openMembers(app: WecomAppDto): Promise<void> {
   memberApp.value = app
   memberUserId.value = undefined
   try {
-    const result = await notificationsApi.wecom.apps.members.list(app.id, new AbortController().signal)
-    members.value = result.data
+    await refreshMembers()
     memberModalOpen.value = true
   }
   catch (failure) {
     toast.error(getApiClientFailureMessage(failure, '应用成员加载失败'))
+  }
+}
+
+async function refreshMembers(): Promise<void> {
+  const app = memberApp.value
+  if (app === null) {
+    return
+  }
+  const result = await notificationsApi.wecom.apps.members.list(app.id, new AbortController().signal)
+  members.value = result.data
+}
+
+async function verifyMember(member: WecomMembershipDto): Promise<void> {
+  const app = memberApp.value
+  if (app === null || verifyingMemberId.value !== null) {
+    return
+  }
+  verifyingMemberId.value = member.userId
+  try {
+    await notificationsApi.wecom.apps.members.verify(app.id, member.userId)
+    toast.success(`${member.userName} 验证成功`)
+    await refreshMembers()
+  }
+  catch (failure) {
+    toast.error(getApiClientFailureMessage(failure, `${member.userName} 验证失败`))
+  }
+  finally {
+    verifyingMemberId.value = null
+  }
+}
+
+function openVerifyBatch(): void {
+  if (unverifiedMembers.value.length === 0) {
+    toast.error('当前没有待验证成员')
+    return
+  }
+  verifyBatchOpen.value = true
+}
+
+async function confirmVerifyBatch(): Promise<void> {
+  const app = memberApp.value
+  if (app === null || verifyBatchRunning.value) {
+    return
+  }
+  const userIds = unverifiedMembers.value.slice(0, 50).map(member => member.userId)
+  verifyBatchRunning.value = true
+  try {
+    const response = await notificationsApi.wecom.apps.members.verifyBatch(app.id, {
+      userIds,
+      skipVerified: true,
+    })
+    const result = response.data
+    if (result.failed === 0) {
+      toast.success(`成员验证完成：成功 ${result.verified}，跳过 ${result.skipped}`)
+    }
+    else {
+      const firstFailure = result.results.find(item => item.status === 'FAILED')
+      toast.error(`验证完成：成功 ${result.verified}，失败 ${result.failed}${firstFailure?.message === undefined ? '' : `；${firstFailure.message}`}`)
+    }
+    verifyBatchOpen.value = false
+    await refreshMembers()
+  }
+  catch (failure) {
+    toast.error(getApiClientFailureMessage(failure, '批量验证成员失败'))
+  }
+  finally {
+    verifyBatchRunning.value = false
   }
 }
 
@@ -965,8 +1040,14 @@ onMounted(load)
   <QsGenericModal v-model="memberModalOpen" title="应用可见成员" size="lg" :submitting="busy" @update:model-value="memberModalOpen = $event">
     <div class="flex flex-col gap-3">
       <p class="qs-type-meta text-muted-foreground m-0">
-        应用：{{ memberApp?.name ?? '—' }}。成员还需要在企业微信后台处于应用可见范围。
+        应用：{{ memberApp?.name ?? '—' }}。成员还需要在企业微信后台处于应用可见范围；验证会向员工发送一条测试消息。
       </p>
+      <div v-if="canManageMembers" class="flex flex-wrap gap-2 items-center justify-between">
+        <span class="qs-type-meta text-muted-foreground">待验证 {{ unverifiedMembers.length }} 人</span>
+        <FaButton variant="outline" :disabled="busy || unverifiedMembers.length === 0" @click="openVerifyBatch">
+          验证未验证成员（{{ unverifiedMembers.length }}）
+        </FaButton>
+      </div>
       <div v-if="canManageMembers" class="flex gap-2 items-end">
         <label class="flex flex-1 flex-col gap-1 min-w-0">
           <span class="qs-type-compact-label">添加员工</span>
@@ -983,15 +1064,51 @@ onMounted(load)
             <span class="qs-type-body-medium">{{ member.userName }}</span>
             <span class="qs-type-meta text-muted-foreground ml-2">{{ member.username }}</span>
             <p class="qs-type-meta text-muted-foreground m-0">
-              {{ membershipLabel(member.status) }}
+              {{ membershipLabel(member.status) }} · {{ membershipVerificationLabel(member) }}
             </p>
           </div>
-          <FaButton v-if="canManageMembers" variant="ghost" size="sm" :disabled="busy" @click="removeMember(member)">
-            移除
-          </FaButton>
+          <div v-if="canManageMembers" class="flex shrink-0 gap-1">
+            <FaButton
+              variant="ghost"
+              size="sm"
+              :loading="verifyingMemberId === member.userId"
+              :disabled="busy || verifyingMemberId !== null"
+              @click="verifyMember(member)"
+            >
+              {{ member.verifiedAt === null ? '验证' : '重新验证' }}
+            </FaButton>
+            <FaButton variant="ghost" size="sm" :disabled="busy" @click="removeMember(member)">
+              移除
+            </FaButton>
+          </div>
         </div>
       </div>
     </div>
+  </QsGenericModal>
+
+  <QsGenericModal
+    v-model="verifyBatchOpen"
+    title="验证应用成员"
+    size="sm"
+    :submitting="verifyBatchRunning"
+    @update:model-value="value => { if (!verifyBatchRunning) verifyBatchOpen = value }"
+  >
+    <p class="text-sm m-0">
+      将对「{{ memberApp?.name ?? '—' }}」的 {{ verifyBatchCount }} 名待验证成员逐个发送测试消息，验证通过后这些成员才会接收该应用的通知。
+    </p>
+    <p v-if="unverifiedMembers.length > 50" class="text-xs text-muted-foreground mb-0 mt-2">
+      单次最多验证 50 人，本次只处理前 50 名。
+    </p>
+    <template #footer>
+      <div class="flex gap-2 justify-end">
+        <FaButton variant="outline" :disabled="verifyBatchRunning" @click="verifyBatchOpen = false">
+          取消
+        </FaButton>
+        <FaButton :loading="verifyBatchRunning" @click="confirmVerifyBatch">
+          开始验证
+        </FaButton>
+      </div>
+    </template>
   </QsGenericModal>
 
   <QsGenericModal v-model="bindingModalOpen" title="新增员工绑定" size="lg" :submitting="busy" @update:model-value="bindingModalOpen = $event">

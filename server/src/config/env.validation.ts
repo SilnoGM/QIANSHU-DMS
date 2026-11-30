@@ -328,6 +328,27 @@ function normalizeIpfoxyEnvironment(
   }
 }
 
+function normalizeOptionalCredential(
+  value: unknown,
+  key: string,
+): string | null {
+  if (value === undefined || value === null) {
+    return null
+  }
+  if (typeof value !== 'string') {
+    throw validationError(key, 'must be a string')
+  }
+
+  const trimmed = value.trim()
+  if (trimmed.length === 0) {
+    return null
+  }
+  if (trimmed.length > 256 || /\s/u.test(trimmed)) {
+    throw validationError(key, 'must be a token without whitespace')
+  }
+  return trimmed
+}
+
 /**
  * 企业微信应用 Secret 的静态加密密钥；只有配置 WECOM 应用时才需要。
  * 只校验格式，不在这里要求必填，避免未启用 WECOM 的环境启动失败。
@@ -382,6 +403,8 @@ export function validateEnvironment(
   IPFOXY_API_ID: string | null
   IPFOXY_API_TOKEN: string | null
   PROXY_NODE_SECRET_KEY: string | null
+  MP_APP_ID: string | null
+  MP_APP_SECRET: string | null
   WECOM_APP_SECRET_KEY: string | null
   AUTH_USERNAME_HMAC_KEY?: string
   AUTH_USER_ID_HMAC_KEY?: string
@@ -413,9 +436,13 @@ export function validateEnvironment(
     IPFOXY_API_ID: string | null
     IPFOXY_API_TOKEN: string | null
     PROXY_NODE_SECRET_KEY: string | null
-  WECOM_APP_SECRET_KEY: string | null
+    MP_APP_ID: string | null
+    MP_APP_SECRET: string | null
+    WECOM_APP_SECRET_KEY: string | null
   } = {
     ...input,
+    MP_APP_ID: normalizeOptionalCredential(input.MP_APP_ID, 'MP_APP_ID'),
+    MP_APP_SECRET: normalizeOptionalCredential(input.MP_APP_SECRET, 'MP_APP_SECRET'),
     NODE_ENV: nodeEnvironment,
     PORT: normalizePort(input.PORT),
     DATABASE_URL: normalizeDatabaseUrl(input.DATABASE_URL),

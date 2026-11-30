@@ -6,6 +6,7 @@ import {
   SESSION_TOUCH_WINDOW_MS,
 } from '../../config/auth.config'
 import {
+  type AuthChannel,
   type Prisma,
   SessionRevokedReason,
   UserStatus,
@@ -31,10 +32,12 @@ type DatabaseClockRow = Readonly<{
 
 type LockedSessionRow = Readonly<{
   absoluteExpiresAt: Date
+  channel: AuthChannel
   createdAt: Date
   displayName: string
   idleExpiresAt: Date
   lastActivityAt: Date
+  mpIdentityId: string | null
   mustChangePassword: boolean
   revokedAt: Date | null
   sessionAuthVersion: number
@@ -55,11 +58,14 @@ export type SessionUserSnapshot = Readonly<{
 
 export type AuthenticatedSession = Readonly<{
   absoluteExpiresAt: Date
+  // 运行期由本服务填充；既有测试夹具可省略，省略按 WEB 处理。
+  channel?: AuthChannel
   createdAt: Date
   displayName: string
   id: string
   idleExpiresAt: Date
   lastActivityAt: Date
+  mpIdentityId?: string | null
   mustChangePassword: boolean
   userId: string
   username: string
@@ -92,7 +98,13 @@ export class AuthSessionService {
   async createInTransaction(
     transaction: AuthSessionTransaction,
     user: SessionUserSnapshot,
+    options: Readonly<{
+      channel?: AuthChannel
+      mpIdentityId?: string | null
+    }> = {},
   ): Promise<IssuedSession> {
+    const channel = options.channel ?? 'WEB'
+    const mpIdentityId = options.mpIdentityId ?? null
     const databaseNow = await this.readDatabaseNow(transaction)
     const generatedToken = this.tokenProvider.generate()
     const absoluteExpiresAt = new Date(
@@ -113,6 +125,8 @@ export class AuthSessionService {
         // 后续意外持有或修改 provider 返回的 Buffer。
         tokenHash: Uint8Array.from(generatedToken.tokenHash),
         authVersion: user.authVersion,
+        channel,
+        mpIdentityId,
         createdAt: databaseNow,
         lastActivityAt: databaseNow,
         idleExpiresAt,
@@ -127,6 +141,8 @@ export class AuthSessionService {
         userId: user.id,
         username: user.username,
         displayName: user.displayName,
+        channel,
+        mpIdentityId,
         mustChangePassword: user.mustChangePassword,
         createdAt: databaseNow,
         lastActivityAt: databaseNow,
@@ -173,6 +189,28 @@ export class AuthSessionService {
     })
 
     return result.count
+  }
+
+  /** 小程序按绑定撤销：只影响该微信签发的会话，其他绑定不受影响。 */
+  async revokeAllForBindingInTransaction(
+    transaction: AuthSessionTransaction,
+    userId: string,
+    mpIdentityId: string,
+    reason: SessionRevokedReason,
+  ): Promise<number> {
+    const databaseNow = await this.readDatabaseNow(transaction)
+    const result = await transaction.authSession.updateMany({
+      where: { userId, mpIdentityId, revokedAt: null },
+      data: { revokedAt: databaseNow, revokedReason: reason },
+    })
+
+    return result.count
+  }
+
+  countActiveForBinding(mpIdentityId: string): Promise<number> {
+    return this.prisma.authSession.count({
+      where: { mpIdentityId, revokedAt: null },
+    })
   }
 
   async revokeSession(
@@ -224,6 +262,8 @@ export class AuthSessionService {
           SELECT
             s.token_hash AS "tokenHash",
             s.auth_version AS "sessionAuthVersion",
+            s.channel AS "channel",
+            s.mp_identity_id AS "mpIdentityId",
             s.created_at AS "createdAt",
             s.last_activity_at AS "lastActivityAt",
             s.idle_expires_at AS "idleExpiresAt",
@@ -295,6 +335,8 @@ export class AuthSessionService {
             userId: row.userId,
             username: row.username,
             displayName: row.displayName,
+            channel: row.channel,
+            mpIdentityId: row.mpIdentityId,
             mustChangePassword: row.mustChangePassword,
             createdAt: row.createdAt,
             lastActivityAt,

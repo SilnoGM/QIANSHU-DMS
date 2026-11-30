@@ -130,6 +130,7 @@ describe('AuditService', () => {
         correlationId: 'correlation-123',
         reasonCode: 'ADMIN_REQUEST',
         sourceIpHash: SOURCE_IP_HASH,
+        clientChannel: 'WEB',
         metadata,
       },
     })

@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common'
 
 import { Prisma } from '../../../generated/prisma/client'
 import { PrismaService } from '../../../infrastructure/database/prisma.service'
+import { buildKeywordSearch, keywordContains } from '../../../infrastructure/search/keyword-search'
 import { DataScopeService, dataScopeFallback, resolveDataScopeActor } from '../../access-control/data-scope.service'
 import { fundAccountScopeWhere } from './fund-account-access'
 import type {
@@ -56,20 +57,10 @@ function buildFundAccountWhere(
       : {
           user: {
             is: {
-              OR: [
-                {
-                  username: {
-                    contains: query.search,
-                    mode: 'insensitive' as const,
-                  },
-                },
-                {
-                  displayName: {
-                    contains: query.search,
-                    mode: 'insensitive' as const,
-                  },
-                },
-              ],
+              OR: buildKeywordSearch(query.search).variants.flatMap(variant => [
+                { username: keywordContains(variant) },
+                { displayName: keywordContains(variant) },
+              ]),
             },
           },
         }),

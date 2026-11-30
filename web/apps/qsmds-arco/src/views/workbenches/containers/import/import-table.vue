@@ -6,6 +6,7 @@ import QsGenericTable from '@/components/business/QsGenericTable/index.vue'
 import QsTableStackedCell from '@/components/business/QsGenericTable/QsTableStackedCell.vue'
 import QsTableStackedLine from '@/components/business/QsGenericTable/QsTableStackedLine.vue'
 import { useCurrencyCatalog } from '@/currency-catalog/use-currency-catalog'
+import { createSearchMatcher } from '@/utils/search-keyword'
 import { formatContainerMeasurement, formatContainerWeight } from '../display.logic'
 import ImportMatchSummary from './import-match-summary.vue'
 
@@ -17,7 +18,17 @@ const { currencies, errorMessage: currencyError } = useCurrencyCatalog()
 const page = ref(1)
 const pageSize = ref(20)
 const search = ref('')
-const filtered = computed(() => props.rows.filter(row => (props.status === 'ALL' || row.displayStatus === props.status) && (!search.value.trim() || [row.goodsName, row.oceanShippingMarkText, row.warehouseReceiptReference, row.selectedShipment?.shippingMarkText, row.selectedShipment?.shipmentNo].some(value => value?.toLocaleLowerCase().includes(search.value.trim().toLocaleLowerCase())))))
+const filtered = computed(() => {
+  const matcher = createSearchMatcher(search.value)
+  return props.rows.filter(row => (props.status === 'ALL' || row.displayStatus === props.status)
+    && matcher([
+      row.goodsName,
+      row.oceanShippingMarkText,
+      row.warehouseReceiptReference,
+      row.selectedShipment?.shippingMarkText,
+      row.selectedShipment?.shipmentNo,
+    ]))
+})
 const visibleRows = computed(() => filtered.value.slice((page.value - 1) * pageSize.value, page.value * pageSize.value))
 watch([() => props.status, search, pageSize], () => page.value = 1)
 watch(() => filtered.value.length, count => page.value = Math.max(1, Math.min(page.value, Math.ceil(count / pageSize.value))))

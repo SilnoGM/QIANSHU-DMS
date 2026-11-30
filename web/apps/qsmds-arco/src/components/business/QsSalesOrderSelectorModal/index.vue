@@ -6,6 +6,7 @@ import type {
 import type { QsStatusSwitchItem } from '@/components/business/QsStatusSwitchToolbar/types'
 import QsGenericModal from '@/components/business/QsGenericModal/index.vue'
 import QsPersonDisplay from '@/components/business/QsPersonDisplay/index.vue'
+import QsSearchInput from '@/components/business/QsSearchInput/index.vue'
 import QsStatusSwitchToolbar from '@/components/business/QsStatusSwitchToolbar/index.vue'
 import {
   formatSalesOrderLineCount,
@@ -235,25 +236,16 @@ watch(() => props.modelValue, (open) => {
         data-slot="sales-order-selector-toolbar"
         class="pb-4 border-b border-border/70 shrink-0 gap-3 grid sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center"
       >
-        <form class="flex gap-2 min-w-0" role="search" @submit.prevent="search">
-          <FaInput
-            v-model="keywordDraft"
-            class="flex-1 min-w-0"
-            placeholder="搜索销售订单号或客户名"
-            aria-label="搜索销售订单号或客户名"
-            :disabled="disabled || loading"
-          />
-          <FaButton
-            type="submit"
-            variant="outline"
-            class="px-0 shrink-0 size-11 sm:px-4 sm:size-auto"
-            :disabled="disabled || loading"
-            aria-label="搜索销售订单"
-          >
-            <FaIcon name="i-lucide:search" class="size-4" aria-hidden="true" />
-            <span class="hidden sm:inline">搜索</span>
-          </FaButton>
-        </form>
+        <QsSearchInput
+          v-model="keywordDraft"
+          class="min-w-0"
+          button-label="搜索"
+          role="search"
+          placeholder="搜索销售订单号或客户名"
+          aria-label="搜索销售订单号或客户名"
+          :disabled="disabled || loading"
+          @search="search"
+        />
 
         <div class="flex flex-wrap gap-2 items-center sm:justify-end">
           <FaTag variant="outline" class="text-primary qs-type-status-tag border-primary/30 bg-primary/5">

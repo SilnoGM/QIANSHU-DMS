@@ -4,6 +4,7 @@ import { AuditModule } from './modules/audit/audit.module'
 import { AuthModule } from './modules/auth/auth.module'
 import { AuthenticationGuard } from './modules/auth/guards/authentication.guard'
 import { CsrfProtectionGuard } from './modules/auth/guards/csrf-protection.guard'
+import { MpAuthenticationGuard } from './modules/mp-auth/guards/mp-authentication.guard'
 import { PasswordChangeRequiredGuard } from './modules/auth/guards/password-change-required.guard'
 import { PermissionGuard } from './modules/auth/guards/permission.guard'
 import { PermissionsModule } from './modules/permissions/permissions.module'
@@ -60,6 +61,7 @@ describe('AppModule authentication composition', () => {
     expect(guardClasses).toEqual([
       CsrfProtectionGuard,
       AuthenticationGuard,
+      MpAuthenticationGuard,
       PasswordChangeRequiredGuard,
       PermissionGuard,
     ])
