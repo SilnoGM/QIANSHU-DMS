@@ -1274,6 +1274,7 @@
       "apps/qsmds-arco/src/components/business/QsSalesOrderProductsEditorModal/Panel.vue",
       "apps/qsmds-arco/src/views/admin/product-management/media/product-image-board.vue",
       "apps/qsmds-arco/src/views/admin/product-management/media/product-video-board.vue",
+      "apps/qsmds-arco/src/views/home/components/HomeBannerCarousel.vue",
       "apps/qsmds-arco/src/views/operations/goods-storage/index.vue",
       "apps/qsmds-arco/src/views/operations/ocean-containers/change-modal.vue",
       "apps/qsmds-arco/src/views/operations/purchase-orders/purchase-order-change-records.vue",
@@ -1618,6 +1619,7 @@
     "source": "iconify",
     "usages": [
       "apps/qsmds-arco/src/components/business/QsReconciliationLineSwitcher/index.vue",
+      "apps/qsmds-arco/src/views/home/components/HomeOrderCalendar.vue",
       "packages/components/src/basic/image-preview/preview.vue"
     ]
   },
@@ -1635,6 +1637,7 @@
       "apps/qsmds-arco/src/components/business/QsReconciliationLineSwitcher/index.vue",
       "apps/qsmds-arco/src/components/business/QsStatusSwitchToolbar/index.vue",
       "apps/qsmds-arco/src/views/admin/product-management/list/index.vue",
+      "apps/qsmds-arco/src/views/home/components/HomeOrderCalendar.vue",
       "apps/qsmds-arco/src/views/operations/sales-orders/index.vue",
       "apps/qsmds-arco/src/views/system/notifications/events/index.vue",
       "packages/components/src/basic/image-preview/preview.vue",
@@ -1723,6 +1726,12 @@
       "apps/qsmds-arco/src/views/component_library/business/components/GenericDrawerShowcase.vue",
       "apps/qsmds-arco/src/views/component_library/business/components/GenericModalShowcase.vue",
       "apps/qsmds-arco/src/views/component_library/business/components/SalesOrderSelectorModalShowcase.vue",
+      "apps/qsmds-arco/src/views/home/components/HomeBannerCarousel.vue",
+      "apps/qsmds-arco/src/views/home/components/HomeOrderCalendar.vue",
+      "apps/qsmds-arco/src/views/home/components/HomePostsCard.vue",
+      "apps/qsmds-arco/src/views/home/components/HomeRankingCard.vue",
+      "apps/qsmds-arco/src/views/home/components/HomeTargetCard.vue",
+      "apps/qsmds-arco/src/views/home/components/HomeVersionsCard.vue",
       "apps/qsmds-arco/src/views/operations/goods-storage/index.vue",
       "apps/qsmds-arco/src/views/operations/network-ads/static-nodes/index.vue",
       "apps/qsmds-arco/src/views/operations/sales-orders/sales-order-records-modal.vue",
@@ -1780,6 +1789,7 @@
       "apps/qsmds-arco/src/views/admin/fund-account-management/list/fund-account-create-modal.vue",
       "apps/qsmds-arco/src/views/admin/product-management/list/index.vue",
       "apps/qsmds-arco/src/views/component_library/basic/components/QsToastShowcase.vue",
+      "apps/qsmds-arco/src/views/home/components/HomeTargetCard.vue",
       "apps/qsmds-arco/src/views/operations/purchase-orders/purchase-order-list-payment-action.vue",
       "apps/qsmds-arco/src/views/operations/sales-orders/sales-order-terminate-modal.vue",
       "apps/qsmds-arco/src/views/operations/warehouse-arrivals/packaging-history-modal.vue",
@@ -2100,6 +2110,15 @@
     ]
   },
   {
+    "name": "i-lucide:crown",
+    "label": "i-lucide:crown",
+    "category": "通用图标",
+    "source": "iconify",
+    "usages": [
+      "apps/qsmds-arco/src/views/home/components/RankingMedal.vue"
+    ]
+  },
+  {
     "name": "i-lucide:database",
     "label": "i-lucide:database",
     "category": "通用图标",
@@ -2283,6 +2302,7 @@
       "apps/qsmds-arco/src/components/business/QsSalesOrderDesc/index.vue",
       "apps/qsmds-arco/src/components/business/QsSalesOrderDrawer/OrderDocument.vue",
       "apps/qsmds-arco/src/components/business/QsSalesOrderDrawer/OrderRecords.vue",
+      "apps/qsmds-arco/src/views/home/components/HomeOrderCalendar.vue",
       "apps/qsmds-arco/src/views/operations/personal-finance/fund-accounts/index.vue",
       "apps/qsmds-arco/src/views/operations/purchase-orders/purchase-order-document-modal.vue",
       "apps/qsmds-arco/src/views/operations/purchase-orders/purchase-order-record-list.vue",
@@ -2334,6 +2354,7 @@
     "category": "通用图标",
     "source": "iconify",
     "usages": [
+      "apps/qsmds-arco/src/views/home/components/HomeTargetCard.vue",
       "apps/qsmds-arco/src/views/system/basic-data/regions/region-scope-tree.vue"
     ]
   },
@@ -2489,6 +2510,7 @@
       "apps/qsmds-arco/src/components/business/QsPersonalFundAccountCard/index.vue",
       "apps/qsmds-arco/src/components/business/QsPurchaseOrderDrawer/index.vue",
       "apps/qsmds-arco/src/components/business/QsSalesOrderDrawer/index.vue",
+      "apps/qsmds-arco/src/views/home/components/HomeVersionsCard.vue",
       "apps/qsmds-arco/src/views/operations/purchase-orders/purchase-order-change-records.vue",
       "apps/qsmds-arco/src/views/operations/purchase-orders/purchase-order-records-modal.logic.ts",
       "apps/qsmds-arco/src/views/operations/sales-orders/index.vue",
@@ -2867,6 +2889,7 @@
       "apps/qsmds-arco/src/views/component_library/business/components/GenericDrawerShowcase.vue",
       "apps/qsmds-arco/src/views/component_library/business/components/GenericModalShowcase.vue",
       "apps/qsmds-arco/src/views/component_library/business/components/SalesOrderSelectorModalShowcase.vue",
+      "apps/qsmds-arco/src/views/home/components/HomeOrderCalendar.vue",
       "apps/qsmds-arco/src/views/operations/purchase-orders/purchase-order-price-quotation-sheet-modal.vue",
       "apps/qsmds-arco/src/views/system/basic-data/currency-exchange-rate/index.vue",
       "apps/qsmds-arco/src/views/system/basic-data/dictionaries/dictionary-type-list.vue",
@@ -2926,6 +2949,15 @@
     ]
   },
   {
+    "name": "i-lucide:mail",
+    "label": "i-lucide:mail",
+    "category": "通用图标",
+    "source": "iconify",
+    "usages": [
+      "apps/qsmds-arco/src/views/home/components/HomePersonalCard.vue"
+    ]
+  },
+  {
     "name": "i-lucide:map",
     "label": "i-lucide:map",
     "category": "通用图标",
@@ -2973,6 +3005,16 @@
     "source": "iconify",
     "usages": [
       "packages/components/src/basic/image-preview/preview.vue"
+    ]
+  },
+  {
+    "name": "i-lucide:megaphone",
+    "label": "i-lucide:megaphone",
+    "category": "通用图标",
+    "source": "iconify",
+    "usages": [
+      "apps/qsmds-arco/src/views/home/components/HomeBannerCarousel.vue",
+      "apps/qsmds-arco/src/views/system/announcements/index.vue"
     ]
   },
   {
@@ -3035,6 +3077,16 @@
     "source": "iconify",
     "usages": [
       "apps/qsmds-arco/src/views/workbenches/sales-receipts/receipt-detail.vue"
+    ]
+  },
+  {
+    "name": "i-lucide:messages-square",
+    "label": "i-lucide:messages-square",
+    "category": "通用图标",
+    "source": "iconify",
+    "usages": [
+      "apps/qsmds-arco/src/views/home/components/HomePostsCard.vue",
+      "apps/qsmds-arco/src/views/system/community-posts/index.vue"
     ]
   },
   {
@@ -3289,6 +3341,15 @@
     ]
   },
   {
+    "name": "i-lucide:phone",
+    "label": "i-lucide:phone",
+    "category": "通用图标",
+    "source": "iconify",
+    "usages": [
+      "apps/qsmds-arco/src/views/home/components/HomePersonalCard.vue"
+    ]
+  },
+  {
     "name": "i-lucide:pin",
     "label": "i-lucide:pin",
     "category": "通用图标",
@@ -3334,9 +3395,11 @@
       "apps/qsmds-arco/src/views/admin/product-management/categories/index.vue",
       "apps/qsmds-arco/src/views/admin/product-management/form/product-attributes-editor.vue",
       "apps/qsmds-arco/src/views/admin/product-management/list/index.vue",
+      "apps/qsmds-arco/src/views/home/components/HomePostsCard.vue",
       "apps/qsmds-arco/src/views/operations/machine-viewings/index.vue",
       "apps/qsmds-arco/src/views/operations/personal-finance/withdrawals/index.vue",
       "apps/qsmds-arco/src/views/operations/sales-orders/index.vue",
+      "apps/qsmds-arco/src/views/system/announcements/index.vue",
       "apps/qsmds-arco/src/views/system/basic-data/currency-exchange-rate/index.vue",
       "apps/qsmds-arco/src/views/system/basic-data/dictionaries/index.vue",
       "apps/qsmds-arco/src/views/system/basic-data/numbering/index.vue",
@@ -3460,6 +3523,7 @@
       "apps/qsmds-arco/src/views/operations/warehouse-arrivals/index.vue",
       "apps/qsmds-arco/src/views/operations/warehouse-arrivals/shipping-info-modal.vue",
       "apps/qsmds-arco/src/views/release-notes/index.vue",
+      "apps/qsmds-arco/src/views/system/community-posts/index.vue",
       "apps/qsmds-arco/src/views/system/roles/index.vue",
       "apps/qsmds-arco/src/views/system/status/index.vue",
       "apps/qsmds-arco/src/views/workbenches/advertising-recharges/detail.vue",
@@ -3609,6 +3673,7 @@
       "apps/qsmds-arco/src/views/system/basic-data/dictionaries/dictionary-type-list.vue",
       "apps/qsmds-arco/src/views/system/notifications/events/index.vue",
       "apps/qsmds-arco/src/views/system/roles/permission-assignment-modal.vue",
+      "apps/qsmds-arco/src/views/system/sales-performance/index.vue",
       "apps/qsmds-arco/src/views/system/users/role-assignment-modal.vue",
       "apps/qsmds-arco/src/views/workbenches/containers/import/shipment-match-drawer.vue",
       "apps/qsmds-arco/src/views/workbenches/proxy-nodes/index.vue",
@@ -3750,6 +3815,7 @@
       "apps/qsmds-arco/src/views/component_library/business/region-selector.vue",
       "apps/qsmds-arco/src/views/component_library/business/sales-order-products-editor-modal.vue",
       "apps/qsmds-arco/src/views/component_library/business/sales-order-selector-modal.vue",
+      "apps/qsmds-arco/src/views/home/components/HomeTargetCard.vue",
       "apps/qsmds-arco/src/views/system/basic-data/numbering/numbering-rule-form.vue",
       "apps/qsmds-arco/src/views/system/roles/permission-assignment-modal.vue",
       "apps/qsmds-arco/src/views/system/status/index.vue"
@@ -3770,9 +3836,15 @@
     "category": "通用图标",
     "source": "iconify",
     "usages": [
+      "apps/qsmds-arco/src/views/home/components/HomeOrderCalendar.vue",
+      "apps/qsmds-arco/src/views/home/components/HomeRankingCard.vue",
+      "apps/qsmds-arco/src/views/home/components/HomeTargetCard.vue",
+      "apps/qsmds-arco/src/views/system/announcements/index.vue",
       "apps/qsmds-arco/src/views/system/audit/index.vue",
+      "apps/qsmds-arco/src/views/system/community-posts/index.vue",
       "apps/qsmds-arco/src/views/system/notifications/records.vue",
       "apps/qsmds-arco/src/views/system/permissions/index.vue",
+      "apps/qsmds-arco/src/views/system/sales-performance/index.vue",
       "apps/qsmds-arco/src/views/system/status/index.vue",
       "apps/qsmds-arco/src/views/workbenches/purchase-reviews/purchase-batch-review-card.vue"
     ]
@@ -3987,6 +4059,16 @@
     ]
   },
   {
+    "name": "i-lucide:target",
+    "label": "i-lucide:target",
+    "category": "通用图标",
+    "source": "iconify",
+    "usages": [
+      "apps/qsmds-arco/src/views/home/components/HomeTargetCard.vue",
+      "apps/qsmds-arco/src/views/system/sales-performance/index.vue"
+    ]
+  },
+  {
     "name": "i-lucide:trash",
     "label": "i-lucide:trash",
     "category": "通用图标",
@@ -4083,6 +4165,15 @@
       "apps/qsmds-arco/src/views/workbenches/shipments/shipment-deliver-modal.vue",
       "apps/qsmds-arco/src/views/workbenches/slh-bills/slh-bill-comparison.vue",
       "apps/qsmds-arco/src/views/workbenches/slh-bills/slh-bill-conclusion.vue"
+    ]
+  },
+  {
+    "name": "i-lucide:trophy",
+    "label": "i-lucide:trophy",
+    "category": "通用图标",
+    "source": "iconify",
+    "usages": [
+      "apps/qsmds-arco/src/views/home/components/HomeRankingCard.vue"
     ]
   },
   {
@@ -4467,7 +4558,8 @@
     "category": "通用图标",
     "source": "iconify",
     "usages": [
-      "apps/qsmds-arco/src/components/AppAccountButton/index.vue"
+      "apps/qsmds-arco/src/components/AppAccountButton/index.vue",
+      "apps/qsmds-arco/src/views/home/components/HomeTargetCard.vue"
     ]
   },
   {

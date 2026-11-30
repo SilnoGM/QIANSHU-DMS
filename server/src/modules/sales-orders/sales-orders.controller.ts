@@ -43,6 +43,7 @@ import {
   SalesOrderStatusRequestDto,
 } from './dto/sales-order-mutation.dto'
 import {
+  SalesOrderCalendarQueryDto,
   SalesOrderIdParamDto,
   SalesOrderLineProductImageParamDto,
   SalesOrderListQueryDto,
@@ -59,6 +60,7 @@ import {
   SalesOrderTerminationRequestDto,
 } from './dto/sales-order-termination.dto'
 import {
+  SalesOrderCalendarDto,
   SalesOrderDetailDto,
   SalesOrderEditContextDto,
   SalesOrderIssuerOptionsDto,
@@ -94,6 +96,7 @@ import type {
 } from './documents/sales-order-document-multipart.parser'
 import {
   SalesOrderQueryService,
+  type SalesOrderCalendar,
   type SalesOrderDetail,
   type SalesOrderIssuerOptions,
   type SalesOrderPage,
@@ -206,6 +209,28 @@ export class SalesOrdersController {
   })
   issuerOptions(): Promise<SalesOrderIssuerOptions> {
     return this.queries.issuerOptions()
+  }
+
+  @Get('calendar')
+  @RequirePermissions('sales-orders:read')
+  @ApiContractResponse({ status: HttpStatus.OK, type: SalesOrderCalendarDto })
+  @ApiApplicationContract({
+    operationId: 'sales_orders_calendar',
+    session: 'required',
+    authorization: true,
+    badRequest: true,
+    validation: true,
+    privateNoStore: true,
+    errors: [
+      { status: 403, codes: [...COMMON_FORBIDDEN_ERRORS] },
+      { status: 422, codes: ['VALIDATION_FAILED'] },
+    ],
+  })
+  calendar(
+    @Query() query: SalesOrderCalendarQueryDto,
+    @CurrentUserId() actorUserId: string = resolveDataScopeActor(),
+  ): Promise<SalesOrderCalendar> {
+    return this.queries.calendar(query, actorUserId)
   }
 
   @Get('product-options')

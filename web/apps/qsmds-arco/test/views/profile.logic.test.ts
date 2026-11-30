@@ -121,7 +121,7 @@ test('出单人前缀只接受 1 到 3 个汉字，空值不报错', () => {
       email: '',
       mobileE164: '',
       issuerPrefix,
-    }), { issuerPrefix: '出单人前缀最多 3 个汉字' })
+    }), { issuerPrefix: '别名最多 3 个汉字' })
   }
 })
 

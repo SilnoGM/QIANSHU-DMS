@@ -70,22 +70,20 @@ export function isMachineViewingNotificationTimeReached(now: Date): boolean {
     && hour * 60 + minute >= MACHINE_VIEWING_NOTIFICATION_TIME_MINUTES
 }
 
-/** 通知文案统一用「今日 / M月D日 + 时段 + 可选小时」。 */
+/** 通知文案统一用「MM/DD + 时段 + 可选小时」，小时使用繁体「點」。 */
 export function formatMachineViewingNoticeTime(
   appointmentDate: Date,
   period: string,
   hour: number | null,
-  now: Date,
 ): string {
-  const dateKey = formatMachineViewingDate(appointmentDate)
-  const [, monthText, dayText] = dateKey.split('-')
-  const month = Number(monthText)
-  const day = Number(dayText)
-  const dateLabel = isMachineViewingToday(appointmentDate, now)
-    ? '今日'
-    : `${month}月${day}日`
-  const hourLabel = hour === null ? '' : ` ${hour}点`
+  const dateLabel = formatMachineViewingNoticeDate(appointmentDate)
+  const hourLabel = hour === null ? '' : ` ${hour}點`
   return `${dateLabel} ${machineViewingPeriodLabel(period)}${hourLabel}`
+}
+
+export function formatMachineViewingNoticeDate(appointmentDate: Date): string {
+  const [, monthText, dayText] = formatMachineViewingDate(appointmentDate).split('-')
+  return `${monthText}/${dayText}`
 }
 
 export function appointmentNotificationDedupeKey(id: string, revision: number): string {
@@ -100,12 +98,12 @@ export function appointmentNotificationVariables(
   appointment: MachineViewingNoticeAppointment,
 ): Readonly<Record<string, string | number | null>> {
   return {
-    appointmentDate: formatMachineViewingDate(appointment.appointmentDate),
+    appointmentDate: formatMachineViewingNoticeDate(appointment.appointmentDate),
     appointmentNo: appointment.appointmentNo,
     contactPerson: appointment.contactPerson,
     customerName: appointment.customerName,
     customerPhone: appointment.customerPhone ?? '—',
-    hour: appointment.hour,
+    hour: appointment.hour === null ? null : `${appointment.hour}點`,
     machineType: machineViewingMachineTypeLabel(appointment.machineType),
     period: machineViewingPeriodLabel(appointment.period),
     site: machineViewingSiteLabel(appointment.site),
@@ -116,11 +114,10 @@ export function appointmentNotificationVariables(
 export function rescheduleNotificationVariables(
   previous: MachineViewingNoticeAppointment,
   next: MachineViewingNoticeAppointment,
-  now: Date,
 ): Readonly<Record<string, string | number | null>> {
   return {
     appointmentNo: next.appointmentNo,
-    appointmentTime: formatMachineViewingNoticeTime(next.appointmentDate, next.period, next.hour, now),
+    appointmentTime: formatMachineViewingNoticeTime(next.appointmentDate, next.period, next.hour),
     contactPerson: next.contactPerson,
     customerName: next.customerName,
     machineType: machineViewingMachineTypeLabel(next.machineType),
@@ -128,7 +125,6 @@ export function rescheduleNotificationVariables(
       previous.appointmentDate,
       previous.period,
       previous.hour,
-      now,
     ),
     site: machineViewingSiteLabel(next.site),
   }
@@ -179,7 +175,7 @@ export async function publishRescheduleNotification(
     eventType: 'MACHINE_VIEWING_APPOINTMENT_RESCHEDULED',
     source: { type: 'MACHINE_VIEWING_APPOINTMENT', id: next.id },
     target: { kind: 'ROLE', roleCodes: ['purchasing_staff'] },
-    variables: rescheduleNotificationVariables(previous, next, now),
+    variables: rescheduleNotificationVariables(previous, next),
     dedupeKey: rescheduleNotificationDedupeKey(next.id, next.scheduleRevision),
     priority: 'NORMAL',
     ...(requestedByUserId === undefined ? {} : { requestedByUserId }),
