@@ -1,5 +1,6 @@
 import { HttpStatus, Injectable } from '@nestjs/common'
 
+import type { Prisma } from '../../generated/prisma/client'
 import { AuditActorType, AuditEventType, AuditOutcome } from '../../generated/prisma/enums'
 import { PrismaService } from '../../infrastructure/database/prisma.service'
 import { applyTransactionTimeouts } from '../../infrastructure/database/transaction-timeouts'
@@ -11,6 +12,7 @@ import {
   normalizeTargetAmount,
   periodStartForYear,
   periodStartForYearMonth,
+  type SalesPerformanceTargetChange,
   SalesPerformanceValidationError,
 } from './sales-performance.logic'
 import type {
@@ -27,6 +29,11 @@ interface TargetWrite {
   readonly periodType: 'MONTH' | 'YEAR'
   readonly periodStart: string
   readonly targetAmount: string | null
+}
+
+interface TargetWriteOptions {
+  readonly allowOverwrite: boolean
+  readonly notifyAdminChange: boolean
 }
 
 @Injectable()
@@ -73,7 +80,10 @@ export class SalesPerformanceCommandService {
       })
     }
 
-    await this.writeTargets(context, context.actorUserId, writes)
+    await this.writeTargets(context, context.actorUserId, writes, {
+      allowOverwrite: false,
+      notifyAdminChange: false,
+    })
   }
 
   async updateForUser(
@@ -136,18 +146,25 @@ export class SalesPerformanceCommandService {
       }
     }
 
-    await this.writeTargets(context, targetUserId, writes)
+    await this.writeTargets(context, targetUserId, writes, {
+      allowOverwrite: true,
+      notifyAdminChange: true,
+    })
   }
 
   private async writeTargets(
     context: SalesPerformanceCommandContext,
     targetUserId: string,
     writes: readonly TargetWrite[],
+    options: TargetWriteOptions,
   ): Promise<void> {
     try {
       await this.prisma.$transaction(async (transaction) => {
         await applyTransactionTimeouts(transaction)
+        // 自助锁定检查与管理员确认提醒共用同一把事务锁，避免同一用户并发写入互相覆盖。
+        await transaction.$queryRaw`SELECT 1 AS locked FROM pg_advisory_xact_lock(hashtextextended(${`sales-performance.target:${targetUserId}`}, 0))`
         const changedPeriods: string[] = []
+        const changes: SalesPerformanceTargetChange[] = []
 
         for (const write of writes) {
           const key = `${write.periodType}:${write.periodStart}`
@@ -162,49 +179,62 @@ export class SalesPerformanceCommandService {
             select: { targetAmount: true },
           })
 
-          if (write.targetAmount === null) {
-            if (existing !== null) {
-              await transaction.salesPerformanceTarget.delete({
-                where: {
-                  userId_periodType_periodStart: {
-                    userId: targetUserId,
-                    periodType: write.periodType,
-                    periodStart: new Date(`${write.periodStart}T00:00:00.000Z`),
-                  },
-                },
-              })
-              changedPeriods.push(key)
-            }
-            continue
-          }
-
-          const normalizedAmount = write.targetAmount
           const existingAmount = existing?.targetAmount.toFixed(2) ?? null
-          if (existingAmount === normalizedAmount) {
+          const nextAmount = write.targetAmount
+          if (existingAmount === nextAmount) {
             continue
           }
 
-          await transaction.salesPerformanceTarget.upsert({
-            where: {
-              userId_periodType_periodStart: {
+          // 自助更新只允许首次设置；已有目标的不同金额与清除都只能由管理员操作。
+          if (!options.allowOverwrite && existing !== null) {
+            throw new ApiException(
+              HttpStatus.CONFLICT,
+              'SALES_PERFORMANCE_TARGET_LOCKED',
+              '业绩目标已锁定，如需调整请联系管理员',
+            )
+          }
+
+          changes.push({
+            periodType: write.periodType,
+            periodStart: write.periodStart,
+            previousAmount: existingAmount,
+            newAmount: nextAmount,
+          })
+
+          if (nextAmount === null) {
+            await transaction.salesPerformanceTarget.delete({
+              where: {
+                userId_periodType_periodStart: {
+                  userId: targetUserId,
+                  periodType: write.periodType,
+                  periodStart: new Date(`${write.periodStart}T00:00:00.000Z`),
+                },
+              },
+            })
+          }
+          else {
+            await transaction.salesPerformanceTarget.upsert({
+              where: {
+                userId_periodType_periodStart: {
+                  userId: targetUserId,
+                  periodType: write.periodType,
+                  periodStart: new Date(`${write.periodStart}T00:00:00.000Z`),
+                },
+              },
+              create: {
                 userId: targetUserId,
                 periodType: write.periodType,
                 periodStart: new Date(`${write.periodStart}T00:00:00.000Z`),
+                targetAmount: nextAmount,
+                createdByUserId: context.actorUserId,
+                updatedByUserId: context.actorUserId,
               },
-            },
-            create: {
-              userId: targetUserId,
-              periodType: write.periodType,
-              periodStart: new Date(`${write.periodStart}T00:00:00.000Z`),
-              targetAmount: normalizedAmount,
-              createdByUserId: context.actorUserId,
-              updatedByUserId: context.actorUserId,
-            },
-            update: {
-              targetAmount: normalizedAmount,
-              updatedByUserId: context.actorUserId,
-            },
-          })
+              update: {
+                targetAmount: nextAmount,
+                updatedByUserId: context.actorUserId,
+              },
+            })
+          }
           changedPeriods.push(key)
         }
 
@@ -225,6 +255,28 @@ export class SalesPerformanceCommandService {
             periods: changedPeriods.join(','),
           },
         })
+
+        if (options.notifyAdminChange) {
+          const changedAt = new Date()
+          const changesJson = changes as unknown as Prisma.InputJsonValue
+          await transaction.salesPerformanceTargetNotice.upsert({
+            where: { userId: targetUserId },
+            create: {
+              userId: targetUserId,
+              version: 1,
+              changes: changesJson,
+              changedByUserId: context.actorUserId,
+              changedAt,
+            },
+            update: {
+              version: { increment: 1 },
+              changes: changesJson,
+              changedByUserId: context.actorUserId,
+              changedAt,
+              acknowledgedAt: null,
+            },
+          })
+        }
       })
     }
     catch (error) {
@@ -236,6 +288,38 @@ export class SalesPerformanceCommandService {
         )
       }
       throw error
+    }
+  }
+
+  async acknowledgeNotice(
+    context: SalesPerformanceCommandContext,
+    version: number,
+  ): Promise<void> {
+    const stale = (): ApiException => new ApiException(
+      HttpStatus.CONFLICT,
+      'SALES_PERFORMANCE_TARGET_NOTICE_STALE',
+      '业绩目标已再次调整，请刷新后重新确认',
+    )
+    const notice = await this.prisma.salesPerformanceTargetNotice.findUnique({
+      where: { userId: context.actorUserId },
+      select: { version: true, acknowledgedAt: true },
+    })
+    if (notice === null || notice.version !== version) {
+      throw stale()
+    }
+    if (notice.acknowledgedAt !== null) {
+      return
+    }
+    const result = await this.prisma.salesPerformanceTargetNotice.updateMany({
+      where: {
+        userId: context.actorUserId,
+        version,
+        acknowledgedAt: null,
+      },
+      data: { acknowledgedAt: new Date() },
+    })
+    if (result.count === 0) {
+      throw stale()
     }
   }
 

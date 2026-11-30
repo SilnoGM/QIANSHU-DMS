@@ -5,6 +5,7 @@ import {
   HttpCode,
   HttpStatus,
   Param,
+  Post,
   Put,
   Query,
   Req,
@@ -29,6 +30,8 @@ import {
   SalesPerformanceLeaderboardQueryDto,
   SalesPerformanceTargetAdminListQueryDto,
   SalesPerformanceTargetAdminUpdateDto,
+  SalesPerformanceTargetNoticeAckDto,
+  SalesPerformanceTargetNoticeResponseDto,
   SalesPerformanceTargetSelfUpdateDto,
   SalesPerformanceTargetUserIdParamsDto,
 } from './sales-performance.dto'
@@ -83,6 +86,7 @@ export class SalesPerformanceController {
   @ApiContractResponse({ status: HttpStatus.OK, type: SalesPerformanceCurrentTargetsDto })
   @contract('sales_performance_targets_self_update', true, [
     { status: 403, codes: ['SALES_PERFORMANCE_PARTICIPANT_ONLY'] },
+    { status: 409, codes: ['SALES_PERFORMANCE_TARGET_LOCKED'] },
   ])
   async updateSelf(
     @Body() body: SalesPerformanceTargetSelfUpdateDto,
@@ -91,6 +95,28 @@ export class SalesPerformanceController {
   ): Promise<SalesPerformanceCurrentTargetsDto> {
     await this.commands.updateSelf(context(request), body)
     return this.queries.currentTargets(userId)
+  }
+
+  @Get('targets/notice')
+  @RequirePermissions(SALES_PERFORMANCE_READ_PERMISSION)
+  @ApiContractResponse({ status: HttpStatus.OK, type: SalesPerformanceTargetNoticeResponseDto })
+  @contract('sales_performance_targets_notice')
+  targetNotice(@CurrentUserId() userId: string): Promise<SalesPerformanceTargetNoticeResponseDto> {
+    return this.queries.targetNotice(userId)
+  }
+
+  @Post('targets/notice/acknowledge')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @RequirePermissions(SALES_PERFORMANCE_READ_PERMISSION)
+  @ApiContractResponse({ status: HttpStatus.NO_CONTENT })
+  @contract('sales_performance_targets_notice_acknowledge', true, [
+    { status: 409, codes: ['SALES_PERFORMANCE_TARGET_NOTICE_STALE'] },
+  ])
+  async acknowledgeTargetNotice(
+    @Body() body: SalesPerformanceTargetNoticeAckDto,
+    @Req() request: object,
+  ): Promise<void> {
+    await this.commands.acknowledgeNotice(context(request), body.version)
   }
 
   @Get('targets')

@@ -20,11 +20,14 @@ import type {
   SalesPerformanceMonthlyTargetDto,
   SalesPerformanceTargetAdminListQueryDto,
   SalesPerformanceTargetDto,
+  SalesPerformanceTargetNoticeDto,
+  SalesPerformanceTargetNoticeResponseDto,
 } from './sales-performance.dto'
 import {
   compareAmountUnits,
   formatAmountUnits,
   parseAmountUnits,
+  parseTargetNoticeChanges,
   periodRange,
   periodStartForYear,
   progressPercent,
@@ -76,11 +79,12 @@ export class SalesPerformanceQueryService {
   ): Promise<SalesPerformanceCurrentTargetsDto> {
     const monthRange = periodRange('MONTH')
     const yearRange = periodRange('YEAR')
-    const [monthly, annual, monthlyAggregate, annualAggregate] = await Promise.all([
+    const [monthly, annual, monthlyAggregate, annualAggregate, pendingTargetUpdate] = await Promise.all([
       this.findTarget(userId, 'MONTH', monthRange.periodStart),
       this.findTarget(userId, 'YEAR', yearRange.periodStart),
       this.sumOrders(userId, monthRange),
       this.sumOrders(userId, yearRange),
+      this.findPendingNotice(userId),
     ])
 
     const monthlyAchievedAmount = monthlyAggregate
@@ -96,6 +100,9 @@ export class SalesPerformanceQueryService {
       annualProgressPercent: progressPercent(annualAchievedAmount, annual?.targetAmount.toFixed(2)),
       isParticipant,
       shouldPromptMonthly: isParticipant && monthly === null,
+      monthlySelfEditable: isParticipant && monthly === null,
+      annualSelfEditable: isParticipant && annual === null,
+      pendingTargetUpdate,
     }
   }
 
@@ -135,6 +142,39 @@ export class SalesPerformanceQueryService {
       annualProgressPercent: progressPercent(annualAchieved, annual?.targetAmount ?? null),
       isParticipant: false,
       shouldPromptMonthly: false,
+      monthlySelfEditable: false,
+      annualSelfEditable: false,
+      pendingTargetUpdate: null,
+    }
+  }
+
+  async targetNotice(userId: string): Promise<SalesPerformanceTargetNoticeResponseDto> {
+    return { notice: await this.findPendingNotice(userId) }
+  }
+
+  private async findPendingNotice(userId: string): Promise<SalesPerformanceTargetNoticeDto | null> {
+    const notice = await this.prisma.salesPerformanceTargetNotice.findUnique({
+      where: { userId },
+      select: {
+        version: true,
+        changes: true,
+        changedAt: true,
+        acknowledgedAt: true,
+        changedBy: { select: { displayName: true } },
+      },
+    })
+    if (notice === null || notice.acknowledgedAt !== null) {
+      return null
+    }
+    const changes = parseTargetNoticeChanges(notice.changes)
+    if (changes.length === 0) {
+      return null
+    }
+    return {
+      version: notice.version,
+      changedAt: notice.changedAt.toISOString(),
+      changedByName: notice.changedBy.displayName,
+      changes,
     }
   }
 

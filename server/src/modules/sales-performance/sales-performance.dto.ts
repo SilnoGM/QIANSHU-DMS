@@ -81,6 +81,53 @@ export class SalesPerformanceCurrentTargetsDto {
 
   @ApiProperty({ type: 'boolean', description: '仅运营人员且当月无目标时为 true。' })
   shouldPromptMonthly!: boolean
+
+  @ApiProperty({ type: 'boolean', description: '运营参与人当前月目标尚未设置，可自助新增；已存在目标后只能由管理员修改。' })
+  monthlySelfEditable!: boolean
+
+  @ApiProperty({ type: 'boolean', description: '运营参与人当前年度目标尚未设置，可自助新增；已存在目标后只能由管理员修改。' })
+  annualSelfEditable!: boolean
+
+  @ApiProperty({ type: () => SalesPerformanceTargetNoticeDto, nullable: true, description: '管理员调整目标后尚未确认的提醒；团队视角为 null。' })
+  pendingTargetUpdate!: SalesPerformanceTargetNoticeDto | null
+}
+
+export class SalesPerformanceTargetNoticeChangeDto {
+  @ApiProperty({ enum: ['MONTH', 'YEAR'] })
+  periodType!: 'MONTH' | 'YEAR'
+
+  @ApiProperty({ type: 'string', format: 'date', description: '周期首日，YYYY-MM-DD。' })
+  periodStart!: string
+
+  @ApiProperty({ type: 'string', nullable: true, description: '调整前金额；原先未设置时为 null。' })
+  previousAmount!: string | null
+
+  @ApiProperty({ type: 'string', nullable: true, description: '调整后金额；被清除时为 null。' })
+  newAmount!: string | null
+}
+
+export class SalesPerformanceTargetNoticeDto {
+  @ApiProperty({ type: 'integer', minimum: 1, description: '管理员每次调整递增；确认时必须回传。' })
+  version!: number
+
+  @ApiProperty({ type: 'string', format: 'date-time' })
+  changedAt!: string
+
+  @ApiProperty({ type: 'string', description: '执行调整的管理员姓名。' })
+  changedByName!: string
+
+  @ApiProperty({ type: () => [SalesPerformanceTargetNoticeChangeDto] })
+  changes!: SalesPerformanceTargetNoticeChangeDto[]
+}
+
+export class SalesPerformanceTargetNoticeResponseDto {
+  @ApiProperty({ type: () => SalesPerformanceTargetNoticeDto, nullable: true })
+  notice!: SalesPerformanceTargetNoticeDto | null
+}
+
+export class SalesPerformanceTargetNoticeAckDto {
+  @ApiProperty({ type: 'integer', minimum: 1 })
+  @Type(() => Number) @IsInt() @Min(1) version!: number
 }
 
 export class SalesPerformanceTargetSelfUpdateDto {

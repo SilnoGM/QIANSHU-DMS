@@ -4,6 +4,7 @@ import {
   formatAmountUnits,
   normalizeTargetAmount,
   parseAmountUnits,
+  parseTargetNoticeChanges,
   periodRange,
   periodStartForYear,
   periodStartForYearMonth,
@@ -79,5 +80,42 @@ describe('sales performance target amounts', () => {
     expect(progressPercent('600000.00', '500000.00')).toBe('120.0')
     expect(progressPercent('1.00', null)).toBeNull()
     expect(progressPercent('1.00', '0.00')).toBeNull()
+  })
+
+  it('parses only valid stored target notice changes', () => {
+    expect(parseTargetNoticeChanges([
+      {
+        periodType: 'MONTH',
+        periodStart: '2026-11-01',
+        previousAmount: '400000.00',
+        newAmount: null,
+      },
+      {
+        periodType: 'INVALID',
+        periodStart: '2026-11-01',
+        previousAmount: null,
+        newAmount: '1.00',
+      },
+      {
+        periodType: 'YEAR',
+        periodStart: '2026-01-01',
+        previousAmount: '100.00',
+        newAmount: '200.00',
+      },
+    ])).toEqual([
+      {
+        periodType: 'MONTH',
+        periodStart: '2026-11-01',
+        previousAmount: '400000.00',
+        newAmount: null,
+      },
+      {
+        periodType: 'YEAR',
+        periodStart: '2026-01-01',
+        previousAmount: '100.00',
+        newAmount: '200.00',
+      },
+    ])
+    expect(parseTargetNoticeChanges({ periodType: 'MONTH' })).toEqual([])
   })
 })

@@ -21,6 +21,9 @@ type PrismaMock = {
     findMany: jest.Mock
     aggregate: jest.Mock
   }
+  salesPerformanceTargetNotice: {
+    findUnique: jest.Mock
+  }
 }
 
 function createFixture() {
@@ -41,6 +44,9 @@ function createFixture() {
       findUnique: jest.fn(),
       findMany: jest.fn(),
       aggregate: jest.fn(),
+    },
+    salesPerformanceTargetNotice: {
+      findUnique: jest.fn().mockResolvedValue(null),
     },
   }
   const access = {
@@ -203,6 +209,69 @@ describe('SalesPerformanceQueryService current targets', () => {
     expect(result.monthlyProgressPercent).toBeNull()
     expect(result.isParticipant).toBe(true)
     expect(result.shouldPromptMonthly).toBe(true)
+  })
+
+  it('returns self editable flags and the pending admin target notice', async () => {
+    const { service, prisma } = createFixture()
+    prisma.salesPerformanceTarget.findUnique
+      .mockResolvedValueOnce({
+        periodType: 'MONTH',
+        periodStart: new Date('2026-11-01T00:00:00.000Z'),
+        targetAmount: new Prisma.Decimal('500000.00'),
+      })
+      .mockResolvedValueOnce(null)
+    prisma.salesOrder.aggregate
+      .mockResolvedValueOnce({ _sum: { agreedTotalAmount: new Prisma.Decimal('100.00') } })
+      .mockResolvedValueOnce({ _sum: { agreedTotalAmount: new Prisma.Decimal('100.00') } })
+    prisma.userRole.count.mockResolvedValue(1)
+    prisma.salesPerformanceTargetNotice.findUnique.mockResolvedValue({
+      version: 3,
+      changes: [{
+        periodType: 'MONTH',
+        periodStart: '2026-11-01',
+        previousAmount: '400000.00',
+        newAmount: '500000.00',
+      }],
+      changedAt: new Date('2026-11-30T01:00:00.000Z'),
+      acknowledgedAt: null,
+      changedBy: { displayName: '管理员甲' },
+    })
+
+    const result = await service.currentTargets('u1')
+
+    expect(result.monthlySelfEditable).toBe(false)
+    expect(result.annualSelfEditable).toBe(true)
+    expect(result.pendingTargetUpdate).toEqual({
+      version: 3,
+      changedAt: '2026-11-30T01:00:00.000Z',
+      changedByName: '管理员甲',
+      changes: [{
+        periodType: 'MONTH',
+        periodStart: '2026-11-01',
+        previousAmount: '400000.00',
+        newAmount: '500000.00',
+      }],
+    })
+  })
+
+  it('does not expose malformed notice changes', async () => {
+    const { service, prisma } = createFixture()
+    prisma.salesPerformanceTarget.findUnique.mockResolvedValue(null)
+    prisma.salesOrder.aggregate.mockResolvedValue({
+      _sum: { agreedTotalAmount: new Prisma.Decimal('0.00') },
+    })
+    prisma.userRole.count.mockResolvedValue(1)
+    prisma.salesPerformanceTargetNotice.findUnique.mockResolvedValue({
+      version: 1,
+      changes: [{ periodType: 'INVALID' }],
+      changedAt: new Date('2026-11-30T01:00:00.000Z'),
+      acknowledgedAt: null,
+      changedBy: { displayName: '管理员甲' },
+    })
+
+    const result = await service.currentTargets('u1')
+
+    expect(result.pendingTargetUpdate).toBeNull()
   })
 
   it('does not prompt a non-participant even when the current month target is missing', async () => {

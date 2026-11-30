@@ -29,6 +29,9 @@ function createFixture(existing: { targetAmount: { toFixed: () => string } } | n
       upsert: jest.fn().mockResolvedValue({}),
       delete: jest.fn().mockResolvedValue({}),
     },
+    salesPerformanceTargetNotice: {
+      upsert: jest.fn().mockResolvedValue({}),
+    },
   }
   const prisma = {
     $transaction: jest.fn(async (callback: (client: typeof transaction) => Promise<unknown>) => callback(transaction)),
@@ -40,6 +43,10 @@ function createFixture(existing: { targetAmount: { toFixed: () => string } } | n
     },
     userRole: {
       count: jest.fn().mockResolvedValue(1),
+    },
+    salesPerformanceTargetNotice: {
+      findUnique: jest.fn().mockResolvedValue(null),
+      updateMany: jest.fn().mockResolvedValue({ count: 0 }),
     },
   }
   const audit = { record: jest.fn().mockResolvedValue({}) }
@@ -77,20 +84,120 @@ describe('SalesPerformanceCommandService', () => {
     expect(auditInput.eventType).toBe(AuditEventType.SALES_PERFORMANCE_TARGET_UPDATED)
     expect(typeof auditInput.metadata.periods).toBe('string')
     expect(auditInput.metadata.periods).toMatch(/^MONTH:\d{4}-\d{2}-01$/u)
+    expect(transaction.salesPerformanceTargetNotice.upsert).not.toHaveBeenCalled()
   })
 
-  it('clears an existing target when the amount is null', async () => {
+  it('allows an admin to clear an existing target', async () => {
     const { service, transaction, audit } = createFixture({
       targetAmount: { toFixed: () => '500000.00' },
     })
 
-    await service.updateSelf(
+    await service.updateForUser(
       { actorUserId: ACTOR_ID, requestId: 'req-target-2' },
-      { monthlyTargetAmount: null },
+      TARGET_USER_ID,
+      { year: 2026, monthlyTargets: [{ month: 11, targetAmount: null }] },
     )
 
     expect(transaction.salesPerformanceTarget.delete).toHaveBeenCalledTimes(1)
-    expect(firstAuditInput(audit).metadata.periods).toMatch(/^MONTH:\d{4}-\d{2}-01$/u)
+    expect(firstAuditInput(audit).metadata.periods).toBe('MONTH:2026-11-01')
+    const noticeCall = transaction.salesPerformanceTargetNotice.upsert.mock.calls[0] as [{
+      update: { changes: unknown[] }
+    }]
+    expect(noticeCall[0].update.changes).toEqual([{
+      periodType: 'MONTH',
+      periodStart: '2026-11-01',
+      previousAmount: '500000.00',
+      newAmount: null,
+    }])
+  })
+
+  it('rejects a self update that changes or clears an existing period', async () => {
+    const { service, transaction, prisma } = createFixture({
+      targetAmount: { toFixed: () => '500000.00' },
+    })
+
+    await expect(service.updateSelf(
+      { actorUserId: ACTOR_ID, requestId: 'req-target-2b' },
+      { monthlyTargetAmount: '600000' },
+    )).rejects.toMatchObject({
+      status: HttpStatus.CONFLICT,
+      code: 'SALES_PERFORMANCE_TARGET_LOCKED',
+    })
+
+    expect(transaction.salesPerformanceTarget.upsert).not.toHaveBeenCalled()
+    expect(transaction.salesPerformanceTargetNotice.upsert).not.toHaveBeenCalled()
+    expect(prisma.userRole.count).toHaveBeenCalled()
+  })
+
+  it('still allows a self update to add a period that has no target yet', async () => {
+    const { service, transaction } = createFixture()
+    transaction.salesPerformanceTarget.findUnique
+      .mockResolvedValueOnce({ targetAmount: { toFixed: () => '500000.00' } })
+      .mockResolvedValueOnce(null)
+
+    await service.updateSelf(
+      { actorUserId: ACTOR_ID, requestId: 'req-target-2c' },
+      { monthlyTargetAmount: '500000', annualTargetAmount: '6000000' },
+    )
+
+    expect(transaction.salesPerformanceTarget.upsert).toHaveBeenCalledTimes(1)
+    const upsertCall = transaction.salesPerformanceTarget.upsert.mock.calls[0] as [{
+      create: { periodType: string, targetAmount: string }
+    }]
+    expect(upsertCall[0].create.periodType).toBe('YEAR')
+    expect(upsertCall[0].create.targetAmount).toBe('6000000.00')
+  })
+
+  it('records an admin notice with previous and new amounts', async () => {
+    const { service, transaction } = createFixture({
+      targetAmount: { toFixed: () => '500000.00' },
+    })
+
+    await service.updateForUser(
+      { actorUserId: ACTOR_ID, requestId: 'req-target-2d' },
+      TARGET_USER_ID,
+      { year: 2026, annualTargetAmount: '7000000' },
+    )
+
+    const noticeCall = transaction.salesPerformanceTargetNotice.upsert.mock.calls[0] as [{
+      create: { version: number, changes: unknown[] }
+      update: { version: { increment: number }, acknowledgedAt: null, changes: unknown[] }
+    }]
+    expect(noticeCall[0].create.version).toBe(1)
+    expect(noticeCall[0].update.version).toEqual({ increment: 1 })
+    expect(noticeCall[0].update.acknowledgedAt).toBeNull()
+    expect(noticeCall[0].update.changes).toEqual([{
+      periodType: 'YEAR',
+      periodStart: '2026-01-01',
+      previousAmount: '500000.00',
+      newAmount: '7000000.00',
+    }])
+  })
+
+  it('acknowledges only the current notice version and is idempotent', async () => {
+    const { service, prisma } = createFixture()
+    prisma.salesPerformanceTargetNotice.findUnique
+      .mockResolvedValueOnce({ version: 4, acknowledgedAt: null })
+      .mockResolvedValueOnce({ version: 4, acknowledgedAt: null })
+      .mockResolvedValueOnce({ version: 4, acknowledgedAt: new Date() })
+    prisma.salesPerformanceTargetNotice.updateMany.mockResolvedValue({ count: 1 })
+
+    await expect(service.acknowledgeNotice(
+      { actorUserId: ACTOR_ID, requestId: 'req-target-2e' },
+      3,
+    )).rejects.toMatchObject({
+      status: HttpStatus.CONFLICT,
+      code: 'SALES_PERFORMANCE_TARGET_NOTICE_STALE',
+    })
+    await service.acknowledgeNotice(
+      { actorUserId: ACTOR_ID, requestId: 'req-target-2f' },
+      4,
+    )
+    await service.acknowledgeNotice(
+      { actorUserId: ACTOR_ID, requestId: 'req-target-2g' },
+      4,
+    )
+    expect(prisma.salesPerformanceTargetNotice.updateMany).toHaveBeenCalledTimes(1)
   })
 
   it('rejects a self update without any target field', async () => {

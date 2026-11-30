@@ -139,6 +139,50 @@ export function parseAmountUnits(value: string | null | undefined): bigint {
   return sign * (BigInt(match[2]) * 100n + BigInt(fraction))
 }
 
+export interface SalesPerformanceTargetChange {
+  readonly periodType: SalesPerformancePeriod
+  readonly periodStart: string
+  readonly previousAmount: string | null
+  readonly newAmount: string | null
+}
+
+const TARGET_NOTICE_AMOUNT_PATTERN = /^\d{1,12}\.\d{2}$/u
+
+/**
+ * notice.changes 是业务写入的 JSONB；读取时仍按契约逐项验证，
+ * 单条损坏只丢弃该条，避免历史脏数据拖垮整个首页目标接口。
+ */
+export function parseTargetNoticeChanges(value: unknown): SalesPerformanceTargetChange[] {
+  if (!Array.isArray(value)) {
+    return []
+  }
+  return value.flatMap((item) => {
+    if (typeof item !== 'object' || item === null || Array.isArray(item)) {
+      return []
+    }
+    const record = item as Record<string, unknown>
+    const periodType = record.periodType
+    const periodStart = record.periodStart
+    const previousAmount = record.previousAmount
+    const newAmount = record.newAmount
+    if (
+      (periodType !== 'MONTH' && periodType !== 'YEAR')
+      || typeof periodStart !== 'string'
+      || !DATE_ONLY_PATTERN.test(periodStart)
+      || (previousAmount !== null && (typeof previousAmount !== 'string' || !TARGET_NOTICE_AMOUNT_PATTERN.test(previousAmount)))
+      || (newAmount !== null && (typeof newAmount !== 'string' || !TARGET_NOTICE_AMOUNT_PATTERN.test(newAmount)))
+    ) {
+      return []
+    }
+    return [{
+      periodType,
+      periodStart,
+      previousAmount,
+      newAmount,
+    }]
+  })
+}
+
 export function formatAmountUnits(units: bigint): string {
   const sign = units < 0n ? '-' : ''
   const absolute = units < 0n ? -units : units
