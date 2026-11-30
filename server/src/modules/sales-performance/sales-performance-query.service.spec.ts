@@ -443,4 +443,72 @@ describe('SalesPerformanceQueryService admin target list', () => {
       roles: { some: { role: { code: 'operations_staff' } } },
     })
   })
+
+  it('returns annual and monthly achieved amounts for the selected year', async () => {
+    const { service, prisma } = createFixture()
+    prisma.user.count.mockResolvedValue(1)
+    prisma.user.findMany.mockResolvedValue([{
+      id: 'u1',
+      displayName: '甲',
+      username: 'u1',
+      profile: { avatarUrl: null },
+    }])
+    prisma.salesPerformanceTarget.findMany.mockResolvedValue([
+      {
+        userId: 'u1',
+        periodType: 'YEAR',
+        periodStart: new Date('2026-01-01T00:00:00.000Z'),
+        targetAmount: new Prisma.Decimal('6000000.00'),
+      },
+      {
+        userId: 'u1',
+        periodType: 'MONTH',
+        periodStart: new Date('2026-11-01T00:00:00.000Z'),
+        targetAmount: new Prisma.Decimal('500000.00'),
+      },
+    ])
+    prisma.salesOrder.groupBy.mockResolvedValue([
+      {
+        issuerUserId: 'u1',
+        orderDate: new Date('2026-11-03T00:00:00.000Z'),
+        _sum: { agreedTotalAmount: new Prisma.Decimal('300000.00') },
+      },
+      {
+        issuerUserId: 'u1',
+        orderDate: new Date('2026-11-05T00:00:00.000Z'),
+        _sum: { agreedTotalAmount: new Prisma.Decimal('92500.00') },
+      },
+      {
+        issuerUserId: 'u1',
+        orderDate: new Date('2026-10-31T00:00:00.000Z'),
+        _sum: { agreedTotalAmount: new Prisma.Decimal('100000.00') },
+      },
+    ])
+
+    const result = await service.adminTargets({ year: 2026 })
+
+    expect(result.items[0]?.annualAchievedAmount).toBe('492500.00')
+    expect(result.items[0]?.monthlyTargets.find(month => month.month === 10)?.achievedAmount).toBe('100000.00')
+    expect(result.items[0]?.monthlyTargets.find(month => month.month === 11)).toMatchObject({
+      targetAmount: '500000.00',
+      achievedAmount: '392500.00',
+    })
+    expect(result.items[0]?.monthlyTargets.find(month => month.month === 12)?.achievedAmount).toBe('0.00')
+
+    const orderCall = prisma.salesOrder.groupBy.mock.calls[0] as [{
+      where: {
+        issuerUserId: { in: string[] }
+        currencyCode: string
+        orderStatus: { in: string[] }
+        orderDate: { gte: Date, lt: Date }
+      }
+    }]
+    expect(orderCall[0].where.issuerUserId).toEqual({ in: ['u1'] })
+    expect(orderCall[0].where.currencyCode).toBe('TWD')
+    expect(orderCall[0].where.orderStatus.in).toEqual([
+      'CONFIRMED',
+      'PENDING_RECONCILIATION',
+      'COMPLETED',
+    ])
+  })
 })

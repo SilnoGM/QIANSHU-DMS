@@ -204,6 +204,9 @@ export class SalesPerformanceMonthlyTargetDto {
 
   @ApiProperty({ type: 'string', nullable: true })
   targetAmount!: string | null
+
+  @ApiProperty({ type: 'string', description: '该月台币有效订单金额，两位小数。' })
+  achievedAmount!: string
 }
 
 export class SalesPerformanceAdminTargetUserDto {
@@ -221,6 +224,9 @@ export class SalesPerformanceAdminTargetUserDto {
 
   @ApiProperty({ type: 'string', nullable: true })
   annualTargetAmount!: string | null
+
+  @ApiProperty({ type: 'string', description: '该年度台币有效订单金额，两位小数。' })
+  annualAchievedAmount!: string
 
   @ApiProperty({ type: () => [SalesPerformanceMonthlyTargetDto] })
   monthlyTargets!: SalesPerformanceMonthlyTargetDto[]

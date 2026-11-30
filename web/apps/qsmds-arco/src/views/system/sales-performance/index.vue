@@ -9,7 +9,7 @@ import salesPerformanceApi from '@/api/modules/sales-performance'
 import QsGenericModal from '@/components/business/QsGenericModal/index.vue'
 import QsPersonDisplay from '@/components/business/QsPersonDisplay/index.vue'
 import { useAppAuth } from '@/composables/app/auth'
-import { formatTwdFull } from '@/views/home/home.logic'
+import { formatTwdAmount, formatTwdFull } from '@/views/home/home.logic'
 
 defineOptions({ name: 'SystemSalesPerformanceTargets' })
 
@@ -45,6 +45,35 @@ const editError = ref<string | null>(null)
 const editSubmitting = ref(false)
 
 const totalPages = computed(() => Math.max(1, Math.ceil(total.value / pageSize)))
+
+function targetPairLabel(achieved: string, target: string | null): string {
+  return `${formatTwdAmount(achieved)}/${target === null ? '—' : formatTwdAmount(target)}`
+}
+
+function targetPairTitle(achieved: string, target: string | null): string {
+  return `${formatTwdFull(achieved)} / ${target === null ? '—' : formatTwdFull(target)}`
+}
+
+function progressPercent(achieved: string, target: string | null): number | null {
+  if (target === null) {
+    return null
+  }
+  const targetValue = Number(target)
+  const achievedValue = Number(achieved)
+  if (!Number.isFinite(targetValue) || targetValue <= 0 || !Number.isFinite(achievedValue)) {
+    return null
+  }
+  return Math.max(0, (achievedValue / targetValue) * 100)
+}
+
+function progressWidth(achieved: string, target: string | null): string {
+  const percent = progressPercent(achieved, target)
+  return `${percent === null ? 0 : Math.min(100, percent)}%`
+}
+
+function progressAriaValue(achieved: string, target: string | null): number {
+  return Math.min(100, Math.round(progressPercent(achieved, target) ?? 0))
+}
 
 async function load(targetPage = page.value): Promise<void> {
   if (!canManage.value) {
@@ -187,33 +216,37 @@ onMounted(() => {
       </div>
 
       <div class="border border-border/70 rounded-lg overflow-x-auto">
-        <table class="min-w-[760px] w-full border-collapse">
+        <table class="min-w-[1610px] w-full border-collapse">
           <thead class="bg-muted/40">
             <tr>
-              <th class="qs-type-table-header px-3 py-2 text-start">
+              <th class="qs-type-table-header px-3 py-2 text-start w-[150px]">
                 用户
               </th>
-              <th class="qs-type-table-header px-3 py-2 text-end">
+              <th class="qs-type-table-header px-2 py-2 text-start w-[140px]">
                 年度目标
               </th>
-              <th class="qs-type-table-header px-3 py-2 text-start">
-                月度目标
+              <th
+                v-for="month in MONTHS"
+                :key="month"
+                class="qs-type-table-header px-1.5 py-2 text-center w-[104px]"
+              >
+                {{ month }}月
               </th>
-              <th class="qs-type-table-header px-3 py-2 text-end">
+              <th class="qs-type-table-header px-1.5 py-2 text-end w-[72px]">
                 操作
               </th>
             </tr>
           </thead>
           <tbody>
             <tr v-if="loading">
-              <td colspan="4" class="px-3 py-6">
+              <td colspan="15" class="px-3 py-6">
                 <div class="flex flex-col gap-2" aria-busy="true">
                   <div v-for="index in 5" :key="index" class="rounded bg-muted/50 h-10 animate-pulse motion-reduce:animate-none" aria-hidden="true" />
                 </div>
               </td>
             </tr>
             <tr v-else-if="items.length === 0">
-              <td colspan="4" class="px-3 py-10">
+              <td colspan="15" class="px-3 py-10">
                 <FaEmpty icon="i-lucide:target" title="暂无用户" class="min-h-40" />
               </td>
             </tr>
@@ -223,7 +256,7 @@ onMounted(() => {
                 :key="user.userId"
                 class="border-t border-border/60"
               >
-                <td class="px-3 py-2">
+                <td class="px-3 py-3">
                   <div class="min-w-0">
                     <QsPersonDisplay
                       :display-name="user.displayName"
@@ -235,15 +268,41 @@ onMounted(() => {
                     </p>
                   </div>
                 </td>
-                <td class="qs-type-data px-3 py-2 text-end">
-                  {{ user.annualTargetAmount === null ? '—' : formatTwdFull(user.annualTargetAmount) }}
+                <td class="px-2 py-3">
+                  <div class="min-w-0">
+                    <span class="text-[10px] qs-type-data block whitespace-nowrap text-ellipsis overflow-hidden" :title="targetPairTitle(user.annualAchievedAmount, user.annualTargetAmount)">
+                      {{ targetPairLabel(user.annualAchievedAmount, user.annualTargetAmount) }}
+                    </span>
+                    <div
+                      class="mt-1.5 rounded-full bg-muted h-1.5 overflow-hidden"
+                      role="progressbar"
+                      :aria-label="user.annualTargetAmount === null ? '年度未设置目标' : '年度完成进度'"
+                      aria-valuemin="0"
+                      aria-valuemax="100"
+                      :aria-valuenow="progressAriaValue(user.annualAchievedAmount, user.annualTargetAmount)"
+                    >
+                      <div class="rounded-full bg-primary h-full" :style="{ width: progressWidth(user.annualAchievedAmount, user.annualTargetAmount) }" />
+                    </div>
+                  </div>
                 </td>
-                <td class="px-3 py-2">
-                  <span class="qs-type-meta">
-                    已设置 {{ user.monthlyTargets.filter(month => month.targetAmount !== null).length }} / 12 个月
-                  </span>
+                <td v-for="month in user.monthlyTargets" :key="month.month" class="px-1.5 py-3">
+                  <div class="min-w-0">
+                    <span class="text-[10px] qs-type-data block whitespace-nowrap text-ellipsis overflow-hidden" :title="targetPairTitle(month.achievedAmount, month.targetAmount)">
+                      {{ targetPairLabel(month.achievedAmount, month.targetAmount) }}
+                    </span>
+                    <div
+                      class="mt-1.5 rounded-full bg-muted h-1.5 overflow-hidden"
+                      role="progressbar"
+                      :aria-label="month.targetAmount === null ? `${month.month} 月未设置目标` : `${month.month} 月完成进度`"
+                      aria-valuemin="0"
+                      aria-valuemax="100"
+                      :aria-valuenow="progressAriaValue(month.achievedAmount, month.targetAmount)"
+                    >
+                      <div class="rounded-full bg-primary h-full" :style="{ width: progressWidth(month.achievedAmount, month.targetAmount) }" />
+                    </div>
+                  </div>
                 </td>
-                <td class="px-3 py-2 text-end">
+                <td class="px-1.5 py-3 text-end">
                   <FaButton size="sm" variant="outline" @click="openEdit(user)">
                     编辑
                   </FaButton>

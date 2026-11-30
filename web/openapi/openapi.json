@@ -150506,11 +150506,16 @@
           "targetAmount": {
             "type": "string",
             "nullable": true
+          },
+          "achievedAmount": {
+            "type": "string",
+            "description": "该月台币有效订单金额，两位小数。"
           }
         },
         "required": [
           "month",
-          "targetAmount"
+          "targetAmount",
+          "achievedAmount"
         ]
       },
       "SalesPerformanceAdminTargetUserDto": {
@@ -150534,6 +150539,10 @@
             "type": "string",
             "nullable": true
           },
+          "annualAchievedAmount": {
+            "type": "string",
+            "description": "该年度台币有效订单金额，两位小数。"
+          },
           "monthlyTargets": {
             "type": "array",
             "items": {
@@ -150547,6 +150556,7 @@
           "username",
           "avatarUrl",
           "annualTargetAmount",
+          "annualAchievedAmount",
           "monthlyTargets"
         ]
       },

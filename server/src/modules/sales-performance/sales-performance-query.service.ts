@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common'
 
-import type { Prisma } from '../../generated/prisma/client'
+import { Prisma } from '../../generated/prisma/client'
 import { PrismaService } from '../../infrastructure/database/prisma.service'
 import { PERSON_REFERENCE_SELECT, toPersonReference, type PersonReference } from '../../infrastructure/database/person-reference'
 import { AccessControlService } from '../access-control/access-control.service'
@@ -309,16 +309,32 @@ export class SalesPerformanceQueryService {
 
     const yearStart = periodStartForYear(year)
     const nextYearStart = periodStartForYear(year + 1)
-    const targets = await this.prisma.salesPerformanceTarget.findMany({
-      where: {
-        userId: { in: users.map(user => user.id) },
-        periodStart: {
-          gte: toDateOnly(yearStart),
-          lt: toDateOnly(nextYearStart),
+    const userIds = users.map(user => user.id)
+    const [targets, orderGroups] = await Promise.all([
+      this.prisma.salesPerformanceTarget.findMany({
+        where: {
+          userId: { in: userIds },
+          periodStart: {
+            gte: toDateOnly(yearStart),
+            lt: toDateOnly(nextYearStart),
+          },
         },
-      },
-      select: { userId: true, ...TARGET_SELECT },
-    })
+        select: { userId: true, ...TARGET_SELECT },
+      }),
+      this.prisma.salesOrder.groupBy({
+        by: ['issuerUserId', 'orderDate'],
+        where: {
+          issuerUserId: { in: userIds },
+          currencyCode: SALES_PERFORMANCE_CURRENCY_CODE,
+          orderStatus: { in: [...SALES_PERFORMANCE_ORDER_STATUSES] },
+          orderDate: {
+            gte: toDateOnly(yearStart),
+            lt: toDateOnly(nextYearStart),
+          },
+        },
+        _sum: { agreedTotalAmount: true },
+      }),
+    ])
     const targetsByUser = new Map<string, { annual: string | null, months: Map<number, string> }>()
     for (const target of targets) {
       const entry = targetsByUser.get(target.userId) ?? { annual: null, months: new Map<number, string>() }
@@ -330,12 +346,26 @@ export class SalesPerformanceQueryService {
       }
       targetsByUser.set(target.userId, entry)
     }
+    const achievedByUser = new Map<string, { annual: Prisma.Decimal, months: Map<number, Prisma.Decimal> }>()
+    for (const group of orderGroups) {
+      const amount = group._sum.agreedTotalAmount ?? new Prisma.Decimal(0)
+      const entry = achievedByUser.get(group.issuerUserId) ?? {
+        annual: new Prisma.Decimal(0),
+        months: new Map<number, Prisma.Decimal>(),
+      }
+      entry.annual = entry.annual.plus(amount)
+      const month = group.orderDate.getUTCMonth() + 1
+      entry.months.set(month, (entry.months.get(month) ?? new Prisma.Decimal(0)).plus(amount))
+      achievedByUser.set(group.issuerUserId, entry)
+    }
 
-    const items: SalesPerformanceAdminTargetUserDto[] = users.map(user => {
+    const items: SalesPerformanceAdminTargetUserDto[] = users.map((user) => {
       const entry = targetsByUser.get(user.id)
+      const achieved = achievedByUser.get(user.id)
       const monthlyTargets: SalesPerformanceMonthlyTargetDto[] = MONTH_NUMBERS.map(month => ({
         month,
         targetAmount: entry?.months.get(month) ?? null,
+        achievedAmount: achieved?.months.get(month)?.toFixed(2) ?? '0.00',
       }))
       return {
         userId: user.id,
@@ -343,6 +373,7 @@ export class SalesPerformanceQueryService {
         username: user.username,
         avatarUrl: user.profile?.avatarUrl ?? null,
         annualTargetAmount: entry?.annual ?? null,
+        annualAchievedAmount: achieved?.annual.toFixed(2) ?? '0.00',
         monthlyTargets,
       }
     })
