@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { BusinessDateParts, TargetProgressTone } from './target-progress.logic'
 import type {
   SalesPerformanceAdminTargetUserDto,
   SalesPerformanceTargetAdminUpdateDto,
@@ -10,20 +11,29 @@ import QsGenericModal from '@/components/business/QsGenericModal/index.vue'
 import QsPersonDisplay from '@/components/business/QsPersonDisplay/index.vue'
 import { useAppAuth } from '@/composables/app/auth'
 import { formatTwdAmount, formatTwdFull } from '@/views/home/home.logic'
+import {
+
+  resolveAnnualExpectedAmount,
+  resolveMonthExpectedAmount,
+  resolveShanghaiDateParts,
+  resolveTargetProgressTone,
+
+  targetProgressToneClass,
+} from './target-progress.logic'
 
 defineOptions({ name: 'SystemSalesPerformanceTargets' })
 
 const AMOUNT_PATTERN = /^\d{1,12}(?:\.\d{1,2})?$/u
 const MONTHS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] as const
-const now = new Date()
-const currentYear = now.getFullYear()
+const businessNow = ref<BusinessDateParts>(resolveShanghaiDateParts())
+const currentYear = computed(() => businessNow.value.year)
 
 const { auth } = useAppAuth()
 const canManage = computed(() => auth('sales-performance:manage'))
 
-const year = ref(currentYear)
+const year = ref(businessNow.value.year)
 const yearOptions = computed(() =>
-  [currentYear - 1, currentYear, currentYear + 1].map(value => ({
+  [currentYear.value - 1, currentYear.value, currentYear.value + 1].map(value => ({
     label: String(value),
     value,
   })),
@@ -48,6 +58,7 @@ const editMonths = ref<string[]>(Array.from<string>({ length: 12 }).fill(''))
 const editError = ref<string | null>(null)
 const editSubmitting = ref(false)
 let editOptionsController: AbortController | null = null
+let paceClockTimer: number | undefined
 
 const editUserOptions = computed(() => editUsers.value.map(user => ({
   label: user.displayName,
@@ -87,6 +98,35 @@ function progressWidth(achieved: string, target: string | null): string {
 
 function progressAriaValue(achieved: string, target: string | null): number {
   return Math.min(100, Math.round(progressPercent(achieved, target) ?? 0))
+}
+
+function annualExpectedAmount(user: SalesPerformanceAdminTargetUserDto): number | null {
+  return resolveAnnualExpectedAmount({
+    selectedYear: year.value,
+    annualTargetAmount: user.annualTargetAmount,
+    monthlyTargets: user.monthlyTargets,
+    businessDate: businessNow.value,
+  })
+}
+
+function annualTone(user: SalesPerformanceAdminTargetUserDto): TargetProgressTone {
+  return resolveTargetProgressTone(user.annualAchievedAmount, annualExpectedAmount(user))
+}
+
+function monthTone(month: {
+  month: number
+  targetAmount: string | null
+  achievedAmount: string
+}): TargetProgressTone {
+  return resolveTargetProgressTone(
+    month.achievedAmount,
+    resolveMonthExpectedAmount({
+      selectedYear: year.value,
+      month: month.month,
+      targetAmount: month.targetAmount,
+      businessDate: businessNow.value,
+    }),
+  )
 }
 
 async function load(targetPage = page.value): Promise<void> {
@@ -250,11 +290,19 @@ async function saveEdit(): Promise<void> {
 
 onMounted(() => {
   void load(1)
+  // 页面跨天保持时重新计算上海业务日期对应的年度/月度节奏。
+  paceClockTimer = window.setInterval(() => {
+    businessNow.value = resolveShanghaiDateParts()
+  }, 60_000)
 })
 
 onBeforeUnmount(() => {
   editOptionsController?.abort()
   editOptionsController = null
+  if (paceClockTimer !== undefined) {
+    window.clearInterval(paceClockTimer)
+    paceClockTimer = undefined
+  }
 })
 </script>
 
@@ -356,7 +404,11 @@ onBeforeUnmount(() => {
                       aria-valuemax="100"
                       :aria-valuenow="progressAriaValue(month.achievedAmount, month.targetAmount)"
                     >
-                      <div class="rounded-full bg-primary h-full" :style="{ width: progressWidth(month.achievedAmount, month.targetAmount) }" />
+                      <div
+                        class="rounded-full h-full"
+                        :class="targetProgressToneClass(monthTone(month))"
+                        :style="{ width: progressWidth(month.achievedAmount, month.targetAmount) }"
+                      />
                     </div>
                   </div>
                 </td>
@@ -373,7 +425,11 @@ onBeforeUnmount(() => {
                       aria-valuemax="100"
                       :aria-valuenow="progressAriaValue(user.annualAchievedAmount, user.annualTargetAmount)"
                     >
-                      <div class="rounded-full bg-primary h-full" :style="{ width: progressWidth(user.annualAchievedAmount, user.annualTargetAmount) }" />
+                      <div
+                        class="rounded-full h-full"
+                        :class="targetProgressToneClass(annualTone(user))"
+                        :style="{ width: progressWidth(user.annualAchievedAmount, user.annualTargetAmount) }"
+                      />
                     </div>
                   </div>
                 </td>
