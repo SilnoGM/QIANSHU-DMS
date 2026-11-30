@@ -666,6 +666,13 @@ export class SalesOrderCalendarOrderDto {
   @ApiProperty({ type: 'string', description: '出单人姓名。' })
   readonly issuerName!: string
 
+  @ApiProperty({
+    type: 'string',
+    nullable: true,
+    description: '出单人头像地址；未设置头像时为 null。',
+  })
+  readonly issuerAvatarUrl!: string | null
+
   @ApiProperty({ type: 'string' })
   readonly customerName!: string
 

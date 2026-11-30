@@ -409,9 +409,14 @@ onBeforeUnmount(() => {
         <template v-else-if="orders.length > 0">
           <div v-for="order in orders" :key="order.id" class="order-row">
             <div class="order-left">
-              <div class="order-avatar" :class="avatarTone(order.issuerName)">
-                {{ Array.from(order.issuerName)[0] ?? '?' }}
-              </div>
+              <FaAvatar
+                :src="order.issuerAvatarUrl ?? ''"
+                class="order-avatar"
+              >
+                <span class="order-avatar-fallback" :class="avatarTone(order.issuerName)">
+                  {{ Array.from(order.issuerName)[0] ?? '?' }}
+                </span>
+              </FaAvatar>
               <div class="order-main">
                 <div class="order-name-row">
                   <span class="order-name">{{ order.issuerName }}</span>
@@ -486,9 +491,14 @@ onBeforeUnmount(() => {
           <template v-else-if="orders.length > 0">
             <div v-for="order in orders" :key="order.id" class="order-row">
               <div class="order-left">
-                <div class="order-avatar" :class="avatarTone(order.issuerName)">
-                  {{ Array.from(order.issuerName)[0] ?? '?' }}
-                </div>
+                <FaAvatar
+                  :src="order.issuerAvatarUrl ?? ''"
+                  class="order-avatar"
+                >
+                  <span class="order-avatar-fallback" :class="avatarTone(order.issuerName)">
+                    {{ Array.from(order.issuerName)[0] ?? '?' }}
+                  </span>
+                </FaAvatar>
                 <div class="order-main">
                   <div class="order-name-row">
                     <span class="order-name">{{ order.issuerName }}</span>
@@ -1152,9 +1162,25 @@ onBeforeUnmount(() => {
   justify-content: center;
   width: 32px;
   height: 32px;
+  overflow: hidden;
   font-size: 11px;
   font-weight: 650;
   border-radius: 999px;
+}
+
+.order-avatar :deep([data-slot="avatar-image"]) {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.order-avatar-fallback {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
 }
 
 .avatar-tone-0 {

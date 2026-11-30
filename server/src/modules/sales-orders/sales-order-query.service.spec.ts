@@ -873,7 +873,10 @@ function createCalendarFixture(scope: 'ALL' | 'SELF' = 'ALL') {
       id: SALES_ORDER_ID,
       orderNo: 'SO-20261129-0001',
       customerName: '张伟民',
-      issuer: { displayName: '李广达' },
+      issuer: {
+        displayName: '李广达',
+        profile: { avatarUrl: 'https://dms.example.com/api/profile/avatars/11111111-1111-4111-8111-111111111111/content' },
+      },
       createdAt: new Date('2026-11-29T01:15:00.000Z'),
       agreedTotalAmount: new Prisma.Decimal('5800.00'),
     }]),
@@ -952,6 +955,7 @@ describe('SalesOrderQueryService calendar', () => {
       id: SALES_ORDER_ID,
       orderNo: 'SO-20261129-0001',
       issuerName: '李广达',
+      issuerAvatarUrl: 'https://dms.example.com/api/profile/avatars/11111111-1111-4111-8111-111111111111/content',
       customerName: '张伟民',
       occurredAt: '2026-11-29T01:15:00.000Z',
       amount: '5800.00',
@@ -959,9 +963,13 @@ describe('SalesOrderQueryService calendar', () => {
     const detailCall = salesOrder.findMany.mock.calls[0] as [{
       where: { orderDate: Date }
       orderBy: Array<{ createdAt?: string, orderNo?: string }>
+      select: { issuer: { select: { displayName: boolean, profile: { select: { avatarUrl: boolean } } } } }
     }]
     expect(detailCall[0].where.orderDate).toEqual(new Date('2026-11-29T00:00:00.000Z'))
     expect(detailCall[0].orderBy).toEqual([{ createdAt: 'desc' }, { orderNo: 'desc' }])
+    expect(detailCall[0].select.issuer).toEqual({
+      select: { displayName: true, profile: { select: { avatarUrl: true } } },
+    })
   })
 
   it('rejects a date outside the requested month', async () => {

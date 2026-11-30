@@ -38,6 +38,7 @@ async function fixture(options: { read?: boolean, narrow?: boolean } = {}) {
                 id: 'order-1',
                 orderNo: 'SO/20261104-00001',
                 issuerName: '李广达',
+                issuerAvatarUrl: 'https://dms.example.com/api/profile/avatars/11111111-1111-4111-8111-111111111111/content',
                 customerName: '测试客户',
                 occurredAt: '2026-11-04T03:53:00.000Z',
                 amount: '10000.00',
@@ -74,7 +75,7 @@ async function fixture(options: { read?: boolean, narrow?: boolean } = {}) {
     calendar: { value: any }
     summary: { value: any }
     calendarCells: { value: Array<{ date: string, heatClass: string, isSelected: boolean } | null> }
-    orders: { value: Array<{ issuerName: string, customerName: string, amount: string }> }
+    orders: { value: Array<{ issuerName: string, issuerAvatarUrl: string | null, customerName: string, amount: string }> }
     selectedDay: { value: { orderCount: number, salesAmount: string } }
     isNarrow: { value: boolean }
     detailModalOpen: { value: boolean }
@@ -127,6 +128,7 @@ test('选择日期只读取该日明细并更新右侧有效单量与销售额',
   assert.equal(f.state.selectedDate.value, targetDate)
   if (targetDate.endsWith('-04')) {
     assert.equal(f.state.orders.value[0]?.customerName, '测试客户')
+    assert.equal(f.state.orders.value[0]?.issuerAvatarUrl, 'https://dms.example.com/api/profile/avatars/11111111-1111-4111-8111-111111111111/content')
     assert.equal(f.state.selectedDay.value.orderCount, 1)
     assert.equal(f.state.selectedDay.value.salesAmount, '10000.00')
   }
@@ -198,6 +200,7 @@ test('明细行以出单人为主标题，时间与客户名组成副标题', as
   const source = await readFile(new URL('../../src/views/home/components/HomeOrderCalendar.vue', import.meta.url), 'utf8')
   // 桌面右侧与窄屏弹窗复用同一版式，两处都必须使用出单人姓名并保留时间与客户名。
   assert.equal(source.match(/class="order-name">\{\{ order\.issuerName \}\}/gu)?.length, 2)
+  assert.equal(source.match(/order\.issuerAvatarUrl/gu)?.length, 2)
   assert.equal(source.match(/avatarTone\(order\.issuerName\)/gu)?.length, 2)
   assert.equal(source.match(/\{\{ formatTime\(order\.occurredAt\) \}\} · \{\{ truncateCustomerName\(order\.customerName\) \}\}/gu)?.length, 2)
 })
