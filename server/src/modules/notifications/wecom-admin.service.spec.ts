@@ -191,6 +191,7 @@ describe('WecomAdminService', () => {
       data: expect.objectContaining({
         status: 'ACTIVE',
         verifiedAt: expect.any(Date),
+        verifiedByUserId: 'actor-1',
         lastTestSentAt: expect.any(Date),
       }),
     })
@@ -325,6 +326,10 @@ describe('WecomAdminService', () => {
     expect(sendText).toHaveBeenCalledTimes(1)
     expect(result.results[0]).toMatchObject({ status: 'SKIPPED', code: 'ALREADY_VERIFIED' })
     expect(result.results[1]).toMatchObject({ status: 'VERIFIED' })
+    expect(update).toHaveBeenCalledWith({
+      where: { id: 'membership-2' },
+      data: expect.objectContaining({ verifiedByUserId: 'actor-1' }),
+    })
   })
 
   it('names only the missing fields when testing an incomplete app', async () => {

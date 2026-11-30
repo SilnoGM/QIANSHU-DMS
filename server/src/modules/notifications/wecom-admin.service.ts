@@ -892,7 +892,12 @@ export class WecomAdminService {
     await this.prisma.$transaction(async (transaction) => {
       await transaction.wecomAppMembership.update({
         where: { id: membership.id },
-        data: { status: 'ACTIVE', verifiedAt: now, lastTestSentAt: now },
+        data: {
+          status: 'ACTIVE',
+          verifiedAt: now,
+          verifiedByUserId: context.actorUserId,
+          lastTestSentAt: now,
+        },
       })
       await this.audit.record(transaction, {
         eventType: 'WECOM_MEMBERSHIP_VERIFIED',
