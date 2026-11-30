@@ -11,10 +11,14 @@ interface CalendarQuery {
   date: string
 }
 
-async function fixture(options: { read?: boolean, narrow?: boolean } = {}) {
+async function fixture(options: { management?: boolean, read?: boolean, narrow?: boolean } = {}) {
   const source = await readFile(new URL('../../src/views/home/components/HomeOrderCalendar.vue', import.meta.url), 'utf8')
   const script = source.split('<script setup lang="ts">')[1]!.split('</script>')[0]!.replace(/^import[\s\S]*?from ['"][^'"]+['"]\s*$/gm, '')
   const read = ref(options.read ?? true)
+  const permissions = new Set<string>(read.value ? ['sales-orders:read'] : [])
+  if (read.value && options.management === true) {
+    permissions.add('sales-performance:read-team')
+  }
   const calls: Array<{ query: CalendarQuery, signal: AbortSignal }> = []
   const lifecycle: Record<string, () => void> = {}
   const mediaListeners: Array<(event: { matches: boolean }) => void> = []
@@ -49,12 +53,17 @@ async function fixture(options: { read?: boolean, narrow?: boolean } = {}) {
     },
   }
   const scope = effectScope()
-  const state = scope.run(() => runInNewContext(ts.transpileModule(`${script}\n;({ todayKey, canRead, currentMonth, selectedDate, calendar, summary, calendarCells, orders, selectedDay, isNarrow, detailModalOpen, loadCalendar, shiftMonth, goToday, selectDate, formatAmount, heatClass, truncateCustomerName })`, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.None } }).outputText, {
+  const state = scope.run(() => runInNewContext(ts.transpileModule(`${script}\n;({ todayKey, canRead, currentMonth, selectedDate, calendar, summary, calendarCells, orders, selectedDay, isNarrow, detailModalOpen, loadCalendar, shiftMonth, goToday, selectDate, formatAmount, heatClass, legendLabels, truncateCustomerName })`, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.None } }).outputText, {
     AbortController,
     computed,
     ref,
     useI18n: () => ({ t: (key: string) => key }),
-    useAppAuth: () => ({ auth: () => read.value }),
+    useAppAuth: () => ({
+      auth: (value: string | string[]) => {
+        const values = Array.isArray(value) ? value : [value]
+        return values.some(item => item === '' || permissions.has(item))
+      },
+    }),
     salesOrdersApi: api,
     getApiClientFailureMessage: (failure: unknown, fallback: string) => failure instanceof Error ? failure.message : fallback,
     window: {
@@ -85,6 +94,7 @@ async function fixture(options: { read?: boolean, narrow?: boolean } = {}) {
     selectDate: (date: string) => void
     formatAmount: (value: string | null | undefined, compact?: boolean) => string
     heatClass: (amount: number) => string
+    legendLabels: { value: { low: string, mid: string, high: string } }
     truncateCustomerName: (value: string) => string
   }
   lifecycle.mount!()
@@ -112,7 +122,7 @@ test('首页出单日历按当前月份与今天读取真实订单并渲染汇�
   assert.equal(f.calls[0]!.query.date, todayKey)
   assert.equal(f.state.summary.value.orderCount, 2)
   assert.equal(f.state.summary.value.salesAmount, '12500.00')
-  assert.equal(f.state.calendarCells.value.find(cell => cell?.date === `${todayKey.slice(0, 7)}-04`)?.heatClass, 'heat-high')
+  assert.equal(f.state.calendarCells.value.find(cell => cell?.date === `${todayKey.slice(0, 7)}-04`)?.heatClass, 'heat-low')
   assert.equal(f.state.calendarCells.value.find(cell => cell?.date === todayKey)?.isSelected, true)
 })
 
@@ -182,9 +192,31 @@ test('无销售订单查看权限时不发请求，金额与热力档位保持�
   assert.equal(f.state.formatAmount('99995000.00', true), 'NT$1亿')
   assert.equal(f.state.formatAmount('123456789.00', true), 'NT$1.235亿')
   assert.equal(f.state.heatClass(0), 'heat-none')
-  assert.equal(f.state.heatClass(4999), 'heat-low')
-  assert.equal(f.state.heatClass(5000), 'heat-mid')
-  assert.equal(f.state.heatClass(10000), 'heat-high')
+})
+
+test('运营视角按 4 万/10 万分级并显示对应图例', async (context) => {
+  const f = await fixture()
+  context.after(f.dispose)
+  assert.equal(f.state.legendLabels.value.low, 'home.orderCalendar.legendLowOperations')
+  assert.equal(f.state.legendLabels.value.mid, 'home.orderCalendar.legendMidOperations')
+  assert.equal(f.state.legendLabels.value.high, 'home.orderCalendar.legendHighOperations')
+  assert.equal(f.state.heatClass(39999.99), 'heat-low')
+  assert.equal(f.state.heatClass(40000), 'heat-mid')
+  assert.equal(f.state.heatClass(100000), 'heat-mid')
+  assert.equal(f.state.heatClass(100000.01), 'heat-high')
+})
+
+test('管理视角按 20 万/45 万分级并显示对应图例', async (context) => {
+  const f = await fixture({ management: true })
+  context.after(f.dispose)
+  assert.equal(f.state.legendLabels.value.low, 'home.orderCalendar.legendLowManagement')
+  assert.equal(f.state.legendLabels.value.mid, 'home.orderCalendar.legendMidManagement')
+  assert.equal(f.state.legendLabels.value.high, 'home.orderCalendar.legendHighManagement')
+  assert.equal(f.state.heatClass(100000), 'heat-low')
+  assert.equal(f.state.heatClass(199999.99), 'heat-low')
+  assert.equal(f.state.heatClass(200000), 'heat-mid')
+  assert.equal(f.state.heatClass(450000), 'heat-mid')
+  assert.equal(f.state.heatClass(450000.01), 'heat-high')
 })
 
 test('客户名最多显示三个字符，超出追加省略号', async (context) => {
