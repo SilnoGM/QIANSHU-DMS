@@ -1,7 +1,7 @@
 {
   "name": "qsmds-arco",
   "type": "module",
-  "version": "1.7.0",
+  "version": "1.8.3",
   "private": true,
   "scripts": {
     "api:generate": "pnpm --dir ../.. exec node --import tsx scripts/generate-api.ts",
@@ -28,6 +28,9 @@
     "@fantastic-admin/themes": "workspace:*",
     "@fantastic-admin/types": "workspace:*",
     "@internationalized/date": "catalog:",
+    "@tiptap/core": "catalog:",
+    "@tiptap/starter-kit": "catalog:",
+    "@tiptap/vue-3": "catalog:",
     "@vee-validate/zod": "catalog:",
     "@vueuse/core": "catalog:",
     "@vueuse/integrations": "catalog:",
