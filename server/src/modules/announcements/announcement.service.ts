@@ -164,7 +164,7 @@ export class AnnouncementService {
           requestId: context.requestId,
           targetType: 'Announcement',
           targetId: id,
-          metadata: { changedFields },
+          metadata: { changedFields: changedFields.join(',') },
         })
         return this.toDto(updated)
       })
