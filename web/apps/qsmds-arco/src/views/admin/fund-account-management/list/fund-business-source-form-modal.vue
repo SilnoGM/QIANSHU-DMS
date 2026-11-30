@@ -7,6 +7,8 @@ import type {
 } from '@/api/generated/types.gen'
 
 import QsGenericModal from '@/components/business/QsGenericModal/index.vue'
+import QsSearchInput from '@/components/business/QsSearchInput/index.vue'
+import { createSearchMatcher } from '@/utils/search-keyword'
 
 import {
   buildFundBusinessSourceCreateRequest,
@@ -45,12 +47,9 @@ const typeSearch = ref('')
 const localError = ref('')
 
 const filteredPostingTypeOptions = computed(() => {
-  const keyword = typeSearch.value.trim().toLocaleLowerCase()
+  const matcher = createSearchMatcher(typeSearch.value)
   return props.postingTypes
-    .filter(item => keyword.length === 0 || (
-      item.code.toLocaleLowerCase().includes(keyword)
-      || item.name.toLocaleLowerCase().includes(keyword)
-    ))
+    .filter(item => matcher([item.code, item.name]))
     .map(item => ({
       label: `${item.name}（${item.code}）${item.enabled ? '' : ' · 已停用'}`,
       value: item.id,
@@ -178,11 +177,7 @@ watch(
 
       <FaFormItem name="allowedPostingTypeIds" label="允许业务类型" :auto-bind="false">
         <div class="gap-3 grid">
-          <FaInput v-model="typeSearch" type="search" clearable class="w-full" placeholder="搜索类型名称或编码">
-            <template #start>
-              <FaIcon name="i-lucide:search" />
-            </template>
-          </FaInput>
+          <QsSearchInput v-model="typeSearch" submit-on-input :show-button="false" class="w-full" placeholder="搜索类型名称或编码" />
           <FaEmpty
             v-if="filteredPostingTypeOptions.length === 0"
             icon="i-lucide:search-x"

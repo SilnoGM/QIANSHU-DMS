@@ -8,6 +8,7 @@ import {
 import { PrismaService } from '../../infrastructure/database/prisma.service'
 import { applyTransactionTimeouts } from '../../infrastructure/database/transaction-timeouts'
 import { ApiException } from '../../infrastructure/http/api.exception'
+import { toSimplified } from '../../infrastructure/search/search-dictionary'
 import {
   RegionAvailability,
   type RegionListQueryDto,
@@ -241,14 +242,17 @@ function buildManagementWhere(
   ]
 
   if (query.query !== undefined && query.queryCode !== undefined) {
+    // 地区名称入库时统一为简体，传统字输入先归一为简体即可命中。
+    const normalizedQuery = toSimplified(query.query)
+    const codeQuery = normalizedQuery.toLocaleUpperCase('en-US')
     conditions.push(Prisma.sql`
       (
-        strpos(target."normalized_name", ${query.query}) > 0
+        strpos(target."normalized_name", ${normalizedQuery}) > 0
         OR strpos(
           lower(COALESCE(target."english_name", '')),
-          ${query.query}
+          ${normalizedQuery}
         ) > 0
-        OR strpos(target."code", ${query.queryCode}) > 0
+        OR strpos(target."code", ${codeQuery}) > 0
       )
     `)
   }

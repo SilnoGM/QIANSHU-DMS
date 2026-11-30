@@ -8,6 +8,7 @@ import salesApi from '@/api/modules/sales-orders'
 import QsOceanContainerList from '@/components/business/QsOceanContainerList/index.vue'
 import QsPurchaseOrderDrawer from '@/components/business/QsPurchaseOrderDrawer/index.vue'
 import QsSalesOrderDrawer from '@/components/business/QsSalesOrderDrawer/index.vue'
+import QsSearchInput from '@/components/business/QsSearchInput/index.vue'
 import { useCurrencyCatalog } from '@/currency-catalog/use-currency-catalog'
 import OceanContainerChangeModal from './change-modal.vue'
 import OceanContainerLineDrawer from './ocean-container-line-drawer.vue'
@@ -127,12 +128,17 @@ onBeforeUnmount(() => active.value = false)
     <FaPageMain class="min-w-0">
       <FaEmpty v-if="!canRead" icon="i-lucide:shield-alert" :title="t('operationsOcean.noAccess')" :description="t('operationsOcean.noAccessDescription')" class="py-12" />
       <div v-else class="min-w-0 space-y-5">
-        <form role="search" :aria-label="t('operationsOcean.search')" class="flex gap-2 items-center" @submit.prevent="search">
-          <FaInput v-model="keyword" :placeholder="t('operationsOcean.searchPlaceholder')" :aria-label="t('operationsOcean.searchPlaceholder')" :maxlength="128" class="min-w-0 sm:max-w-96" />
-          <FaButton type="submit" variant="outline" class="shrink-0" :disabled="!enabled">
-            <FaIcon name="i-lucide:search" aria-hidden="true" />{{ t('operationsOcean.search') }}
-          </FaButton>
-        </form>
+        <div role="search" :aria-label="t('operationsOcean.search')" class="flex gap-2 items-center">
+          <QsSearchInput
+            v-model="keyword"
+            class="min-w-0"
+            :button-label="t('operationsOcean.search')"
+            :disabled="!enabled"
+            :maxlength="128"
+            :placeholder="t('operationsOcean.searchPlaceholder')"
+            @search="search"
+          />
+        </div>
         <FaAlert v-if="currencyCatalog.errorMessage.value" variant="destructive" :title="currencyCatalog.errorMessage.value">
           <template #description>
             <FaButton variant="outline" size="sm" :loading="currencyCatalog.loading.value" @click="currencyCatalog.reload">

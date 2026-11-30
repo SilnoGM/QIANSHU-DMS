@@ -1,22 +1,11 @@
 import type { PermissionDto, RoleDto } from '@/api/generated/types.gen'
 import type { QsGenericTableFilterValues } from '@/components/business/QsGenericTable/logic'
 
+import { createSearchMatcher } from '../../../utils/search-keyword'
 import {
   permissionResource,
   permissionResourceLabel,
 } from '../permissions/catalog'
-
-function normalizedKeyword(keyword: string): string {
-  return keyword.trim().toLocaleLowerCase('zh-CN')
-}
-
-function includesKeyword(keyword: string, values: readonly (null | string)[]): boolean {
-  if (!keyword) {
-    return true
-  }
-
-  return values.some(value => value?.toLocaleLowerCase('zh-CN').includes(keyword))
-}
 
 /**
  * 角色接口一次返回完整目录，因此搜索和筛选必须基于原始完整数组共同计算。
@@ -27,10 +16,10 @@ export function filterRoleTableRows(
   search: string,
   filters: QsGenericTableFilterValues,
 ): RoleDto[] {
-  const keyword = normalizedKeyword(search)
+  const matcher = createSearchMatcher(search)
 
   return roles.filter((role) => {
-    const matchesSearch = includesKeyword(keyword, [
+    const matchesSearch = matcher([
       role.name,
       role.code,
       role.description,
@@ -54,11 +43,11 @@ export function filterPermissionTableRows(
   search: string,
   filters: QsGenericTableFilterValues,
 ): PermissionDto[] {
-  const keyword = normalizedKeyword(search)
+  const matcher = createSearchMatcher(search)
 
   return permissions.filter((permission) => {
     const resource = permissionResource(permission.code)
-    const matchesSearch = includesKeyword(keyword, [
+    const matchesSearch = matcher([
       permission.code,
       permission.name,
       permission.description,

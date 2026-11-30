@@ -16,6 +16,7 @@ import {
 import { PrismaService } from '../../infrastructure/database/prisma.service'
 import { hasPersistenceCode, readPersistenceErrorFacts } from '../../infrastructure/database/persistence-error-facts'
 import { applyTransactionTimeouts } from '../../infrastructure/database/transaction-timeouts'
+import { buildKeywordSearch, keywordContains } from '../../infrastructure/search/keyword-search'
 import { ApiException } from '../../infrastructure/http/api.exception'
 import { AuditService } from '../audit/audit.service'
 import {
@@ -1171,18 +1172,17 @@ export class ShipmentStorageService {
       locationScope: query.locationScope,
       warehouseValue: query.warehouseValue,
     }
-    const keyword = query.keyword?.trim()
-    if (keyword !== undefined && keyword !== '') {
-      const match = { contains: keyword, mode: 'insensitive' as const }
-      where.OR = [
-        { shipmentNoSnapshot: match },
-        { shippingMarkSnapshot: match },
-        { originSalesOrderNoSnapshot: match },
-        { originPurchaseOrderNoSnapshot: match },
-        { originCustomerNameSnapshot: match },
+    const keywordSearch = buildKeywordSearch(query.keyword)
+    if (!keywordSearch.isEmpty) {
+      where.OR = keywordSearch.variants.flatMap(variant => [
+        { shipmentNoSnapshot: keywordContains(variant) },
+        { shippingMarkSnapshot: keywordContains(variant) },
+        { originSalesOrderNoSnapshot: keywordContains(variant) },
+        { originPurchaseOrderNoSnapshot: keywordContains(variant) },
+        { originCustomerNameSnapshot: keywordContains(variant) },
         // 卡片上的装柜唛头来自货件的实时装柜行，关键词必须与展示同源，不能只查寄仓快照。
-        { shipment: { containerLoadingItems: { some: { oceanShippingMarkText: match } } } },
-      ]
+        { shipment: { containerLoadingItems: { some: { oceanShippingMarkText: keywordContains(variant) } } } },
+      ])
     }
     return where
   }

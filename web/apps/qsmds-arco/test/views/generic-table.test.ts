@@ -234,7 +234,7 @@ test('通用表格通过 query-leading 插槽把领域查询控件放在搜索�
     '../../src/components/business/QsGenericTable/index.vue',
   )
   const leadingSlotIndex = source.indexOf('<slot name="query-leading"')
-  const searchInputIndex = source.indexOf('<FaInput', leadingSlotIndex)
+  const searchInputIndex = source.indexOf('<QsSearchInput', leadingSlotIndex)
 
   assert.match(source, /Boolean\(slots\['query-leading'\]\)/u)
   assert.match(source, /data-slot="qs-generic-table-query-leading"/u)
@@ -261,9 +261,9 @@ test('操作列由 actions 插槽按需启用并在桌面与窄屏复用同一�
   assert.match(source, /data-slot="qs-generic-table-mobile-actions"/u)
 })
 
-test('搜索框仅使用 FaInput 的统一清除按钮', () => {
+test('搜索框统一由 QsSearchInput 提供清除与提交行为', () => {
   const source = readRelativeSource(
-    '../../src/components/business/QsGenericTable/index.vue',
+    '../../src/components/business/QsSearchInput/index.vue',
   )
   const searchInputMatch = source.match(/<FaInput[\s\S]*?<\/FaInput>/u)
 
@@ -282,7 +282,7 @@ test('窄屏搜索区独占一行，避免筛选和列设置把输入框压缩�
 
   assert.match(
     source,
-    /v-if="searchable" class="flex flex-1 basis-full gap-2 min-w-0 items-center sm-basis-auto"/u,
+    /<QsSearchInput[\s\S]*?v-if="searchable"[\s\S]*?class="flex-1 basis-full sm-basis-auto"/u,
   )
 })
 

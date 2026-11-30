@@ -1,16 +1,21 @@
+import { buildKeywordSearch } from '../../infrastructure/search/keyword-search'
 import { ContainerBindingFilterDto } from './container-batch.dto'
 import { buildContainerBatchListWhere, withContainerBindingFilter } from './container-binding-filter'
+
+function keywordOr(keyword: string) {
+  return buildKeywordSearch(keyword).variants.flatMap(variant => [
+    { containerBatchName: { contains: variant, mode: 'insensitive' } },
+    { containerBatchNo: { contains: variant, mode: 'insensitive' } },
+    { items: { some: { recipientName: { contains: variant, mode: 'insensitive' } } } },
+  ])
+}
 
 describe('container batch binding filter', () => {
   it('keeps search and warehouse conditions while the default ALL adds no binding condition', () => {
     const where = buildContainerBatchListWhere({ search: '  柜次  ', warehouseValue: 'B5' })
     expect(where).toEqual({
       warehouseValue: 'B5',
-      OR: [
-        { containerBatchName: { contains: '柜次', mode: 'insensitive' } },
-        { containerBatchNo: { contains: '柜次', mode: 'insensitive' } },
-        { items: { some: { recipientName: { contains: '柜次', mode: 'insensitive' } } } },
-      ],
+      OR: keywordOr('柜次'),
     })
     expect(buildContainerBatchListWhere({ bindingState: ContainerBindingFilterDto.ALL })).toEqual({})
     expect(buildContainerBatchListWhere({ search: '   ' })).toEqual({})
@@ -44,11 +49,7 @@ describe('container batch binding filter', () => {
     const base = buildContainerBatchListWhere({ search: '唛头', bindingState: ContainerBindingFilterDto.FULL }, { omitBindingState: true })
     expect(base.AND).toBeUndefined()
     expect(withContainerBindingFilter({ ...base, AND: [{ warehouseValue: 'B5' }] }, ContainerBindingFilterDto.NONE)).toEqual({
-      OR: [
-        { containerBatchName: { contains: '唛头', mode: 'insensitive' } },
-        { containerBatchNo: { contains: '唛头', mode: 'insensitive' } },
-        { items: { some: { recipientName: { contains: '唛头', mode: 'insensitive' } } } },
-      ],
+      OR: keywordOr('唛头'),
       AND: [
         { warehouseValue: 'B5' },
         { items: { none: { shipmentId: { not: null } } } },

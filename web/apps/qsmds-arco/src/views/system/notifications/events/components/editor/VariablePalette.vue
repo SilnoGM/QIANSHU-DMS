@@ -2,6 +2,7 @@
 import type { NotificationEventVariableDto } from '@/api/generated/types.gen'
 
 import { computed, ref } from 'vue'
+import QsSearchInput from '@/components/business/QsSearchInput/index.vue'
 import { filterVariables } from '../../message-editor.logic'
 
 const props = withDefaults(defineProps<{
@@ -41,10 +42,10 @@ function variableToken(name: string): string {
       </p>
     </div>
 
-    <FaInput
+    <QsSearchInput
       v-model="search"
-      type="search"
-      clearable
+      submit-on-input
+      :show-button="false"
       class="w-full"
       placeholder="搜索变量名或说明"
       aria-label="搜索变量"

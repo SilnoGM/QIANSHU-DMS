@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common'
 import { Prisma } from '../../generated/prisma/client'
 import { PrismaService } from '../../infrastructure/database/prisma.service'
+import { buildKeywordSearch, keywordContains } from '../../infrastructure/search/keyword-search'
 import {
   AD_ACCOUNT_BALANCE_ALERT_USD,
   resolveAverageDailySpend,
@@ -41,18 +42,18 @@ export class AdAccountQueryService {
   }
 
   async assignableUsers(keyword?: string): Promise<AdAccountAssigneeDto[]> {
-    const trimmed = keyword?.trim()
+    const keywordSearch = buildKeywordSearch(keyword)
     const users = await this.prisma.user.findMany({
       where: {
         status: 'ACTIVE',
-        ...(trimmed
-          ? {
-              OR: [
-                { displayName: { contains: trimmed, mode: 'insensitive' } },
-                { username: { contains: trimmed, mode: 'insensitive' } },
-              ],
-            }
-          : {}),
+        ...(keywordSearch.isEmpty
+          ? {}
+          : {
+              OR: keywordSearch.variants.flatMap(variant => [
+                { displayName: keywordContains(variant) },
+                { username: keywordContains(variant) },
+              ]),
+            }),
       },
       orderBy: { displayName: 'asc' },
       take: 50,

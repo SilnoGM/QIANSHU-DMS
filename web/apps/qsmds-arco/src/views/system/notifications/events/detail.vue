@@ -16,6 +16,7 @@ import managementApi from '@/api/modules/management'
 import notificationsApi from '@/api/modules/notifications'
 import { useQsToast } from '@/components/base/QsToast/useQsToast'
 import { useAppAuth } from '@/composables/app/auth'
+import { comboboxSearchFilter } from '@/utils/search-keyword'
 import { notificationDomainLabel } from '../notification-domain.logic'
 import MessageEditorModal from './components/editor/MessageEditorModal.vue'
 import TargetValuePicker from './components/TargetValuePicker.vue'
@@ -840,6 +841,7 @@ onBeforeUnmount(() => {
                     :model-value="permissionValue(activeDraft)"
                     :options="permissionOptions"
                     :disabled="!canUpdate || targetOptionsLoading"
+                    :filter="comboboxSearchFilter"
                     clearable
                     class="w-full"
                     virtual-list

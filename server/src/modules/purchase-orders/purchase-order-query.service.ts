@@ -11,6 +11,7 @@ import type {
   PurchaseOrderType,
 } from '../../generated/prisma/enums'
 import { PrismaService } from '../../infrastructure/database/prisma.service'
+import { buildKeywordSearch, keywordContains } from '../../infrastructure/search/keyword-search'
 import {
   PERSON_REFERENCE_SELECT,
   toNullablePersonReference,
@@ -502,7 +503,7 @@ function buildPurchaseOrderBaseWhere(
     'orderStatus' | 'page' | 'pageSize' | 'pendingTask' | 'reviewView' | 'view'
   >,
 ): Prisma.PurchaseOrderWhereInput {
-  const keyword = input.keyword?.trim().normalize('NFKC')
+  const keywordSearch = buildKeywordSearch(input.keyword)
   return {
     fulfillmentStatus: input.fulfillmentStatus,
     paymentStatus: input.paymentStatus,
@@ -518,20 +519,20 @@ function buildPurchaseOrderBaseWhere(
             ? undefined
             : new Date(`${input.orderDateTo}T00:00:00.000Z`),
         },
-    ...(keyword === undefined || keyword.length === 0
+    ...(keywordSearch.isEmpty
       ? {}
-      : { OR: [
-          { orderNo: { contains: keyword, mode: 'insensitive' } },
+      : { OR: keywordSearch.variants.flatMap(variant => [
+          { orderNo: keywordContains(variant) },
           { salesOrder: { is: {
-            orderNo: { contains: keyword, mode: 'insensitive' },
+            orderNo: keywordContains(variant),
           } } },
           { salesOrder: { is: {
-            customerName: { contains: keyword, mode: 'insensitive' },
+            customerName: keywordContains(variant),
           } } },
-          { shippingMarkText: { contains: keyword, mode: 'insensitive' } },
-          { parts: { some: { shippingMarkText: { contains: keyword, mode: 'insensitive' } } } },
-          { customSupplierName: { contains: keyword, mode: 'insensitive' } },
-        ] }),
+          { shippingMarkText: keywordContains(variant) },
+          { parts: { some: { shippingMarkText: keywordContains(variant) } } },
+          { customSupplierName: keywordContains(variant) },
+        ]) }),
   }
 }
 

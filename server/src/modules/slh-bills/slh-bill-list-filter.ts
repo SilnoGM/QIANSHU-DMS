@@ -1,4 +1,5 @@
 import { Prisma } from '../../generated/prisma/client'
+import { buildKeywordSearch, keywordContains } from '../../infrastructure/search/keyword-search'
 
 export type SlhBillListStateValue = 'active' | 'superseded' | 'all'
 export type SlhBillReconciliationFilterValue = 'all' | 'PENDING' | 'PARTIAL' | 'COMPLETED'
@@ -23,7 +24,7 @@ export function buildSlhBillListWhere(
   filter: SlhBillListFilterInput,
   options: { omitState?: boolean, omitReconciliationStatus?: boolean } = {},
 ): Prisma.SlhBillWhereInput {
-  const keyword = filter.keyword?.trim()
+  const keywordSearch = buildKeywordSearch(filter.keyword)
   const conditions = slhBillReconciliationConditions(
     options.omitReconciliationStatus === true ? undefined : filter.reconciliationStatus,
   )
@@ -42,12 +43,12 @@ export function buildSlhBillListWhere(
     ...slhBillStateCondition(state),
     ...(filter.periodFrom === undefined ? {} : { periodEnd: { gte: new Date(filter.periodFrom) } }),
     ...(filter.periodTo === undefined ? {} : { periodStart: { lte: new Date(filter.periodTo) } }),
-    ...(keyword === undefined || keyword === '' ? {} : {
-      OR: [
-        { slhBillNo: { contains: keyword, mode: 'insensitive' } },
-        { sourceFileName: { contains: keyword, mode: 'insensitive' } },
-        { containerBatchNames: { contains: keyword, mode: 'insensitive' } },
-      ],
+    ...(keywordSearch.isEmpty ? {} : {
+      OR: keywordSearch.variants.flatMap(variant => [
+        { slhBillNo: keywordContains(variant) },
+        { sourceFileName: keywordContains(variant) },
+        { containerBatchNames: keywordContains(variant) },
+      ]),
     }),
     ...(conditions.length === 0 ? {} : { AND: conditions }),
   }

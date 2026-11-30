@@ -6,6 +6,7 @@ import adAccountsApi from '@/api/modules/ad-accounts'
 import QsAdAccountCard from '@/components/business/QsAdAccountCard/index.vue'
 import QsGenericModal from '@/components/business/QsGenericModal/index.vue'
 import QsPersonDisplay from '@/components/business/QsPersonDisplay/index.vue'
+import QsSearchInput from '@/components/business/QsSearchInput/index.vue'
 import QsStatusSwitchToolbar from '@/components/business/QsStatusSwitchToolbar/index.vue'
 import { useAdAccountBadgeStore } from '@/store/modules/app/ad-account-badge'
 
@@ -312,20 +313,13 @@ onUnmounted(() => {
         </template>
       </div>
 
-      <div class="flex gap-2">
-        <FaInput
-          v-model="assignKeyword"
-          type="search"
-          clearable
-          class="flex-1 min-w-0"
-          placeholder="搜索姓名或账号，回车查询"
-          aria-label="搜索用户"
-          @keyup.enter="loadAssignableUsers"
-        />
-        <FaButton variant="outline" @click="loadAssignableUsers">
-          查询
-        </FaButton>
-      </div>
+      <QsSearchInput
+        v-model="assignKeyword"
+        class="flex-1 min-w-0"
+        placeholder="搜索姓名或账号，回车查询"
+        aria-label="搜索用户"
+        @search="loadAssignableUsers"
+      />
 
       <div class="max-h-72 overflow-y-auto space-y-1">
         <button

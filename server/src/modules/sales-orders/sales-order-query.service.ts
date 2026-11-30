@@ -10,6 +10,7 @@ import type {
   UserStatus,
 } from '../../generated/prisma/enums'
 import { PrismaService } from '../../infrastructure/database/prisma.service'
+import { buildKeywordSearch, keywordContains } from '../../infrastructure/search/keyword-search'
 import {
   PERSON_REFERENCE_SELECT,
   toNullablePersonReference,
@@ -478,7 +479,7 @@ function listCurrencyWhere(
 function buildSalesOrderBaseWhere(
   input: Omit<SalesOrderListQueryInput, 'fulfillmentStatus' | 'orderStatus'>,
 ): Prisma.SalesOrderWhereInput {
-  const keyword = input.keyword?.trim().normalize('NFKC')
+  const keywordSearch = buildKeywordSearch(input.keyword)
   return {
     currencyCode: input.currencyCode,
     issuerUserId: input.issuerUserId,
@@ -493,14 +494,14 @@ function buildSalesOrderBaseWhere(
             ? undefined
             : new Date(`${input.orderDateTo}T00:00:00.000Z`),
         },
-    ...(keyword === undefined || keyword.length === 0
+    ...(keywordSearch.isEmpty
       ? {}
       : {
-          OR: [
-            { orderNo: { contains: keyword, mode: 'insensitive' } },
-            { customerName: { contains: keyword, mode: 'insensitive' } },
-            { customerPhone: { contains: keyword } },
-          ],
+          OR: keywordSearch.variants.flatMap(variant => [
+            { orderNo: keywordContains(variant) },
+            { customerName: keywordContains(variant) },
+            { customerPhone: { contains: variant } },
+          ]),
         }),
   }
 }
@@ -1229,7 +1230,7 @@ export class SalesOrderQueryService {
     }
     const page = input.page ?? 1
     const pageSize = input.pageSize ?? 20
-    const normalizedKeyword = input.keyword?.trim().normalize('NFKC')
+    const keywordSearch = buildKeywordSearch(input.keyword)
     const facetWhere: Prisma.ProductWhereInput = {
       status: 'ACTIVE',
       supplierValue: input.supplierValue,
@@ -1243,13 +1244,13 @@ export class SalesOrderQueryService {
         ? {}
         : { productHead: { is: { name: input.productHeadName } } }),
       ...(input.unclassified === true ? { categoryId: null } : {}),
-      ...(normalizedKeyword === undefined || normalizedKeyword.length === 0
+      ...(keywordSearch.isEmpty
         ? {}
         : {
-            OR: [
-              { productNo: { contains: normalizedKeyword, mode: 'insensitive' } },
-              { name: { contains: normalizedKeyword, mode: 'insensitive' } },
-            ],
+            OR: keywordSearch.variants.flatMap(variant => [
+              { productNo: keywordContains(variant) },
+              { name: keywordContains(variant) },
+            ]),
           }),
     }
     const [total, rows, facets] = await Promise.all([

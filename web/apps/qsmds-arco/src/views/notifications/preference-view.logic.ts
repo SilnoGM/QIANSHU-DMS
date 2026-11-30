@@ -1,4 +1,5 @@
 import type { NotificationPreferenceChannelDto, NotificationPreferenceEventDto } from '@/api/generated/types.gen'
+import { createSearchMatcher } from '../../utils/search-keyword'
 
 export const PREFERENCE_DOMAIN_ORDER = [
   'sales',
@@ -89,7 +90,7 @@ export function buildPreferenceGroups(
   options: BuildPreferenceGroupsOptions = {},
 ): PreferenceGroup[] {
   const visibleChannels = options.visibleChannels ?? PREFERENCE_CHANNEL_ORDER
-  const keyword = options.keyword?.trim().toLocaleLowerCase() ?? ''
+  const matcher = createSearchMatcher(options.keyword ?? '')
   const grouped = new Map<string, NotificationPreferenceEventDto[]>()
   for (const event of events) {
     const cells = visiblePreferenceCells(event, visibleChannels)
@@ -99,11 +100,7 @@ export function buildPreferenceGroups(
     if (options.closedOnly === true && !cells.some(cell => cell.dto?.available === true && cell.dto.muted)) {
       continue
     }
-    if (
-      keyword.length > 0
-      && !event.label.toLocaleLowerCase().includes(keyword)
-      && !event.eventType.toLocaleLowerCase().includes(keyword)
-    ) {
+    if (!matcher([event.label, event.eventType])) {
       continue
     }
     const list = grouped.get(event.domain)

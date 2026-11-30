@@ -1,3 +1,5 @@
+import { matchesSearchKeyword } from '../../../../utils/search-keyword'
+
 export interface TargetValueOption {
   readonly label: string
   readonly value: string
@@ -8,14 +10,8 @@ export function filterTargetOptions(
   options: readonly TargetValueOption[],
   keyword: string,
 ): TargetValueOption[] {
-  const normalized = keyword.trim().toLowerCase()
-  if (normalized.length === 0) {
-    return [...options]
-  }
   return options.filter(option =>
-    option.label.toLowerCase().includes(normalized)
-    || option.value.toLowerCase().includes(normalized)
-    || (option.description ?? '').toLowerCase().includes(normalized),
+    matchesSearchKeyword(keyword, [option.label, option.value, option.description]),
   )
 }
 

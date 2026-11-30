@@ -1,4 +1,5 @@
 import { Prisma } from '../../generated/prisma/client'
+import { buildKeywordSearch, keywordContains } from '../../infrastructure/search/keyword-search'
 import type {
   NumberingGeneratedNumberMatch,
   NumberingRuleSortOrder,
@@ -162,15 +163,12 @@ function buildRuleWhere(
   }
 
   if (query.keyword !== undefined) {
-    const contains = {
-      contains: query.keyword,
-      mode: 'insensitive' as const,
-    }
-    where.OR = [
-      { ruleCode: contains },
-      { name: contains },
-      { description: contains },
-    ]
+    const keywordSearch = buildKeywordSearch(query.keyword)
+    where.OR = keywordSearch.variants.flatMap(variant => [
+      { ruleCode: keywordContains(variant) },
+      { name: keywordContains(variant) },
+      { description: keywordContains(variant) },
+    ])
   }
 
   return where

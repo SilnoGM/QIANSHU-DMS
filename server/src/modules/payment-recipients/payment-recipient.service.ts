@@ -8,6 +8,7 @@ import {
 } from '../../infrastructure/database/person-reference'
 import { applyTransactionTimeouts } from '../../infrastructure/database/transaction-timeouts'
 import { hasPersistenceCode, readPersistenceErrorFacts } from '../../infrastructure/database/persistence-error-facts'
+import { buildKeywordSearch, keywordContains } from '../../infrastructure/search/keyword-search'
 import { ApiException } from '../../infrastructure/http/api.exception'
 import { AccessControlService } from '../access-control/access-control.service'
 import { AuditService } from '../audit/audit.service'
@@ -59,10 +60,14 @@ export class PaymentRecipientService {
     private readonly delivery: MediaContentDeliveryService, private readonly access: AccessControlService, private readonly audit: AuditService) {}
 
   async list(query: SupplierPaymentProfileQueryDto): Promise<SupplierPaymentProfilePageDto> {
-    const page = query.page ?? 1, pageSize = query.pageSize ?? 20, keyword = query.keyword?.trim()
+    const page = query.page ?? 1, pageSize = query.pageSize ?? 20
+    const keywordSearch = buildKeywordSearch(query.keyword)
     return this.prisma.$transaction(async tx => {
       const where: Prisma.DictionaryItemWhereInput = { dictionaryType: { code: 'service_provider.supplier' },
-        ...(keyword ? { OR: [{ value: { contains: keyword, mode: 'insensitive' } }, { label: { contains: keyword, mode: 'insensitive' } }] } : {}) }
+        ...(keywordSearch.isEmpty ? {} : { OR: keywordSearch.variants.flatMap(variant => [
+          { value: keywordContains(variant) },
+          { label: keywordContains(variant) },
+        ]) }) }
       const [total, suppliers] = await Promise.all([tx.dictionaryItem.count({ where }), tx.dictionaryItem.findMany({ where,
         include: { dictionaryType: { select: { enabled: true } } }, orderBy: [{ sortOrder: 'asc' }, { value: 'asc' }], skip: (page - 1) * pageSize, take: pageSize })])
       const profiles = await tx.paymentRecipientProfile.findMany({ where: { supplierValue: { in: suppliers.map(row => row.value) } }, include: profileInclude })

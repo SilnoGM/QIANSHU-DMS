@@ -1,4 +1,5 @@
 import type { Prisma } from '../../generated/prisma/client'
+import { buildKeywordSearch, keywordContains } from '../../infrastructure/search/keyword-search'
 import { ContainerBindingFilterDto } from './container-batch.dto'
 
 export interface ContainerBatchListFilter {
@@ -34,19 +35,18 @@ export function buildContainerBatchListWhere(
   filter: ContainerBatchListFilter,
   options: { omitBindingState?: boolean } = {},
 ): Prisma.ContainerBatchWhereInput {
-  const search = filter.search?.trim()
-  const match = search === undefined || search === '' ? null : { contains: search, mode: 'insensitive' as const }
+  const keywordSearch = buildKeywordSearch(filter.search)
   const conditions = options.omitBindingState === true
     ? []
     : bindingConditions(filter.bindingState ?? ContainerBindingFilterDto.ALL)
   return {
     ...(filter.warehouseValue === undefined || filter.warehouseValue === '' ? {} : { warehouseValue: filter.warehouseValue }),
     // 收件人姓名存在装柜行上，未关联货件的行也能按收件人找回柜次。
-    ...(match === null ? {} : { OR: [
-      { containerBatchName: match },
-      { containerBatchNo: match },
-      { items: { some: { recipientName: match } } },
-    ] }),
+    ...(keywordSearch.isEmpty ? {} : { OR: keywordSearch.variants.flatMap(variant => [
+      { containerBatchName: keywordContains(variant) },
+      { containerBatchNo: keywordContains(variant) },
+      { items: { some: { recipientName: keywordContains(variant) } } },
+    ]) }),
     ...(conditions.length === 0 ? {} : { AND: conditions }),
   }
 }

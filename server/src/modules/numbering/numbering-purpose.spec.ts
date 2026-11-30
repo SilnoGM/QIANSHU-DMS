@@ -2,6 +2,7 @@ import { plainToInstance } from 'class-transformer'
 import { validate } from 'class-validator'
 
 import type { Prisma } from '../../generated/prisma/client'
+import { buildKeywordSearch } from '../../infrastructure/search/keyword-search'
 import {
   CloneNumberingRuleRequestDto,
   CreateNumberingRuleRequestDto,
@@ -61,11 +62,11 @@ describe('numbering purpose boundary', () => {
     expect(groupBy).toHaveBeenCalledTimes(1)
     expect(groupBy).toHaveBeenCalledWith({
       by: ['purpose'], _count: { _all: true },
-      where: { status: 'DRAFT', OR: [
-        { ruleCode: { contains: '合同', mode: 'insensitive' } },
-        { name: { contains: '合同', mode: 'insensitive' } },
-        { description: { contains: '合同', mode: 'insensitive' } },
-      ] },
+      where: { status: 'DRAFT', OR: buildKeywordSearch('合同').variants.flatMap(variant => [
+        { ruleCode: { contains: variant, mode: 'insensitive' } },
+        { name: { contains: variant, mode: 'insensitive' } },
+        { description: { contains: variant, mode: 'insensitive' } },
+      ]) },
     })
     expect(findMany).toHaveBeenCalledWith(expect.objectContaining({
       where: expect.objectContaining({ purpose: 'SHIPPING_MARK' }) as unknown, skip: 2, take: 1,

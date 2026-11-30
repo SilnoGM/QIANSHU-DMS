@@ -182,7 +182,7 @@ test('个人通知中心提供接收设置抽屉并调用自助接口', () => {
   assert.match(drawerSource, /aria-label/u)
   assert.match(drawerSource, /已关闭 \{\{ mutedCount \}\} 项/u)
   // 搜索、筛选、批量恢复与全局渠道折叠。
-  assert.match(drawerSource, /<FaInput/u)
+  assert.match(drawerSource, /<QsSearchInput/u)
   assert.match(drawerSource, /搜索事件名称/u)
   assert.match(drawerSource, /SCOPE_OPTIONS/u)
   assert.match(drawerSource, /恢复全部/u)

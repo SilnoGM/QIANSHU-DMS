@@ -3,6 +3,7 @@ import { Injectable } from '@nestjs/common'
 import { Prisma } from '../../generated/prisma/client'
 import { PrismaService } from '../../infrastructure/database/prisma.service'
 import { ApiException } from '../../infrastructure/http/api.exception'
+import { buildKeywordSearch, keywordContains } from '../../infrastructure/search/keyword-search'
 import { AuditService } from '../audit/audit.service'
 import {
   IMPLEMENTED_NOTIFICATION_EVENT_TYPES,
@@ -236,25 +237,25 @@ export class NotificationAdminService {
       }]
     }
 
-    const keyword = input.keyword?.trim()
-    if (keyword !== undefined && keyword.length > 0) {
-      const keywordFilters: Prisma.NotificationWhereInput[] = [
-        { notificationNo: { contains: keyword, mode: 'insensitive' } },
-        { eventType: { contains: keyword, mode: 'insensitive' } },
-        { sourceId: { contains: keyword, mode: 'insensitive' } },
+    const keywordSearch = buildKeywordSearch(input.keyword)
+    if (!keywordSearch.isEmpty) {
+      const keywordFilters: Prisma.NotificationWhereInput[] = keywordSearch.variants.flatMap(variant => [
+        { notificationNo: keywordContains(variant) },
+        { eventType: keywordContains(variant) },
+        { sourceId: keywordContains(variant) },
         {
           requestedBy: {
-            is: { displayName: { contains: keyword, mode: 'insensitive' } },
+            is: { displayName: keywordContains(variant) },
           },
         },
         {
           wecomDeliveries: {
             some: {
               OR: [
-                { recipientUser: { is: { displayName: { contains: keyword, mode: 'insensitive' } } } },
-                { target: { is: { name: { contains: keyword, mode: 'insensitive' } } } },
-                { failureCode: { contains: keyword, mode: 'insensitive' } },
-                { failureMessage: { contains: keyword, mode: 'insensitive' } },
+                { recipientUser: { is: { displayName: keywordContains(variant) } } },
+                { target: { is: { name: keywordContains(variant) } } },
+                { failureCode: keywordContains(variant) },
+                { failureMessage: keywordContains(variant) },
               ],
             },
           },
@@ -262,13 +263,13 @@ export class NotificationAdminService {
         {
           inboxItems: {
             some: {
-              user: { displayName: { contains: keyword, mode: 'insensitive' } },
+              user: { displayName: keywordContains(variant) },
             },
           },
         },
-      ]
-      if (RECORD_UUID_PATTERN.test(keyword)) {
-        keywordFilters.push({ id: keyword })
+      ])
+      if (RECORD_UUID_PATTERN.test(keywordSearch.normalized)) {
+        keywordFilters.push({ id: keywordSearch.normalized })
       }
       where.AND = [...(Array.isArray(where.AND) ? where.AND : []), { OR: keywordFilters }]
     }

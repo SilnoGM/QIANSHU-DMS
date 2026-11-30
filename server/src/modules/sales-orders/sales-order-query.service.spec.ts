@@ -1,5 +1,6 @@
 import type { PrismaService } from '../../infrastructure/database/prisma.service'
 import { Prisma } from '../../generated/prisma/client'
+import { buildKeywordSearch } from '../../infrastructure/search/keyword-search'
 import type { DataScopeService } from '../access-control/data-scope.service'
 import { SalesOrderQueryService } from './sales-order-query.service'
 
@@ -574,11 +575,11 @@ describe('SalesOrderQueryService status counts', () => {
               gte: new Date('2026-08-01T00:00:00.000Z'),
               lte: new Date('2026-08-31T00:00:00.000Z'),
             },
-            OR: [
-              { orderNo: { contains: '客户甲', mode: 'insensitive' } },
-              { customerName: { contains: '客户甲', mode: 'insensitive' } },
-              { customerPhone: { contains: '客户甲' } },
-            ],
+            OR: buildKeywordSearch('客户甲').variants.flatMap(variant => [
+              { orderNo: { contains: variant, mode: 'insensitive' } },
+              { customerName: { contains: variant, mode: 'insensitive' } },
+              { customerPhone: { contains: variant } },
+            ]),
           }),
           {
             orderStatus: {
@@ -735,10 +736,10 @@ describe('SalesOrderQueryService product options', () => {
     const expectedWhere = {
       status: 'ACTIVE',
       supplierValue: 'SUPPLIER_TW_01',
-      OR: [
-        { productNo: { contains: '旅行', mode: 'insensitive' } },
-        { name: { contains: '旅行', mode: 'insensitive' } },
-      ],
+      OR: buildKeywordSearch('旅行').variants.flatMap(variant => [
+        { productNo: { contains: variant, mode: 'insensitive' } },
+        { name: { contains: variant, mode: 'insensitive' } },
+      ]),
     }
     expect(fixture.product.count).toHaveBeenCalledWith({ where: expectedWhere })
     expect(fixture.productCategory.findMany).toHaveBeenCalledWith(

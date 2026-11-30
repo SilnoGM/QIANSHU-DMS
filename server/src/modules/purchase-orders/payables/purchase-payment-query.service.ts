@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common'
 
 import { Prisma } from '../../../generated/prisma/client'
 import { PrismaService } from '../../../infrastructure/database/prisma.service'
+import { buildKeywordSearch, keywordContains } from '../../../infrastructure/search/keyword-search'
 import {
   PERSON_REFERENCE_SELECT,
   toNullablePersonReference,
@@ -71,7 +72,7 @@ export class PurchasePaymentQueryService {
   ): Promise<PurchasePaymentRecordPageDto> {
     const page = input.page ?? 1
     const pageSize = input.pageSize ?? 20
-    const keyword = input.keyword?.trim()
+    const keywordSearch = buildKeywordSearch(input.keyword)
     const status = input.status ?? 'ALL'
 
     return this.prisma.$transaction(async (transaction) => {
@@ -101,16 +102,16 @@ export class PurchasePaymentQueryService {
                 ],
               } satisfies Prisma.PurchaseOrderPaymentWhereInput]
             : []),
-          ...(keyword
-            ? [{
-                OR: [
-                  { purchaseOrder: { is: { orderNo: { contains: keyword, mode: 'insensitive' } } } },
-                  { purchaseOrder: { is: { customSupplierName: { contains: keyword, mode: 'insensitive' } } } },
-                  { purchaseOrder: { is: { salesOrder: { is: { orderNo: { contains: keyword, mode: 'insensitive' } } } } } },
-                  { remark: { contains: keyword, mode: 'insensitive' } },
-                ],
-              } satisfies Prisma.PurchaseOrderPaymentWhereInput]
-            : []),
+          ...(keywordSearch.isEmpty
+            ? []
+            : [{
+                OR: keywordSearch.variants.flatMap(variant => [
+                  { purchaseOrder: { is: { orderNo: keywordContains(variant) } } },
+                  { purchaseOrder: { is: { customSupplierName: keywordContains(variant) } } },
+                  { purchaseOrder: { is: { salesOrder: { is: { orderNo: keywordContains(variant) } } } } },
+                  { remark: keywordContains(variant) },
+                ]),
+              } satisfies Prisma.PurchaseOrderPaymentWhereInput]),
         ],
       }
 

@@ -1,4 +1,5 @@
 import { Prisma } from '../../generated/prisma/client'
+import { buildKeywordSearch, sqlKeywordIlike } from '../../infrastructure/search/keyword-search'
 import type { ShippingMarkBindingQueryDto, ShippingMarkRuleSummaryDto, ShippingMarkAvailability } from './shipping-mark-binding.dto'
 
 export const SHIPPING_MARK_RULE_SELECT = {
@@ -30,8 +31,7 @@ interface BindingRow {
 }
 
 export async function readBindingPage(transaction: Prisma.TransactionClient, query: ShippingMarkBindingQueryDto) {
-  const keyword = query.keyword?.trim()
-  const pattern = `%${(keyword ?? '').replace(/[\\%_]/gu, '\\$&')}%`
+  const keywordSearch = buildKeywordSearch(query.keyword)
   // 从字典全集出发，而非从绑定表出发；供应商/规则停用后仍保留原配置可见性。
   const source = Prisma.sql`
     FROM dictionary_items i
@@ -40,7 +40,10 @@ export async function readBindingPage(transaction: Prisma.TransactionClient, que
     LEFT JOIN numbering_rules r ON r.id = b.rule_id
     LEFT JOIN numbering_rule_versions v ON v.rule_id = r.id AND v.status = 'ACTIVE'
     WHERE t.code = 'service_provider.supplier'
-    ${keyword ? Prisma.sql`AND (i.value ILIKE ${pattern} OR i.label ILIKE ${pattern})` : Prisma.empty}
+    ${keywordSearch.isEmpty ? Prisma.empty : Prisma.sql`AND (
+      ${sqlKeywordIlike(Prisma.sql`i.value`, keywordSearch.variants)}
+      OR ${sqlKeywordIlike(Prisma.sql`i.label`, keywordSearch.variants)}
+    )`}
     ${query.bindingStatus === 'BOUND' ? Prisma.sql`AND b.supplier_value IS NOT NULL` : Prisma.empty}
     ${query.bindingStatus === 'UNBOUND' ? Prisma.sql`AND b.supplier_value IS NULL` : Prisma.empty}
   `

@@ -10,6 +10,7 @@ import { getApiClientErrorMessage } from '@/api/errors'
 import notificationsApi from '@/api/modules/notifications'
 import { useQsToast } from '@/components/base/QsToast/useQsToast'
 import QsGenericDrawer from '@/components/business/QsGenericDrawer/index.vue'
+import QsSearchInput from '@/components/business/QsSearchInput/index.vue'
 import {
   buildPreferenceGroups,
   countMutedChannels,
@@ -254,7 +255,7 @@ async function restoreAll(): Promise<void> {
 
         <div class="px-1 pb-2 pt-1 bg-background flex flex-col gap-2 top-0 sticky z-10 -mx-1">
           <div class="flex flex-wrap gap-2 items-center">
-            <FaInput v-model="keyword" placeholder="搜索事件名称" class="w-full sm:w-56" />
+            <QsSearchInput v-model="keyword" submit-on-input :show-button="false" class="flex-none w-full sm:w-56" placeholder="搜索事件名称" />
             <FaSelect
               :model-value="scope"
               :options="SCOPE_OPTIONS"

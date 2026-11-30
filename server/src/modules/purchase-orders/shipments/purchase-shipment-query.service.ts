@@ -2,6 +2,7 @@ import { HttpStatus, Injectable } from '@nestjs/common'
 
 import { Prisma } from '../../../generated/prisma/client'
 import { PrismaService } from '../../../infrastructure/database/prisma.service'
+import { buildKeywordSearch, keywordContains } from '../../../infrastructure/search/keyword-search'
 import {
   PERSON_REFERENCE_SELECT,
   toNullablePersonReference,
@@ -144,9 +145,7 @@ function validateFilters(input: PurchaseShipmentFilterDto): void {
 /** 公共筛选始终限定货件自身的产品，避免一个采购单中的其他货件被同一产品关键词误命中。 */
 function baseWhere(input: PurchaseShipmentFilterDto, scope: DataScope, actorUserId: string = resolveDataScopeActor()): Prisma.PurchaseOrderPartWhereInput {
   validateFilters(input)
-  const rawKeyword = input.keyword?.trim()
-  const keyword = rawKeyword?.normalize('NFKC')
-  const match = { contains: keyword, mode: 'insensitive' } as const
+  const keywordSearch = buildKeywordSearch(input.keyword)
   const and: Prisma.PurchaseOrderPartWhereInput[] = []
   if (input.containerBatchId !== undefined) {
     // 同票成员自身没有装柜行，按柜次筛选时必须跟随组主货件。
@@ -182,20 +181,22 @@ function baseWhere(input: PurchaseShipmentFilterDto, scope: DataScope, actorUser
         lte: input.orderDateTo === undefined ? undefined : new Date(`${input.orderDateTo}T00:00:00.000Z`),
       },
     } },
-    ...(!keyword ? {} : { OR: [
-      { shipmentNo: match },
-      // 承运商单号保存时保留全半角，搜索也必须保持相同字符身份。
-      { trackingNo: { contains: rawKeyword, mode: 'insensitive' } },
-      { shippingMarkText: match },
-      { purchaseOrder: { is: { orderNo: match } } },
-      { purchaseOrder: { is: { shippingMarkText: match } } },
-      { purchaseOrder: { is: { customSupplierName: match } } },
-      { purchaseOrder: { is: { salesOrder: { is: { orderNo: match } } } } },
-      { purchaseOrder: { is: { salesOrder: { is: { customerName: match } } } } },
-      // 已认领货件按当前归属销售单搜索，不能只命中采购来源的历史单号/客户。
-      { ownershipCurrent: { ownerType: 'SALES_ORDER', state: 'ACTIVE', ownerSalesOrder: { is: { orderNo: match } } } },
-      { ownershipCurrent: { ownerType: 'SALES_ORDER', state: 'ACTIVE', ownerSalesOrder: { is: { customerName: match } } } },
-      { items: { some: { line: { is: { productNameSnapshot: match } } } } },
+    ...(keywordSearch.isEmpty ? {} : { OR: [
+      // 承运商单号保存时保留全半角，搜索也必须保持相同字符身份，只使用原文变体。
+      { trackingNo: { contains: keywordSearch.raw, mode: 'insensitive' } },
+      ...keywordSearch.variants.flatMap((variant): Prisma.PurchaseOrderPartWhereInput[] => [
+        { shipmentNo: keywordContains(variant) },
+        { shippingMarkText: keywordContains(variant) },
+        { purchaseOrder: { is: { orderNo: keywordContains(variant) } } },
+        { purchaseOrder: { is: { shippingMarkText: keywordContains(variant) } } },
+        { purchaseOrder: { is: { customSupplierName: keywordContains(variant) } } },
+        { purchaseOrder: { is: { salesOrder: { is: { orderNo: keywordContains(variant) } } } } },
+        { purchaseOrder: { is: { salesOrder: { is: { customerName: keywordContains(variant) } } } } },
+        // 已认领货件按当前归属销售单搜索，不能只命中采购来源的历史单号/客户。
+        { ownershipCurrent: { ownerType: 'SALES_ORDER', state: 'ACTIVE', ownerSalesOrder: { is: { orderNo: keywordContains(variant) } } } },
+        { ownershipCurrent: { ownerType: 'SALES_ORDER', state: 'ACTIVE', ownerSalesOrder: { is: { customerName: keywordContains(variant) } } } },
+        { items: { some: { line: { is: { productNameSnapshot: keywordContains(variant) } } } } },
+      ]),
     ] }),
   }
 }

@@ -3,6 +3,7 @@ import { HttpStatus, Injectable } from '@nestjs/common'
 import { Prisma } from '../../generated/prisma/client'
 import { PrismaService } from '../../infrastructure/database/prisma.service'
 import { ApiException } from '../../infrastructure/http/api.exception'
+import { buildKeywordSearch, keywordContains } from '../../infrastructure/search/keyword-search'
 import {
   type CurrencyListQueryDto,
   CurrencyStatusFilter,
@@ -163,26 +164,12 @@ function buildCurrencyWhere(
   }
 
   if (query.query !== undefined) {
-    where.OR = [
-      {
-        code: {
-          contains: query.query.toUpperCase(),
-          mode: 'insensitive',
-        },
-      },
-      {
-        name: {
-          contains: query.query,
-          mode: 'insensitive',
-        },
-      },
-      {
-        englishName: {
-          contains: query.query,
-          mode: 'insensitive',
-        },
-      },
-    ]
+    const keywordSearch = buildKeywordSearch(query.query)
+    where.OR = keywordSearch.variants.flatMap(variant => [
+      { code: keywordContains(variant) },
+      { name: keywordContains(variant) },
+      { englishName: keywordContains(variant) },
+    ])
   }
 
   return where

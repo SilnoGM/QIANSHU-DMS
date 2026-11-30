@@ -17,6 +17,7 @@ import {
   filterProxyNodes,
 } from '@/components/business/QsProxyNodeCard/logic'
 import { PROXY_NODE_NOW_KEY } from '@/components/business/QsProxyNodeCard/now'
+import QsSearchInput from '@/components/business/QsSearchInput/index.vue'
 import QsStatusSwitchToolbar from '@/components/business/QsStatusSwitchToolbar/index.vue'
 import { useNowTicker } from '@/composables/app/use-now-ticker'
 import { useProxyNodeBadgeStore } from '@/store/modules/app/proxy-node-badge'
@@ -331,18 +332,14 @@ onUnmounted(() => {
           <span class="qs-type-meta text-muted-foreground">
             显示 {{ visibleRows.length }} / 共 {{ rows.length }}
           </span>
-          <FaInput
+          <QsSearchInput
             v-model="keyword"
-            type="search"
-            clearable
-            class="w-full sm:w-80"
+            submit-on-input
+            :show-button="false"
+            class="flex-none w-full sm:w-80"
             placeholder="搜索 IP、账号或绑定人"
             aria-label="搜索 IP、账号或绑定人"
-          >
-            <template #start>
-              <FaIcon name="i-lucide:search" />
-            </template>
-          </FaInput>
+          />
         </div>
 
         <div v-if="error" class="py-12 flex flex-col gap-4 items-center">
@@ -419,28 +416,14 @@ onUnmounted(() => {
           </template>
         </div>
 
-        <div class="flex gap-2">
-          <FaInput
-            v-model="assignKeyword"
-            type="search"
-            clearable
-            class="flex-1 min-w-0"
-            placeholder="搜索姓名或账号，回车查询"
-            aria-label="搜索用户"
-            @keyup.enter="loadAssignableUsers"
-          >
-            <template #start>
-              <FaIcon name="i-lucide:search" />
-            </template>
-          </FaInput>
-          <FaButton
-            variant="outline"
-            :loading="assignUsersLoading"
-            @click="loadAssignableUsers"
-          >
-            查询
-          </FaButton>
-        </div>
+        <QsSearchInput
+          v-model="assignKeyword"
+          class="min-w-0"
+          placeholder="搜索姓名或账号，回车查询"
+          aria-label="搜索用户"
+          :loading="assignUsersLoading"
+          @search="loadAssignableUsers"
+        />
 
         <div
           v-if="assignUsersLoading"

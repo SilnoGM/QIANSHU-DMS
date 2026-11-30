@@ -7,6 +7,7 @@ import {
 } from '../../generated/prisma/enums'
 import { PrismaService } from '../../infrastructure/database/prisma.service'
 import { ApiException } from '../../infrastructure/http/api.exception'
+import { toSimplified } from '../../infrastructure/search/search-dictionary'
 import {
   type RegionListQueryDto,
   type RegionNavigationNodeDto,
@@ -267,7 +268,8 @@ export class RegionQueryService {
   async search(
     query: RegionSearchQueryDto,
   ): Promise<RegionSearchResponseDto> {
-    const normalizedQuery = normalizeRegionSearchText(query.query)
+    // 地区名称入库时统一为简体，传统字输入先归一为简体即可命中；排名逻辑保持不变。
+    const normalizedQuery = toSimplified(normalizeRegionSearchText(query.query))
     const codeQuery = normalizedQuery.toLocaleUpperCase('en-US')
     const boundedRows = await this.prisma.$queryRaw<RegionSearchRow[]>(
       Prisma.sql`

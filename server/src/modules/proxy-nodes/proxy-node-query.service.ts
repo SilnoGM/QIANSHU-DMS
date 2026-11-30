@@ -4,6 +4,7 @@ import type { Prisma } from '../../generated/prisma/client'
 import { UserStatus } from '../../generated/prisma/enums'
 import { PrismaService } from '../../infrastructure/database/prisma.service'
 import { ApiException } from '../../infrastructure/http/api.exception'
+import { buildKeywordSearch, keywordContains } from '../../infrastructure/search/keyword-search'
 import type {
   AssignableUserDto,
   ProxyNodeDto,
@@ -73,18 +74,18 @@ export class ProxyNodeQueryService {
   }
 
   async assignableUsers(keyword?: string): Promise<AssignableUserDto[]> {
-    const trimmed = keyword?.trim() ?? ''
+    const keywordSearch = buildKeywordSearch(keyword)
     const rows = await this.prisma.user.findMany({
       where: {
         status: UserStatus.ACTIVE,
-        ...(trimmed.length > 0
-          ? {
-            OR: [
-              { displayName: { contains: trimmed, mode: 'insensitive' } },
-              { username: { contains: trimmed, mode: 'insensitive' } },
-            ],
-          }
-          : {}),
+        ...(keywordSearch.isEmpty
+          ? {}
+          : {
+            OR: keywordSearch.variants.flatMap(variant => [
+              { displayName: keywordContains(variant) },
+              { username: keywordContains(variant) },
+            ]),
+          }),
       },
       select: {
         id: true,
