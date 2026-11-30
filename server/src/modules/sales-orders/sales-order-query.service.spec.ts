@@ -872,6 +872,7 @@ function createCalendarFixture(scope: 'ALL' | 'SELF' = 'ALL') {
       id: SALES_ORDER_ID,
       orderNo: 'SO-20261129-0001',
       customerName: '张伟民',
+      issuer: { displayName: '李广达' },
       createdAt: new Date('2026-11-29T01:15:00.000Z'),
       agreedTotalAmount: new Prisma.Decimal('5800.00'),
     }]),
@@ -949,6 +950,7 @@ describe('SalesOrderQueryService calendar', () => {
     expect(result.orders).toEqual([{
       id: SALES_ORDER_ID,
       orderNo: 'SO-20261129-0001',
+      issuerName: '李广达',
       customerName: '张伟民',
       occurredAt: '2026-11-29T01:15:00.000Z',
       amount: '5800.00',

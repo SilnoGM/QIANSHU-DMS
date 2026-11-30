@@ -663,6 +663,9 @@ export class SalesOrderCalendarOrderDto {
   @ApiProperty({ type: 'string' })
   readonly orderNo!: string
 
+  @ApiProperty({ type: 'string', description: '出单人姓名。' })
+  readonly issuerName!: string
+
   @ApiProperty({ type: 'string' })
   readonly customerName!: string
 

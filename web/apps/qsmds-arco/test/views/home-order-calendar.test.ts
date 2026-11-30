@@ -37,6 +37,7 @@ async function fixture(options: { read?: boolean, narrow?: boolean } = {}) {
             ? [{
                 id: 'order-1',
                 orderNo: 'SO/20261104-00001',
+                issuerName: '李广达',
                 customerName: '测试客户',
                 occurredAt: '2026-11-04T03:53:00.000Z',
                 amount: '10000.00',
@@ -181,4 +182,12 @@ test('无销售订单查看权限时不发请求，金额与热力档位保持�
   assert.equal(f.state.heatClass(4999), 'heat-low')
   assert.equal(f.state.heatClass(5000), 'heat-mid')
   assert.equal(f.state.heatClass(10000), 'heat-high')
+})
+
+test('明细行以出单人为主标题，客户名与时间组成副标题', async () => {
+  const source = await readFile(new URL('../../src/views/home/components/HomeOrderCalendar.vue', import.meta.url), 'utf8')
+  // 桌面右侧与窄屏弹窗复用同一版式，两处都必须使用出单人姓名并保留客户名与时间。
+  assert.equal(source.match(/class="order-name">\{\{ order\.issuerName \}\}/gu)?.length, 2)
+  assert.equal(source.match(/avatarTone\(order\.issuerName\)/gu)?.length, 2)
+  assert.equal(source.match(/\{\{ order\.customerName \}\} · \{\{ formatTime\(order\.occurredAt\) \}\}/gu)?.length, 2)
 })

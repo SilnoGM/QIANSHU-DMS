@@ -128601,6 +128601,10 @@
           "orderNo": {
             "type": "string"
           },
+          "issuerName": {
+            "type": "string",
+            "description": "出单人姓名。"
+          },
           "customerName": {
             "type": "string"
           },
@@ -128616,6 +128620,7 @@
         "required": [
           "id",
           "orderNo",
+          "issuerName",
           "customerName",
           "occurredAt",
           "amount"

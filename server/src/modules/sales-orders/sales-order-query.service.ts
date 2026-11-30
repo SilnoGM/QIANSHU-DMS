@@ -299,6 +299,7 @@ export interface SalesOrderCalendarDay {
 export interface SalesOrderCalendarOrder {
   readonly id: string
   readonly orderNo: string
+  readonly issuerName: string
   readonly customerName: string
   readonly occurredAt: string
   readonly amount: string
@@ -829,6 +830,7 @@ export class SalesOrderQueryService {
             select: {
               id: true,
               orderNo: true,
+              issuer: { select: { displayName: true } },
               customerName: true,
               createdAt: true,
               agreedTotalAmount: true,
@@ -861,6 +863,7 @@ export class SalesOrderQueryService {
       orders: orders.map(order => ({
         id: order.id,
         orderNo: order.orderNo,
+        issuerName: order.issuer.displayName,
         customerName: order.customerName,
         occurredAt: order.createdAt.toISOString(),
         amount: order.agreedTotalAmount.toFixed(2),

@@ -399,15 +399,15 @@ onBeforeUnmount(() => {
         <template v-else-if="orders.length > 0">
           <div v-for="order in orders" :key="order.id" class="order-row">
             <div class="order-left">
-              <div class="order-avatar" :class="avatarTone(order.customerName)">
-                {{ Array.from(order.customerName)[0] ?? '?' }}
+              <div class="order-avatar" :class="avatarTone(order.issuerName)">
+                {{ Array.from(order.issuerName)[0] ?? '?' }}
               </div>
               <div class="order-main">
                 <div class="order-name-row">
-                  <span class="order-name">{{ order.customerName }}</span>
+                  <span class="order-name">{{ order.issuerName }}</span>
                 </div>
                 <div class="order-product">
-                  {{ formatTime(order.occurredAt) }}
+                  {{ order.customerName }} · {{ formatTime(order.occurredAt) }}
                 </div>
               </div>
             </div>
@@ -476,15 +476,15 @@ onBeforeUnmount(() => {
           <template v-else-if="orders.length > 0">
             <div v-for="order in orders" :key="order.id" class="order-row">
               <div class="order-left">
-                <div class="order-avatar" :class="avatarTone(order.customerName)">
-                  {{ Array.from(order.customerName)[0] ?? '?' }}
+                <div class="order-avatar" :class="avatarTone(order.issuerName)">
+                  {{ Array.from(order.issuerName)[0] ?? '?' }}
                 </div>
                 <div class="order-main">
                   <div class="order-name-row">
-                    <span class="order-name">{{ order.customerName }}</span>
+                    <span class="order-name">{{ order.issuerName }}</span>
                   </div>
                   <div class="order-product">
-                    {{ formatTime(order.occurredAt) }}
+                    {{ order.customerName }} · {{ formatTime(order.occurredAt) }}
                   </div>
                 </div>
               </div>
