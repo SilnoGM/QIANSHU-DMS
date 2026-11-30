@@ -50,14 +50,18 @@ const editSubmitting = ref(false)
 let editOptionsController: AbortController | null = null
 
 const editUserOptions = computed(() => editUsers.value.map(user => ({
-  label: `${user.displayName}（${user.username}）`,
+  label: user.displayName,
   value: user.userId,
 })))
 
 const totalPages = computed(() => Math.max(1, Math.ceil(total.value / pageSize)))
 
+function formatTargetNumber(value: string | null | undefined): string {
+  return formatTwdAmount(value).replace(/^NT\$/u, '')
+}
+
 function targetPairLabel(achieved: string, target: string | null): string {
-  return `${formatTwdAmount(achieved)}/${target === null ? '—' : formatTwdAmount(target)}`
+  return `${formatTargetNumber(achieved)}/${target === null ? '—' : formatTargetNumber(target)}`
 }
 
 function targetPairTitle(achieved: string, target: string | null): string {
@@ -293,14 +297,11 @@ onBeforeUnmount(() => {
       </div>
 
       <div class="border border-border/70 rounded-lg overflow-x-auto">
-        <table class="min-w-[1538px] w-full border-collapse">
+        <table class="min-w-[1558px] w-full border-collapse">
           <thead class="bg-muted/40">
             <tr>
-              <th class="qs-type-table-header px-3 py-2 text-start border-r border-border/60 bg-muted w-[150px] left-0 sticky z-20">
+              <th class="qs-type-table-header px-3 py-2 text-start border-r border-border/60 bg-muted w-[170px] left-0 sticky z-20">
                 用户
-              </th>
-              <th class="qs-type-table-header px-2 py-2 text-start w-[140px]">
-                年度目标
               </th>
               <th
                 v-for="month in MONTHS"
@@ -308,6 +309,9 @@ onBeforeUnmount(() => {
                 class="qs-type-table-header px-1.5 py-2 text-center w-[104px]"
               >
                 {{ month }}月
+              </th>
+              <th class="qs-type-table-header px-2 py-2 text-start border-l border-border/60 bg-muted w-[140px] right-0 sticky z-20">
+                年度目标
               </th>
             </tr>
           </thead>
@@ -335,28 +339,8 @@ onBeforeUnmount(() => {
                     <QsPersonDisplay
                       :display-name="user.displayName"
                       :avatar-url="user.avatarUrl"
-                      size="sm"
+                      size="lg"
                     />
-                    <p class="qs-type-meta m-0 mt-0.5 truncate">
-                      {{ user.username }}
-                    </p>
-                  </div>
-                </td>
-                <td class="px-2 py-3">
-                  <div class="min-w-0">
-                    <span class="text-[10px] qs-type-data block whitespace-nowrap text-ellipsis overflow-hidden" :title="targetPairTitle(user.annualAchievedAmount, user.annualTargetAmount)">
-                      {{ targetPairLabel(user.annualAchievedAmount, user.annualTargetAmount) }}
-                    </span>
-                    <div
-                      class="mt-1.5 rounded-full bg-muted h-1.5 overflow-hidden"
-                      role="progressbar"
-                      :aria-label="user.annualTargetAmount === null ? '年度未设置目标' : '年度完成进度'"
-                      aria-valuemin="0"
-                      aria-valuemax="100"
-                      :aria-valuenow="progressAriaValue(user.annualAchievedAmount, user.annualTargetAmount)"
-                    >
-                      <div class="rounded-full bg-primary h-full" :style="{ width: progressWidth(user.annualAchievedAmount, user.annualTargetAmount) }" />
-                    </div>
                   </div>
                 </td>
                 <td v-for="month in user.monthlyTargets" :key="month.month" class="px-1.5 py-3">
@@ -373,6 +357,23 @@ onBeforeUnmount(() => {
                       :aria-valuenow="progressAriaValue(month.achievedAmount, month.targetAmount)"
                     >
                       <div class="rounded-full bg-primary h-full" :style="{ width: progressWidth(month.achievedAmount, month.targetAmount) }" />
+                    </div>
+                  </div>
+                </td>
+                <td class="px-2 py-3 border-l border-border/60 bg-background right-0 sticky z-10">
+                  <div class="min-w-0">
+                    <span class="text-[10px] qs-type-data block whitespace-nowrap text-ellipsis overflow-hidden" :title="targetPairTitle(user.annualAchievedAmount, user.annualTargetAmount)">
+                      {{ targetPairLabel(user.annualAchievedAmount, user.annualTargetAmount) }}
+                    </span>
+                    <div
+                      class="mt-1.5 rounded-full bg-muted h-1.5 overflow-hidden"
+                      role="progressbar"
+                      :aria-label="user.annualTargetAmount === null ? '年度未设置目标' : '年度完成进度'"
+                      aria-valuemin="0"
+                      aria-valuemax="100"
+                      :aria-valuenow="progressAriaValue(user.annualAchievedAmount, user.annualTargetAmount)"
+                    >
+                      <div class="rounded-full bg-primary h-full" :style="{ width: progressWidth(user.annualAchievedAmount, user.annualTargetAmount) }" />
                     </div>
                   </div>
                 </td>
