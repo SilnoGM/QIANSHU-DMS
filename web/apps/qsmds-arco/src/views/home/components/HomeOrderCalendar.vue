@@ -407,7 +407,7 @@ onBeforeUnmount(() => {
                   <span class="order-name">{{ order.issuerName }}</span>
                 </div>
                 <div class="order-product">
-                  {{ order.customerName }} · {{ formatTime(order.occurredAt) }}
+                  {{ formatTime(order.occurredAt) }} · {{ order.customerName }}
                 </div>
               </div>
             </div>
@@ -484,7 +484,7 @@ onBeforeUnmount(() => {
                     <span class="order-name">{{ order.issuerName }}</span>
                   </div>
                   <div class="order-product">
-                    {{ order.customerName }} · {{ formatTime(order.occurredAt) }}
+                    {{ formatTime(order.occurredAt) }} · {{ order.customerName }}
                   </div>
                 </div>
               </div>
