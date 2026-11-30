@@ -11,6 +11,8 @@ const REQUEST_CONTEXT: RequestAuthContext = Object.freeze({
   userId: '8ac94425-c78c-4b32-ae2d-e3ce808b0275',
   username: 'operator',
   displayName: '操作员',
+  channel: 'WEB',
+  mpIdentityId: null,
   mustChangePassword: false,
   createdAt: '2026-07-17T08:00:00.000Z',
   lastActivityAt: '2026-07-17T08:55:00.000Z',

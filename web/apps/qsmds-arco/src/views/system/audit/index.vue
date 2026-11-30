@@ -17,6 +17,7 @@ import {
 import {
   auditMetadataEntries,
   auditOutcomeTagPresentation,
+  formatAuditChannel,
   formatAuditEvent,
   formatAuditOutcome,
   formatAuditTime,
@@ -41,6 +42,7 @@ const columns: QsGenericTableColumn<AuditEventDto>[] = [
   { id: 'occurredAt', accessorKey: 'occurredAt', title: '时间', width: 190 },
   { id: 'eventType', accessorKey: 'eventType', title: '事件', width: 230 },
   { id: 'outcome', accessorKey: 'outcome', title: '结果', width: 90 },
+  { id: 'clientChannel', accessorKey: 'clientChannel', title: '来源通道', width: 110 },
   { id: 'actorDisplayName', accessorKey: 'actorDisplayName', title: '操作者', width: 180 },
   { id: 'target', title: '目标', width: 250 },
   { id: 'requestId', accessorKey: 'requestId', title: '请求 ID', width: 250 },
@@ -213,7 +215,7 @@ onMounted(loadEvents)
           empty-title="暂无审计记录"
           empty-description="当前查询范围内没有可展示的审计事件。"
           search-placeholder="输入完整请求 ID 搜索"
-          table-class="min-w-[1520px]"
+          table-class="min-w-[1630px]"
           :class="loading && events.length ? 'pointer-events-none' : undefined"
           @filter-change="scheduleQueryRefresh"
           @pagination-change="handlePaginationChange"
@@ -234,6 +236,11 @@ onMounted(loadEvents)
               class="qs-type-status-tag"
             >
               {{ formatAuditOutcome(row.original.outcome) }}
+            </FaTag>
+          </template>
+          <template #cell-clientChannel="{ row }">
+            <FaTag variant="outline" class="qs-type-status-tag">
+              {{ formatAuditChannel(row.original.clientChannel) }}
             </FaTag>
           </template>
           <template #cell-actorDisplayName="{ row }">
@@ -283,6 +290,11 @@ onMounted(loadEvents)
                   <template v-if="hasVisibleTableColumn(visibleColumns, 'outcome')">
                     <FaTag v-bind="auditOutcomeTagPresentation(event.outcome)" class="qs-type-status-tag">
                       {{ formatAuditOutcome(event.outcome) }}
+                    </FaTag>
+                  </template>
+                  <template v-if="hasVisibleTableColumn(visibleColumns, 'clientChannel')">
+                    <FaTag variant="outline" class="qs-type-status-tag">
+                      {{ formatAuditChannel(event.clientChannel) }}
                     </FaTag>
                   </template>
                   <span class="qs-type-meta tabular-nums">#{{ rowNumber }}</span>

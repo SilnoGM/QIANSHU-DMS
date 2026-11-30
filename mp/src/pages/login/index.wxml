@@ -1,0 +1,88 @@
+<view class="login">
+  <view class="login__brand">
+    <view class="login__logo">千</view>
+    <view class="login__title">千树数管系统小助理</view>
+    <view class="login__subtitle">仅限内部员工使用</view>
+  </view>
+
+  <ui-card wx:if="{{loading}}">
+    <view class="login__skeleton">
+      <view class="login__skeleton-label"></view>
+      <view class="login__skeleton-input"></view>
+      <view class="login__skeleton-label"></view>
+      <view class="login__skeleton-input"></view>
+      <view class="login__skeleton-button"></view>
+    </view>
+  </ui-card>
+
+  <block wx:elif="{{loggedOut}}">
+    <ui-card>
+      <view class="login__hint">你已退出登录，可再次进入。</view>
+      <button
+        class="login__button"
+        hover-class="login__button--pressed"
+        bind:tap="onWechatLogin"
+      >微信登录</button>
+    </ui-card>
+  </block>
+
+  <block wx:elif="{{unbound}}">
+    <ui-card>
+      <view class="login__hint">首次使用请用账号密码绑定当前微信，之后可免密进入。</view>
+
+      <view class="login__field">
+        <view class="login__label">账号</view>
+        <input
+          class="login__input {{usernameFocused ? 'login__input--focused' : ''}}"
+          placeholder="请输入账号"
+          placeholder-class="login__placeholder"
+          value="{{username}}"
+          bindinput="onUsername"
+          bindfocus="onUsernameFocus"
+          bindblur="onUsernameBlur"
+        />
+      </view>
+
+      <view class="login__field">
+        <view class="login__label">密码</view>
+        <input
+          class="login__input {{passwordFocused ? 'login__input--focused' : ''}}"
+          password
+          placeholder="请输入密码"
+          placeholder-class="login__placeholder"
+          value="{{password}}"
+          confirm-type="done"
+          bindinput="onPassword"
+          bindfocus="onPasswordFocus"
+          bindblur="onPasswordBlur"
+          bindconfirm="onSubmit"
+        />
+      </view>
+
+      <view wx:if="{{error}}" class="login__error">{{error}}</view>
+
+      <view class="login__submit">
+        <button
+          class="login__button {{submitting ? 'login__button--disabled' : ''}}"
+          hover-class="{{submitting ? 'none' : 'login__button--pressed'}}"
+          loading="{{submitting}}"
+          disabled="{{submitting}}"
+          bind:tap="onSubmit"
+        >绑定并进入</button>
+      </view>
+    </ui-card>
+
+    <view class="login__note">
+      要使用另一个微信登录，请在微信中切换账号后重新打开小程序。
+    </view>
+  </block>
+
+  <ui-card wx:else>
+    <view wx:if="{{error}}" class="login__error login__error--first">{{error}}</view>
+    <button
+      class="login__button"
+      hover-class="login__button--pressed"
+      bind:tap="onRetry"
+    >重试</button>
+  </ui-card>
+</view>

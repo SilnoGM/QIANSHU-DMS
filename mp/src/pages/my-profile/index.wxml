@@ -1,0 +1,29 @@
+<ui-page-shell
+  loading="{{loading}}"
+  error="{{error}}"
+  retryText="重试"
+  bind:retry="load"
+>
+  <block wx:if="{{me}}">
+    <ui-group title="基本信息">
+      <ui-cell title="姓名" value="{{me.user.displayName}}" />
+      <ui-cell title="账号" value="{{me.user.username}}" />
+      <ui-cell title="手机号" value="{{me.user.mobileE164 || '未填写'}}" />
+      <ui-cell title="邮箱" value="{{me.user.email || '未填写'}}" divider="{{false}}" />
+    </ui-group>
+
+    <ui-group
+      title="账号状态"
+      footer="如需修改，请在公司电脑端打开 DMS「我的资料」修改。"
+    >
+      <ui-cell title="密码状态" divider="{{false}}">
+        <view slot="right">
+          <ui-tag
+            variant="{{me.user.mustChangePassword ? 'warning' : 'success'}}"
+            text="{{me.user.mustChangePassword ? '需修改' : '已设置'}}"
+          />
+        </view>
+      </ui-cell>
+    </ui-group>
+  </block>
+</ui-page-shell>

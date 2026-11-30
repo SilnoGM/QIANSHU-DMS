@@ -1,0 +1,13 @@
+<view
+  class="ui-avatar"
+  style="width: {{size}}px; height: {{size}}px; font-size: {{fontSize}}px;"
+>
+  <image
+    wx:if="{{src && !failed}}"
+    class="ui-avatar__image"
+    src="{{src}}"
+    mode="aspectFill"
+    binderror="onError"
+  />
+  <text wx:else class="ui-avatar__text">{{initial}}</text>
+</view>

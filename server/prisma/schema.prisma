@@ -26,6 +26,14 @@ enum SessionRevokedReason {
   @@map("session_revoked_reason")
 }
 
+/// 认证通道：Web 使用 Cookie Session，小程序使用 Bearer。
+enum AuthChannel {
+  WEB
+  MP
+
+  @@map("auth_channel")
+}
+
 enum AuthRateLimitScope {
   LOGIN_USERNAME
   LOGIN_IP
@@ -66,6 +74,8 @@ enum AuditEventType {
   AUTH_LOGIN_FAILED
   AUTH_LOGOUT
   AUTH_LOGOUT_ALL
+  MP_IDENTITY_BOUND
+  MP_IDENTITY_UNBOUND
   USER_CREATED
   USER_UPDATED
   USER_ENABLED
@@ -804,6 +814,7 @@ model User {
   disabledUsers               User[]                     @relation("UserDisabledBy")
   roles                       UserRole[]
   sessions                    AuthSession[]
+  mpIdentities                MpIdentity[]
   auditEvents                 AuditEvent[]               @relation("AuditActor")
   profile                     UserProfile?
   productsCreated             Product[]                  @relation("ProductCreatedBy")
@@ -961,12 +972,34 @@ model AuthSession {
   absoluteExpiresAt DateTime              @map("absolute_expires_at") @db.Timestamptz(6)
   revokedAt         DateTime?             @map("revoked_at") @db.Timestamptz(6)
   revokedReason     SessionRevokedReason? @map("revoked_reason")
+  channel           AuthChannel           @default(WEB)
+  mpIdentityId      String?               @map("mp_identity_id") @db.Uuid
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  mpIdentity MpIdentity? @relation(fields: [mpIdentityId], references: [id], onDelete: SetNull)
 
   @@index([userId, revokedAt, absoluteExpiresAt], map: "auth_sessions_user_id_revoked_at_absolute_expires_at_idx")
   @@index([idleExpiresAt], map: "auth_sessions_idle_expires_at_idx")
+  @@index([mpIdentityId], map: "auth_sessions_mp_identity_id_idx")
   @@map("auth_sessions")
+}
+
+/// 微信小程序身份绑定：一个微信只属于一个账号；单账号上限由服务层控制。
+model MpIdentity {
+  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  appid       String    @db.VarChar(64)
+  openid      String    @db.VarChar(64)
+  userId      String    @map("user_id") @db.Uuid
+  lastLoginAt DateTime? @map("last_login_at") @db.Timestamptz(6)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user     User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sessions AuthSession[]
+
+  @@unique([appid, openid], map: "mp_identities_appid_openid_key")
+  @@index([userId, appid], map: "mp_identities_user_id_appid_idx")
+  @@map("mp_identities")
 }
 
 model AuthRateLimit {
@@ -997,6 +1030,7 @@ model AuditEvent {
   reasonCode    String?        @map("reason_code") @db.VarChar(128)
   sourceIpHash  Bytes?         @map("source_ip_hash") @db.ByteA
   metadata      Json           @default("{}") @db.JsonB
+  clientChannel AuthChannel    @default(WEB) @map("client_channel")
 
   actorUser User? @relation("AuditActor", fields: [actorUserId], references: [id], onDelete: Restrict)
 

@@ -155,8 +155,7 @@ export class ProfileAvatarService {
     id: string,
     ifNoneMatch: unknown,
     method: 'GET' | 'HEAD',
-  ): Promise<ProfileAvatarContent> {
-    const asset = await this.prisma.mediaAsset.findUnique({ where: { id } })
+  ): Promise<ProfileAvatarContent> {    const asset = await this.prisma.mediaAsset.findUnique({ where: { id } })
     const missing = () => avatarFailure(
       'PROFILE_AVATAR_NOT_FOUND',
       '头像不存在或当前不可访问',
@@ -238,6 +237,35 @@ export class ProfileAvatarService {
         '头像存储暂时不可用',
         503,
       )
+    }
+  }
+
+  /**
+   * 小程序头像只允许读取当前登录人自己的媒体头像，不接受任意 asset id。
+   * 存量外链头像没有可用的媒体对象，按「无头像」返回，由客户端回退首字。
+   */
+  async contentForUser(
+    userId: string,
+    ifNoneMatch: unknown,
+    method: 'GET' | 'HEAD',
+  ): Promise<ProfileAvatarContent> {
+    const profile = await this.prisma.userProfile.findUnique({
+      where: { userId },
+      select: { avatarMediaAssetId: true },
+    })
+    const assetId = profile?.avatarMediaAssetId ?? null
+    if (assetId === null) {
+      throw avatarFailure('MP_AVATAR_NOT_FOUND', '头像不存在或当前不可访问', 404)
+    }
+
+    try {
+      return await this.content(userId, assetId, ifNoneMatch, method)
+    }
+    catch (error) {
+      if (error instanceof ApiException && error.code === 'PROFILE_AVATAR_NOT_FOUND') {
+        throw avatarFailure('MP_AVATAR_NOT_FOUND', '头像不存在或当前不可访问', 404)
+      }
+      throw error
     }
   }
 

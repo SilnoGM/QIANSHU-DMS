@@ -1,0 +1,91 @@
+.ui-button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0 var(--space-5);
+  border: var(--border-width) solid transparent;
+  border-radius: var(--radius-button);
+  background: transparent;
+  font-family: var(--font-family-base);
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-medium);
+  line-height: 1;
+  transition:
+    background-color var(--duration-fast) var(--easing-standard),
+    border-color var(--duration-fast) var(--easing-standard),
+    color var(--duration-fast) var(--easing-standard);
+}
+
+.ui-button::after {
+  border: none;
+}
+
+.ui-button--large {
+  height: 96rpx;
+}
+
+.ui-button--medium {
+  height: 88rpx;
+}
+
+.ui-button--block {
+  width: 100%;
+}
+
+.ui-button--primary {
+  border-color: var(--color-primary);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+.ui-button--primary.ui-button--pressed {
+  border-color: var(--color-primary-active);
+  background: var(--color-primary-active);
+}
+
+.ui-button--secondary {
+  border-color: var(--color-primary);
+  background: var(--color-surface);
+  color: var(--color-primary);
+}
+
+.ui-button--secondary.ui-button--pressed {
+  background: var(--color-primary-soft);
+}
+
+.ui-button--danger {
+  border-color: var(--color-danger);
+  background: var(--color-danger);
+  color: var(--color-on-danger);
+}
+
+.ui-button--danger.ui-button--pressed {
+  border-color: var(--color-danger-active);
+  background: var(--color-danger-active);
+}
+
+.ui-button--text {
+  border-color: transparent;
+  background: transparent;
+  color: var(--color-primary);
+  padding: 0 var(--space-2);
+}
+
+.ui-button--danger-text {
+  border-color: transparent;
+  background: transparent;
+  color: var(--color-danger);
+  padding: 0 var(--space-2);
+}
+
+.ui-button--text.ui-button--pressed,
+.ui-button--danger-text.ui-button--pressed {
+  background: var(--color-surface-subtle);
+}
+
+.ui-button--disabled {
+  opacity: 0.45;
+}

@@ -1,0 +1,167 @@
+/*
+ * 小程序设计 Token 唯一数值真相源。
+ * 页面与组件只能消费 var(--...)，不得再写 hex/rgb 或 font-size: <n>rpx。
+ * 视觉方向：现代企业 SaaS · 品牌绿 · 纯白底 · 白卡片细边框。
+ */
+page {
+  --font-family-base:
+    -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB",
+    "Microsoft YaHei", sans-serif;
+
+  --font-size-metric: 56rpx;
+  --font-size-page-title: 40rpx;
+  --font-size-card-title: 32rpx;
+  --font-size-headline: 30rpx;
+  --font-size-body: 30rpx;
+  --font-size-subhead: 26rpx;
+  --font-size-footnote: 24rpx;
+  --font-size-caption: 22rpx;
+
+  --font-weight-regular: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+
+  --line-height-tight: 1.25;
+  --line-height-normal: 1.5;
+
+  --space-1: 8rpx;
+  --space-2: 12rpx;
+  --space-3: 16rpx;
+  --space-4: 24rpx;
+  --space-5: 32rpx;
+  --space-6: 40rpx;
+  --space-7: 48rpx;
+  --space-8: 64rpx;
+  --space-9: 96rpx;
+
+  --page-padding-x: var(--space-5);
+  --card-gap: var(--space-4);
+  --section-gap: var(--space-6);
+  --section-title-gap: var(--space-2);
+  --cell-height: 96rpx;
+  --touch-min: 88rpx;
+  --tabbar-height: 108rpx;
+  --tabbar-reserved-height: 128rpx;
+
+  --radius-card: 24rpx;
+  --radius-button: 20rpx;
+  --radius-input: 16rpx;
+  --radius-tag: 8rpx;
+  --radius-sheet: 32rpx;
+  --radius-pill: 999rpx;
+
+  --border-width: 1rpx;
+
+  --duration-instant: 80ms;
+  --duration-fast: 120ms;
+  --duration-base: 200ms;
+  --duration-slow: 240ms;
+  --duration-page: 180ms;
+  --easing-standard: cubic-bezier(0.2, 0, 0, 1);
+  --easing-emphasized: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  --color-bg: #ffffff;
+  --color-surface: #ffffff;
+  --color-surface-subtle: #f7f8fa;
+  --color-surface-elevated: #ffffff;
+  --color-text-primary: #1f2329;
+  --color-text-secondary: #646a73;
+  --color-text-tertiary: #6f7780;
+  --color-text-disabled: #bbbfc4;
+  --color-border: #e5e6eb;
+  --color-separator: #dee0e3;
+  --color-primary: #008236;
+  --color-primary-active: #006b2c;
+  --color-primary-soft: #f0f9f3;
+  --color-primary-soft-strong: #dcf0e3;
+  --color-on-primary: #ffffff;
+  --color-success: #008236;
+  --color-success-soft: #f0f9f3;
+  --color-warning: #b45309;
+  --color-warning-soft: #fff4e5;
+  --color-danger: #d92d20;
+  --color-danger-active: #b42318;
+  --color-danger-soft: #fef3f2;
+  --color-on-danger: #ffffff;
+  --color-info: #646a73;
+  --color-info-soft: #f2f3f5;
+  --color-skeleton: #f2f3f5;
+  --color-skeleton-highlight: #e9ebef;
+  --color-overlay: rgba(15, 23, 42, 0.45);
+  --color-tab-inactive: #646a73;
+  --color-tabbar-bg: #ffffff;
+  --color-tabbar-border: #e5e6eb;
+  --color-focus: rgba(0, 130, 54, 0.24);
+
+  --shadow-card: 0 2rpx 8rpx rgba(31, 35, 41, 0.04);
+  --shadow-sheet: 0 -8rpx 40rpx rgba(31, 35, 41, 0.12);
+
+  /* TDesign 组件的主题桥接；仅图标与少量原子组件使用。 */
+  --td-brand-color: var(--color-primary);
+  --td-brand-color-active: var(--color-primary-active);
+  --td-brand-color-disabled: var(--color-primary-soft);
+  --td-brand-color-light: var(--color-primary-soft);
+  --td-error-color: var(--color-danger);
+  --td-warning-color: var(--color-warning);
+  --td-success-color: var(--color-success);
+  --td-text-color-primary: var(--color-text-primary);
+  --td-text-color-secondary: var(--color-text-secondary);
+  --td-bg-color-page: var(--color-bg);
+  --td-bg-color-container: var(--color-surface);
+  --td-border-level-1-color: var(--color-border);
+  --td-font-family: var(--font-family-base);
+}
+
+@media (prefers-color-scheme: dark) {
+  page {
+    --color-bg: #121212;
+    --color-surface: #1c1c1e;
+    --color-surface-subtle: #242426;
+    --color-surface-elevated: #2c2c2e;
+    --color-text-primary: #f5f5f7;
+    --color-text-secondary: #a1a1a6;
+    --color-text-tertiary: #8e8e93;
+    --color-text-disabled: #48484a;
+    --color-border: #3a3a3c;
+    --color-separator: #2c2c2e;
+    --color-primary: #4ade80;
+    --color-primary-active: #22c55e;
+    --color-primary-soft: #173a24;
+    --color-primary-soft-strong: #1f4d2e;
+    --color-on-primary: #062b16;
+    --color-success: #4ade80;
+    --color-success-soft: #173a24;
+    --color-warning: #fbbf24;
+    --color-warning-soft: #3a2e14;
+    --color-danger: #ff6b6b;
+    --color-danger-active: #e85555;
+    --color-danger-soft: #3a1f1f;
+    --color-on-danger: #1a0505;
+    --color-info: #a1a1a6;
+    --color-info-soft: #2c2c2e;
+    --color-skeleton: #2c2c2e;
+    --color-skeleton-highlight: #3a3a3c;
+    --color-overlay: rgba(0, 0, 0, 0.6);
+    --color-tab-inactive: #8e8e93;
+    --color-tabbar-bg: #1c1c1e;
+    --color-tabbar-border: #2c2c2e;
+    --color-focus: rgba(74, 222, 128, 0.32);
+
+    --shadow-card: 0 2rpx 8rpx rgba(0, 0, 0, 0.32);
+    --shadow-sheet: 0 -8rpx 40rpx rgba(0, 0, 0, 0.5);
+
+    --td-brand-color: var(--color-primary);
+    --td-brand-color-active: var(--color-primary-active);
+    --td-brand-color-disabled: var(--color-primary-soft);
+    --td-brand-color-light: var(--color-primary-soft);
+    --td-error-color: var(--color-danger);
+    --td-warning-color: var(--color-warning);
+    --td-success-color: var(--color-success);
+    --td-text-color-primary: var(--color-text-primary);
+    --td-text-color-secondary: var(--color-text-secondary);
+    --td-bg-color-page: var(--color-bg);
+    --td-bg-color-container: var(--color-surface);
+    --td-border-level-1-color: var(--color-border);
+  }
+}

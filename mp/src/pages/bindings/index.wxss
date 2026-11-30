@@ -1,0 +1,13 @@
+.bindings__remove {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  min-height: var(--touch-min);
+  padding-left: var(--space-4);
+  color: var(--color-danger);
+  font-size: var(--font-size-subhead);
+}
+
+.bindings__remove--pressed {
+  opacity: 0.6;
+}

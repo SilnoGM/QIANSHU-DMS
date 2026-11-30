@@ -116,6 +116,17 @@ class DecoratorContractController {
     return { value: 'session-required' }
   }
 
+  @Get('bearer-required')
+  @ApiApplicationContract({
+    operationId: 'decorator_contract_bearer_required',
+    session: 'required',
+    auth: 'bearer',
+  })
+  @ApiContractResponse({ status: 200, type: DecoratorResponseDto })
+  getBearerRequiredContract(): DecoratorResponseDto {
+    return { value: 'bearer-required' }
+  }
+
   @Post('session-optional')
   @ApiApplicationContract({
     operationId: 'decorator_contract_session_optional',
@@ -406,6 +417,45 @@ describe('OpenAPI contract decorators', () => {
       validation: false,
       session: 'required',
     })
+  })
+
+  it('publishes bearer Session security for mp operations', () => {
+    const operation = requireOperation(
+      document,
+      '/api/decorator-contract/bearer-required',
+      'get',
+    )
+
+    expect(operation.security).toEqual([{ bearerSession: [] }])
+    expect(operation['x-qianshu-contract']).toEqual({
+      kind: 'application',
+      authentication: true,
+      authorization: false,
+      resourceLocator: false,
+      conflict: false,
+      validation: false,
+      session: 'required',
+      auth: 'bearer',
+    })
+  })
+
+  it('rejects bearer auth without a required session or with CSRF', () => {
+    expect(() =>
+      ApiApplicationContract({
+        operationId: 'invalid_bearer_session',
+        session: 'none',
+        auth: 'bearer',
+      }),
+    ).toThrow('OpenAPI bearer auth requires a required Session')
+
+    expect(() =>
+      ApiApplicationContract({
+        operationId: 'invalid_bearer_csrf',
+        session: 'required',
+        auth: 'bearer',
+        csrf: true,
+      }),
+    ).toThrow('OpenAPI bearer auth cannot require the CSRF header')
   })
 
   it('normalizes optional Session, CSRF, no-store and stable error metadata', () => {

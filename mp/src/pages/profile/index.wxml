@@ -1,0 +1,59 @@
+<ui-page-shell
+  tab-page
+  loading="{{loading}}"
+  error="{{error}}"
+  retryText="重试"
+  bind:retry="load"
+>
+  <block wx:if="{{me}}">
+    <view class="profile__header">
+      <ui-avatar
+        style="display: block;"
+        src="{{avatarSrc}}"
+        name="{{me.user.displayName}}"
+        size="{{72}}"
+      />
+      <view class="profile__identity">
+        <view class="profile__name">{{me.user.displayName}}</view>
+        <view class="profile__meta">
+          账号 {{me.user.username}} · 已绑定 {{me.bindings.length}} 个微信
+        </view>
+      </view>
+    </view>
+
+    <ui-group title="账号">
+      <ui-cell title="个人信息" arrow bind:tap="onPersonalInfo" />
+      <ui-cell
+        title="微信绑定"
+        value="已绑定 {{me.bindings.length}} 个"
+        arrow
+        bind:tap="onBindings"
+      />
+      <ui-cell
+        title="账号安全"
+        arrow
+        divider="{{false}}"
+        bind:tap="onSecurity"
+      />
+    </ui-group>
+
+    <ui-group title="其他">
+      <ui-cell
+        title="关于与帮助"
+        arrow
+        divider="{{false}}"
+        bind:tap="onAbout"
+      />
+    </ui-group>
+
+    <view class="profile__logout">
+      <ui-button
+        style="display: block; width: 100%;"
+        variant="danger-text"
+        size="large"
+        block
+        bind:tap="onLogout"
+      >退出登录</ui-button>
+    </view>
+  </block>
+</ui-page-shell>

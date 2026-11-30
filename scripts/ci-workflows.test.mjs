@@ -40,6 +40,7 @@ const requiredJobIds = Object.freeze([
   'server-e2e',
   'contract',
   'web-check-build',
+  'mp-check-build',
   'browser-auth-e2e',
   'browser-dictionaries-e2e',
   'browser-business-e2e',
@@ -319,12 +320,12 @@ test('ci.yml Required Job、runner、timeout 与 tracked diff 精确', async () 
 test('ci.yml 只使用固定 Action SHA 且 cache owner 唯一', async () => {
   const source = await readCiWorkflow()
   const references = usesFrom(source)
-  assert.equal(references.filter(value => value === checkoutAction).length, 8)
-  assert.equal(references.filter(value => value === pnpmSetupAction).length, 7)
-  assert.equal(references.filter(value => value === setupNodeAction).length, 8)
+  assert.equal(references.filter(value => value === checkoutAction).length, 9)
+  assert.equal(references.filter(value => value === pnpmSetupAction).length, 8)
+  assert.equal(references.filter(value => value === setupNodeAction).length, 9)
   assert.equal(references.filter(value => value === uploadArtifactAction).length, 2)
-  assert.equal(references.length, 25)
-  assert.equal((source.match(/          cache: pnpm$/gmu) ?? []).length, 7)
+  assert.equal(references.length, 28)
+  assert.equal((source.match(/          cache: pnpm$/gmu) ?? []).length, 8)
   assert.equal(source.includes('services:'), false)
   assert.equal(source.includes('postgres:'), false)
 })
@@ -346,11 +347,11 @@ test('root-governance 不安装依赖并保持根依赖域为空', async () => {
   ], 'root-governance')
 })
 
-test('ci-gate always 汇总八个验证 Job 且拒绝所有非 success 状态', async () => {
+test('ci-gate always 汇总九个验证 Job 且拒绝所有非 success 状态', async () => {
   const gate = extractJobs(await readCiWorkflow()).get('ci-gate')
   assert.match(
     gate,
-    /\n    needs: \[root-governance, server-check-build, server-e2e, contract, web-check-build, browser-auth-e2e, browser-dictionaries-e2e, browser-business-e2e\](?:\n|$)/u,
+    /\n    needs: \[root-governance, server-check-build, server-e2e, contract, web-check-build, mp-check-build, browser-auth-e2e, browser-dictionaries-e2e, browser-business-e2e\](?:\n|$)/u,
   )
   assert.match(gate, /\n    if: always\(\)(?:\n|$)/u)
   assert.match(gate, /\n          NEEDS_JSON: \$\{\{ toJSON\(needs\) \}\}(?:\n|$)/u)

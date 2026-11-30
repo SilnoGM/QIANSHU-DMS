@@ -82,7 +82,7 @@ describe('price quotation sheet HTTP contract', () => {
       hasAll: (actual: readonly string[], required: readonly string[]) => required.every(value => actual.includes(value)),
     } as unknown as AccessControlService
     app.useGlobalGuards(
-      new CsrfProtectionGuard(new ConfigService({ auth: { appOrigin: origin } })),
+      new CsrfProtectionGuard(new ConfigService({ auth: { appOrigin: origin } }), { readValue: () => null } as never),
       new PermissionGuard(new Reflector(), access),
     )
     app.useGlobalInterceptors(new PrivateNoStoreInterceptor(new Reflector()))

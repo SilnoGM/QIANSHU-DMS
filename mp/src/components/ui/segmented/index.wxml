@@ -1,0 +1,12 @@
+<view class="ui-segmented">
+  <view
+    wx:for="{{items}}"
+    wx:key="value"
+    class="ui-segmented__item {{value === item.value ? 'ui-segmented__item--active' : ''}}"
+    data-value="{{item.value}}"
+    bind:tap="onTap"
+  >
+    <text>{{item.label}}</text>
+    <view class="ui-segmented__line"></view>
+  </view>
+</view>

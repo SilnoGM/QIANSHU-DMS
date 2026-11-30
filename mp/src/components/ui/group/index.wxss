@@ -1,0 +1,26 @@
+.ui-group {
+  margin-bottom: var(--section-gap);
+}
+
+.ui-group__title {
+  padding: 0 var(--space-5) var(--section-title-gap);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-subhead);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--line-height-normal);
+}
+
+.ui-group__body {
+  overflow: hidden;
+  background: var(--color-surface);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+}
+
+.ui-group__footer {
+  padding: var(--space-2) var(--space-5) 0;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-footnote);
+  line-height: var(--line-height-normal);
+}

@@ -20,6 +20,8 @@ const EVENT_LABELS: Readonly<Record<AuditEventDto['eventType'], string>> = {
   AUTH_LOGIN_FAILED: '登录失败',
   AUTH_LOGOUT: '退出登录',
   AUTH_LOGOUT_ALL: '退出全部登录',
+  MP_IDENTITY_BOUND: '微信绑定已创建',
+  MP_IDENTITY_UNBOUND: '微信绑定已解除',
   USER_CREATED: '用户已创建',
   USER_UPDATED: '用户已更新',
   USER_ENABLED: '用户已启用',
@@ -230,6 +232,16 @@ export function formatAuditOutcome(outcome: string): string {
     return '失败'
   }
   return outcome
+}
+
+export function formatAuditChannel(channel: string): string {
+  if (channel === 'WEB') {
+    return 'Web'
+  }
+  if (channel === 'MP') {
+    return '小程序'
+  }
+  return channel
 }
 
 /**

@@ -21,6 +21,13 @@ const DEFERRED_SHIPMENT_DELIVERY_MIGRATIONS = [
   '20261113130000_purchase_chain_correction_signed',
 ] as const
 
+/**
+ * 审计服务无条件写入 client_channel。业务回归会把更晚的迁移按日期整体延后，
+ * 但这条迁移只依赖早期 users/auth_sessions 表，因此必须始终应用，且不能被
+ * 后续“恢复延后迁移”再次重放。
+ */
+const MP_CHANNEL_MIGRATION = '20261124021246_mp_identity_and_channel'
+
 /** 永久派发账本不能逐行清理；完整业务回归使用临时 schema，结束时整体释放。 */
 export async function createPurchaseShippingMarkDatabase(deferPartsMigration = false, deferReviewMigration = false, deferShipmentNumbers = false, deferWarehouseReceipt = false, deferPayablesMigration = false, deferShipmentDelivery = false): Promise<IsolatedNumberingDatabase & { applyPartsMigration(): Promise<void>, applyReviewMigration(): Promise<void>, applyShipmentNumbers(): Promise<void>, applyWarehouseReceipt(): Promise<void>, applyPayablesMigration(): Promise<void>, applyShipmentDeliveryMigration(): Promise<void> }> {
   const baseDatabaseUrl = process.env.DATABASE_URL
@@ -42,17 +49,24 @@ export async function createPurchaseShippingMarkDatabase(deferPartsMigration = f
     created = true
     await client.query(`SET search_path TO ${quoted}, public`)
     const directory = resolve(__dirname, '../prisma/migrations')
-    for (const migration of readdirSync(directory).filter(name => /^\d+_/u.test(name)).sort()) {
+    const migrationNames = readdirSync(directory).filter(name => /^\d+_/u.test(name)).sort()
+    // 审计服务无条件写入 client_channel，而日期延后区间可能跨过该迁移；
+    // 它只依赖早期 users/auth_sessions 表，因此始终纳入初始回放。
+    if (!migrationNames.includes(MP_CHANNEL_MIGRATION)) {
+      migrationNames.push(MP_CHANNEL_MIGRATION)
+      migrationNames.sort()
+    }
+    for (const migration of migrationNames) {
       // 签收迁移、装柜签收守卫与撤销装柜迁移都依赖新增的签收列，必须一起延后；
       // 出单人前缀迁移与签收无关，提前应用才能让当前查询代码读取它。
       if (deferShipmentDelivery && DEFERRED_SHIPMENT_DELIVERY_MIGRATIONS.includes(
         migration as (typeof DEFERRED_SHIPMENT_DELIVERY_MIGRATIONS)[number],
       )) continue
-      if (deferPayablesMigration && migration >= '20260916160000_purchase_order_payables') continue
-      if (deferShipmentNumbers && migration >= '20260914091234_purchase_shipment_number') continue
-      if (deferWarehouseReceipt && migration >= '20260915020459_purchase_shipment_warehouse_receipt') continue
-      if (deferPartsMigration && migration >= '20260907120000_purchase_order_parts') continue
-      if (deferReviewMigration && migration >= '20260908013900_purchase_order_review_shipping_marks') continue
+      if (migration !== MP_CHANNEL_MIGRATION && deferPayablesMigration && migration >= '20260916160000_purchase_order_payables') continue
+      if (migration !== MP_CHANNEL_MIGRATION && deferShipmentNumbers && migration >= '20260914091234_purchase_shipment_number') continue
+      if (migration !== MP_CHANNEL_MIGRATION && deferWarehouseReceipt && migration >= '20260915020459_purchase_shipment_warehouse_receipt') continue
+      if (migration !== MP_CHANNEL_MIGRATION && deferPartsMigration && migration >= '20260907120000_purchase_order_parts') continue
+      if (migration !== MP_CHANNEL_MIGRATION && deferReviewMigration && migration >= '20260908013900_purchase_order_review_shipping_marks') continue
       await client.query(readFileSync(resolve(directory, migration, 'migration.sql'), 'utf8'))
     }
   }
@@ -68,28 +82,28 @@ export async function createPurchaseShippingMarkDatabase(deferPartsMigration = f
     baseDatabaseUrl, databaseUrl: url.toString(), schemaName,
     async applyPartsMigration() {
       const directory = resolve(__dirname, '../prisma/migrations')
-      for (const migration of readdirSync(directory).filter(name => /^\d+_/u.test(name) && name >= '20260907120000_purchase_order_parts').sort()) {
+      for (const migration of readdirSync(directory).filter(name => /^\d+_/u.test(name) && name !== MP_CHANNEL_MIGRATION && name >= '20260907120000_purchase_order_parts').sort()) {
         await client.query(readFileSync(resolve(directory, migration, 'migration.sql'), 'utf8'))
       }
     },
     async applyReviewMigration() {
       // 恢复全部延后的迁移，当前服务才能使用生命周期与发货字段。
       const directory = resolve(__dirname, '../prisma/migrations')
-      for (const migration of readdirSync(directory).filter(name => /^\d+_/u.test(name) && name >= '20260908013900_purchase_order_review_shipping_marks').sort()) {
+      for (const migration of readdirSync(directory).filter(name => /^\d+_/u.test(name) && name !== MP_CHANNEL_MIGRATION && name >= '20260908013900_purchase_order_review_shipping_marks').sort()) {
         await client.query(readFileSync(resolve(directory, migration, 'migration.sql'), 'utf8'))
       }
     },
     async applyShipmentNumbers() {
       // 编号和后续迁移一起延后、顺序恢复，避免旧函数定义覆盖新入仓保护。
       const directory = resolve(__dirname, '../prisma/migrations')
-      for (const migration of readdirSync(directory).filter(name => /^\d+_/u.test(name) && name >= '20260914091234_purchase_shipment_number').sort()) {
+      for (const migration of readdirSync(directory).filter(name => /^\d+_/u.test(name) && name !== MP_CHANNEL_MIGRATION && name >= '20260914091234_purchase_shipment_number').sort()) {
         await client.query(readFileSync(resolve(directory, migration, 'migration.sql'), 'utf8'))
       }
     },
     async applyPayablesMigration() {
       const directory = resolve(__dirname, '../prisma/migrations')
       try {
-        for (const migration of readdirSync(directory).filter(name => /^\d+_/u.test(name) && name >= '20260916160000_purchase_order_payables').sort()) {
+        for (const migration of readdirSync(directory).filter(name => /^\d+_/u.test(name) && name !== MP_CHANNEL_MIGRATION && name >= '20260916160000_purchase_order_payables').sort()) {
           await client.query(readFileSync(resolve(directory, migration, 'migration.sql'), 'utf8'))
         }
       }
@@ -98,7 +112,7 @@ export async function createPurchaseShippingMarkDatabase(deferPartsMigration = f
     async applyWarehouseReceipt() {
       const directory = resolve(__dirname, '../prisma/migrations')
       try {
-        for (const migration of readdirSync(directory).filter(name => /^\d+_/u.test(name) && name >= '20260915020459_purchase_shipment_warehouse_receipt').sort()) {
+        for (const migration of readdirSync(directory).filter(name => /^\d+_/u.test(name) && name !== MP_CHANNEL_MIGRATION && name >= '20260915020459_purchase_shipment_warehouse_receipt').sort()) {
           await client.query(readFileSync(resolve(directory, migration, 'migration.sql'), 'utf8'))
         }
       }

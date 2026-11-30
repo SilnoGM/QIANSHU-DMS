@@ -687,6 +687,19 @@ export class UsersService {
           },
         })
         revokedSessionCount = revoked.count
+
+        // 管理员重置密码视为处置可疑账号：绑定是免密凭证，必须与 Session 一起清空。
+        const bindings = await transaction.mpIdentity.findMany({
+          where: { userId: normalizedUserId },
+          select: { id: true },
+          orderBy: { id: 'asc' },
+        })
+        if (bindings.length > 0) {
+          await transaction.mpIdentity.deleteMany({
+            where: { userId: normalizedUserId },
+          })
+        }
+
         await this.audit.record(transaction, {
           eventType: AuditEventType.USER_PASSWORD_RESET,
           outcome: AuditOutcome.SUCCESS,
@@ -697,6 +710,20 @@ export class UsersService {
           requestId: normalizedContext.requestId,
           metadata: { mustChangePassword: input.mustChangePassword },
         })
+
+        for (const binding of bindings) {
+          await this.audit.record(transaction, {
+            eventType: AuditEventType.MP_IDENTITY_UNBOUND,
+            outcome: AuditOutcome.SUCCESS,
+            actorType: AuditActorType.USER,
+            actorUserId: normalizedContext.actorUserId,
+            targetType: 'MpIdentity',
+            targetId: binding.id,
+            requestId: normalizedContext.requestId,
+            clientChannel: 'WEB',
+            metadata: { source: 'PASSWORD_RESET' },
+          })
+        }
 
         return toUserDto(updated)
       })

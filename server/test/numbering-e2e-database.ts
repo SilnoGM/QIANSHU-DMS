@@ -20,6 +20,9 @@ const migrationPaths = [
   '20260802090000_numbering_management_schema_and_permissions',
   '20260803090000_dictionary_management_schema_and_permissions',
   '20260906090000_numbering_rule_purpose',
+  // 审计服务始终写入 client_channel；最小历史 schema 也必须包含该列，
+  // 否则登录等会写审计的路径会以 503/500 失败。
+  '20261124021246_mp_identity_and_channel',
 ].map(directory => resolve(
   serverRoot,
   `prisma/migrations/${directory}/migration.sql`,

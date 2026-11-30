@@ -16,6 +16,7 @@ import {
 import { API_PREFIX } from '../app.constants'
 import { ApiError } from '../infrastructure/http/api-error.dto'
 import {
+  BEARER_SESSION_SECURITY_SCHEME,
   CACHE_CONTROL_HEADER_NAME,
   MISSING_OPERATION_ID_PREFIX,
   OPENAPI_TITLE,
@@ -26,6 +27,7 @@ import {
   SESSION_COOKIE_SECURITY_SCHEME,
 } from './openapi.constants'
 import type {
+  ApiAuthScheme,
   ApiSessionRequirement,
   QianshuContractMetadata,
 } from './contract-metadata'
@@ -43,16 +45,21 @@ const OPENAPI_OPERATION_METHODS = [
 
 function sessionSecurity(
   session: ApiSessionRequirement,
+  auth: ApiAuthScheme | undefined,
 ): OpenAPIObject['security'] {
+  const securityScheme = auth === 'bearer'
+    ? BEARER_SESSION_SECURITY_SCHEME
+    : SESSION_COOKIE_SECURITY_SCHEME
+
   if (session === 'none') {
     return []
   }
 
   if (session === 'optional') {
-    return [{ [SESSION_COOKIE_SECURITY_SCHEME]: [] }, {}]
+    return [{ [securityScheme]: [] }, {}]
   }
 
-  return [{ [SESSION_COOKIE_SECURITY_SCHEME]: [] }]
+  return [{ [securityScheme]: [] }]
 }
 
 /**
@@ -81,7 +88,7 @@ function finalizeApplicationContracts(document: OpenAPIObject): void {
         (metadata.authentication ? 'required' : undefined)
 
       if (session) {
-        operation.security = sessionSecurity(session)
+        operation.security = sessionSecurity(session, metadata.auth)
       }
 
       if (!metadata.privateNoStore) {
@@ -164,6 +171,10 @@ export async function createOpenApiDocument(
         PRODUCTION_SESSION_COOKIE_NAME,
         { type: 'apiKey', in: 'cookie' },
         SESSION_COOKIE_SECURITY_SCHEME,
+      )
+      .addBearerAuth(
+        { type: 'http', scheme: 'bearer', bearerFormat: 'opaque' },
+        BEARER_SESSION_SECURITY_SCHEME,
       )
       .build()
 

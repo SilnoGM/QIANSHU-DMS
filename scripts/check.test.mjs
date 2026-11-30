@@ -17,6 +17,7 @@ const expectedCommands = [
     { cwd: repositoryRoot },
   ],
   ['pnpm', ['-C', 'web', 'check'], { cwd: repositoryRoot }],
+  ['pnpm', ['-C', 'mp', 'check'], { cwd: repositoryRoot }],
   [
     process.execPath,
     ['--run', 'ci:browser-auth-e2e'],
@@ -66,6 +67,7 @@ for (const [failureIndex, label] of [
   'Server',
   'Contract',
   'Web',
+  'Mp',
   'Browser E2E',
 ].entries()) {
   test(`check 在 ${label} 失败后立即停止并保留同一错误`, async () => {

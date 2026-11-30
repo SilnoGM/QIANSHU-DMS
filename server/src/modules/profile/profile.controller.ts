@@ -27,24 +27,12 @@ import {
   ProfileAvatarUploadDto,
 } from './dto/profile-avatar.dto'
 import { UpdateCurrentUserProfileRequestDto } from './dto/update-current-user-profile-request.dto'
-import { ProfileAvatarService, type ProfileAvatarContent } from './profile-avatar.service'
+import { ProfileAvatarService } from './profile-avatar.service'
+import {
+  deliverAvatar,
+  type AvatarContentResponse,
+} from './profile-avatar.delivery'
 import { UserProfileService } from './user-profile.service'
-
-interface ContentResponse {
-  setHeader(name: string, value: string): unknown
-  status(value: number): unknown
-}
-
-function deliverAvatar(
-  result: ProfileAvatarContent,
-  response: ContentResponse,
-): StreamableFile | undefined {
-  response.status(result.status)
-  for (const [name, value] of Object.entries(result.headers)) {
-    response.setHeader(name, value)
-  }
-  return result.stream ? new StreamableFile(result.stream) : undefined
-}
 
 /**
  * 本人资料 HTTP 边界不接受任何用户标识；GET 与 PATCH 的唯一目标都来自
@@ -188,7 +176,7 @@ export class ProfileController {
     @Param() params: ProfileAvatarParamDto,
     @Headers('if-none-match') tag: unknown,
     @Req() request: object,
-    @Res({ passthrough: true }) response: ContentResponse,
+    @Res({ passthrough: true }) response: AvatarContentResponse,
   ): Promise<StreamableFile | undefined> {
     return deliverAvatar(
       await this.avatars.content(
@@ -220,7 +208,7 @@ export class ProfileController {
     @Param() params: ProfileAvatarParamDto,
     @Headers('if-none-match') tag: unknown,
     @Req() request: object,
-    @Res({ passthrough: true }) response: ContentResponse,
+    @Res({ passthrough: true }) response: AvatarContentResponse,
   ): Promise<void> {
     deliverAvatar(
       await this.avatars.content(

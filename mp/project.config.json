@@ -1,0 +1,22 @@
+{
+  "appid": "wxc777a586ba953fbb",
+  "projectname": "qianshu-dms-mp",
+  "compileType": "miniprogram",
+  "miniprogramRoot": "src/",
+  "setting": {
+    "urlCheck": true,
+    "es6": true,
+    "enhance": true,
+    "postcss": true,
+    "minified": true,
+    "useCompilerPlugins": ["typescript"],
+    "packNpmManually": true,
+    "packNpmRelationList": [
+      {
+        "packageJsonPath": "./package.json",
+        "miniprogramNpmDistDir": "./src/"
+      }
+    ]
+  },
+  "condition": {}
+}

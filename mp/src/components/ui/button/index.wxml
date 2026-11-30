@@ -1,0 +1,9 @@
+<button
+  class="ui-button ui-button--{{variant}} ui-button--{{size}} {{block ? 'ui-button--block' : ''}} {{(disabled || loading) ? 'ui-button--disabled' : ''}}"
+  hover-class="ui-button--pressed"
+  disabled="{{disabled || loading}}"
+  loading="{{loading}}"
+  bind:tap="onTap"
+>
+  <slot />
+</button>

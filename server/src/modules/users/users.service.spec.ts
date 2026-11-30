@@ -153,6 +153,10 @@ interface TransactionFixture {
   authSession: {
     updateMany: AsyncReaderMock
   }
+  mpIdentity: {
+    findMany: AsyncReaderMock
+    deleteMany: AsyncReaderMock
+  }
   fundAccount: {
     create: AsyncReaderMock
   }
@@ -262,6 +266,10 @@ function createServiceFixture(): ServiceFixture {
     },
     authSession: {
       updateMany: asyncReader(),
+    },
+    mpIdentity: {
+      findMany: asyncReader().mockResolvedValue([]),
+      deleteMany: asyncReader().mockResolvedValue({ count: 0 }),
     },
     fundAccount: {
       create: asyncReader(),
@@ -1469,6 +1477,79 @@ describe('UsersService resetPassword', () => {
     expect(metrics.recordSessionRevoked).toHaveBeenCalledWith(3)
     expect(JSON.stringify(result)).not.toContain('password')
     expectTransactionTimeoutAppliedFirst(transaction)
+  })
+
+  it('重置密码时清空该用户的全部小程序绑定并逐条审计', async () => {
+    const { service, prisma, transaction, audit } = createServiceFixture()
+    const snapshot = userFixture()
+    const updated = userFixture({ mustChangePassword: true, authVersion: 4 })
+    prisma.user.findUnique.mockResolvedValue(snapshot)
+    transaction.$queryRaw
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([
+        {
+          id: ACTOR_ID,
+          status: UserStatus.ACTIVE,
+          authVersion: 7,
+          passwordHash: 'actor-hash',
+        },
+        {
+          id: TARGET_ID,
+          status: UserStatus.ACTIVE,
+          authVersion: 3,
+          passwordHash: 'old-password-hash',
+        },
+      ])
+      .mockResolvedValueOnce([
+        {
+          id: SESSION_ID,
+          userId: ACTOR_ID,
+          authVersion: 7,
+          revokedAt: null,
+          idleExpiresAt: new Date('2026-07-18T00:00:00.000Z'),
+          absoluteExpiresAt: new Date('2026-08-01T00:00:00.000Z'),
+        },
+      ])
+      .mockResolvedValueOnce([{ now: DATABASE_NOW }])
+    transaction.user.update.mockResolvedValue(updated)
+    transaction.authSession.updateMany.mockResolvedValue({ count: 2 })
+    transaction.mpIdentity.findMany.mockResolvedValue([
+      { id: 'binding-1' },
+      { id: 'binding-2' },
+    ])
+    transaction.mpIdentity.deleteMany.mockResolvedValue({ count: 2 })
+
+    await service.resetPassword(context, TARGET_ID, {
+      newPassword: 'correct horse power',
+      mustChangePassword: true,
+    })
+
+    expect(transaction.mpIdentity.findMany).toHaveBeenCalledWith({
+      where: { userId: TARGET_ID },
+      select: { id: true },
+      orderBy: { id: 'asc' },
+    })
+    expect(transaction.mpIdentity.deleteMany).toHaveBeenCalledWith({
+      where: { userId: TARGET_ID },
+    })
+    expect(audit.record).toHaveBeenCalledWith(transaction, {
+      eventType: 'MP_IDENTITY_UNBOUND',
+      outcome: 'SUCCESS',
+      actorType: 'USER',
+      actorUserId: ACTOR_ID,
+      targetType: 'MpIdentity',
+      targetId: 'binding-1',
+      requestId: context.requestId,
+      clientChannel: 'WEB',
+      metadata: { source: 'PASSWORD_RESET' },
+    })
+    expect(audit.record).toHaveBeenCalledWith(
+      transaction,
+      expect.objectContaining({
+        eventType: 'MP_IDENTITY_UNBOUND',
+        targetId: 'binding-2',
+      }),
+    )
   })
 
   it('重置密码前规范化 actor、session 与 target UUID', async () => {

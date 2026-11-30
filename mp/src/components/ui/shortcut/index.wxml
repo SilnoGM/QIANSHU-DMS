@@ -1,0 +1,4 @@
+<view class="ui-shortcut" hover-class="ui-shortcut--pressed" bind:tap="onTap">
+  <view class="ui-shortcut__title">{{title}}</view>
+  <view wx:if="{{description}}" class="ui-shortcut__description">{{description}}</view>
+</view>
