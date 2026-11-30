@@ -3,7 +3,7 @@ import type {
   SalesPerformanceAdminTargetUserDto,
   SalesPerformanceTargetAdminUpdateDto,
 } from '@/api/generated/types.gen'
-import { computed, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { getApiClientFailureMessage } from '@/api/errors'
 import salesPerformanceApi from '@/api/modules/sales-performance'
 import QsGenericModal from '@/components/business/QsGenericModal/index.vue'
@@ -39,10 +39,20 @@ let controller: AbortController | null = null
 
 const editOpen = ref(false)
 const editUser = ref<SalesPerformanceAdminTargetUserDto | null>(null)
+const editUsers = ref<SalesPerformanceAdminTargetUserDto[]>([])
+const editUserId = ref('')
+const editOptionsLoading = ref(false)
+const editOptionsError = ref<string | null>(null)
 const editAnnual = ref('')
 const editMonths = ref<string[]>(Array.from<string>({ length: 12 }).fill(''))
 const editError = ref<string | null>(null)
 const editSubmitting = ref(false)
+let editOptionsController: AbortController | null = null
+
+const editUserOptions = computed(() => editUsers.value.map(user => ({
+  label: `${user.displayName}（${user.username}）`,
+  value: user.userId,
+})))
 
 const totalPages = computed(() => Math.max(1, Math.ceil(total.value / pageSize)))
 
@@ -115,15 +125,69 @@ function search(): void {
   void load(1)
 }
 
-function openEdit(user: SalesPerformanceAdminTargetUserDto): void {
-  editUser.value = user
-  editAnnual.value = user.annualTargetAmount ?? ''
-  editMonths.value = user.monthlyTargets
+async function loadEditUsers(): Promise<void> {
+  editOptionsController?.abort()
+  const next = new AbortController()
+  editOptionsController = next
+  editOptionsLoading.value = true
+  editOptionsError.value = null
+  try {
+    const collected: SalesPerformanceAdminTargetUserDto[] = []
+    let currentPage = 1
+    let total = 0
+    do {
+      const response = await salesPerformanceApi.adminTargets(
+        { year: year.value, page: currentPage, pageSize: 100 },
+        next.signal,
+      )
+      if (next.signal.aborted) {
+        return
+      }
+      collected.push(...response.data.items)
+      total = response.data.total
+      currentPage += 1
+      if (response.data.items.length === 0) {
+        break
+      }
+    } while (collected.length < total && currentPage <= 10)
+    editUsers.value = collected
+  }
+  catch (failure) {
+    if (!next.signal.aborted) {
+      editOptionsError.value = getApiClientFailureMessage(failure, '运营人员加载失败')
+    }
+  }
+  finally {
+    if (editOptionsController === next) {
+      editOptionsLoading.value = false
+      editOptionsController = null
+    }
+  }
+}
+
+function openEditor(): void {
+  editOpen.value = true
+  editUserId.value = ''
+  editUser.value = null
+  editAnnual.value = ''
+  editMonths.value = Array.from<string>({ length: 12 }).fill('')
+  editError.value = null
+  void loadEditUsers()
+}
+
+function onEditUserChange(value: unknown): void {
+  const userId = typeof value === 'string' ? value : ''
+  editUser.value = editUsers.value.find(user => user.userId === userId) ?? null
+  if (editUser.value === null) {
+    editAnnual.value = ''
+    editMonths.value = Array.from<string>({ length: 12 }).fill('')
+    return
+  }
+  editAnnual.value = editUser.value.annualTargetAmount ?? ''
+  editMonths.value = editUser.value.monthlyTargets
     .slice()
     .sort((left, right) => left.month - right.month)
     .map(month => month.targetAmount ?? '')
-  editError.value = null
-  editOpen.value = true
 }
 
 function validateAmounts(): string | null {
@@ -141,7 +205,11 @@ function validateAmounts(): string | null {
 }
 
 async function saveEdit(): Promise<void> {
-  if (editSubmitting.value || editUser.value === null) {
+  if (editSubmitting.value) {
+    return
+  }
+  if (editUser.value === null) {
+    editError.value = '请先选择运营人员'
     return
   }
   const validation = validateAmounts()
@@ -179,6 +247,11 @@ async function saveEdit(): Promise<void> {
 onMounted(() => {
   void load(1)
 })
+
+onBeforeUnmount(() => {
+  editOptionsController?.abort()
+  editOptionsController = null
+})
 </script>
 
 <template>
@@ -186,19 +259,9 @@ onMounted(() => {
     title="业绩目标配置"
     description="按自然年维护运营人员的年度与月度台币业绩目标；运营首次可自助设置，设置后只能由管理员调整，调整后运营需在首页确认。"
   >
-    <div class="flex flex-wrap gap-2 items-center">
-      <FaSelect v-model="year" :options="yearOptions" class="w-28" @change="search" />
-      <FaInput
-        v-model="keyword"
-        placeholder="搜索姓名或用户名"
-        class="w-56"
-        @keyup.enter="search"
-      />
-      <FaButton variant="outline" :loading="loading" @click="search">
-        <FaIcon name="i-lucide:search" class="size-4" aria-hidden="true" />
-        查询
-      </FaButton>
-    </div>
+    <FaButton v-if="canManage" @click="openEditor">
+      编辑业绩目标
+    </FaButton>
   </FaPageHeader>
 
   <FaPageMain main-class="min-w-0">
@@ -211,15 +274,29 @@ onMounted(() => {
     />
 
     <div v-else class="flex flex-col gap-3 min-w-0">
+      <div class="flex flex-wrap gap-2 items-center">
+        <FaSelect v-model="year" :options="yearOptions" class="w-28" @change="search" />
+        <FaInput
+          v-model="keyword"
+          placeholder="搜索姓名或用户名"
+          class="w-56"
+          @keyup.enter="search"
+        />
+        <FaButton variant="outline" :loading="loading" @click="search">
+          <FaIcon name="i-lucide:search" class="size-4" aria-hidden="true" />
+          查询
+        </FaButton>
+      </div>
+
       <div v-if="error" class="text-sm text-destructive px-3 py-2 border border-destructive/30 rounded-lg bg-destructive/5">
         {{ error }}
       </div>
 
       <div class="border border-border/70 rounded-lg overflow-x-auto">
-        <table class="min-w-[1610px] w-full border-collapse">
+        <table class="min-w-[1538px] w-full border-collapse">
           <thead class="bg-muted/40">
             <tr>
-              <th class="qs-type-table-header px-3 py-2 text-start w-[150px]">
+              <th class="qs-type-table-header px-3 py-2 text-start border-r border-border/60 bg-muted w-[150px] left-0 sticky z-20">
                 用户
               </th>
               <th class="qs-type-table-header px-2 py-2 text-start w-[140px]">
@@ -232,21 +309,18 @@ onMounted(() => {
               >
                 {{ month }}月
               </th>
-              <th class="qs-type-table-header px-1.5 py-2 text-end w-[72px]">
-                操作
-              </th>
             </tr>
           </thead>
           <tbody>
             <tr v-if="loading">
-              <td colspan="15" class="px-3 py-6">
+              <td colspan="14" class="px-3 py-6">
                 <div class="flex flex-col gap-2" aria-busy="true">
                   <div v-for="index in 5" :key="index" class="rounded bg-muted/50 h-10 animate-pulse motion-reduce:animate-none" aria-hidden="true" />
                 </div>
               </td>
             </tr>
             <tr v-else-if="items.length === 0">
-              <td colspan="15" class="px-3 py-10">
+              <td colspan="14" class="px-3 py-10">
                 <FaEmpty icon="i-lucide:target" title="暂无用户" class="min-h-40" />
               </td>
             </tr>
@@ -256,7 +330,7 @@ onMounted(() => {
                 :key="user.userId"
                 class="border-t border-border/60"
               >
-                <td class="px-3 py-3">
+                <td class="px-3 py-3 border-r border-border/60 bg-background left-0 sticky z-10">
                   <div class="min-w-0">
                     <QsPersonDisplay
                       :display-name="user.displayName"
@@ -302,11 +376,6 @@ onMounted(() => {
                     </div>
                   </div>
                 </td>
-                <td class="px-1.5 py-3 text-end">
-                  <FaButton size="sm" variant="outline" @click="openEdit(user)">
-                    编辑
-                  </FaButton>
-                </td>
               </tr>
             </template>
           </tbody>
@@ -340,7 +409,8 @@ onMounted(() => {
 
   <QsGenericModal
     v-model="editOpen"
-    :title="`编辑 ${editUser?.displayName ?? ''} 的 ${year} 年目标`"
+    title="编辑业绩目标"
+    :description="`设置 ${year} 年业绩目标。`"
     size="2xl"
     :submitting="editSubmitting"
   >
@@ -350,28 +420,52 @@ onMounted(() => {
       </div>
 
       <div class="flex flex-col gap-1.5">
-        <label for="admin-annual-target" class="qs-type-form-label">年度目标（台币）</label>
-        <FaInput
-          id="admin-annual-target"
-          v-model="editAnnual"
-          inputmode="decimal"
-          placeholder="输入台币金额"
-          :disabled="editSubmitting"
+        <label for="admin-target-user" class="qs-type-form-label">运营人员</label>
+        <FaSelect
+          id="admin-target-user"
+          v-model="editUserId"
+          :options="editUserOptions"
+          placeholder="请选择运营人员"
+          :disabled="editSubmitting || editOptionsLoading"
+          @change="onEditUserChange"
         />
+        <p v-if="editOptionsLoading" class="qs-type-form-help m-0">
+          正在加载运营人员…
+        </p>
+        <p v-if="editOptionsError" class="qs-type-form-help text-destructive m-0">
+          {{ editOptionsError }}
+        </p>
       </div>
 
-      <div class="gap-3 grid sm:grid-cols-3">
-        <div v-for="month in MONTHS" :key="month" class="flex flex-col gap-1.5">
-          <label :for="`admin-month-${month}`" class="qs-type-form-label">{{ month }} 月</label>
+      <template v-if="editUser">
+        <div class="flex flex-col gap-1.5">
+          <label for="admin-annual-target" class="qs-type-form-label">年度目标（台币）</label>
           <FaInput
-            :id="`admin-month-${month}`"
-            v-model="editMonths[month - 1]"
+            id="admin-annual-target"
+            v-model="editAnnual"
             inputmode="decimal"
             placeholder="输入台币金额"
             :disabled="editSubmitting"
           />
         </div>
-      </div>
+
+        <div class="gap-3 grid sm:grid-cols-3">
+          <div v-for="month in MONTHS" :key="month" class="flex flex-col gap-1.5">
+            <label :for="`admin-month-${month}`" class="qs-type-form-label">{{ month }} 月</label>
+            <FaInput
+              :id="`admin-month-${month}`"
+              v-model="editMonths[month - 1]"
+              inputmode="decimal"
+              placeholder="输入台币金额"
+              :disabled="editSubmitting"
+            />
+          </div>
+        </div>
+      </template>
+
+      <p v-else class="qs-type-meta m-0">
+        选择运营人员后，可编辑其年度和月度目标。
+      </p>
     </div>
 
     <template #footer>
@@ -379,7 +473,7 @@ onMounted(() => {
         <FaButton variant="outline" :disabled="editSubmitting" @click="editOpen = false">
           取消
         </FaButton>
-        <FaButton :loading="editSubmitting" @click="saveEdit">
+        <FaButton :loading="editSubmitting" :disabled="editUser === null" @click="saveEdit">
           {{ editSubmitting ? '保存中…' : '保存' }}
         </FaButton>
       </div>
