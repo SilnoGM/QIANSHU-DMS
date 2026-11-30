@@ -48,7 +48,7 @@ async function fixture(options: { read?: boolean, narrow?: boolean } = {}) {
     },
   }
   const scope = effectScope()
-  const state = scope.run(() => runInNewContext(ts.transpileModule(`${script}\n;({ todayKey, canRead, currentMonth, selectedDate, calendar, summary, calendarCells, orders, selectedDay, isNarrow, detailModalOpen, loadCalendar, shiftMonth, goToday, selectDate, formatAmount, heatClass })`, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.None } }).outputText, {
+  const state = scope.run(() => runInNewContext(ts.transpileModule(`${script}\n;({ todayKey, canRead, currentMonth, selectedDate, calendar, summary, calendarCells, orders, selectedDay, isNarrow, detailModalOpen, loadCalendar, shiftMonth, goToday, selectDate, formatAmount, heatClass, truncateCustomerName })`, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.None } }).outputText, {
     AbortController,
     computed,
     ref,
@@ -74,7 +74,7 @@ async function fixture(options: { read?: boolean, narrow?: boolean } = {}) {
     calendar: { value: any }
     summary: { value: any }
     calendarCells: { value: Array<{ date: string, heatClass: string, isSelected: boolean } | null> }
-    orders: { value: Array<{ customerName: string, amount: string }> }
+    orders: { value: Array<{ issuerName: string, customerName: string, amount: string }> }
     selectedDay: { value: { orderCount: number, salesAmount: string } }
     isNarrow: { value: boolean }
     detailModalOpen: { value: boolean }
@@ -84,6 +84,7 @@ async function fixture(options: { read?: boolean, narrow?: boolean } = {}) {
     selectDate: (date: string) => void
     formatAmount: (value: string | null | undefined, compact?: boolean) => string
     heatClass: (amount: number) => string
+    truncateCustomerName: (value: string) => string
   }
   lifecycle.mount!()
   await nextTick()
@@ -184,10 +185,19 @@ test('无销售订单查看权限时不发请求，金额与热力档位保持�
   assert.equal(f.state.heatClass(10000), 'heat-high')
 })
 
+test('客户名最多显示三个字符，超出追加省略号', async (context) => {
+  const f = await fixture()
+  context.after(f.dispose)
+  assert.equal(f.state.truncateCustomerName('王小明'), '王小明')
+  assert.equal(f.state.truncateCustomerName('王小明大'), '王小明...')
+  assert.equal(f.state.truncateCustomerName('😀😀😀😀'), '😀😀😀...')
+  assert.equal(f.state.truncateCustomerName(''), '')
+})
+
 test('明细行以出单人为主标题，时间与客户名组成副标题', async () => {
   const source = await readFile(new URL('../../src/views/home/components/HomeOrderCalendar.vue', import.meta.url), 'utf8')
   // 桌面右侧与窄屏弹窗复用同一版式，两处都必须使用出单人姓名并保留时间与客户名。
   assert.equal(source.match(/class="order-name">\{\{ order\.issuerName \}\}/gu)?.length, 2)
   assert.equal(source.match(/avatarTone\(order\.issuerName\)/gu)?.length, 2)
-  assert.equal(source.match(/\{\{ formatTime\(order\.occurredAt\) \}\} · \{\{ order\.customerName \}\}/gu)?.length, 2)
+  assert.equal(source.match(/\{\{ formatTime\(order\.occurredAt\) \}\} · \{\{ truncateCustomerName\(order\.customerName\) \}\}/gu)?.length, 2)
 })

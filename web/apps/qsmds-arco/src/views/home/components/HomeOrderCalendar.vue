@@ -30,6 +30,7 @@ const TIME_FORMATTER = new Intl.DateTimeFormat('zh-TW', {
   hour12: false,
 })
 const AVATAR_TONES = ['avatar-tone-0', 'avatar-tone-1', 'avatar-tone-2', 'avatar-tone-3'] as const
+const CUSTOMER_NAME_DISPLAY_LIMIT = 3
 
 function shanghaiTodayKey(): string {
   const parts = new Intl.DateTimeFormat('en-US', {
@@ -146,6 +147,15 @@ function formatAmount(value: string | null | undefined, compact = false): string
 function formatTime(value: string): string {
   const date = new Date(value)
   return Number.isNaN(date.getTime()) ? '—' : TIME_FORMATTER.format(date)
+}
+
+function truncateCustomerName(value: string): string {
+  // 明细行空间有限，客户名最多展示三个字符；按 code point 截断避免拆散 emoji。
+  const characters = Array.from(value)
+  if (characters.length <= CUSTOMER_NAME_DISPLAY_LIMIT) {
+    return value
+  }
+  return `${characters.slice(0, CUSTOMER_NAME_DISPLAY_LIMIT).join('')}...`
 }
 
 function avatarTone(name: string): string {
@@ -407,7 +417,7 @@ onBeforeUnmount(() => {
                   <span class="order-name">{{ order.issuerName }}</span>
                 </div>
                 <div class="order-product">
-                  {{ formatTime(order.occurredAt) }} · {{ order.customerName }}
+                  {{ formatTime(order.occurredAt) }} · {{ truncateCustomerName(order.customerName) }}
                 </div>
               </div>
             </div>
@@ -484,7 +494,7 @@ onBeforeUnmount(() => {
                     <span class="order-name">{{ order.issuerName }}</span>
                   </div>
                   <div class="order-product">
-                    {{ formatTime(order.occurredAt) }} · {{ order.customerName }}
+                    {{ formatTime(order.occurredAt) }} · {{ truncateCustomerName(order.customerName) }}
                   </div>
                 </div>
               </div>
