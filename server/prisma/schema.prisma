@@ -924,6 +924,8 @@ model User {
   salesPerformanceTargets           SalesPerformanceTarget[]      @relation("SalesPerformanceTargetUser")
   salesPerformanceTargetsCreated    SalesPerformanceTarget[]      @relation("SalesPerformanceTargetCreatedBy")
   salesPerformanceTargetsUpdated    SalesPerformanceTarget[]      @relation("SalesPerformanceTargetUpdatedBy")
+  salesPerformanceTargetNotices     SalesPerformanceTargetNotice[] @relation("SalesPerformanceTargetNoticeUser")
+  salesPerformanceTargetNoticesChanged SalesPerformanceTargetNotice[] @relation("SalesPerformanceTargetNoticeChangedBy")
   announcementsCreated              Announcement[]                @relation("AnnouncementCreatedBy")
   announcementsUpdated              Announcement[]                @relation("AnnouncementUpdatedBy")
   communityPostsAuthored            CommunityPost[]               @relation("CommunityPostAuthor")
@@ -4264,6 +4266,22 @@ model SalesPerformanceTarget {
   @@unique([userId, periodType, periodStart], map: "sales_performance_targets_user_period_key")
   @@index([periodType, periodStart, userId], map: "sales_performance_targets_period_user_idx")
   @@map("sales_performance_targets")
+}
+
+/// 管理员调整运营业绩目标后的待确认提醒；每个运营只保留最新一次调整。
+model SalesPerformanceTargetNotice {
+  userId          String    @id @map("user_id") @db.Uuid
+  version         Int       @default(1)
+  changes         Json      @db.JsonB
+  changedByUserId String    @map("changed_by_user_id") @db.Uuid
+  changedAt       DateTime  @map("changed_at") @db.Timestamptz(6)
+  acknowledgedAt  DateTime? @map("acknowledged_at") @db.Timestamptz(6)
+  updatedAt       DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user      User @relation("SalesPerformanceTargetNoticeUser", fields: [userId], references: [id], onDelete: Cascade, onUpdate: Restrict)
+  changedBy User @relation("SalesPerformanceTargetNoticeChangedBy", fields: [changedByUserId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@map("sales_performance_target_notices")
 }
 
 /// 首页公告 Banner；一期只使用渐变主题，不引用媒体资产。

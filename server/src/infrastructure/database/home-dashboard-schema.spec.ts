@@ -19,6 +19,10 @@ const teamReadMigration = readFileSync(
   resolve(serverRoot, 'prisma/migrations/20261129130000_sales_performance_team_read/migration.sql'),
   'utf8',
 )
+const targetNoticeMigration = readFileSync(
+  resolve(serverRoot, 'prisma/migrations/20261130100000_sales_performance_target_notices/migration.sql'),
+  'utf8',
+)
 const permissionConstants = readFileSync(
   resolve(serverRoot, 'src/modules/access-control/permission.constants.ts'),
   'utf8',
@@ -43,6 +47,14 @@ describe('首页六区块数据结构', () => {
     expect(target).toContain('sales_performance_targets_period_user_idx')
     expect(schema).toContain('enum SalesPerformanceTargetPeriodType')
     expect(schema).toContain('SALES_PERFORMANCE_TARGET_UPDATED')
+  })
+
+  it('keeps the admin target notice model in the schema', () => {
+    const notice = modelBlock('SalesPerformanceTargetNotice')
+    expect(notice).toContain('@map("sales_performance_target_notices")')
+    expect(notice).toContain('@db.JsonB')
+    expect(notice).toContain('changedByUserId')
+    expect(notice).toContain('acknowledgedAt')
   })
 
   it('keeps the announcement model and theme enum in the schema', () => {
@@ -88,6 +100,11 @@ describe('首页六区块数据结构', () => {
     expect(teamReadMigration).toContain("'00000000-0000-4000-8000-000000002454'")
     expect(teamReadMigration).toContain('sales-performance:read-team')
     expect(teamReadMigration).toContain('MigrationSelfCheck')
+
+    expect(targetNoticeMigration).toContain('CREATE TABLE "sales_performance_target_notices"')
+    expect(targetNoticeMigration).toContain('"sales_performance_target_notices_version_check"')
+    expect(targetNoticeMigration).toContain('"sales_performance_target_notices_changes_check"')
+    expect(targetNoticeMigration).toContain('MigrationSelfCheck')
   })
 
   it('registers permissions in the catalog and sales read grants in the seed', () => {
