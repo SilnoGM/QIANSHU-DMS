@@ -30,6 +30,7 @@
       "retry": "重試",
       "noPermission": "目前帳號沒有查看業績目標的權限",
       "participantOnly": "僅運營人員設定業績目標",
+      "lockedHint": "目標已鎖定，如需調整請聯繫管理員",
       "teamScope": "運營團隊",
       "teamNoMonthlyTarget": "運營團隊尚未設定本月目標",
       "teamNoAnnualTarget": "運營團隊尚未設定年度目標"
@@ -137,6 +138,19 @@
       "error": "目標儲存失敗，請重試",
       "logout": "登出",
       "validation": "請輸入大於 0 的台幣目標金額"
+    },
+    "targetNotice": {
+      "title": "業績目標已調整",
+      "description": "管理員 {name} 於 {time} 調整了你的業績目標。",
+      "yearPeriod": "{year} 年度",
+      "monthPeriod": "{year} 年 {month} 月",
+      "unset": "未設定",
+      "cleared": "已清除",
+      "hint": "請確認以上調整，點擊「我已知曉」後關閉。",
+      "acknowledge": "我已知曉",
+      "acknowledging": "確認中…",
+      "error": "確認失敗，請重試",
+      "stale": "目標已被再次調整，請查看最新內容"
     }
   }
 }

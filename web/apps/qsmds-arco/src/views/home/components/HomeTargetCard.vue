@@ -53,6 +53,12 @@ const monthlyOverachieved = computed(() => hasMonthlyTarget.value && Number(mont
 const annualOverachieved = computed(() => hasAnnualTarget.value && Number(annualRemaining.value) < 0)
 // 运营参与人优先看本人；只有非参与人且持有 read-team 权限时才展示团队汇总。
 const isTeamView = computed(() => !props.isParticipant && props.canViewTeam)
+// 目标一旦设置即锁定；只有仍有未设置周期时保留自助入口。
+const canEditTarget = computed(() => (
+  props.canRead
+  && props.isParticipant
+  && (props.targets?.monthlySelfEditable === true || props.targets?.annualSelfEditable === true)
+))
 </script>
 
 <template>
@@ -64,7 +70,7 @@ const isTeamView = computed(() => !props.isParticipant && props.canViewTeam)
       {{ t('home.target.teamScope') }}
     </span>
     <button
-      v-if="canRead && isParticipant && !loading"
+      v-if="canEditTarget && !loading"
       type="button"
       class="text-muted-foreground/50 rounded-md flex size-7 transition-colors items-center end-2 top-2 justify-center absolute z-20 dark:text-muted-foreground/60 hover:text-muted-foreground focus-visible:outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-primary/40 dark:hover:text-foreground"
       :aria-label="t('home.target.setTarget')"

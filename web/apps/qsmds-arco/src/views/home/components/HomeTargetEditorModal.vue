@@ -39,6 +39,8 @@ const monthNumber = computed(() => {
 })
 
 const annualTargetAmount = computed(() => props.targets?.annual?.targetAmount ?? null)
+const monthlyEditable = computed(() => props.targets === null ? true : props.targets.monthlySelfEditable)
+const annualEditable = computed(() => props.targets === null ? true : props.targets.annualSelfEditable)
 const suggestedMonthly = computed(() => {
   if (annualTargetAmount.value === null) {
     return null
@@ -70,17 +72,19 @@ function normalizedAmount(value: string): string | null {
 
 function validate(): string | null {
   const monthly = normalizedAmount(monthlyAmount.value)
-  if (monthly !== null && !AMOUNT_PATTERN.test(monthly)) {
-    return t('home.targetPrompt.validation')
-  }
-  if (props.mandatory && (monthly === null || Number(monthly) <= 0)) {
-    return t('home.targetPrompt.validation')
-  }
-  if (monthly !== null && Number(monthly) <= 0) {
-    return t('home.targetPrompt.validation')
+  if (monthlyEditable.value) {
+    if (monthly !== null && !AMOUNT_PATTERN.test(monthly)) {
+      return t('home.targetPrompt.validation')
+    }
+    if (props.mandatory && (monthly === null || Number(monthly) <= 0)) {
+      return t('home.targetPrompt.validation')
+    }
+    if (monthly !== null && Number(monthly) <= 0) {
+      return t('home.targetPrompt.validation')
+    }
   }
   const annual = normalizedAmount(annualAmount.value)
-  if (!props.mandatory && annual !== null && (!AMOUNT_PATTERN.test(annual) || Number(annual) <= 0)) {
+  if (!props.mandatory && annualEditable.value && annual !== null && (!AMOUNT_PATTERN.test(annual) || Number(annual) <= 0)) {
     return t('home.targetPrompt.validation')
   }
   return null
@@ -96,19 +100,28 @@ async function save(): Promise<void> {
     return
   }
 
+  const payload: { monthlyTargetAmount?: string | null, annualTargetAmount?: string | null } = {}
+  if (props.mandatory) {
+    payload.monthlyTargetAmount = normalizedAmount(monthlyAmount.value)
+  }
+  else {
+    if (monthlyEditable.value) {
+      payload.monthlyTargetAmount = normalizedAmount(monthlyAmount.value)
+    }
+    if (annualEditable.value) {
+      payload.annualTargetAmount = normalizedAmount(annualAmount.value)
+    }
+  }
+  if (Object.keys(payload).length === 0) {
+    localOpen.value = false
+    return
+  }
+
   submitting.value = true
   error.value = null
   const controller = new AbortController()
   try {
-    const response = await salesPerformanceApi.updateSelf(
-      props.mandatory
-        ? { monthlyTargetAmount: normalizedAmount(monthlyAmount.value) }
-        : {
-            monthlyTargetAmount: normalizedAmount(monthlyAmount.value),
-            annualTargetAmount: normalizedAmount(annualAmount.value),
-          },
-      controller.signal,
-    )
+    const response = await salesPerformanceApi.updateSelf(payload, controller.signal)
     emit('saved', response.data)
     // QsGenericModal 在 submitting 期间拒绝受控关闭，必须先释放再关窗。
     submitting.value = false
@@ -152,12 +165,15 @@ async function logout(): Promise<void> {
           v-model="monthlyAmount"
           inputmode="decimal"
           :placeholder="t('home.targetPrompt.placeholder')"
-          :disabled="submitting"
+          :disabled="submitting || !monthlyEditable"
         >
           <template #start>
             <span class="text-muted-foreground">NT$</span>
           </template>
         </FaInput>
+        <p v-if="!monthlyEditable" class="qs-type-form-help m-0">
+          {{ t('home.target.lockedHint') }}
+        </p>
         <p v-if="suggestedMonthly" class="qs-type-form-help m-0">
           {{ t('home.targetPrompt.annualHint', {
             amount: annualTargetAmount,
@@ -175,12 +191,15 @@ async function logout(): Promise<void> {
           v-model="annualAmount"
           inputmode="decimal"
           :placeholder="t('home.targetPrompt.placeholder')"
-          :disabled="submitting"
+          :disabled="submitting || !annualEditable"
         >
           <template #start>
             <span class="text-muted-foreground">NT$</span>
           </template>
         </FaInput>
+        <p v-if="!annualEditable" class="qs-type-form-help m-0">
+          {{ t('home.target.lockedHint') }}
+        </p>
         <p class="qs-type-form-help m-0">
           {{ t('home.targetPrompt.description') }}
         </p>

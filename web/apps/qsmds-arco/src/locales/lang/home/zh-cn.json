@@ -30,6 +30,7 @@
       "retry": "重试",
       "noPermission": "当前账号没有查看业绩目标的权限",
       "participantOnly": "仅运营人员设置业绩目标",
+      "lockedHint": "目标已锁定，如需调整请联系管理员",
       "teamScope": "运营团队",
       "teamNoMonthlyTarget": "运营团队尚未设置本月目标",
       "teamNoAnnualTarget": "运营团队尚未设置年度目标"
@@ -137,6 +138,19 @@
       "error": "目标保存失败，请重试",
       "logout": "退出登录",
       "validation": "请输入大于 0 的台币目标金额"
+    },
+    "targetNotice": {
+      "title": "业绩目标已调整",
+      "description": "管理员 {name} 于 {time} 调整了你的业绩目标。",
+      "yearPeriod": "{year} 年度",
+      "monthPeriod": "{year} 年 {month} 月",
+      "unset": "未设置",
+      "cleared": "已清除",
+      "hint": "请确认以上调整，点击「我已知晓」后关闭。",
+      "acknowledge": "我已知晓",
+      "acknowledging": "确认中…",
+      "error": "确认失败，请重试",
+      "stale": "目标已被再次调整，请查看最新内容"
     }
   }
 }

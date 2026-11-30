@@ -30,6 +30,7 @@
       "retry": "Retry",
       "noPermission": "You do not have permission to view performance targets",
       "participantOnly": "Only operations staff can set performance targets",
+      "lockedHint": "Target is locked. Contact an administrator to change it.",
       "teamScope": "Operations team",
       "teamNoMonthlyTarget": "The operations team has not set a monthly target",
       "teamNoAnnualTarget": "The operations team has not set an annual target"
@@ -137,6 +138,19 @@
       "error": "Failed to save target. Please retry.",
       "logout": "Sign out",
       "validation": "Enter a TWD target amount greater than 0"
+    },
+    "targetNotice": {
+      "title": "Performance target updated",
+      "description": "Administrator {name} updated your performance target on {time}.",
+      "yearPeriod": "{year} annual",
+      "monthPeriod": "{month}/{year}",
+      "unset": "Not set",
+      "cleared": "Cleared",
+      "hint": "Review the changes and select “I understand” to continue.",
+      "acknowledge": "I understand",
+      "acknowledging": "Confirming…",
+      "error": "Confirmation failed. Please retry.",
+      "stale": "The target was updated again. Review the latest changes."
     }
   }
 }

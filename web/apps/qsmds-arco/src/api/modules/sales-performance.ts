@@ -4,6 +4,8 @@ import type {
   SalesPerformanceCurrentTargetsDto,
   SalesPerformanceLeaderboardDto,
   SalesPerformanceTargetAdminUpdateDto,
+  SalesPerformanceTargetNoticeAckDto,
+  SalesPerformanceTargetNoticeResponseDto,
   SalesPerformanceTargetSelfUpdateDto,
 } from '../generated/types.gen'
 import api from '../index'
@@ -23,6 +25,10 @@ export function createSalesPerformanceApi(client: AxiosInstance) {
       client.get<SalesPerformanceCurrentTargetsDto>('sales-performance/targets/current', read(signal)),
     updateSelf: (data: SalesPerformanceTargetSelfUpdateDto, signal: AbortSignal) =>
       client.put<SalesPerformanceCurrentTargetsDto>('sales-performance/targets/self', data, write(signal)),
+    targetNotice: (signal: AbortSignal) =>
+      client.get<SalesPerformanceTargetNoticeResponseDto>('sales-performance/targets/notice', read(signal)),
+    acknowledgeTargetNotice: (data: SalesPerformanceTargetNoticeAckDto, signal: AbortSignal) =>
+      client.post<void>('sales-performance/targets/notice/acknowledge', data, write(signal)),
     leaderboard: (period: 'MONTH' | 'YEAR', signal: AbortSignal) =>
       client.get<SalesPerformanceLeaderboardDto>('sales-performance/leaderboard', {
         ...read(signal),

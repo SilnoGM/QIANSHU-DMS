@@ -120,7 +120,10 @@ async function loadBanners(): Promise<void> {
 }
 
 function openTargetEditor(): void {
-  if (targets.value?.isParticipant !== true) {
+  if (
+    targets.value?.isParticipant !== true
+    || (targets.value.monthlySelfEditable !== true && targets.value.annualSelfEditable !== true)
+  ) {
     return
   }
   targetEditorOpen.value = true

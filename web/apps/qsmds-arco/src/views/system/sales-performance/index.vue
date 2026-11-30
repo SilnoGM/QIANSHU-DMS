@@ -155,7 +155,7 @@ onMounted(() => {
 <template>
   <FaPageHeader
     title="业绩目标配置"
-    description="按自然年维护销售人员的年度与月度台币业绩目标；用户也可以在首页自助维护当前月/年目标。"
+    description="按自然年维护运营人员的年度与月度台币业绩目标；运营首次可自助设置，设置后只能由管理员调整，调整后运营需在首页确认。"
   >
     <div class="flex flex-wrap gap-2 items-center">
       <FaSelect v-model="year" :options="yearOptions" class="w-28" @change="search" />
