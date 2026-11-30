@@ -12,6 +12,7 @@ defineOptions({ name: 'HomeOrderCalendar' })
 const { t } = useI18n()
 const { auth } = useAppAuth()
 const canRead = computed(() => auth('sales-orders:read'))
+const isManagementView = computed(() => auth('sales-performance:read-team') || auth('sales-performance:manage'))
 
 const WEEKDAY_KEYS = [
   'weekdaySun',
@@ -30,6 +31,10 @@ const TIME_FORMATTER = new Intl.DateTimeFormat('zh-TW', {
   hour12: false,
 })
 const AVATAR_TONES = ['avatar-tone-0', 'avatar-tone-1', 'avatar-tone-2', 'avatar-tone-3'] as const
+const HEAT_THRESHOLDS = {
+  operations: { redMax: 40_000, amberMax: 100_000 },
+  management: { redMax: 200_000, amberMax: 450_000 },
+} as const
 const CUSTOMER_NAME_DISPLAY_LIMIT = 3
 
 function shanghaiTodayKey(): string {
@@ -114,14 +119,27 @@ function heatClass(amount: number): string {
   if (amount <= 0) {
     return 'heat-none'
   }
-  if (amount >= 10000) {
-    return 'heat-high'
+  // 运营按 4 万/10 万，管理视角按 20 万/45 万；上界包含在琥珀档。
+  const thresholds = isManagementView.value
+    ? HEAT_THRESHOLDS.management
+    : HEAT_THRESHOLDS.operations
+  if (amount < thresholds.redMax) {
+    return 'heat-low'
   }
-  if (amount >= 5000) {
+  if (amount <= thresholds.amberMax) {
     return 'heat-mid'
   }
-  return 'heat-low'
+  return 'heat-high'
 }
+
+const legendLabels = computed(() => {
+  const suffix = isManagementView.value ? 'Management' : 'Operations'
+  return {
+    low: t(`home.orderCalendar.legendLow${suffix}`),
+    mid: t(`home.orderCalendar.legendMid${suffix}`),
+    high: t(`home.orderCalendar.legendHigh${suffix}`),
+  }
+})
 
 function formatAmount(value: string | null | undefined, compact = false): string {
   if (value === null || value === undefined || value === '') {
@@ -365,9 +383,9 @@ onBeforeUnmount(() => {
         <span>{{ isNarrow ? t('home.orderCalendar.clickHintNarrow') : t('home.orderCalendar.clickHint') }}</span>
         <div class="legend-items">
           <span class="legend-item"><i class="swatch heat-none" />{{ t('home.orderCalendar.legendNone') }}</span>
-          <span class="legend-item"><i class="swatch heat-low" />{{ t('home.orderCalendar.legendLow') }}</span>
-          <span class="legend-item"><i class="swatch heat-mid" />{{ t('home.orderCalendar.legendMid') }}</span>
-          <span class="legend-item"><i class="swatch heat-high" />{{ t('home.orderCalendar.legendHigh') }}</span>
+          <span class="legend-item"><i class="swatch heat-low" />{{ legendLabels.low }}</span>
+          <span class="legend-item"><i class="swatch heat-mid" />{{ legendLabels.mid }}</span>
+          <span class="legend-item"><i class="swatch heat-high" />{{ legendLabels.high }}</span>
         </div>
       </div>
     </section>
@@ -409,9 +427,14 @@ onBeforeUnmount(() => {
         <template v-else-if="orders.length > 0">
           <div v-for="order in orders" :key="order.id" class="order-row">
             <div class="order-left">
-              <div class="order-avatar" :class="avatarTone(order.issuerName)">
-                {{ Array.from(order.issuerName)[0] ?? '?' }}
-              </div>
+              <FaAvatar
+                :src="order.issuerAvatarUrl ?? ''"
+                class="order-avatar"
+              >
+                <span class="order-avatar-fallback" :class="avatarTone(order.issuerName)">
+                  {{ Array.from(order.issuerName)[0] ?? '?' }}
+                </span>
+              </FaAvatar>
               <div class="order-main">
                 <div class="order-name-row">
                   <span class="order-name">{{ order.issuerName }}</span>
@@ -486,9 +509,14 @@ onBeforeUnmount(() => {
           <template v-else-if="orders.length > 0">
             <div v-for="order in orders" :key="order.id" class="order-row">
               <div class="order-left">
-                <div class="order-avatar" :class="avatarTone(order.issuerName)">
-                  {{ Array.from(order.issuerName)[0] ?? '?' }}
-                </div>
+                <FaAvatar
+                  :src="order.issuerAvatarUrl ?? ''"
+                  class="order-avatar"
+                >
+                  <span class="order-avatar-fallback" :class="avatarTone(order.issuerName)">
+                    {{ Array.from(order.issuerName)[0] ?? '?' }}
+                  </span>
+                </FaAvatar>
                 <div class="order-main">
                   <div class="order-name-row">
                     <span class="order-name">{{ order.issuerName }}</span>
@@ -798,23 +826,23 @@ onBeforeUnmount(() => {
 }
 
 .calendar-cell.heat-low {
-  background: #f3f7ff;
-  border-color: #dce7fb;
+  background: #fef2f2;
+  border-color: #fecaca;
 }
 
 .calendar-cell.heat-low:hover {
-  background: #eaf1ff;
-  border-color: #c8d9f5;
+  background: #fee2e2;
+  border-color: #fca5a5;
 }
 
 .calendar-cell.heat-mid {
-  background: #eaf7ef;
-  border-color: #c9e8d6;
+  background: #fffbeb;
+  border-color: #fde68a;
 }
 
 .calendar-cell.heat-mid:hover {
-  background: #e0f3e8;
-  border-color: #b4dcc5;
+  background: #fef3c7;
+  border-color: #fcd34d;
 }
 
 .calendar-cell.heat-high {
@@ -971,13 +999,13 @@ onBeforeUnmount(() => {
 }
 
 .swatch.heat-low {
-  background: #f3f7ff;
-  border-color: #d3e0f4;
+  background: #fef2f2;
+  border-color: #fca5a5;
 }
 
 .swatch.heat-mid {
-  background: #eaf7ef;
-  border-color: #bfe2ce;
+  background: #fffbeb;
+  border-color: #fcd34d;
 }
 
 .swatch.heat-high {
@@ -1152,9 +1180,25 @@ onBeforeUnmount(() => {
   justify-content: center;
   width: 32px;
   height: 32px;
+  overflow: hidden;
   font-size: 11px;
   font-weight: 650;
   border-radius: 999px;
+}
+
+.order-avatar :deep([data-slot="avatar-image"]) {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.order-avatar-fallback {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
 }
 
 .avatar-tone-0 {

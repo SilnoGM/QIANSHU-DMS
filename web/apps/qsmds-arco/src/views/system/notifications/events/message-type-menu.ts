@@ -14,7 +14,7 @@ export interface AddMessageKindContext {
 }
 
 /** 已实现类型按当前渠道/发送方式开放加入消息组。 */
-const WECOM_APP_KINDS: readonly MessageKind[] = ['TEXT', 'MARKDOWN', 'TEXTCARD', 'FILE', 'NEWS']
+const WECOM_APP_KINDS: readonly MessageKind[] = ['TEXT', 'MARKDOWN', 'TEXTCARD', 'FILE', 'NEWS', 'MINIPROGRAM_NOTICE']
 const WECOM_ROBOT_KINDS: readonly MessageKind[] = ['TEXT', 'MARKDOWN', 'MARKDOWN_V2', 'FILE', 'NEWS']
 
 /**
@@ -25,7 +25,6 @@ const WECOM_ROBOT_KINDS: readonly MessageKind[] = ['TEXT', 'MARKDOWN', 'MARKDOWN
 const WECOM_APP_PENDING_KINDS: readonly MessageKind[] = [
   'VOICE',
   'VIDEO',
-  'MINIPROGRAM_NOTICE',
   'TEMPLATE_CARD',
   'INTERACTIVE_TASKCARD',
 ]

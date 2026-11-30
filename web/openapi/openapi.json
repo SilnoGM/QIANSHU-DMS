@@ -131267,6 +131267,11 @@
             "type": "string",
             "description": "出单人姓名。"
           },
+          "issuerAvatarUrl": {
+            "type": "string",
+            "nullable": true,
+            "description": "出单人头像地址；未设置头像时为 null。"
+          },
           "customerName": {
             "type": "string"
           },
@@ -131283,6 +131288,7 @@
           "id",
           "orderNo",
           "issuerName",
+          "issuerAvatarUrl",
           "customerName",
           "occurredAt",
           "amount"

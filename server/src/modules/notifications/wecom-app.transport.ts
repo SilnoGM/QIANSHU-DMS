@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common'
 import { ConfigService } from '@nestjs/config'
 
 import type { WecomConfiguration } from '../../config/wecom.config'
-import type { WecomAppTransport, WecomImageUrlResult, WecomMediaUploadResult, WecomMpnewsArticle, WecomNewsArticle, WecomTransportResult } from './wecom.types'
+import type { WecomAppTransport, WecomImageUrlResult, WecomMediaUploadResult, WecomMiniprogramNoticeContentItem, WecomMpnewsArticle, WecomNewsArticle, WecomTransportResult } from './wecom.types'
 import { utf8Bytes } from './wecom.types'
 
 const MAX_RESPONSE_BYTES = 64 * 1024
@@ -183,14 +183,62 @@ export class WecomAppHttpTransport implements WecomAppTransport {
     }, 'NEWS')
   }
 
+  async sendMiniprogramNotice(input: {
+    readonly accessToken: string
+    readonly agentId: number
+    readonly toUser: string
+    readonly appid: string
+    readonly page?: string | null
+    readonly title: string
+    readonly description?: string | null
+    readonly emphasisFirstItem?: boolean
+    readonly contentItems?: readonly WecomMiniprogramNoticeContentItem[]
+  }): Promise<WecomTransportResult> {
+    const config = this.configService.get<WecomConfiguration>('wecom')
+    if (config === undefined) {
+      return { ok: false, kind: 'REJECTED', code: 'WECOM_CONFIG_MISSING', message: 'WECOM 配置缺失' }
+    }
+    const contentItems = (input.contentItems ?? []).filter(item => item.key !== null || item.value !== null)
+    return this.sendJsonMessage(config.baseUrl, input.accessToken, {
+      touser: input.toUser,
+      agentid: input.agentId,
+      msgtype: 'miniprogram_notice',
+      miniprogram_notice: {
+        appid: input.appid,
+        ...(input.page === undefined || input.page === null || input.page.length === 0 ? {} : { page: input.page }),
+        title: input.title,
+        ...(input.description === undefined || input.description === null || input.description.length === 0 ? {} : { description: input.description }),
+        ...(input.emphasisFirstItem === true ? { emphasis_first_item: true } : {}),
+        ...(contentItems.length === 0
+          ? {}
+          : {
+              content_item: contentItems.map(item => ({
+                ...(item.key === null ? {} : { key: item.key }),
+                ...(item.value === null ? {} : { value: item.value }),
+              })),
+            }),
+      },
+    }, 'MINIPROGRAM_NOTICE', config.requestTimeoutMs)
+  }
+
   private async sendJsonMessage(
     baseUrl: string,
     accessToken: string,
     body: Record<string, unknown>,
     label: string,
+    timeoutMs?: number,
   ): Promise<WecomTransportResult> {
     const url = new URL('/cgi-bin/message/send', baseUrl)
     url.searchParams.set('access_token', accessToken)
+
+    const controller = timeoutMs === undefined ? null : new AbortController()
+    let timedOut = false
+    const timeout = controller === null
+      ? null
+      : setTimeout(() => {
+          timedOut = true
+          controller.abort()
+        }, timeoutMs)
 
     let response: Awaited<ReturnType<typeof fetch>>
     try {
@@ -199,13 +247,19 @@ export class WecomAppHttpTransport implements WecomAppTransport {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body),
         redirect: 'error',
+        ...(controller === null ? {} : { signal: controller.signal }),
       })
     }
     catch (error) {
       const name = error instanceof Error ? error.name : ''
-      return name === 'TimeoutError' || name === 'AbortError'
+      return timedOut || name === 'TimeoutError' || name === 'AbortError'
         ? { ok: false, kind: 'TIMEOUT', code: `WECOM_${label}_TIMEOUT`, message: '企业微信消息请求超时' }
         : { ok: false, kind: 'NETWORK', code: `WECOM_${label}_NETWORK`, message: '企业微信消息网络请求失败' }
+    }
+    finally {
+      if (timeout !== null) {
+        clearTimeout(timeout)
+      }
     }
 
     const text = await response.text().catch(() => '')

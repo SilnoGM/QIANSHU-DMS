@@ -41,8 +41,8 @@ test('企微应用菜单开放已实现类型，并把未实现类型置灰展�
   })
 
   assert.deepEqual(groups.map(group => group.map(option => option.kind)), [
-    ['TEXT', 'MARKDOWN', 'TEXTCARD', 'FILE', 'NEWS', 'MPNEWS', 'IMAGE'],
-    ['VOICE', 'VIDEO', 'MINIPROGRAM_NOTICE', 'TEMPLATE_CARD', 'INTERACTIVE_TASKCARD'],
+    ['TEXT', 'MARKDOWN', 'TEXTCARD', 'FILE', 'NEWS', 'MINIPROGRAM_NOTICE', 'MPNEWS', 'IMAGE'],
+    ['VOICE', 'VIDEO', 'TEMPLATE_CARD', 'INTERACTIVE_TASKCARD'],
   ])
   assert.ok(groups[0]?.every(option => option.enabled))
   assert.ok(groups[1]?.every(option => !option.enabled))
@@ -60,6 +60,7 @@ test('企微应用菜单开放已实现类型，并把未实现类型置灰展�
     'TEXTCARD',
     'FILE',
     'NEWS',
+    'MINIPROGRAM_NOTICE',
   ])
 })
 

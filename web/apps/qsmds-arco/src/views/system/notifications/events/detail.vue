@@ -423,6 +423,11 @@ function messageSummary(message: MessageDraft): string {
       ? message.payload.title
       : '未填写标题'
   }
+  if (message.kind === 'MINIPROGRAM_NOTICE') {
+    return typeof message.payload.title === 'string' && message.payload.title.trim().length > 0
+      ? message.payload.title
+      : '未填写标题'
+  }
   if (message.kind === 'NEWS') {
     const articles = Array.isArray(message.payload.articles) ? message.payload.articles : []
     const first = articles[0]
@@ -456,6 +461,8 @@ function messageTypeDescription(message: MessageDraft): string {
       return '文本卡片'
     case 'MPNEWS':
       return '企微图文（封面 + 正文）'
+    case 'MINIPROGRAM_NOTICE':
+      return '小程序通知（应用消息）'
     case 'NEWS':
       return '图文卡片（1–8 篇文章）'
     case 'FILE':
@@ -560,7 +567,7 @@ function validateDraft(draft: ChannelDraft): string | null {
     // 切换发送方式保留原内容，但群机器人不支持 mpnews；保存前必须显式处理不兼容消息。
     const allowedKinds: MessageKind[] = draft.sendMethod === 'ROBOT'
       ? ['TEXT', 'MARKDOWN', 'MARKDOWN_V2', 'NEWS', 'FILE', 'IMAGE']
-      : ['TEXT', 'MARKDOWN', 'TEXTCARD', 'MPNEWS', 'NEWS', 'FILE', 'IMAGE']
+      : ['TEXT', 'MARKDOWN', 'TEXTCARD', 'MPNEWS', 'NEWS', 'MINIPROGRAM_NOTICE', 'FILE', 'IMAGE']
     const unsupported = draft.messages.find(message => !allowedKinds.includes(message.kind))
     if (unsupported !== undefined) {
       return `企业微信${draft.sendMethod === 'ROBOT' ? '群机器人' : '应用消息'}不支持 ${messageKindLabel(unsupported.kind)} 消息，请删除或切换发送方式`
@@ -991,7 +998,7 @@ onBeforeUnmount(() => {
                   <FaIcon name="i-lucide:message-square-plus" class="size-5" />
                 </span>
                 <span class="text-sm font-medium">尚未配置消息内容</span>
-                <span class="text-xs text-muted-foreground">从右上角添加文本消息、企微图文、图文卡片或图片附件。</span>
+                <span class="text-xs text-muted-foreground">从右上角添加文本消息、企微图文、图文卡片、小程序通知或图片附件。</span>
                 <FaButton v-if="canUpdate && activeDraft.channel === 'IN_APP'" variant="outline" size="sm" @click="openCreateMessage('TEXT')">
                   添加文本消息
                 </FaButton>

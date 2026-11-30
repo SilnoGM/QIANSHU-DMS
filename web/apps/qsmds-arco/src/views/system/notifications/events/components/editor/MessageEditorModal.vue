@@ -26,6 +26,7 @@ import {
 import FileMessageEditor from './FileMessageEditor.vue'
 import ImageMessageEditor from './ImageMessageEditor.vue'
 import MarkdownMessageEditor from './MarkdownMessageEditor.vue'
+import MiniprogramNoticeMessageEditor from './MiniprogramNoticeMessageEditor.vue'
 import MpnewsMessageEditor from './MpnewsMessageEditor.vue'
 import NewsMessageEditor from './NewsMessageEditor.vue'
 import TextcardMessageEditor from './TextcardMessageEditor.vue'
@@ -248,6 +249,13 @@ function insertVariable(name: string): void {
         />
         <NewsMessageEditor
           v-else-if="kind === 'NEWS'"
+          ref="editorRef"
+          v-model="draft.payload"
+          :disabled="!canUpdate"
+          :errors="errors"
+        />
+        <MiniprogramNoticeMessageEditor
+          v-else-if="kind === 'MINIPROGRAM_NOTICE'"
           ref="editorRef"
           v-model="draft.payload"
           :disabled="!canUpdate"

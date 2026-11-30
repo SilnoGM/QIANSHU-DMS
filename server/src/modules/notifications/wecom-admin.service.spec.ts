@@ -90,7 +90,7 @@ function service(
     audit,
     secret,
     token,
-    options.appTransport ?? { sendText: jest.fn(), uploadImage: jest.fn(), uploadImageUrl: jest.fn(), sendImage: jest.fn(), sendMpnews: jest.fn(), sendMarkdown: jest.fn(), sendTextcard: jest.fn(), uploadFile: jest.fn(), sendFile: jest.fn(), sendNews: jest.fn() },
+    options.appTransport ?? { sendText: jest.fn(), uploadImage: jest.fn(), uploadImageUrl: jest.fn(), sendImage: jest.fn(), sendMpnews: jest.fn(), sendMarkdown: jest.fn(), sendTextcard: jest.fn(), sendMiniprogramNotice: jest.fn(), uploadFile: jest.fn(), sendFile: jest.fn(), sendNews: jest.fn() },
     options.robotTransport ?? { sendText: jest.fn(), sendImage: jest.fn(), sendMarkdown: jest.fn(), uploadFile: jest.fn(), sendFile: jest.fn(), sendNews: jest.fn() },
   )
 }
@@ -167,6 +167,7 @@ describe('WecomAdminService', () => {
         sendMpnews: jest.fn(),
         sendMarkdown: jest.fn(),
         sendTextcard: jest.fn(),
+        sendMiniprogramNotice: jest.fn(),
         uploadFile: jest.fn(),
         sendFile: jest.fn(),
         sendNews: jest.fn(),
@@ -191,6 +192,7 @@ describe('WecomAdminService', () => {
       data: expect.objectContaining({
         status: 'ACTIVE',
         verifiedAt: expect.any(Date),
+        verifiedByUserId: 'actor-1',
         lastTestSentAt: expect.any(Date),
       }),
     })
@@ -240,6 +242,7 @@ describe('WecomAdminService', () => {
         sendMpnews: jest.fn(),
         sendMarkdown: jest.fn(),
         sendTextcard: jest.fn(),
+        sendMiniprogramNotice: jest.fn(),
         uploadFile: jest.fn(),
         sendFile: jest.fn(),
         sendNews: jest.fn(),
@@ -309,6 +312,7 @@ describe('WecomAdminService', () => {
         sendMpnews: jest.fn(),
         sendMarkdown: jest.fn(),
         sendTextcard: jest.fn(),
+        sendMiniprogramNotice: jest.fn(),
         uploadFile: jest.fn(),
         sendFile: jest.fn(),
         sendNews: jest.fn(),
@@ -325,6 +329,10 @@ describe('WecomAdminService', () => {
     expect(sendText).toHaveBeenCalledTimes(1)
     expect(result.results[0]).toMatchObject({ status: 'SKIPPED', code: 'ALREADY_VERIFIED' })
     expect(result.results[1]).toMatchObject({ status: 'VERIFIED' })
+    expect(update).toHaveBeenCalledWith({
+      where: { id: 'membership-2' },
+      data: expect.objectContaining({ verifiedByUserId: 'actor-1' }),
+    })
   })
 
   it('names only the missing fields when testing an incomplete app', async () => {
@@ -387,7 +395,7 @@ describe('WecomAdminService', () => {
         }),
       },
     }
-    const appTransport = { sendText: jest.fn().mockResolvedValue({ ok: true, msgId: 'msg-1' }), uploadImage: jest.fn(), uploadImageUrl: jest.fn(), sendImage: jest.fn(), sendMpnews: jest.fn(), sendMarkdown: jest.fn(), sendTextcard: jest.fn(), uploadFile: jest.fn(), sendFile: jest.fn(), sendNews: jest.fn() }
+    const appTransport = { sendText: jest.fn().mockResolvedValue({ ok: true, msgId: 'msg-1' }), uploadImage: jest.fn(), uploadImageUrl: jest.fn(), sendImage: jest.fn(), sendMpnews: jest.fn(), sendMarkdown: jest.fn(), sendTextcard: jest.fn(), sendMiniprogramNotice: jest.fn(), uploadFile: jest.fn(), sendFile: jest.fn(), sendNews: jest.fn() }
 
     const result = await service(prisma, { appTransport }).verifyBinding(
       { actorUserId: 'actor-1', requestId: 'request-1' },
