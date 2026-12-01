@@ -292,41 +292,86 @@ export const purchaseTransportWorkbench: RouteRecordMainRaw = {
       },
     },
     {
-      path: '/qs-purchase-transport/containers',
-      name: 'qsPurchaseTransportContainers',
-      component: () => import('@/views/workbenches/containers/index.vue'),
+      // 柜次按渠道分组：分组只承载菜单层级，自身不是可访问页面。
+      // 页面沿用既有绝对地址（详情、导入与旧书签都不受影响），分组路径只用于菜单展开与面包屑。
+      path: '/qs-purchase-transport/slh-channel',
+      name: 'qsPurchaseTransportSlhChannel',
+      component: () => import('@/layouts/index.vue'),
       meta: {
-        title: 'workbench.containers',
+        title: 'workbench.slhChannel',
         icon: 'qs-container-management',
-        singleMenu: true,
-        auth: 'container-batches:read',
+        // 只用于菜单过滤：取组内页面的并集；直接 URL 准入由工作台准入码加叶子业务码承担。
+        auth: ['container-batches:read'],
       },
+      children: [
+        {
+          path: '/qs-purchase-transport/containers',
+          name: 'qsPurchaseTransportContainers',
+          component: () => import('@/views/workbenches/containers/index.vue'),
+          meta: {
+            title: 'workbench.containers',
+            icon: 'qs-ocean-containers',
+            auth: 'container-batches:read',
+          },
+        },
+        {
+          path: '/qs-purchase-transport/containers/:id',
+          name: 'qsPurchaseTransportContainerDetail',
+          component: () => import('@/views/workbenches/containers/detail.vue'),
+          meta: {
+            title: 'workbench.containerDetail',
+            icon: 'qs-ocean-containers',
+            menu: false,
+            activeMenu: '/qs-purchase-transport/containers',
+            auth: 'container-batches:read',
+          },
+        },
+        {
+          path: '/qs-purchase-transport/containers/:id/import',
+          name: 'qsPurchaseTransportContainerImport',
+          component: () => import('@/views/workbenches/containers/import/index.vue'),
+          meta: {
+            title: 'workbench.containerImport',
+            icon: 'qs-ocean-containers',
+            menu: false,
+            activeMenu: '/qs-purchase-transport/containers',
+            auth: 'container-batches:update',
+          },
+        },
+        {
+          // 海快柜次先占位：页面只有页头与「功能待开放」，接入数据前沿用柜次读取权限。
+          path: '/qs-purchase-transport/slh-sea-express',
+          name: 'qsPurchaseTransportSlhSeaExpress',
+          component: () => import('@/views/workbenches/placeholder.vue'),
+          meta: {
+            title: 'workbench.slhSeaExpressContainers',
+            icon: 'qs-container-management',
+            auth: 'container-batches:read',
+          },
+        },
+      ],
     },
     {
-      path: '/qs-purchase-transport/containers/:id',
-      name: 'qsPurchaseTransportContainerDetail',
-      component: () => import('@/views/workbenches/containers/detail.vue'),
+      path: '/qs-purchase-transport/yuji-channel',
+      name: 'qsPurchaseTransportYujiChannel',
+      component: () => import('@/layouts/index.vue'),
       meta: {
-        title: 'workbench.containerDetail',
+        title: 'workbench.yujiChannel',
         icon: 'qs-container-management',
-        singleMenu: true,
-        menu: false,
-        activeMenu: '/qs-purchase-transport/containers',
-        auth: 'container-batches:read',
+        auth: ['container-batches:read'],
       },
-    },
-    {
-      path: '/qs-purchase-transport/containers/:id/import',
-      name: 'qsPurchaseTransportContainerImport',
-      component: () => import('@/views/workbenches/containers/import/index.vue'),
-      meta: {
-        title: 'workbench.containerImport',
-        icon: 'qs-container-management',
-        singleMenu: true,
-        menu: false,
-        activeMenu: '/qs-purchase-transport/containers',
-        auth: 'container-batches:update',
-      },
+      children: [
+        {
+          path: '/qs-purchase-transport/yuji-sea-express',
+          name: 'qsPurchaseTransportYujiSeaExpress',
+          component: () => import('@/views/workbenches/placeholder.vue'),
+          meta: {
+            title: 'workbench.yujiSeaExpressContainers',
+            icon: 'qs-container-management',
+            auth: 'container-batches:read',
+          },
+        },
+      ],
     },
     {
       path: '/qs-purchase-transport/storage',

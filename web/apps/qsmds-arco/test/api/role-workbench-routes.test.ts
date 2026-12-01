@@ -12,13 +12,21 @@ import {
 } from '../../src/router/modules/workbench-access'
 import { filterAccessibleMenus } from '../../src/store/modules/app/menu.logic'
 
+/**
+ * 菜单数据里的叶子可能写相对路径（财务分组）或绝对路径（采运柜次沿用旧地址），
+ * 这里按 vue-router 的解析规则还原成最终地址，避免把绝对路径拼成双前缀。
+ */
+function resolveMenuPath(basePath: string, routePath: string) {
+  return routePath.startsWith('/') ? routePath : `${basePath.replace(/\/$/u, '')}/${routePath}`
+}
+
 test('财务和采运工作台需要准入码，组内入口再按业务权限收敛', () => {
   const menus = [financeWorkbench, purchaseTransportWorkbench]
   const visiblePaths = (permissions: string[]) => filterAccessibleMenus(
     menus,
     value => matchesAuthorization(permissions, value),
     () => true,
-  ).flatMap(menu => menu.children?.filter(child => child.meta?.menu !== false).flatMap(child => child.children?.filter(leaf => leaf.meta?.menu !== false).map(leaf => `${child.path}/${leaf.path}`) ?? [child.path]) ?? [])
+  ).flatMap(menu => menu.children?.filter(child => child.meta?.menu !== false).flatMap(child => child.children?.filter(leaf => leaf.meta?.menu !== false).map(leaf => resolveMenuPath(child.path!, leaf.path!)) ?? [child.path]) ?? [])
 
   assert.deepEqual(visiblePaths([]), [])
   // 业务码（含跨工作台共享的读取与付款码）单独不再放行任何工作台：分组门槛只认准入码。
@@ -30,7 +38,7 @@ test('财务和采运工作台需要准入码，组内入口再按业务权限�
   assert.deepEqual(visiblePaths([PURCHASE_TRANSPORT_WORKBENCH_PERMISSION]), [])
   assert.deepEqual(visiblePaths([PURCHASE_TRANSPORT_WORKBENCH_PERMISSION, 'purchase-orders:review']), ['/qs-purchase-transport/reviews'])
   assert.deepEqual(visiblePaths([PURCHASE_TRANSPORT_WORKBENCH_PERMISSION, 'purchase-orders:read']), ['/qs-purchase-transport/shipments'])
-  assert.deepEqual(visiblePaths([PURCHASE_TRANSPORT_WORKBENCH_PERMISSION, 'container-batches:read']), ['/qs-purchase-transport/containers'])
+  assert.deepEqual(visiblePaths([PURCHASE_TRANSPORT_WORKBENCH_PERMISSION, 'container-batches:read']), ['/qs-purchase-transport/containers', '/qs-purchase-transport/slh-sea-express', '/qs-purchase-transport/yuji-sea-express'])
   assert.deepEqual(visiblePaths([PURCHASE_TRANSPORT_WORKBENCH_PERMISSION, 'shipment-storage:read']), ['/qs-purchase-transport/storage'])
   assert.deepEqual(visiblePaths([FINANCE_WORKBENCH_PERMISSION, 'sales-receipts:read']), ['/qs-finance/realtime-payments/sales-receipts'])
   assert.deepEqual(visiblePaths([FINANCE_WORKBENCH_PERMISSION, 'packaging-costs:pay']), [])
@@ -50,6 +58,8 @@ test('财务和采运工作台需要准入码，组内入口再按业务权限�
       '/qs-purchase-transport/reviews',
       '/qs-purchase-transport/shipments',
       '/qs-purchase-transport/containers',
+      '/qs-purchase-transport/slh-sea-express',
+      '/qs-purchase-transport/yuji-sea-express',
     ],
   )
 })
@@ -98,11 +108,12 @@ test('发票管理入口排在账单对账之后、账户管理之前，审批�
   assert.ok(leaves.every(leaf => leaf.children === undefined))
 })
 
-test('柜次、寄仓、静态节点、看机预约菜单使用独立权限，货件与审核菜单保留既有授权', () => {
+test('采运柜次按渠道分为顺联航与优集两组，组内页面继续用柜次业务权限', () => {
   const routes = purchaseTransportWorkbench.children
-  assert.deepEqual(routes.filter(route => route.meta?.menu !== false).map(route => route.name), ['qsPurchaseTransportMachineViewings', 'qsPurchaseTransportReviews', 'qsPurchaseTransportShipments', 'qsPurchaseTransportContainers', 'qsPurchaseTransportStorage', 'qsPurchaseTransportProxyNodes', 'qsPurchaseTransportLeopardAdAccounts'])
+  assert.deepEqual(routes.filter(route => route.meta?.menu !== false).map(route => route.name), ['qsPurchaseTransportMachineViewings', 'qsPurchaseTransportReviews', 'qsPurchaseTransportShipments', 'qsPurchaseTransportSlhChannel', 'qsPurchaseTransportYujiChannel', 'qsPurchaseTransportStorage', 'qsPurchaseTransportProxyNodes', 'qsPurchaseTransportLeopardAdAccounts'])
   assert.equal(purchaseTransportWorkbench.meta?.title, 'workbench.purchaseTransport')
-  const containers = routes.find(route => route.name === 'qsPurchaseTransportContainers')
+  const slhChannel = routes.find(route => route.name === 'qsPurchaseTransportSlhChannel')
+  const yujiChannel = routes.find(route => route.name === 'qsPurchaseTransportYujiChannel')
   const storage = routes.find(route => route.name === 'qsPurchaseTransportStorage')
   const proxyNodes = routes.find(route => route.name === 'qsPurchaseTransportProxyNodes')
   const machineViewings = routes.find(route => route.name === 'qsPurchaseTransportMachineViewings')
@@ -126,11 +137,43 @@ test('柜次、寄仓、静态节点、看机预约菜单使用独立权限，�
   assert.equal(adAccounts?.meta?.icon, 'qs-ad-account')
   assert.equal(adAccounts?.meta?.singleMenu, true)
   assert.match(String(adAccounts?.component), /workbenches\/leopard-ad-accounts\/index\.vue/u)
-  assert.equal(containers?.meta?.auth, 'container-batches:read')
-  assert.equal(containers?.meta?.title, 'workbench.containers')
-  assert.equal(containers?.meta?.icon, 'qs-container-management')
-  assert.equal(typeof containers?.component, 'function')
   assert.equal(routes[1]?.meta?.auth, 'purchase-orders:review')
+
+  // 渠道分组自身只承载菜单层级：有 component 才能让 layout 包住组内页面，
+  // 分组权限取组内页面的并集，页面沿用既有绝对地址，旧书签与详情返回逻辑不受影响。
+  assert.equal(slhChannel?.meta?.title, 'workbench.slhChannel')
+  assert.equal(slhChannel?.meta?.icon, 'qs-container-management')
+  assert.deepEqual(slhChannel?.meta?.auth, ['container-batches:read'])
+  assert.equal(typeof slhChannel?.component, 'function')
+  const slhLeaves = (slhChannel?.children ?? []).filter(leaf => leaf.meta?.menu !== false)
+  assert.deepEqual(slhLeaves.map(FIVE_TUPLE), [
+    ['/qs-purchase-transport/containers', 'qsPurchaseTransportContainers', 'workbench.containers', 'qs-ocean-containers', 'container-batches:read'],
+    ['/qs-purchase-transport/slh-sea-express', 'qsPurchaseTransportSlhSeaExpress', 'workbench.slhSeaExpressContainers', 'qs-container-management', 'container-batches:read'],
+  ])
+  assert.match(String(slhLeaves[1]?.component), /workbenches\/placeholder\.vue/u)
+  // 详情与导入是列表的隐藏兄弟叶子，菜单不展示但仍保留原地址与原权限。
+  assert.deepEqual(
+    (slhChannel?.children ?? []).filter(leaf => leaf.meta?.menu === false).map(leaf => [leaf.path, leaf.name, leaf.meta?.title, leaf.meta?.activeMenu, leaf.meta?.auth]),
+    [
+      ['/qs-purchase-transport/containers/:id', 'qsPurchaseTransportContainerDetail', 'workbench.containerDetail', '/qs-purchase-transport/containers', 'container-batches:read'],
+      ['/qs-purchase-transport/containers/:id/import', 'qsPurchaseTransportContainerImport', 'workbench.containerImport', '/qs-purchase-transport/containers', 'container-batches:update'],
+    ],
+  )
+
+  assert.equal(yujiChannel?.meta?.title, 'workbench.yujiChannel')
+  assert.equal(yujiChannel?.meta?.icon, 'qs-container-management')
+  assert.deepEqual(yujiChannel?.meta?.auth, ['container-batches:read'])
+  assert.equal(typeof yujiChannel?.component, 'function')
+  const yujiLeaves = (yujiChannel?.children ?? []).filter(leaf => leaf.meta?.menu !== false)
+  assert.deepEqual(yujiLeaves.map(FIVE_TUPLE), [
+    ['/qs-purchase-transport/yuji-sea-express', 'qsPurchaseTransportYujiSeaExpress', 'workbench.yujiSeaExpressContainers', 'qs-container-management', 'container-batches:read'],
+  ])
+  assert.match(String(yujiLeaves[0]?.component), /workbenches\/placeholder\.vue/u)
+  for (const group of [slhChannel, yujiChannel]) {
+    for (const leaf of group?.children ?? []) {
+      assert.equal(leaf.meta?.singleMenu, undefined)
+    }
+  }
 })
 
 test('财务分为实时收付、账单对账、发票管理和账户管理，叶子路由保留独立权限', () => {

@@ -178,6 +178,8 @@ test('直接 URL 准入与菜单一致：跨工作台路径全部被拦截，自
     '/qs-purchase-transport/reviews',
     '/qs-purchase-transport/containers',
     '/qs-purchase-transport/containers/container-1/import',
+    '/qs-purchase-transport/slh-sea-express',
+    '/qs-purchase-transport/yuji-sea-express',
     '/qs-purchase-transport/storage',
     '/qs-purchase-transport/machine-viewings',
     '/qs-finance/invoices/approval',
@@ -214,6 +216,8 @@ test('直接 URL 准入与菜单一致：跨工作台路径全部被拦截，自
     '/qs-operations/personal-finance/fund-accounts',
     '/qs-operations/personal-finance/withdrawals',
     '/qs-purchase-transport/containers',
+    '/qs-purchase-transport/slh-sea-express',
+    '/qs-purchase-transport/yuji-sea-express',
     '/system/audit',
     '/system/application-settings',
   ]) {
@@ -260,6 +264,8 @@ test('直接 URL 准入与菜单一致：跨工作台路径全部被拦截，自
     '/qs-purchase-transport/containers',
     '/qs-purchase-transport/containers/container-1',
     '/qs-purchase-transport/containers/container-1/import',
+    '/qs-purchase-transport/slh-sea-express',
+    '/qs-purchase-transport/yuji-sea-express',
     '/qs-purchase-transport/machine-viewings',
   ]) {
     assert.equal(canEnter(purchasingStaff, path), true, `采运角色应能进入 ${path}`)
