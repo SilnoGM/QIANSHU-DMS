@@ -32,8 +32,9 @@ const TIME_FORMATTER = new Intl.DateTimeFormat('zh-TW', {
 })
 const AVATAR_TONES = ['avatar-tone-0', 'avatar-tone-1', 'avatar-tone-2', 'avatar-tone-3'] as const
 const HEAT_THRESHOLDS = {
-  operations: { redMax: 40_000, amberMax: 100_000 },
-  management: { redMax: 200_000, amberMax: 450_000 },
+  // goldMin 是绿档上界：金额严格大于该值才进入金色档。
+  operations: { redMax: 40_000, amberMax: 100_000, goldMin: 200_000 },
+  management: { redMax: 200_000, amberMax: 450_000, goldMin: 800_000 },
 } as const
 const CUSTOMER_NAME_DISPLAY_LIMIT = 3
 
@@ -119,7 +120,7 @@ function heatClass(amount: number): string {
   if (amount <= 0) {
     return 'heat-none'
   }
-  // 运营按 4 万/10 万，管理视角按 20 万/45 万；上界包含在琥珀档。
+  // 运营按 4 万/10 万/20 万，管理视角按 20 万/45 万/80 万；上界包含在琥珀档，金色档为严格大于。
   const thresholds = isManagementView.value
     ? HEAT_THRESHOLDS.management
     : HEAT_THRESHOLDS.operations
@@ -129,7 +130,10 @@ function heatClass(amount: number): string {
   if (amount <= thresholds.amberMax) {
     return 'heat-mid'
   }
-  return 'heat-high'
+  if (amount <= thresholds.goldMin) {
+    return 'heat-high'
+  }
+  return 'heat-gold'
 }
 
 const legendLabels = computed(() => {
@@ -138,6 +142,7 @@ const legendLabels = computed(() => {
     low: t(`home.orderCalendar.legendLow${suffix}`),
     mid: t(`home.orderCalendar.legendMid${suffix}`),
     high: t(`home.orderCalendar.legendHigh${suffix}`),
+    gold: t(`home.orderCalendar.legendGold${suffix}`),
   }
 })
 
@@ -386,6 +391,7 @@ onBeforeUnmount(() => {
           <span class="legend-item"><i class="swatch heat-low" />{{ legendLabels.low }}</span>
           <span class="legend-item"><i class="swatch heat-mid" />{{ legendLabels.mid }}</span>
           <span class="legend-item"><i class="swatch heat-high" />{{ legendLabels.high }}</span>
+          <span class="legend-item"><i class="swatch heat-gold" />{{ legendLabels.gold }}</span>
         </div>
       </div>
     </section>
@@ -855,6 +861,16 @@ onBeforeUnmount(() => {
   border-color: #93cbaa;
 }
 
+.calendar-cell.heat-gold {
+  background: #fef3c7;
+  border-color: #fbbf24;
+}
+
+.calendar-cell.heat-gold:hover {
+  background: #fde68a;
+  border-color: #f59e0b;
+}
+
 .calendar-cell.is-selected {
   z-index: 2;
   border-color: var(--calendar-brand);
@@ -1011,6 +1027,11 @@ onBeforeUnmount(() => {
 .swatch.heat-high {
   background: #d9f1e2;
   border-color: #a1d2b7;
+}
+
+.swatch.heat-gold {
+  background: #fef3c7;
+  border-color: #fbbf24;
 }
 
 .detail-panel {

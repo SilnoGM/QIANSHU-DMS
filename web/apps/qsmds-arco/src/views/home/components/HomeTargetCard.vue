@@ -172,11 +172,11 @@ const canEditTarget = computed(() => (
             </svg>
             <div class="flex flex-col gap-1 items-center inset-0 justify-center absolute">
               <p class="text-xl text-primary leading-none tracking-tight font-bold tabular-nums 2xl:text-[22px] dark:text-emerald-300">
-                {{ formatPercentValue(targets?.monthlyProgressPercent) }}<span v-if="hasMonthlyPercent" class="text-[11px] align-top">%</span>
+                {{ formatPercentValue(targets?.monthlyProgressPercent) }}<span v-if="hasMonthlyPercent" class="text-[11px] align-baseline">%</span>
               </p>
               <span class="bg-border h-px w-9" aria-hidden="true" />
               <p class="text-xl text-blue-600 leading-none tracking-tight font-bold tabular-nums 2xl:text-[22px] dark:text-blue-400">
-                {{ formatPercentValue(targets?.annualProgressPercent) }}<span v-if="hasAnnualPercent" class="text-[11px] align-top">%</span>
+                {{ formatPercentValue(targets?.annualProgressPercent) }}<span v-if="hasAnnualPercent" class="text-[11px] align-baseline">%</span>
               </p>
             </div>
           </div>

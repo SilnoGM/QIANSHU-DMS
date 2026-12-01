@@ -19,6 +19,8 @@ const DEFERRED_SHIPMENT_DELIVERY_MIGRATIONS = [
   '20261113120000_purchase_chain_correction',
   '20261113121000_purchase_chain_correction_shipping_identity',
   '20261113130000_purchase_chain_correction_signed',
+  // 签收一致性触发器改按归属投影；必须排在旧签收迁移之后回放，否则旧迁移的 CREATE FUNCTION 会撞名。
+  '20261201100000_sales_order_shipment_delivery_ownership',
 ] as const
 
 /**
