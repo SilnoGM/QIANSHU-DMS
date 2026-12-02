@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { SeaExpressBillImportResultDto, SeaExpressRowDto, SeaExpressRowUpdateDto, SeaExpressShipmentCandidateDto } from '@/api/generated/types.gen'
 import type { SeaExpressVendorPath } from '@/api/modules/sea-express'
+import type { ActionMenuItem } from '@/components/business/QsGenericTable/action-column-width'
 import type { QsGenericTableColumn } from '@/components/business/QsGenericTable/logic'
 import { getApiClientFailureMessage } from '@/api/errors'
 import seaExpressApi from '@/api/modules/sea-express'
@@ -8,6 +9,7 @@ import DateTimeDisplay from '@/components/base/DateTimeDisplay/index.vue'
 import { useQsToast } from '@/components/base/QsToast/useQsToast'
 import QsGenericDrawer from '@/components/business/QsGenericDrawer/index.vue'
 import QsGenericModal from '@/components/business/QsGenericModal/index.vue'
+import { resolveActionColumnWidth } from '@/components/business/QsGenericTable/action-column-width'
 import QsGenericTable from '@/components/business/QsGenericTable/index.vue'
 import QsStatusSwitchToolbar from '@/components/business/QsStatusSwitchToolbar/index.vue'
 import { isSeaExpressRowVoidable, seaExpressStatusClass, seaExpressStatusLabelKey } from './logic'
@@ -118,6 +120,12 @@ const columns = computed<QsGenericTableColumn<SeaExpressRowDto>[]>(() => [
   { id: 'payableNetAmountCny', title: t('seaExpress.payableNetAmountCny'), accessorKey: 'payableNetAmountCny', width: 150, minWidth: 140, align: 'right' },
   { id: 'salesOrderNo', title: t('seaExpress.salesOrderNo'), accessorKey: 'salesOrderNo', width: 170, minWidth: 150 },
 ])
+
+// 操作列最多两个直显按钮，按「详情 + 最长 4 字主操作 + 更多图标」计算固定宽度。
+const actionColumnWidth = Math.max(
+  resolveActionColumnWidth([{ kind: 'text', chars: 2 }, { kind: 'icon' }]),
+  resolveActionColumnWidth([{ kind: 'text', chars: 2 }, { kind: 'text', chars: 4 }, { kind: 'icon' }]),
+)
 
 const detail = shallowRef<SeaExpressRowDto | null>(null)
 const detailVisible = computed({ get: () => detail.value !== null, set: (value) => {
@@ -478,6 +486,34 @@ async function submitReverse(): Promise<void> {
   }
 }
 
+/**
+ * 详情固定直显，再按状态取一个主操作直显；其余动作（含作废）收进「更多」菜单，
+ * 避免操作列在窄宽度下堆叠成多行。
+ */
+function rowActions(row: SeaExpressRowDto): { direct: ActionMenuItem[], overflow: ActionMenuItem[][] } {
+  const candidates: ActionMenuItem[] = []
+  if (canSettle.value && (row.status === 'BILLED' || row.status === 'BILL_ONLY')) {
+    candidates.push({ label: t('seaExpress.settleAction'), icon: 'i-lucide:calculator', handle: () => openSettle(row) })
+  }
+  if (canReverseSettlement.value && row.status === 'SETTLED') {
+    candidates.push({ label: t('seaExpress.reverseAction'), icon: 'i-lucide:undo-2', variant: 'destructive', handle: () => openReverse(row) })
+  }
+  if (canReconcile.value && row.status === 'BILL_ONLY') {
+    candidates.push({ label: t('seaExpress.linkAction'), icon: 'i-lucide:link', handle: () => openLink(row) })
+  }
+  if (canReconcile.value && row.status !== 'SETTLED' && row.status !== 'VOID') {
+    candidates.push({ label: t('seaExpress.editAction'), icon: 'i-lucide:pencil', handle: () => openEdit(row) })
+  }
+  const [primary, ...rest] = candidates
+  if (canVoid.value && isSeaExpressRowVoidable(row.status)) {
+    rest.push({ label: t('seaExpress.voidAction'), icon: 'i-lucide:circle-x', variant: 'destructive', handle: () => openVoid(row) })
+  }
+  return {
+    direct: primary === undefined ? [] : [primary],
+    overflow: rest.length === 0 ? [] : [rest],
+  }
+}
+
 const detailFields = computed(() => detail.value === null
   ? []
   : [
@@ -537,7 +573,7 @@ const detailFields = computed(() => detail.value === null
         :loading="loading" :error="error" :addable="false" :show-row-number="false"
         :page-size-options="[20, 50, 100]"
         :search-placeholder="t('seaExpress.search')" search-input-class="sm-max-w-xl" :empty-title="t('seaExpress.empty')"
-        :empty-description="t('seaExpress.emptyDescription')" :action-column="{ width: 120, minWidth: 110 }"
+        :empty-description="t('seaExpress.emptyDescription')" :action-column="{ width: actionColumnWidth, minWidth: actionColumnWidth, fixed: 'right' }"
         table-class="w-max min-w-full" @retry="load"
       >
         <template #cell-status="{ row }">
@@ -559,45 +595,30 @@ const detailFields = computed(() => detail.value === null
           <span class="qs-type-data">{{ row.original.payableNetAmountCny ?? '—' }}</span>
         </template>
         <template #actions="{ row }">
-          <div class="flex flex-wrap gap-1 items-center">
+          <div class="flex gap-1 items-center">
             <FaButton variant="ghost" size="sm" class="min-h-11 sm:min-h-8" @click="detail = row">
               {{ t('seaExpress.detail') }}
             </FaButton>
             <FaButton
-              v-if="canReconcile && row.status !== 'SETTLED' && row.status !== 'VOID'"
-              variant="ghost" size="sm" class="min-h-11 sm:min-h-8"
-              @click="openEdit(row)"
+              v-for="action in rowActions(row).direct"
+              :key="action.label"
+              variant="ghost" size="sm"
+              class="min-h-11 sm:min-h-8"
+              :class="action.variant === 'destructive' ? 'text-destructive' : undefined"
+              :aria-label="`${row.shipmentNo ?? ''}：${action.label}`"
+              @click="action.handle()"
             >
-              {{ t('seaExpress.editAction') }}
+              {{ action.label }}
             </FaButton>
-            <FaButton
-              v-if="canReconcile && row.status === 'BILL_ONLY'"
-              variant="ghost" size="sm" class="min-h-11 sm:min-h-8"
-              @click="openLink(row)"
-            >
-              {{ t('seaExpress.linkAction') }}
-            </FaButton>
-            <FaButton
-              v-if="canSettle && (row.status === 'BILLED' || row.status === 'BILL_ONLY')"
-              variant="ghost" size="sm" class="min-h-11 sm:min-h-8"
-              @click="openSettle(row)"
-            >
-              {{ t('seaExpress.settleAction') }}
-            </FaButton>
-            <FaButton
-              v-if="canReverseSettlement && row.status === 'SETTLED'"
-              variant="ghost" size="sm" class="text-destructive min-h-11 sm:min-h-8"
-              @click="openReverse(row)"
-            >
-              {{ t('seaExpress.reverseAction') }}
-            </FaButton>
-            <FaButton
-              v-if="canVoid && isSeaExpressRowVoidable(row.status)"
-              variant="ghost" size="sm" class="text-destructive min-h-11 sm:min-h-8"
-              @click="openVoid(row)"
-            >
-              {{ t('seaExpress.voidAction') }}
-            </FaButton>
+            <FaDropdown v-if="rowActions(row).overflow.length > 0" :items="rowActions(row).overflow" align="end">
+              <FaButton
+                variant="ghost" size="icon-sm"
+                class="min-h-11 min-w-11 sm:min-h-8 sm:min-w-8"
+                :aria-label="`${row.shipmentNo ?? ''}：${t('seaExpress.moreActions')}`"
+              >
+                <FaIcon name="i-lucide:ellipsis-vertical" class="size-4" aria-hidden="true" />
+              </FaButton>
+            </FaDropdown>
           </div>
         </template>
       </QsGenericTable>
