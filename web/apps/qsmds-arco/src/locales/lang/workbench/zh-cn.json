@@ -35,8 +35,8 @@
     "slhSeaExpressReconciliation": "顺联航海快对账",
     "yujiSeaExpressReconciliation": "优集海快对账",
     "slhBillManagement": "顺联航海运账单",
-    "slhBillReconciliation": "顺联航海运账单对账",
-    "slhBillReconciliationDetail": "顺联航海运账单对账详情",
+    "slhBillReconciliation": "顺联航账单对账",
+    "slhBillReconciliationDetail": "顺联航账单对账详情",
     "invoiceManagement": "发票管理",
     "invoiceApproval": "开票审批"
   },
