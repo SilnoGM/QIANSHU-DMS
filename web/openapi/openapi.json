@@ -133813,6 +133813,10 @@
             "type": "string",
             "nullable": true
           },
+          "isReplacementParts": {
+            "type": "boolean",
+            "description": "补发配件订单：创建时不发布销售订单提交通知"
+          },
           "orderStatus": {
             "type": "string",
             "enum": [
@@ -133923,6 +133927,7 @@
           "receivedAmount",
           "outstandingAmount",
           "remark",
+          "isReplacementParts",
           "orderStatus",
           "fulfillmentStatus",
           "paymentStatus",
@@ -135139,6 +135144,11 @@
             "type": "string",
             "maxLength": 1000,
             "nullable": true
+          },
+          "isReplacementParts": {
+            "type": "boolean",
+            "default": false,
+            "description": "补发配件订单：创建后不发布销售订单提交通知；缺省为新订单"
           }
         },
         "required": [
@@ -135637,6 +135647,10 @@
             "type": "string",
             "nullable": true
           },
+          "isReplacementParts": {
+            "type": "boolean",
+            "description": "补发配件订单：创建时不发布销售订单提交通知"
+          },
           "version": {
             "type": "integer",
             "minimum": 1
@@ -135693,6 +135707,7 @@
           "paymentStatus",
           "completionHold",
           "remark",
+          "isReplacementParts",
           "version",
           "lines",
           "payments",

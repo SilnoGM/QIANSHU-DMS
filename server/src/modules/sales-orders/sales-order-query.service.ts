@@ -111,6 +111,7 @@ const SALES_ORDER_LIST_SELECT = {
   depositDueAmount: true,
   balanceDueAmount: true,
   remark: true,
+  isReplacementParts: true,
   orderStatus: true,
   fulfillmentStatus: true,
   paymentStatus: true,
@@ -216,6 +217,7 @@ export interface SalesOrderDetail {
   readonly paymentStatus: SalesOrderDetailRow['paymentStatus']
   readonly completionHold: SalesOrderCompletionHold | null
   readonly remark: string | null
+  readonly isReplacementParts: boolean
   readonly version: number
   readonly lines: readonly Record<string, unknown>[]
   readonly payments: readonly Record<string, unknown>[]
@@ -335,6 +337,7 @@ export interface SalesOrderListItem {
   readonly receivedAmount: string
   readonly outstandingAmount: string
   readonly remark: string | null
+  readonly isReplacementParts: boolean
   readonly orderStatus: SalesOrderStatus
   readonly fulfillmentStatus: SalesOrderFulfillmentStatus
   readonly paymentStatus: SalesOrderPaymentStatus
@@ -700,6 +703,7 @@ function mapSalesOrderDetail(
     paymentStatus: row.paymentStatus,
     completionHold,
     remark: row.remark,
+    isReplacementParts: row.isReplacementParts,
     version: row.version,
     lines: row.lines.map(line => ({
       id: line.id,
@@ -1056,6 +1060,7 @@ export class SalesOrderQueryService {
             agreedUnits - receivedUnits,
           ),
           remark: row.remark,
+          isReplacementParts: row.isReplacementParts,
           orderStatus: row.orderStatus,
           fulfillmentStatus: row.fulfillmentStatus,
           paymentStatus: row.paymentStatus,

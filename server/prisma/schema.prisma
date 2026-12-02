@@ -1499,6 +1499,8 @@ model SalesOrder {
   fulfillmentStatus                 SalesOrderFulfillmentStatus @default(PENDING) @map("fulfillment_status")
   paymentStatus                     SalesOrderPaymentStatus     @default(UNPAID) @map("payment_status")
   remark                            String?                     @db.VarChar(1000)
+  /// 补发配件单是售后补寄，创建时不发布 SALES_ORDER_SUBMITTED 通知；创建后不可修改。
+  isReplacementParts                Boolean                     @default(false) @map("is_replacement_parts")
   version                           Int                         @default(1)
   createdAt                         DateTime                    @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt                         DateTime                    @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
