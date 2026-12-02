@@ -500,6 +500,11 @@ const supplierResidueAllowlist = Object.freeze([
   'server/src/modules/purchase-orders/price-quotation-sheet/price-quotation-sheet.snapshot.ts',
   'web/apps/qsmds-arco/test/views/price-quotation-sheet.logic.test.ts',
   'web/apps/qsmds-arco/test/views/use-price-quotation-sheet.test.ts',
+  // 海快发运弹窗只展示采购单已冻结的供应商名称；不新增供应商主数据、
+  // 维护入口、关系或持久化结构。
+  'web/apps/qsmds-arco/src/locales/lang/sea-express/zh-cn.json',
+  'web/apps/qsmds-arco/src/views/workbenches/sea-express/dispatch-modal.vue',
+  'web/apps/qsmds-arco/test/views/sea-express-dispatch-modal.test.ts',
 ].sort())
 
 const currentGlobalDocuments = Object.freeze([
