@@ -19,6 +19,7 @@ function part(overrides: Record<string, unknown> = {}) {
     partNumber: 1,
     status: 'ACTIVE',
     loadedAt: LOADED_AT,
+    seaExpressDispatchedAt: null,
     deliveredAt: null,
     ...overrides,
   }
@@ -79,7 +80,7 @@ describe('sales order shipment delivery helpers', () => {
       where: {
         id: { in: ['part-1', 'part-2'] },
         status: 'ACTIVE',
-        loadedAt: { not: null },
+        OR: [{ loadedAt: { not: null } }, { seaExpressDispatchedAt: { not: null } }],
         deliveredAt: null,
       },
       data: {

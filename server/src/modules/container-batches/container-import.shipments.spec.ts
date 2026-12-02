@@ -14,6 +14,7 @@ function shipment(overrides: Partial<ImportShipment> = {}): ImportShipment {
     status: 'ACTIVE',
     deliveredAt: null,
     loadedAt: null,
+    seaExpressDispatchedAt: null,
     warehouseReceivedAt: new Date('2026-10-02T00:00:00.000Z'),
     destinationWarehouseValue: warehouseValue,
     purchaseOrder: {

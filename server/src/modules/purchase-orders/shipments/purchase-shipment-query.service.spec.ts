@@ -21,6 +21,7 @@ function row() {
     shippedAt: null, shippedBy: null, shipmentRecordedAt: null, shipmentRemark: null, trackingNo: null,
     warehouseReceivedAt: null, warehouseReceivedById: null, warehouseRecordedAt: null, warehouseRemark: null, warehouseReceivedBy: null,
     loadedAt: null, loadedById: null, loadedRecordedAt: null, loadedBy: null,
+    seaExpressDispatchedAt: null, seaExpressVendor: null,
     deliveredAt: null, deliveredById: null, deliveredRecordedAt: null, deliveryRemark: null, deliveredBy: null,
     purchaseOrder: {
       id: 'order-1', version: 3, orderNo: 'PO/01', orderDate: new Date('2026-09-14'), purchaseType: 'STOCK', productMode: 'CUSTOM', orderStatus: 'CONFIRMED',
@@ -298,7 +299,7 @@ describe('PurchaseShipmentQueryService', () => {
     const f = fixture()
     f.part.findMany.mockResolvedValue([row()]); f.part.count.mockResolvedValue(3)
     const page = await f.service.list({ page: 2, pageSize: 1 })
-    expect(f.part.findMany).toHaveBeenCalledWith(expect.objectContaining({ where: { AND: [expect.any(Object) as unknown, { status: 'ACTIVE', deliveredAt: null, loadedAt: null, shippedAt: null }] }, skip: 1, take: 1 }))
+    expect(f.part.findMany).toHaveBeenCalledWith(expect.objectContaining({ where: { AND: [expect.any(Object) as unknown, { status: 'ACTIVE', deliveredAt: null, loadedAt: null, seaExpressDispatchedAt: null, shippedAt: null }] }, skip: 1, take: 1 }))
     expect(page).toMatchObject({ page: 2, pageSize: 1, total: 3, items: [{ viewStatus: 'AWAITING_SHIPMENT', supplier: { source: 'CUSTOM_TEXT', label: '临时工厂' }, salesSource: null, lineSummary: { lineCount: 1, totalQuantity: 2, previews: [{ quantity: 2, mainImage: null }] } }] })
     expect(f.prisma.$transaction).toHaveBeenCalledWith(expect.any(Function), { isolationLevel: 'RepeatableRead' })
   })
@@ -318,7 +319,7 @@ describe('PurchaseShipmentQueryService', () => {
   it('counts every view with its own exclusive predicate, cancellation taking precedence over facts', async () => {
     const f = fixture()
     // 逐视图按仓库分组，合计等于全部货件；互斥语义由谓词本身保证。
-    for (const total of [11, 2, 2, 1, 2, 1, 3, 4]) {
+    for (const total of [11, 2, 2, 1, 2, 1, 1, 3, 4]) {
       f.part.groupBy.mockResolvedValueOnce([{
         destinationWarehouseValue: null,
         _count: { _all: total },
@@ -326,13 +327,14 @@ describe('PurchaseShipmentQueryService', () => {
     }
     f.user.findMany.mockResolvedValue([{ id: 'buyer-1', displayName: '采购员' }])
     const result = await f.service.statusCounts({ keyword: '厂', supplierSource: 'CUSTOM_TEXT' })
-    expect(result).toEqual({ items: [{ value: 'ALL', count: 11 }, { value: 'PENDING_REVIEW', count: 2 }, { value: 'AWAITING_SHIPMENT', count: 2 }, { value: 'SHIPPED', count: 1 }, { value: 'WAREHOUSE_RECEIVED', count: 2 }, { value: 'CONTAINER_LOADED', count: 1 }, { value: 'DELIVERED', count: 3 }, { value: 'CANCELLED', count: 4 }], buyerOptions: [{ id: 'buyer-1', displayName: '采购员', avatarUrl: null }], warehouseCounts: [] })
+    expect(result).toEqual({ items: [{ value: 'ALL', count: 11 }, { value: 'PENDING_REVIEW', count: 2 }, { value: 'AWAITING_SHIPMENT', count: 2 }, { value: 'SHIPPED', count: 1 }, { value: 'WAREHOUSE_RECEIVED', count: 2 }, { value: 'CONTAINER_LOADED', count: 1 }, { value: 'SEA_EXPRESS_DISPATCHED', count: 1 }, { value: 'DELIVERED', count: 3 }, { value: 'CANCELLED', count: 4 }], buyerOptions: [{ id: 'buyer-1', displayName: '采购员', avatarUrl: null }], warehouseCounts: [] })
     expect(f.part.groupBy.mock.calls.map(call => (call as [{ where: { AND: unknown[] } }])[0].where.AND[1])).toEqual([
       {}, { status: 'PENDING_REVIEW' },
-      { status: 'ACTIVE', deliveredAt: null, loadedAt: null, shippedAt: null },
-      { status: 'ACTIVE', deliveredAt: null, loadedAt: null, shippedAt: { not: null }, warehouseReceivedAt: null },
-      { status: 'ACTIVE', deliveredAt: null, loadedAt: null, warehouseReceivedAt: { not: null } },
+      { status: 'ACTIVE', deliveredAt: null, loadedAt: null, seaExpressDispatchedAt: null, shippedAt: null },
+      { status: 'ACTIVE', deliveredAt: null, loadedAt: null, seaExpressDispatchedAt: null, shippedAt: { not: null }, warehouseReceivedAt: null },
+      { status: 'ACTIVE', deliveredAt: null, loadedAt: null, seaExpressDispatchedAt: null, warehouseReceivedAt: { not: null } },
       { status: 'ACTIVE', deliveredAt: null, loadedAt: { not: null } },
+      { status: 'ACTIVE', deliveredAt: null, loadedAt: null, seaExpressDispatchedAt: { not: null } },
       { status: 'ACTIVE', deliveredAt: { not: null } },
       { status: 'CANCELLED' },
     ])
@@ -362,11 +364,15 @@ describe('PurchaseShipmentQueryService', () => {
     const f = fixture()
     await f.service.list({ view: 'SHIPPED' })
     expect(f.part.findMany).toHaveBeenCalledWith(expect.objectContaining({ where: { AND: [expect.any(Object) as unknown, {
-      status: 'ACTIVE', deliveredAt: null, loadedAt: null, shippedAt: { not: null }, warehouseReceivedAt: null,
+      status: 'ACTIVE', deliveredAt: null, loadedAt: null, seaExpressDispatchedAt: null, shippedAt: { not: null }, warehouseReceivedAt: null,
     }] } }))
     await f.service.list({ view: 'WAREHOUSE_RECEIVED' })
     expect(f.part.findMany).toHaveBeenLastCalledWith(expect.objectContaining({ where: { AND: [expect.any(Object) as unknown, {
-      status: 'ACTIVE', deliveredAt: null, loadedAt: null, warehouseReceivedAt: { not: null },
+      status: 'ACTIVE', deliveredAt: null, loadedAt: null, seaExpressDispatchedAt: null, warehouseReceivedAt: { not: null },
+    }] } }))
+    await f.service.list({ view: 'SEA_EXPRESS_DISPATCHED' })
+    expect(f.part.findMany).toHaveBeenLastCalledWith(expect.objectContaining({ where: { AND: [expect.any(Object) as unknown, {
+      status: 'ACTIVE', deliveredAt: null, loadedAt: null, seaExpressDispatchedAt: { not: null },
     }] } }))
     await f.service.list({ view: 'CONTAINER_LOADED' })
     expect(f.part.findMany).toHaveBeenLastCalledWith(expect.objectContaining({ where: { AND: [expect.any(Object) as unknown, {

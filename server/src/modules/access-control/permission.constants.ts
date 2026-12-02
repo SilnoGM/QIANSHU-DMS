@@ -327,6 +327,21 @@ export const COMMUNITY_PERMISSION_CODES = [
 ] as const
 
 /**
+ * 海快出货与对账：发海快/作废归采运与运营，账单导入、核对、结算与撤销归财务。
+ *
+ * 与海运柜次（container-batches）和顺联航账单（slh-bills）完全分开授权：
+ * 两条链路的数据表与页面都不共享，权限也不复用，避免一个人只能做海运却看到海快账单。
+ */
+export const SEA_EXPRESS_PERMISSION_CODES = [
+  'sea-express:read',
+  'sea-express:dispatch',
+  'sea-express:void',
+  'sea-express:reconcile',
+  'sea-express:settle',
+  'sea-express:settle-reverse',
+] as const
+
+/**
  * 首期用户、角色与审计管理功能使用的完整权限目录。
  *
  * 顺序与数据库 seed 一致，既便于契约审查，也避免各业务模块各自拼写字符串。
@@ -398,6 +413,7 @@ export const MANAGEMENT_PERMISSION_CODES = [
   ...SALES_PERFORMANCE_PERMISSION_CODES,
   ...ANNOUNCEMENT_PERMISSION_CODES,
   ...COMMUNITY_PERMISSION_CODES,
+  ...SEA_EXPRESS_PERMISSION_CODES,
 ] as const
 
 export type ManagementPermissionCode =

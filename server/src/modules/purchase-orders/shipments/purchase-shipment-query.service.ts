@@ -39,6 +39,7 @@ const PART_SELECT = {
   warehouseReceivedAt: true, warehouseReceivedById: true, warehouseRecordedAt: true, warehouseRemark: true,
   warehouseReceivedBy: { select: PERSON_REFERENCE_SELECT },
   loadedAt: true, loadedRecordedAt: true, loadedBy: { select: PERSON_REFERENCE_SELECT },
+  seaExpressDispatchedAt: true, seaExpressVendor: true,
   deliveredAt: true, deliveredRecordedAt: true, deliveryRemark: true, deliveredBy: { select: PERSON_REFERENCE_SELECT },
   purchaseOrder: { select: {
     id: true, version: true, orderNo: true, orderDate: true, purchaseType: true, productMode: true, orderStatus: true,
@@ -201,15 +202,16 @@ function baseWhere(input: PurchaseShipmentFilterDto, scope: DataScope, actorUser
   }
 }
 
-/** 视图谓词是列表与计数的唯一口径：签收优先于装柜、到仓、发货事实，各视图互斥且合计等于全部有效货件。 */
+/** 视图谓词是列表与计数的唯一口径：签收优先于装柜/海快出货、到仓、发货事实，各视图互斥且合计等于全部有效货件。 */
 function viewWhere(view: PurchaseShipmentView): Prisma.PurchaseOrderPartWhereInput {
   switch (view) {
     case 'ALL': return {}
     case 'PENDING_REVIEW': return { status: 'PENDING_REVIEW' }
-    case 'AWAITING_SHIPMENT': return { status: 'ACTIVE', deliveredAt: null, loadedAt: null, shippedAt: null }
-    case 'SHIPPED': return { status: 'ACTIVE', deliveredAt: null, loadedAt: null, shippedAt: { not: null }, warehouseReceivedAt: null }
-    case 'WAREHOUSE_RECEIVED': return { status: 'ACTIVE', deliveredAt: null, loadedAt: null, warehouseReceivedAt: { not: null } }
+    case 'AWAITING_SHIPMENT': return { status: 'ACTIVE', deliveredAt: null, loadedAt: null, seaExpressDispatchedAt: null, shippedAt: null }
+    case 'SHIPPED': return { status: 'ACTIVE', deliveredAt: null, loadedAt: null, seaExpressDispatchedAt: null, shippedAt: { not: null }, warehouseReceivedAt: null }
+    case 'WAREHOUSE_RECEIVED': return { status: 'ACTIVE', deliveredAt: null, loadedAt: null, seaExpressDispatchedAt: null, warehouseReceivedAt: { not: null } }
     case 'CONTAINER_LOADED': return { status: 'ACTIVE', deliveredAt: null, loadedAt: { not: null } }
+    case 'SEA_EXPRESS_DISPATCHED': return { status: 'ACTIVE', deliveredAt: null, loadedAt: null, seaExpressDispatchedAt: { not: null } }
     case 'DELIVERED': return { status: 'ACTIVE', deliveredAt: { not: null } }
     case 'CANCELLED': return { status: 'CANCELLED' }
   }

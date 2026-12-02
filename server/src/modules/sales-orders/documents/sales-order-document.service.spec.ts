@@ -243,7 +243,7 @@ describe('SalesOrderDocumentService', () => {
       where: {
         id: { in: ['part-1'] },
         status: 'ACTIVE',
-        loadedAt: { not: null },
+        OR: [{ loadedAt: { not: null } }, { seaExpressDispatchedAt: { not: null } }],
         deliveredAt: null,
       },
       data: {

@@ -26,6 +26,7 @@ export interface ShipmentPartRow {
   readonly partNumber: number
   readonly status: 'PENDING_REVIEW' | 'ACTIVE' | 'CANCELLED'
   readonly loadedAt: Date | null
+  readonly seaExpressDispatchedAt: Date | null
   readonly deliveredAt: Date | null
 }
 
@@ -57,7 +58,7 @@ export async function readSalesOrderShipmentDeliveryState(
       .filter(part => part.status === 'PENDING_REVIEW')
       .map(part => part.id),
     unloadedActivePartIds: parts
-      .filter(part => part.status === 'ACTIVE' && part.loadedAt === null)
+      .filter(part => part.status === 'ACTIVE' && part.loadedAt == null && part.seaExpressDispatchedAt == null)
       .map(part => part.id),
   }
 }
@@ -101,7 +102,7 @@ export async function deliverAllShipmentsForOrderSign(
   if (state.unloadedActivePartIds.length > 0) {
     return salesOrderRuleFailure(
       'SALES_ORDER_SHIPMENTS_NOT_READY',
-      blockingShipmentMessage(state, state.unloadedActivePartIds, '存在未装柜货件，不能签收订单'),
+      blockingShipmentMessage(state, state.unloadedActivePartIds, '存在未装柜或未发海快货件，不能签收订单'),
     )
   }
   if (state.undeliveredActivePartIds.length === 0) return 0
@@ -114,7 +115,7 @@ export async function deliverAllShipmentsForOrderSign(
     where: {
       id: { in: undelivered.map(part => part.id) },
       status: 'ACTIVE',
-      loadedAt: { not: null },
+      OR: [{ loadedAt: { not: null } }, { seaExpressDispatchedAt: { not: null } }],
       deliveredAt: null,
     },
     data: {

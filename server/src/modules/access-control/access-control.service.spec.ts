@@ -170,8 +170,14 @@ describe('permission constants', () => {
       'sales-performance:read-team',
       'announcements:manage',
       'community:manage',
+      'sea-express:read',
+      'sea-express:dispatch',
+      'sea-express:void',
+      'sea-express:reconcile',
+      'sea-express:settle',
+      'sea-express:settle-reverse',
     ])
-    expect(new Set(MANAGEMENT_PERMISSION_CODES)).toHaveProperty('size', 139)
+    expect(new Set(MANAGEMENT_PERMISSION_CODES)).toHaveProperty('size', 145)
   })
 })
 

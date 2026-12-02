@@ -43,7 +43,12 @@ export async function lockSalesOrderChains(transaction: Prisma.TransactionClient
 
 export interface AdvanceSalesOrdersWhenLoadedInput {
   readonly actorUserId: string
-  readonly containerBatchId: string
+  /// 装柜触发时必填；海快出货触发时为空，由 seaExpress 提供来源信息。
+  readonly containerBatchId?: string
+  readonly seaExpress?: {
+    readonly vendor: 'SLH' | 'YOUJI'
+    readonly rowIds: readonly string[]
+  }
   readonly requestId: string
   readonly salesOrderIds: readonly string[]
 }
@@ -92,17 +97,25 @@ export async function advanceSalesOrdersWhenAllShipmentsLoaded(
       dimension: 'FULFILLMENT',
       fromStatus: 'WAREHOUSE_ARRIVED',
       toStatus: 'SEA_TRANSIT',
-      reason: '全部有效关联采购货件已装柜，且入仓数量覆盖全部销售明细',
+      reason: input.seaExpress === undefined
+        ? '全部有效关联采购货件已装柜，且入仓数量覆盖全部销售明细'
+        : '全部有效关联采购货件已发海快，且入仓数量覆盖全部销售明细',
       changedByUserId: input.actorUserId,
     } })
     await audit.record(transaction, {
       eventType: 'SALES_ORDER_FULFILLMENT_STATUS_CHANGED', outcome: 'SUCCESS',
       actorType: 'USER', actorUserId: input.actorUserId, requestId: input.requestId,
       targetType: 'SALES_ORDER', targetId: salesOrderId,
-      metadata: {
-        automatic: true, fromStatus: 'WAREHOUSE_ARRIVED', toStatus: 'SEA_TRANSIT',
-        trigger: 'CONTAINER_LOAD', containerBatchId: input.containerBatchId,
-      },
+      metadata: input.seaExpress === undefined
+        ? {
+            automatic: true, fromStatus: 'WAREHOUSE_ARRIVED', toStatus: 'SEA_TRANSIT',
+            trigger: 'CONTAINER_LOAD', containerBatchId: input.containerBatchId ?? null,
+          }
+        : {
+            automatic: true, fromStatus: 'WAREHOUSE_ARRIVED', toStatus: 'SEA_TRANSIT',
+            trigger: 'SEA_EXPRESS_DISPATCH', seaExpressVendor: input.seaExpress.vendor,
+            seaExpressRowIds: input.seaExpress.rowIds.join(','),
+          },
     })
   }
 }
@@ -110,6 +123,11 @@ export async function advanceSalesOrdersWhenAllShipmentsLoaded(
 export interface RetreatSalesOrdersWhenUnloadedInput {
   readonly actorUserId: string
   readonly containerBatchId: string | null
+  /// 海快作废触发时提供渠道信息；装柜解绑时为空。
+  readonly seaExpress?: {
+    readonly vendor: 'SLH' | 'YOUJI'
+    readonly rowIds: readonly string[]
+  }
   readonly requestId: string
   readonly shipmentIds: readonly string[]
   readonly salesOrderIds: readonly string[]
@@ -169,17 +187,25 @@ export async function retreatSalesOrdersWhenShipmentsUnloaded(
       dimension: 'FULFILLMENT',
       fromStatus: 'SEA_TRANSIT',
       toStatus: 'WAREHOUSE_ARRIVED',
-      reason: '货件解除装柜关联，不再满足全部货件已装柜',
+      reason: input.seaExpress === undefined
+        ? '货件解除装柜关联，不再满足全部货件已装柜'
+        : '货件作废海快出货，不再满足全部货件已出货',
       changedByUserId: input.actorUserId,
     } })
     await audit.record(transaction, {
       eventType: 'SALES_ORDER_FULFILLMENT_STATUS_CHANGED', outcome: 'SUCCESS',
       actorType: 'USER', actorUserId: input.actorUserId, requestId: input.requestId,
       targetType: 'SALES_ORDER', targetId: salesOrderId,
-      metadata: {
-        automatic: true, fromStatus: 'SEA_TRANSIT', toStatus: 'WAREHOUSE_ARRIVED',
-        trigger: 'CONTAINER_UNLOAD', containerBatchId: input.containerBatchId, shipmentIds: input.shipmentIds.join(','),
-      },
+      metadata: input.seaExpress === undefined
+        ? {
+            automatic: true, fromStatus: 'SEA_TRANSIT', toStatus: 'WAREHOUSE_ARRIVED',
+            trigger: 'CONTAINER_UNLOAD', containerBatchId: input.containerBatchId, shipmentIds: input.shipmentIds.join(','),
+          }
+        : {
+            automatic: true, fromStatus: 'SEA_TRANSIT', toStatus: 'WAREHOUSE_ARRIVED',
+            trigger: 'SEA_EXPRESS_VOID', seaExpressVendor: input.seaExpress.vendor,
+            seaExpressRowIds: input.seaExpress.rowIds.join(','), shipmentIds: input.shipmentIds.join(','),
+          },
     })
   }
 }

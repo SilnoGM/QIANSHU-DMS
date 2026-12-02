@@ -7,7 +7,7 @@ import { IsUnicodeCodePointLength } from '../../auth/dto/unicode-code-point-leng
 import { isNormalizableDictionaryItemValue, normalizeDictionaryItemValue } from '../../dictionaries/dictionary.normalizer'
 import { PurchaseOrderActorDto, PurchaseOrderListImageDto, PurchaseOrderSourceSalesOrderDto, PurchaseOrderSupplierDto } from '../dto/purchase-order-response.dto'
 
-export const PURCHASE_SHIPMENT_VIEWS = ['ALL', 'PENDING_REVIEW', 'AWAITING_SHIPMENT', 'SHIPPED', 'WAREHOUSE_RECEIVED', 'CONTAINER_LOADED', 'DELIVERED', 'CANCELLED'] as const
+export const PURCHASE_SHIPMENT_VIEWS = ['ALL', 'PENDING_REVIEW', 'AWAITING_SHIPMENT', 'SHIPPED', 'WAREHOUSE_RECEIVED', 'CONTAINER_LOADED', 'SEA_EXPRESS_DISPATCHED', 'DELIVERED', 'CANCELLED'] as const
 export type PurchaseShipmentView = typeof PURCHASE_SHIPMENT_VIEWS[number]
 export const PURCHASE_SHIPMENT_SORTS = ['CREATED_DESC', 'SHIPPED_DESC', 'WAREHOUSE_RECEIVED_DESC'] as const
 export type PurchaseShipmentSort = typeof PURCHASE_SHIPMENT_SORTS[number]

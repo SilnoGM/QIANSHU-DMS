@@ -11,6 +11,7 @@ type Part = {
   status: string
   warehouseReceivedAt: Date | null
   loadedAt: Date | null
+  seaExpressDispatchedAt: Date | null
   deliveredAt: Date | null
   items: Array<{ quantity: number, line: { sourceSalesOrderLineId: string | null } }>
 }
@@ -21,6 +22,7 @@ function part(overrides: Partial<Part> = {}): Part {
     status: 'ACTIVE',
     warehouseReceivedAt: new Date('2026-09-14T00:00:00Z'),
     loadedAt: new Date('2026-09-15T00:00:00Z'),
+    seaExpressDispatchedAt: null,
     deliveredAt: null,
     items: [{ quantity: 1, line: { sourceSalesOrderLineId: 'line-1' } }],
     ...overrides,
