@@ -148,6 +148,7 @@ async function pageFixture() {
         ]
       : [] }), error: ref(null) }),
     useWarehouseArrivalData: () => data,
+    useSalesOrderDetail: () => ({ detail: ref(null), loading: ref(false), error: ref<string | null>(null), load: () => {} }),
     buildWarehouseFilterOptions,
     isSeaExpressWarehouse,
     warehouseFilterFromQuery,

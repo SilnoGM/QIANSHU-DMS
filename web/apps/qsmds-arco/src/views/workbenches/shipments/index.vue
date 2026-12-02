@@ -18,6 +18,7 @@ import QsTableStackedCell from '@/components/business/QsGenericTable/QsTableStac
 import QsTableStackedLine from '@/components/business/QsGenericTable/QsTableStackedLine.vue'
 import QsPersonDisplay from '@/components/business/QsPersonDisplay/index.vue'
 import QsPurchaseOrderDrawer from '@/components/business/QsPurchaseOrderDrawer/index.vue'
+import QsSalesOrderDrawer from '@/components/business/QsSalesOrderDrawer/index.vue'
 import QsStatusSwitchToolbar from '@/components/business/QsStatusSwitchToolbar/index.vue'
 import { useCurrencyCatalog } from '@/currency-catalog/use-currency-catalog'
 import { useDictionaryCatalog } from '@/dictionary-catalog/use-dictionary-catalog'
@@ -33,6 +34,7 @@ import { getShipmentSourceEmptyKey } from './shipment-detail.logic'
 import ShipmentLoadGroupModal from './shipment-load-group-modal.vue'
 import ShipmentProducts from './shipment-products.vue'
 import ShipmentStorageReleaseModal from './shipment-storage-release-modal.vue'
+import { useSalesOrderDetail } from './use-sales-order-detail'
 
 defineOptions({ name: 'QsPurchaseTransportShipments' })
 const route = useRoute()
@@ -48,6 +50,7 @@ const warehouseActionRef = useTemplateRef<InstanceType<typeof PurchaseWarehouseR
 const canReceive = computed(() => auth('purchase-orders:update'))
 const canDispatchSeaExpress = computed(() => auth('sea-express:dispatch'))
 const canRead = computed(() => auth('purchase-orders:read'))
+const canReadSalesDetail = computed(() => auth('sales-orders:read'))
 const instancePath = route.fullPath
 const activated = ref(false)
 // Shell 按 fullPath 缓存页面。旧实例离开时立即停止读取，返回时再校验当前身份。
@@ -110,6 +113,24 @@ const seaExpressVisible = computed({
     }
   },
 })
+const salesOrderId = shallowRef<string | null>(null)
+const salesOrderVisible = computed({
+  get: () => salesOrderId.value !== null,
+  set: (value) => {
+    if (!value) {
+      salesOrderId.value = null
+    }
+  },
+})
+const { detail: salesOrderDetail, loading: salesOrderLoading, error: salesOrderError, load: reloadSalesOrder } = useSalesOrderDetail(
+  computed(() => enabled.value && canReadSalesDetail.value),
+  salesOrderId,
+)
+function openSalesDetail(row: PurchaseShipmentListItemDto): void {
+  if (canReadSalesDetail.value && row.salesSource !== null) {
+    salesOrderId.value = row.salesSource.id
+  }
+}
 const loadGroupTarget = shallowRef<PurchaseShipmentListItemDto | null>(null)
 const loadGroupVisible = computed({
   get: () => loadGroupTarget.value !== null,
@@ -179,11 +200,12 @@ const filterDefinitions = computed<QsGenericTableFilterDefinition[]>(() => [
   { key: 'createdByUserId', label: t('purchaseShipments.buyer'), options: buyerOptions.value.map(user => ({ value: user.id, label: user.displayName })) },
   { key: 'purchaseType', label: t('purchaseShipments.purchaseType'), options: ['SALES_LINKED', 'STOCK'].map(value => ({ value, label: t(`purchaseShipments.${value}`) })) },
 ])
-// 操作列直显「货件详情」与按需出现的「发海快」，其余动作收进更多菜单。
-const actionColumnWidth = Math.max(
-  resolveActionColumnWidth([{ kind: 'text', chars: 4 }, { kind: 'icon' }]),
-  resolveActionColumnWidth([{ kind: 'text', chars: 4 }, { kind: 'text', chars: 3 }, { kind: 'icon' }]),
-)
+// 操作列直显业务动作（最多「发海快 + 合并装柜」），详情统一收进更多菜单。
+const actionColumnWidth = resolveActionColumnWidth([
+  { kind: 'text', chars: 4 },
+  { kind: 'text', chars: 3 },
+  { kind: 'icon' },
+])
 const columns = computed<QsGenericTableColumn<PurchaseShipmentListItemDto>[]>(() => [
   { id: 'shipmentNo', title: t('purchaseShipments.shipmentNo'), accessorKey: 'shipmentNo', fixed: 'left', minWidth: 177 },
   { id: 'part', title: t('purchaseShipments.part'), accessorFn: row => `${row.purchaseOrder.orderNo} / ${formatShipmentNumber(row.partNumber)}`, minWidth: 260 },
@@ -224,52 +246,31 @@ function canSeaExpressShipment(row: PurchaseShipmentListItemDto): boolean {
   return canDispatchSeaExpress.value && showWarehouseFilter.value && row.viewStatus === 'WAREHOUSE_RECEIVED' && isSeaExpressWarehouse(row.destinationWarehouseValue)
 }
 
-function shipmentBusinessActions(row: PurchaseShipmentListItemDto) {
-  const actions: { key: 'transport' | 'seaExpress' | 'warehouse', label: string }[] = []
+function shipmentDirectActions(row: PurchaseShipmentListItemDto): ActionMenuItem[] {
+  const actions: ActionMenuItem[] = []
   // 已到仓视图不再提供「装柜」入口；装柜统一走合并装柜/柜次管理。
   if (canReceive.value && shipmentRowAction(activeView.value, row.viewStatus) === 'sign') {
-    actions.push({ key: 'transport', label: '签收' })
+    actions.push({ label: '签收', icon: 'i-lucide:check-check', handle: () => handleTransportAction(row) })
   }
   if (canSeaExpressShipment(row)) {
-    actions.push({ key: 'seaExpress', label: '发海快' })
+    actions.push({ label: '发海快', icon: 'i-lucide:send', handle: () => handleTransportAction(row, 'seaExpress') })
   }
   if (canReceive.value && row.viewStatus === 'SHIPPED') {
-    actions.push({ key: 'warehouse', label: '入仓' })
+    actions.push({ label: '入仓', icon: 'i-lucide:package-check', handle: () => warehouseActionRef.value?.open(row.purchaseOrder.id, [row.id]) })
+  }
+  if (canReceive.value && row.viewStatus === 'WAREHOUSE_RECEIVED' && row.loadGroup === null) {
+    actions.push({ label: '合并装柜', icon: 'i-lucide:merge', handle: () => openLoadGroup(row) })
+  }
+  if (canReceive.value && row.loadGroup !== null && row.loadedAt === null) {
+    actions.push({ label: '撤销合并', icon: 'i-lucide:unlink', handle: () => openReleaseLoadGroup(row) })
   }
   return actions
 }
 
-function handleShipmentBusinessAction(
-  action: 'transport' | 'seaExpress' | 'warehouse',
-  row: PurchaseShipmentListItemDto,
-): void {
-  if (action === 'transport') {
-    handleTransportAction(row)
-    return
-  }
-  if (action === 'seaExpress') {
-    if (enabled.value && canDispatchSeaExpress.value && isSeaExpressWarehouse(row.destinationWarehouseValue)) {
-      seaExpressTarget.value = row
-    }
-    return
-  }
-  warehouseActionRef.value?.open(row.purchaseOrder.id, [row.id])
-}
-
 function shipmentMenuItems(row: PurchaseShipmentListItemDto): ActionMenuItem[][] {
-  const items: ActionMenuItem[] = []
-  // 签收/入仓和合并类操作收进菜单；发海快已直显，不再重复。
-  for (const action of shipmentBusinessActions(row)) {
-    if (action.key === 'seaExpress') {
-      continue
-    }
-    items.push({ label: action.label, handle: () => handleShipmentBusinessAction(action.key, row) })
-  }
-  if (canReceive.value && row.viewStatus === 'WAREHOUSE_RECEIVED' && row.loadGroup === null) {
-    items.push({ label: '合并装柜', handle: () => openLoadGroup(row) })
-  }
-  if (canReceive.value && row.loadGroup !== null && row.loadedAt === null) {
-    items.push({ label: '撤销合并', handle: () => openReleaseLoadGroup(row) })
+  const items: ActionMenuItem[] = [{ label: '货件详情', handle: () => openShipment(row.id) }]
+  if (canReadSalesDetail.value && row.salesSource !== null) {
+    items.push({ label: '销售详情', handle: () => openSalesDetail(row) })
   }
   items.push({ label: '采购详情', handle: () => openOrder(row.purchaseOrder.id) })
   return [items]
@@ -621,25 +622,18 @@ onBeforeUnmount(() => {
             </FaTooltip>
           </template>
           <template #actions="{ row }">
-            <div class="flex gap-1 items-center">
+            <div class="flex flex-wrap gap-1 items-center">
               <FaButton
+                v-for="action in shipmentDirectActions(row)"
+                :key="action.label"
                 variant="ghost"
                 size="sm"
                 class="min-h-11 sm:min-h-8"
-                :aria-label="`${row.purchaseOrder.orderNo} ${formatShipmentNumber(row.partNumber)}：货件详情`"
-                @click="openShipment(row.id)"
+                :class="action.label === '发海快' ? 'text-primary' : undefined"
+                :aria-label="`${row.purchaseOrder.orderNo} ${formatShipmentNumber(row.partNumber)}：${action.label}`"
+                @click="action.handle()"
               >
-                货件详情
-              </FaButton>
-              <FaButton
-                v-if="canSeaExpressShipment(row)"
-                variant="ghost"
-                size="sm"
-                class="text-primary min-h-11 sm:min-h-8"
-                :aria-label="`${row.purchaseOrder.orderNo} ${formatShipmentNumber(row.partNumber)}：发海快`"
-                @click="handleShipmentBusinessAction('seaExpress', row)"
-              >
-                发海快
+                {{ action.label }}
               </FaButton>
               <FaDropdown :items="shipmentMenuItems(row)" align="end">
                 <FaButton
@@ -747,5 +741,6 @@ onBeforeUnmount(() => {
     <ShipmentDetailDrawer v-model="shipmentVisible" :detail="detail" :loading="detailLoading" :error="detailError" :can-release="canReleaseStorage" @reload="loadDetail" @release="openStorageRelease" @view-order="viewOrderFromShipment" @closed="shipmentClosed" />
     <ShipmentStorageReleaseModal v-model="storageReleaseVisible" :shipment="storageReleaseShipment" @released="storageReleased" />
     <QsPurchaseOrderDrawer v-model="orderVisible" :order="null" :detail="orderDetail" :currencies="currencyCatalog.currencies.value" :loading="detailLoading" :error="detailError" action-error="" :busy="false" :can-attach-document="false" @reload="loadDetail" />
+    <QsSalesOrderDrawer v-model="salesOrderVisible" :order="null" :detail="salesOrderDetail" :currencies="currencyCatalog.currencies.value" :loading="salesOrderLoading" :error="salesOrderError" @reload="reloadSalesOrder" />
   </div>
 </template>
