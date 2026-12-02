@@ -2,6 +2,7 @@
 import type { SeaExpressBillImportResultDto, SeaExpressRowDto, SeaExpressRowUpdateDto, SeaExpressShipmentCandidateDto } from '@/api/generated/types.gen'
 import type { SeaExpressVendorPath } from '@/api/modules/sea-express'
 import type { QsGenericTableColumn } from '@/components/business/QsGenericTable/logic'
+import { getApiClientFailureMessage } from '@/api/errors'
 import seaExpressApi from '@/api/modules/sea-express'
 import DateTimeDisplay from '@/components/base/DateTimeDisplay/index.vue'
 import { useQsToast } from '@/components/base/QsToast/useQsToast'
@@ -84,7 +85,7 @@ async function load(): Promise<void> {
   }
   catch (cause) {
     if (!request.signal.aborted) {
-      error.value = cause instanceof Error ? cause.message : t('seaExpress.requestFailed')
+      error.value = getApiClientFailureMessage(cause, t('seaExpress.requestFailed'))
     }
   }
   finally {
@@ -162,7 +163,7 @@ async function submitVoid(): Promise<void> {
     void load()
   }
   catch (cause) {
-    voidError.value = cause instanceof Error ? cause.message : t('seaExpress.requestFailed')
+    voidError.value = getApiClientFailureMessage(cause, t('seaExpress.requestFailed'))
   }
   finally {
     voiding.value = false
@@ -200,7 +201,7 @@ async function onImportFile(event: Event): Promise<void> {
     void load()
   }
   catch (cause) {
-    importError.value = cause instanceof Error ? cause.message : t('seaExpress.requestFailed')
+    importError.value = getApiClientFailureMessage(cause, t('seaExpress.requestFailed'))
   }
   finally {
     importing.value = false
@@ -275,7 +276,7 @@ async function saveEdit(): Promise<void> {
     void load()
   }
   catch (cause) {
-    editError.value = cause instanceof Error ? cause.message : t('seaExpress.requestFailed')
+    editError.value = getApiClientFailureMessage(cause, t('seaExpress.requestFailed'))
   }
   finally {
     savingEdit.value = false
@@ -326,7 +327,7 @@ async function searchLinkCandidates(): Promise<void> {
     linkSearched.value = true
   }
   catch (cause) {
-    linkSearchError.value = cause instanceof Error ? cause.message : t('seaExpress.requestFailed')
+    linkSearchError.value = getApiClientFailureMessage(cause, t('seaExpress.requestFailed'))
   }
   finally {
     linkSearching.value = false
@@ -364,7 +365,7 @@ async function submitLink(): Promise<void> {
     void load()
   }
   catch (cause) {
-    linkError.value = cause instanceof Error ? cause.message : t('seaExpress.requestFailed')
+    linkError.value = getApiClientFailureMessage(cause, t('seaExpress.requestFailed'))
   }
   finally {
     linking.value = false
@@ -423,7 +424,7 @@ async function submitSettle(): Promise<void> {
     void load()
   }
   catch (cause) {
-    settleError.value = cause instanceof Error ? cause.message : t('seaExpress.requestFailed')
+    settleError.value = getApiClientFailureMessage(cause, t('seaExpress.requestFailed'))
   }
   finally {
     settling.value = false
@@ -470,7 +471,7 @@ async function submitReverse(): Promise<void> {
     void load()
   }
   catch (cause) {
-    reverseError.value = cause instanceof Error ? cause.message : t('seaExpress.requestFailed')
+    reverseError.value = getApiClientFailureMessage(cause, t('seaExpress.requestFailed'))
   }
   finally {
     reversing.value = false
@@ -614,7 +615,7 @@ const detailFields = computed(() => detail.value === null
       </dl>
     </QsGenericDrawer>
     <QsGenericModal v-model="voidVisible" :title="t('seaExpress.voidTitle')" :description="t('seaExpress.voidHint')" size="sm" :submitting="voiding">
-      <FaAlert v-if="voidError" variant="destructive" :title="t('seaExpress.requestFailed')" :description="voidError" class="mb-4" role="alert" />
+      <FaAlert v-if="voidError" variant="destructive" :title="t('seaExpress.operationFailed')" :description="voidError" class="mb-4" role="alert" />
       <label class="block space-y-1">
         <span class="qs-type-meta text-muted-foreground">{{ t('seaExpress.voidReason') }}</span>
         <FaInput v-model="voidReason" class="w-full" maxlength="500" :placeholder="t('seaExpress.voidReasonPlaceholder')" :disabled="voiding" />
@@ -680,7 +681,7 @@ const detailFields = computed(() => detail.value === null
       </template>
     </QsGenericModal>
     <QsGenericDrawer v-model="editVisible" :title="t('seaExpress.editTitle')" :description="editTarget?.shipmentNo ?? undefined" size="lg" :submitting="savingEdit">
-      <FaAlert v-if="editError" variant="destructive" :title="t('seaExpress.requestFailed')" :description="editError" class="mb-4" role="alert" />
+      <FaAlert v-if="editError" variant="destructive" :title="t('seaExpress.operationFailed')" :description="editError" class="mb-4" role="alert" />
       <div class="gap-3 grid grid-cols-1 sm:grid-cols-2">
         <label v-for="[key, kind] in EDIT_FIELDS" :key="key" class="block space-y-1" :class="key === 'recipientInfoRaw' ? 'sm:col-span-2' : ''">
           <span class="qs-type-meta text-muted-foreground">{{ t(`seaExpress.fields.${key}`) }}</span>
@@ -701,7 +702,7 @@ const detailFields = computed(() => detail.value === null
       </template>
     </QsGenericDrawer>
     <QsGenericModal v-model="linkVisible" :title="t('seaExpress.linkTitle')" :description="t('seaExpress.linkHint')" size="md" :submitting="linking">
-      <FaAlert v-if="linkError" variant="destructive" :title="t('seaExpress.requestFailed')" :description="linkError" class="mb-4" role="alert" />
+      <FaAlert v-if="linkError" variant="destructive" :title="t('seaExpress.operationFailed')" :description="linkError" class="mb-4" role="alert" />
       <div class="space-y-2">
         <div class="flex gap-2 items-center">
           <FaInput
@@ -758,7 +759,7 @@ const detailFields = computed(() => detail.value === null
       </template>
     </QsGenericModal>
     <QsGenericModal v-model="settleVisible" :title="t('seaExpress.settleTitle')" :description="t('seaExpress.settleHint')" size="md" :submitting="settling">
-      <FaAlert v-if="settleError" variant="destructive" :title="t('seaExpress.requestFailed')" :description="settleError" class="mb-4" role="alert" />
+      <FaAlert v-if="settleError" variant="destructive" :title="t('seaExpress.operationFailed')" :description="settleError" class="mb-4" role="alert" />
       <div class="space-y-3">
         <label class="block space-y-1">
           <span class="qs-type-meta text-muted-foreground">{{ t('seaExpress.rateSource') }}</span>
@@ -782,7 +783,7 @@ const detailFields = computed(() => detail.value === null
       </template>
     </QsGenericModal>
     <QsGenericModal v-model="reverseVisible" :title="t('seaExpress.reverseTitle')" :description="t('seaExpress.reverseHint')" size="sm" :submitting="reversing">
-      <FaAlert v-if="reverseError" variant="destructive" :title="t('seaExpress.requestFailed')" :description="reverseError" class="mb-4" role="alert" />
+      <FaAlert v-if="reverseError" variant="destructive" :title="t('seaExpress.operationFailed')" :description="reverseError" class="mb-4" role="alert" />
       <label class="block space-y-1">
         <span class="qs-type-meta text-muted-foreground">{{ t('seaExpress.reverseReason') }}</span>
         <FaInput v-model="reverseReason" class="w-full" maxlength="500" :placeholder="t('seaExpress.reverseReasonPlaceholder')" :disabled="reversing" />

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { PurchaseShipmentListItemDto, SeaExpressRowDto } from '@/api/generated/types.gen'
+import { getApiClientFailureMessage } from '@/api/errors'
 import seaExpressApi from '@/api/modules/sea-express'
 import { useQsToast } from '@/components/base/QsToast/useQsToast'
 import QsGenericModal from '@/components/business/QsGenericModal/index.vue'
@@ -103,7 +104,7 @@ async function submit(): Promise<void> {
   }
   catch (cause) {
     if (!request.signal.aborted) {
-      error.value = cause instanceof Error ? cause.message : t('seaExpress.requestFailed')
+      error.value = getApiClientFailureMessage(cause, t('seaExpress.requestFailed'))
     }
   }
   finally {
@@ -124,7 +125,7 @@ async function submit(): Promise<void> {
     <template #header-leading>
       <FaIcon name="i-lucide:send" class="text-primary size-5" />
     </template>
-    <FaAlert v-if="error" variant="destructive" :title="t('seaExpress.requestFailed')" :description="error" class="mb-4" role="alert" />
+    <FaAlert v-if="error" variant="destructive" :title="t('seaExpress.operationFailed')" :description="error" class="mb-4" role="alert" />
     <div class="mb-4 px-3 py-2.5 rounded-md bg-muted/40 flex gap-3 items-center justify-between">
       <span class="qs-type-meta text-muted-foreground">{{ t('seaExpress.shipmentNo') }}</span>
       <span class="qs-type-data-emphasis">{{ shipmentLabel }}</span>

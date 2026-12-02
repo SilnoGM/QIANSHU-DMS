@@ -6,6 +6,7 @@
     "youjiDescription": "登记优集海快出货，账单导入后逐行核对与结算",
     "cancel": "取消",
     "requestFailed": "操作失败，请重试",
+    "operationFailed": "操作失败",
     "close": "关闭",
     "save": "保存",
     "reconcileDescription": "导入海快账单并匹配出货记录，补全账单信息后逐行核对与结算",
