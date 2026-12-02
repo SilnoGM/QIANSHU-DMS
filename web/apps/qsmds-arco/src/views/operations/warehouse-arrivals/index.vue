@@ -12,6 +12,7 @@ import QsTableStackedCell from '@/components/business/QsGenericTable/QsTableStac
 import QsTableStackedLine from '@/components/business/QsGenericTable/QsTableStackedLine.vue'
 import QsPersonDisplay from '@/components/business/QsPersonDisplay/index.vue'
 import QsPurchaseOrderDrawer from '@/components/business/QsPurchaseOrderDrawer/index.vue'
+import QsSalesOrderDrawer from '@/components/business/QsSalesOrderDrawer/index.vue'
 import QsStatusSwitchToolbar from '@/components/business/QsStatusSwitchToolbar/index.vue'
 import { useCurrencyCatalog } from '@/currency-catalog/use-currency-catalog'
 import { useDictionaryCatalog } from '@/dictionary-catalog/use-dictionary-catalog'
@@ -20,6 +21,7 @@ import { formatDestinationWarehouse } from '../../workbenches/shipments/logic'
 import ShipmentDetailDrawer from '../../workbenches/shipments/shipment-detail-drawer.vue'
 import { getShipmentSourceEmptyKey } from '../../workbenches/shipments/shipment-detail.logic'
 import ShipmentProducts from '../../workbenches/shipments/shipment-products.vue'
+import { useSalesOrderDetail } from '../../workbenches/shipments/use-sales-order-detail'
 import ArrivalMobileRow from './arrival-mobile-row.vue'
 import { buildWarehouseArrivalRouteQuery, buildWarehouseFilterOptions, createWarehouseArrivalColumns, parseWarehouseArrivalQuery, WAREHOUSE_ARRIVAL_VIEWS, warehouseArrivalActions, warehouseFilterFromQuery, warehouseFilterToQuery } from './logic'
 import PackagingCostAction from './packaging-cost-action.vue'
@@ -69,30 +71,29 @@ function seaExpressDispatched(): void {
   seaExpressTarget.value = null
   refresh()
 }
-const actionColumnWidth = computed(() => {
-  if (activeView.value !== 'WAREHOUSE_RECEIVED') {
-    return resolveActionColumnWidth([{ chars: 2, kind: 'text' }])
+const salesOrderId = shallowRef<string | null>(null)
+const canReadSalesDetail = computed(() => auth('sales-orders:read'))
+const salesOrderVisible = computed({ get: () => salesOrderId.value !== null, set: (value) => {
+  if (!value) {
+    salesOrderId.value = null
   }
-  // 已到仓行按权限取可能出现的业务动作：>=2 个时直显业务动作、详情进更多菜单，
-  // 列宽必须同时覆盖「最多业务动作 + 更多图标」与「详情 + 单个业务动作」。
-  const labels: Array<{ chars: number, kind: 'text' }> = []
-  if (canReadShippingInfo.value) {
-    labels.push({ chars: 6, kind: 'text' })
+} })
+const { detail: salesOrderDetail, loading: salesOrderLoading, error: salesOrderError, load: reloadSalesOrder } = useSalesOrderDetail(
+  computed(() => enabled.value && canReadSalesDetail.value),
+  salesOrderId,
+)
+function openSalesDetail(row: PurchaseShipmentListItemDto): void {
+  if (canReadSalesDetail.value && row.salesSource !== null) {
+    salesOrderId.value = row.salesSource.id
   }
-  if (canCreatePackaging.value) {
-    labels.push({ chars: 2, kind: 'text' })
-  }
-  if (canDispatchSeaExpress.value) {
-    labels.push({ chars: 3, kind: 'text' })
-  }
-  if (labels.length >= 2) {
-    return resolveActionColumnWidth([...labels, { kind: 'icon' }])
-  }
-  if (labels.length === 1) {
-    return resolveActionColumnWidth([{ chars: 2, kind: 'text' }, ...labels])
-  }
-  return resolveActionColumnWidth([{ chars: 2, kind: 'text' }])
-})
+}
+// 直显「货件详情 / 销售详情 / 采购详情」，业务动作收进更多菜单；按三个按钮加图标预留列宽。
+const actionColumnWidth = resolveActionColumnWidth([
+  { chars: 4, kind: 'text' },
+  { chars: 4, kind: 'text' },
+  { chars: 4, kind: 'text' },
+  { kind: 'icon' },
+])
 const tabs = computed(() => WAREHOUSE_ARRIVAL_VIEWS.map(value => ({ value, label: t(`warehouseArrivals.${value}`), count: countsError.value || counts.value.length === 0 ? undefined : counts.value.find(item => item.value === value)?.count ?? 0 })))
 const columns = computed(() => createWarehouseArrivalColumns(activeView.value, t))
 const warehouseTabs = computed(() => warehouseOptions.value.map((item) => {
@@ -150,15 +151,18 @@ function arrivalBusinessActions(row: PurchaseShipmentListItemDto): WarehouseArri
 
 function shortArrivalActionLabel(action: WarehouseArrivalAction): string {
   switch (action) {
-    case 'view': return '详情'
+    case 'view': return '货件详情'
     case 'shippingInfo': return '复制出货信息'
     case 'woodenFrame': return '木架'
     case 'seaExpress': return '发海快'
   }
 }
 
-function arrivalDetailItems(row: PurchaseShipmentListItemDto): ActionMenuItem[][] {
-  return [[{ label: '详情', handle: () => handleAction('view', row) }]]
+function arrivalBusinessItems(row: PurchaseShipmentListItemDto): ActionMenuItem[][] {
+  const actions = arrivalBusinessActions(row)
+  return actions.length === 0
+    ? []
+    : [actions.map(action => ({ label: shortArrivalActionLabel(action), handle: () => handleAction(action, row) }))]
 }
 
 function handleAction(action: WarehouseArrivalAction, row: PurchaseShipmentListItemDto): void {
@@ -322,45 +326,42 @@ onBeforeUnmount(() => activated.value = false)
           <template #actions="{ row }">
             <div class="flex flex-wrap gap-1 items-center">
               <FaButton
-                v-for="action in arrivalBusinessActions(row)"
-                :key="action"
                 variant="ghost"
                 size="sm"
                 class="min-h-11 sm:min-h-8"
-                :aria-label="`${row.shipmentNo || t('purchaseShipments.unnumbered')}：${t(`warehouseArrivals.${action}`)}`"
-                @click="handleAction(action, row)"
+                :aria-label="`${row.shipmentNo || t('purchaseShipments.unnumbered')}：货件详情`"
+                @click="handleAction('view', row)"
               >
-                {{ shortArrivalActionLabel(action) }}
+                货件详情
               </FaButton>
               <FaButton
-                v-if="arrivalBusinessActions(row).length <= 1"
+                v-if="canReadSalesDetail && row.salesSource"
                 variant="ghost"
                 size="sm"
                 class="min-h-11 sm:min-h-8"
-                :aria-label="`${row.shipmentNo || t('purchaseShipments.unnumbered')}：详情`"
-                @click="handleAction('view', row)"
+                :aria-label="`${row.shipmentNo || t('purchaseShipments.unnumbered')}：销售详情`"
+                @click="openSalesDetail(row)"
               >
-                详情
+                销售详情
               </FaButton>
               <FaButton
-                v-if="arrivalBusinessActions(row).length >= 2"
                 variant="ghost"
                 size="sm"
-                class="min-h-11 sm:min-h-8 md:hidden"
-                :aria-label="`${row.shipmentNo || t('purchaseShipments.unnumbered')}：详情`"
-                @click="handleAction('view', row)"
+                class="min-h-11 sm:min-h-8"
+                :aria-label="`${row.shipmentNo || t('purchaseShipments.unnumbered')}：采购详情`"
+                @click="openOrder(row.purchaseOrder.id)"
               >
-                详情
+                采购详情
               </FaButton>
               <FaDropdown
-                v-if="arrivalBusinessActions(row).length >= 2"
-                :items="arrivalDetailItems(row)"
+                v-if="arrivalBusinessActions(row).length > 0"
+                :items="arrivalBusinessItems(row)"
                 align="end"
               >
                 <FaButton
                   variant="ghost"
                   size="icon-sm"
-                  class="min-h-11 min-w-11 hidden md:inline-flex sm:min-h-8 sm:min-w-8"
+                  class="min-h-11 min-w-11 sm:min-h-8 sm:min-w-8"
                   :aria-label="`${row.shipmentNo || t('purchaseShipments.unnumbered')}：更多操作`"
                 >
                   <FaIcon name="i-lucide:ellipsis-vertical" class="size-4" aria-hidden="true" />
@@ -376,6 +377,7 @@ onBeforeUnmount(() => activated.value = false)
     </FaPageMain>
     <ShipmentDetailDrawer v-model="shipmentVisible" :detail="detail" :loading="detailLoading" :error="detailError" @reload="loadDetail" @view-order="viewOrderFromShipment" @closed="shipmentClosed" />
     <QsPurchaseOrderDrawer v-model="orderVisible" :order="null" :detail="orderDetail" :currencies="currencyCatalog.currencies.value" :loading="detailLoading" :error="detailError" action-error="" :busy="false" :can-attach-document="false" @reload="loadDetail" />
+    <QsSalesOrderDrawer v-model="salesOrderVisible" :order="null" :detail="salesOrderDetail" :currencies="currencyCatalog.currencies.value" :loading="salesOrderLoading" :error="salesOrderError" @reload="reloadSalesOrder" />
     <PackagingCostAction v-if="packagingShipment" :shipment="packagingShipment" :enabled="enabled && canCreatePackaging" @close="packagingShipment = null" @submitted="refresh" />
     <ShippingInfoModal v-model="shippingInfoVisible" :shipment="shippingInfoShipment" :sales-order="shippingInfoSalesOrder" :loading="shippingInfoLoading" :error="shippingInfoError" @retry="loadShippingInfo" />
     <SeaExpressDispatchModal v-model="seaExpressVisible" :shipment="seaExpressTarget" :active="enabled && canDispatchSeaExpress" @dispatched="seaExpressDispatched" />
