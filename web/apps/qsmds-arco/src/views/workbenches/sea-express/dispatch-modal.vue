@@ -27,13 +27,17 @@ const warehouseReceiptReference = ref('')
 const goodsName = ref('')
 const submitting = ref(false)
 const error = ref<string | null>(null)
+// 父级在提交成功后立即清空 shipment；保留打开瞬间的快照，避免关闭动画期间
+// 渠道判定退化成顺联航并渲染空货件编号。
+const displayShipment = shallowRef<PurchaseShipmentListItemDto | null>(null)
 let controller: AbortController | null = null
 
-const isYouji = computed(() => isYoujiSeaExpressWarehouse(props.shipment?.destinationWarehouseValue))
-const shipmentLabel = computed(() => props.shipment === null ? '' : props.shipment.shipmentNo || t('purchaseShipments.unnumbered'))
+const isYouji = computed(() => isYoujiSeaExpressWarehouse(displayShipment.value?.destinationWarehouseValue))
+const shipmentLabel = computed(() => displayShipment.value === null ? '' : displayShipment.value.shipmentNo || t('purchaseShipments.unnumbered'))
 
 watch(() => props.modelValue, (value) => {
   if (value) {
+    displayShipment.value = props.shipment
     grossWeightKg.value = ''
     freightAmountCny.value = ''
     warehouseReceiptReference.value = props.shipment?.shipmentNo ?? ''
