@@ -418,10 +418,11 @@ test('大熊猫仓已到仓货件的海快改为打开登记弹窗，不读取�
   assert.equal(f.info.length, 0)
 })
 
-test('到仓操作列直显货件/销售/采购详情，业务动作收进更多菜单', async () => {
+test('到仓操作列直显业务动作，货件/销售/采购详情收进更多菜单', async () => {
   const source = await readFile(new URL('../../src/views/operations/warehouse-arrivals/index.vue', import.meta.url), 'utf8')
-  assert.match(source, /@click="handleAction\('view', row\)"[\s\S]{0,120}货件详情/u)
-  assert.match(source, /@click="openSalesDetail\(row\)"[\s\S]{0,120}销售详情/u)
-  assert.match(source, /@click="openOrder\(row\.purchaseOrder\.id\)"[\s\S]{0,120}采购详情/u)
-  assert.match(source, /:items="arrivalBusinessItems\(row\)"/u)
+  assert.match(source, /v-for="action in arrivalBusinessActions\(row\)"/u)
+  assert.match(source, /:items="arrivalDetailItems\(row\)"/u)
+  assert.match(source, /label: '货件详情'/u)
+  assert.match(source, /label: '销售详情'/u)
+  assert.match(source, /label: '采购详情'/u)
 })

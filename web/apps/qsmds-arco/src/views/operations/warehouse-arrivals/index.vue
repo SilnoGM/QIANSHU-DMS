@@ -87,13 +87,25 @@ function openSalesDetail(row: PurchaseShipmentListItemDto): void {
     salesOrderId.value = row.salesSource.id
   }
 }
-// 直显「货件详情 / 销售详情 / 采购详情」，业务动作收进更多菜单；按三个按钮加图标预留列宽。
-const actionColumnWidth = resolveActionColumnWidth([
-  { chars: 4, kind: 'text' },
-  { chars: 4, kind: 'text' },
-  { chars: 4, kind: 'text' },
-  { kind: 'icon' },
-])
+// 业务动作直显，货件/销售/采购详情收进更多菜单；按当前权限下最多业务动作加图标预留列宽。
+const actionColumnWidth = computed(() => {
+  if (activeView.value !== 'WAREHOUSE_RECEIVED') {
+    return resolveActionColumnWidth([{ kind: 'icon' }])
+  }
+  const labels: Array<{ chars: number, kind: 'text' }> = []
+  if (canReadShippingInfo.value) {
+    labels.push({ chars: 6, kind: 'text' })
+  }
+  if (canCreatePackaging.value) {
+    labels.push({ chars: 2, kind: 'text' })
+  }
+  if (canDispatchSeaExpress.value) {
+    labels.push({ chars: 3, kind: 'text' })
+  }
+  return labels.length === 0
+    ? resolveActionColumnWidth([{ kind: 'icon' }])
+    : resolveActionColumnWidth([...labels, { kind: 'icon' }])
+})
 const tabs = computed(() => WAREHOUSE_ARRIVAL_VIEWS.map(value => ({ value, label: t(`warehouseArrivals.${value}`), count: countsError.value || counts.value.length === 0 ? undefined : counts.value.find(item => item.value === value)?.count ?? 0 })))
 const columns = computed(() => createWarehouseArrivalColumns(activeView.value, t))
 const warehouseTabs = computed(() => warehouseOptions.value.map((item) => {
@@ -158,11 +170,13 @@ function shortArrivalActionLabel(action: WarehouseArrivalAction): string {
   }
 }
 
-function arrivalBusinessItems(row: PurchaseShipmentListItemDto): ActionMenuItem[][] {
-  const actions = arrivalBusinessActions(row)
-  return actions.length === 0
-    ? []
-    : [actions.map(action => ({ label: shortArrivalActionLabel(action), handle: () => handleAction(action, row) }))]
+function arrivalDetailItems(row: PurchaseShipmentListItemDto): ActionMenuItem[][] {
+  const items: ActionMenuItem[] = [{ label: '货件详情', handle: () => handleAction('view', row) }]
+  if (canReadSalesDetail.value && row.salesSource !== null) {
+    items.push({ label: '销售详情', handle: () => openSalesDetail(row) })
+  }
+  items.push({ label: '采购详情', handle: () => openOrder(row.purchaseOrder.id) })
+  return [items]
 }
 
 function handleAction(action: WarehouseArrivalAction, row: PurchaseShipmentListItemDto): void {
@@ -326,38 +340,17 @@ onBeforeUnmount(() => activated.value = false)
           <template #actions="{ row }">
             <div class="flex flex-wrap gap-1 items-center">
               <FaButton
+                v-for="action in arrivalBusinessActions(row)"
+                :key="action"
                 variant="ghost"
                 size="sm"
                 class="min-h-11 sm:min-h-8"
-                :aria-label="`${row.shipmentNo || t('purchaseShipments.unnumbered')}：货件详情`"
-                @click="handleAction('view', row)"
+                :aria-label="`${row.shipmentNo || t('purchaseShipments.unnumbered')}：${shortArrivalActionLabel(action)}`"
+                @click="handleAction(action, row)"
               >
-                货件详情
+                {{ shortArrivalActionLabel(action) }}
               </FaButton>
-              <FaButton
-                v-if="canReadSalesDetail && row.salesSource"
-                variant="ghost"
-                size="sm"
-                class="min-h-11 sm:min-h-8"
-                :aria-label="`${row.shipmentNo || t('purchaseShipments.unnumbered')}：销售详情`"
-                @click="openSalesDetail(row)"
-              >
-                销售详情
-              </FaButton>
-              <FaButton
-                variant="ghost"
-                size="sm"
-                class="min-h-11 sm:min-h-8"
-                :aria-label="`${row.shipmentNo || t('purchaseShipments.unnumbered')}：采购详情`"
-                @click="openOrder(row.purchaseOrder.id)"
-              >
-                采购详情
-              </FaButton>
-              <FaDropdown
-                v-if="arrivalBusinessActions(row).length > 0"
-                :items="arrivalBusinessItems(row)"
-                align="end"
-              >
+              <FaDropdown :items="arrivalDetailItems(row)" align="end">
                 <FaButton
                   variant="ghost"
                   size="icon-sm"
