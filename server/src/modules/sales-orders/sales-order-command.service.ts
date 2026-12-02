@@ -22,8 +22,7 @@ import {
 } from '../numbering/numbering.errors'
 import { noopSystemNotifications } from '../notifications/noop-system-notification'
 import { SystemNotificationService } from '../notifications/system-notification.service'
-import { ProductAliasService, noopProductAliasService } from '../product-aliases/product-alias.service'
-import { buildShippingMarkProductBlock } from '../purchase-orders/shipping-mark-label'
+import { buildProductNameBlock } from '../purchase-orders/shipping-mark-label'
 import { normalizeSalesOrderAddress } from './domain/sales-order-address'
 import { createSalesOrderDocumentTitle } from './domain/sales-order-document-title'
 import { requireSalesOrderRegionPath } from './domain/sales-order-region'
@@ -86,7 +85,6 @@ interface CatalogProductSnapshot {
   readonly name: string
   readonly attributes: Prisma.InputJsonValue
   readonly standardUnitPriceAmount: string | null
-  readonly defaultAlias: string | null
   readonly excludeFromShippingMark: boolean
 }
 
@@ -208,7 +206,6 @@ export class SalesOrderCommandService {
     @Inject(SALES_ORDER_COMMAND_DEPENDENCIES)
     dependencyOverrides: Partial<SalesOrderCommandServiceDependencies> = {},
     private readonly notifications: SystemNotificationService = noopSystemNotifications,
-    private readonly aliases: ProductAliasService = noopProductAliasService,
   ) {
     this.dependencies = Object.freeze({
       ...DEFAULT_DEPENDENCIES,
@@ -383,17 +380,9 @@ export class SalesOrderCommandService {
           where: { id: trusted.actorUserId },
           select: { displayName: true },
         })
-        const catalogProductIds = [...effective.catalogProductsById.keys()]
         const salesProducts = this.salesProductsBlock(
           command,
           effective.catalogProductsById,
-          catalogProductIds.length === 0
-            ? new Map()
-            : await this.aliases.resolveForIssuer(
-                trusted.actorUserId,
-                catalogProductIds,
-                transaction,
-              ),
         )
         await this.notifications.publish({
           eventType: 'SALES_ORDER_SUBMITTED',
@@ -502,7 +491,6 @@ export class SalesOrderCommandService {
             attributes: true,
             twdSalePriceAmount: true,
             myrSalePriceAmount: true,
-            defaultAlias: true,
             excludeFromShippingMark: true,
           },
         })
@@ -518,7 +506,6 @@ export class SalesOrderCommandService {
         name: product.name,
         attributes: normalizeAttributes(product.attributes),
         standardUnitPriceAmount,
-        defaultAlias: product.defaultAlias,
         excludeFromShippingMark: product.excludeFromShippingMark,
       })
     }
@@ -550,23 +537,19 @@ export class SalesOrderCommandService {
   }
 
   /**
-   * 销售产品名块与唛头后缀同口径：个人别名取销售单出单人（即创建人），
-   * 目录行按产品聚合数量，自定义行独立，补差价整行排除。
+   * 销售产品名块只取产品原名：目录行用产品当前名称，自定义行用用户填写的名称，
+   * 不读个人别名与产品默认别名；目录行按产品聚合数量，补差价整行排除。
    * 产品名称已在依赖校验阶段确认存在，这里不再重复判空。
    */
   private salesProductsBlock(
     command: NormalizedSalesOrderCreateCommand,
     catalogProductsById: ReadonlyMap<string, CatalogProductSnapshot>,
-    aliases: ReadonlyMap<string, string>,
   ): string {
-    const defaultAliases = new Map<string, string>()
     const excludedProductIds = new Set<string>()
     for (const product of catalogProductsById.values()) {
-      const alias = product.defaultAlias?.trim()
-      if (alias) defaultAliases.set(product.id, alias)
       if (product.excludeFromShippingMark) excludedProductIds.add(product.id)
     }
-    return buildShippingMarkProductBlock({
+    return buildProductNameBlock({
       products: command.lines.map(line => ({
         lineNumber: line.lineNumber,
         productId: line.lineType === 'CATALOG' ? line.productId : null,
@@ -575,8 +558,6 @@ export class SalesOrderCommandService {
           : line.name,
         quantity: line.quantity,
       })),
-      aliases,
-      defaultAliases,
       excludedProductIds,
     })
   }

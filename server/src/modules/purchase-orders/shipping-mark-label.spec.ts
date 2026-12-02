@@ -1,4 +1,5 @@
 import {
+  buildProductNameBlock,
   buildShippingMarkProductBlock,
   buildShippingMarkSuffix,
   formatShippingMark,
@@ -259,6 +260,46 @@ describe('shipping mark label', () => {
       products: [product(1, 'b', '❗️补差价', 1)],
       aliases: new Map(),
       defaultAliases: new Map(),
+      excludedProductIds: new Set(['b']),
+    })).toBe('')
+  })
+
+  it('builds the original-name block without personal or default aliases', () => {
+    expect(buildProductNameBlock({
+      products: [
+        product(1, 'a', '木桌', 2),
+        product(2, 'b', '椅子', 1),
+        product(3, null, '定制架', 1),
+      ],
+      excludedProductIds: new Set(),
+    })).toBe('木桌×2+椅子+定制架')
+  })
+
+  it('keeps supplement-price exclusion in the original-name block', () => {
+    expect(buildProductNameBlock({
+      products: [
+        product(1, 'a', '木桌', 2),
+        product(2, 'b', '❗️补差价', 1),
+        product(3, null, '补差价-运费', 1),
+        product(4, null, '定制架', 1),
+      ],
+      excludedProductIds: new Set(['b']),
+    })).toBe('木桌×2+定制架')
+  })
+
+  it('truncates the original-name block at whole items within 438', () => {
+    const products = Array.from({ length: 15 }, (_, index) => (
+      product(index + 1, `p${index}`, '产'.repeat(36), 80)
+    ))
+    const block = buildProductNameBlock({ products, excludedProductIds: new Set() })
+    expect(block.endsWith('…')).toBe(true)
+    expect(block.length).toBeLessThanOrEqual(SHIPPING_MARK_ALIAS_BLOCK_MAX_LENGTH)
+    expect(block).not.toContain('×…')
+  })
+
+  it('returns an empty original-name block when every product is excluded', () => {
+    expect(buildProductNameBlock({
+      products: [product(1, 'b', '❗️补差价', 1)],
       excludedProductIds: new Set(['b']),
     })).toBe('')
   })

@@ -817,8 +817,8 @@ export const NOTIFICATION_VARIABLE_DEFINITIONS: Readonly<Record<string, Notifica
   salesProducts: {
     name: 'salesProducts',
     label: '销售产品',
-    description: '销售单产品名块，按唛头后缀口径拼接：个人别名优先于产品默认别名与产品名快照，数量大于 1 时附 ×数量，用 + 连接，不含补差价。',
-    example: '木桌×2+靠椅',
+    description: '销售单产品名块，只取产品原名（不读个人别名与产品默认别名）：目录行按产品聚合数量，大于 1 时附 ×数量，自定义行独立，用 + 连接，不含补差价。',
+    example: '木桌×2+椅子',
     sensitive: false,
     // 与 shipping-mark-label 的别名块预算一致；业务侧已按 438 整项截断。
     maxLength: 438,
