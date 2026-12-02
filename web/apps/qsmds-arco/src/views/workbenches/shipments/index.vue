@@ -226,11 +226,9 @@ function canSeaExpressShipment(row: PurchaseShipmentListItemDto): boolean {
 
 function shipmentBusinessActions(row: PurchaseShipmentListItemDto) {
   const actions: { key: 'transport' | 'seaExpress' | 'warehouse', label: string }[] = []
-  if (canReceive.value && shipmentRowAction(activeView.value, row.viewStatus)) {
-    actions.push({
-      key: 'transport',
-      label: activeView.value === 'WAREHOUSE_RECEIVED' ? '装柜' : '签收',
-    })
+  // 已到仓视图不再提供「装柜」入口；装柜统一走合并装柜/柜次管理。
+  if (canReceive.value && shipmentRowAction(activeView.value, row.viewStatus) === 'sign') {
+    actions.push({ key: 'transport', label: '签收' })
   }
   if (canSeaExpressShipment(row)) {
     actions.push({ key: 'seaExpress', label: '发海快' })
@@ -260,7 +258,7 @@ function handleShipmentBusinessAction(
 
 function shipmentMenuItems(row: PurchaseShipmentListItemDto): ActionMenuItem[][] {
   const items: ActionMenuItem[] = []
-  // 装柜/签收/入仓都收进菜单；发海快已直显，不再重复。
+  // 签收/入仓和合并类操作收进菜单；发海快已直显，不再重复。
   for (const action of shipmentBusinessActions(row)) {
     if (action.key === 'seaExpress') {
       continue
