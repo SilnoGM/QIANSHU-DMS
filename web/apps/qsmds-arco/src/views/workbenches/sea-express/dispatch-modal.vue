@@ -144,7 +144,8 @@ async function submit(): Promise<void> {
 
 <template>
   <QsGenericModal
-    :model-value="modelValue" :title="t('seaExpress.dispatchTitle')"
+    :model-value="modelValue"
+    :title="isYouji ? t('seaExpress.dispatchYoujiTitle') : t('seaExpress.dispatchSlhTitle')"
     :description="isYouji ? t('seaExpress.dispatchYoujiHint') : t('seaExpress.dispatchConfirm')"
     size="lg" :submitting="submitting" @update:model-value="close"
   >
