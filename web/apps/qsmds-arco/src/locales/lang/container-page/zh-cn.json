@@ -1,11 +1,11 @@
 {
   "containerPage": {
-    "title": "顺联航海运柜次",
+    "title": "顺联航海运",
     "description": "统一管理顺联航海运货柜柜次与装柜明细",
     "create": "新建柜次",
     "detail": "柜次详情",
     "basicInfo": "基础信息",
-    "back": "返回顺联航海运柜次",
+    "back": "返回顺联航海运",
     "edit": "编辑基础资料",
     "editItem": "编辑明细",
     "addItem": "新增装柜明细",

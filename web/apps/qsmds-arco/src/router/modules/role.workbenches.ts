@@ -151,6 +151,63 @@ export const financeWorkbench: RouteRecordMainRaw = {
       ],
     },
     {
+      path: '/qs-finance/invoices',
+      name: 'qsFinanceInvoices',
+      component: () => import('@/layouts/index.vue'),
+      meta: {
+        title: 'workbench.invoiceManagement',
+        icon: 'qs-invoices',
+        // 只用于菜单过滤：组内叶子业务码的并集；直接 URL 准入仍由工作台准入码覆盖。
+        auth: ['invoice-requests:read', 'invoice-requests:review'],
+      },
+      children: [
+        {
+          path: 'approval',
+          name: 'qsFinanceInvoicesApproval',
+          component: () => import('@/views/workbenches/invoices/approval/index.vue'),
+          meta: {
+            title: 'workbench.invoiceApproval',
+            icon: 'qs-invoice-approval',
+            auth: 'invoice-requests:review',
+          },
+        },
+      ],
+    },
+    FundAccountManagement,
+    {
+      // 海快对账与海运账单完全分离：独立分组、独立权限、独立行表。
+      path: '/qs-finance/sea-express',
+      name: 'qsFinanceSeaExpress',
+      component: () => import('@/layouts/index.vue'),
+      meta: {
+        title: 'workbench.seaExpressReconciliation',
+        icon: 'qs-container-management',
+        auth: ['sea-express:reconcile'],
+      },
+      children: [
+        {
+          path: 'slh',
+          name: 'qsFinanceSeaExpressSlh',
+          component: () => import('@/views/workbenches/sea-express/index.vue'),
+          meta: {
+            title: 'workbench.slhSeaExpressReconciliation',
+            icon: 'qs-container-management',
+            auth: 'sea-express:reconcile',
+          },
+        },
+        {
+          path: 'youji',
+          name: 'qsFinanceSeaExpressYouji',
+          component: () => import('@/views/workbenches/sea-express/index.vue'),
+          meta: {
+            title: 'workbench.yujiSeaExpressReconciliation',
+            icon: 'qs-container-management',
+            auth: 'sea-express:reconcile',
+          },
+        },
+      ],
+    },
+    {
       path: '/qs-finance/bill-reconciliation',
       name: 'qsFinanceBillReconciliation',
       component: () => import('@/layouts/index.vue'),
@@ -217,63 +274,6 @@ export const financeWorkbench: RouteRecordMainRaw = {
             auth: 'slh-bills:reconcile',
             menu: false,
             activeMenu: '/qs-finance/bill-reconciliation/slh-bill-reconciliation',
-          },
-        },
-      ],
-    },
-    {
-      path: '/qs-finance/invoices',
-      name: 'qsFinanceInvoices',
-      component: () => import('@/layouts/index.vue'),
-      meta: {
-        title: 'workbench.invoiceManagement',
-        icon: 'qs-invoices',
-        // 只用于菜单过滤：组内叶子业务码的并集；直接 URL 准入仍由工作台准入码覆盖。
-        auth: ['invoice-requests:read', 'invoice-requests:review'],
-      },
-      children: [
-        {
-          path: 'approval',
-          name: 'qsFinanceInvoicesApproval',
-          component: () => import('@/views/workbenches/invoices/approval/index.vue'),
-          meta: {
-            title: 'workbench.invoiceApproval',
-            icon: 'qs-invoice-approval',
-            auth: 'invoice-requests:review',
-          },
-        },
-      ],
-    },
-    FundAccountManagement,
-    {
-      // 海快对账与海运账单完全分离：独立分组、独立权限、独立行表。
-      path: '/qs-finance/sea-express',
-      name: 'qsFinanceSeaExpress',
-      component: () => import('@/layouts/index.vue'),
-      meta: {
-        title: 'workbench.seaExpressReconciliation',
-        icon: 'qs-container-management',
-        auth: ['sea-express:reconcile'],
-      },
-      children: [
-        {
-          path: 'slh',
-          name: 'qsFinanceSeaExpressSlh',
-          component: () => import('@/views/workbenches/sea-express/index.vue'),
-          meta: {
-            title: 'workbench.slhSeaExpressReconciliation',
-            icon: 'qs-container-management',
-            auth: 'sea-express:reconcile',
-          },
-        },
-        {
-          path: 'youji',
-          name: 'qsFinanceSeaExpressYouji',
-          component: () => import('@/views/workbenches/sea-express/index.vue'),
-          meta: {
-            title: 'workbench.yujiSeaExpressReconciliation',
-            icon: 'qs-container-management',
-            auth: 'sea-express:reconcile',
           },
         },
       ],
