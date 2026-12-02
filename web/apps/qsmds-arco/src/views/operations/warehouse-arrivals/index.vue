@@ -97,7 +97,7 @@ const actionColumnWidth = computed(() => {
     labels.push({ chars: 6, kind: 'text' })
   }
   if (canCreatePackaging.value) {
-    labels.push({ chars: 2, kind: 'text' })
+    labels.push({ chars: 4, kind: 'text' })
   }
   if (canDispatchSeaExpress.value) {
     labels.push({ chars: 3, kind: 'text' })
@@ -165,7 +165,7 @@ function shortArrivalActionLabel(action: WarehouseArrivalAction): string {
   switch (action) {
     case 'view': return '货件详情'
     case 'shippingInfo': return '复制出货信息'
-    case 'woodenFrame': return '木架'
+    case 'woodenFrame': return '木架提报'
     case 'seaExpress': return '发海快'
   }
 }
