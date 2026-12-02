@@ -346,11 +346,44 @@ test('销售订单列表使用十五个复合列并展示服务端全量筛选�
   assert.match(source, /row\.updatedAt/u)
 })
 
+test('第一步基础信息提供新订单与补发配件开关，并说明补发配件不发送提交通知', async () => {
+  const source = await readFile(new URL('create.vue', ROOT), 'utf8')
+  const baseStepStart = source.indexOf('data-testid="sales-order-step-base"')
+  const baseStepSource = source.slice(
+    baseStepStart,
+    source.indexOf('data-testid="sales-order-step-customer"'),
+  )
+
+  assert.ok(baseStepStart >= 0, '应存在第一步基础信息区块')
+  assert.match(baseStepSource, /name="isReplacementParts"/u)
+  assert.match(baseStepSource, /label="订单类型"/u)
+  assert.match(baseStepSource, /<FaSwitch/u)
+  // 开关只切换布尔值，不允许把 undefined 当成开启。
+  assert.match(baseStepSource, /formModel\.isReplacementParts = \$event === true/u)
+  assert.match(baseStepSource, /不发送销售订单提交通知/u)
+  assert.match(baseStepSource, /新订单/u)
+  assert.match(baseStepSource, /补发配件/u)
+})
+
 test('销售订单编号列使用点击复制文本并按文本宽度收紧', async () => {
   const source = await readFile(new URL('index.vue', ROOT), 'utf8')
-  assert.match(source, /id: 'orderSummary',[\s\S]*?minWidth: 168/u)
+  // 订单列第二行在币种与出单日期之后可能追加“补发配件”标签，宽度随之放宽。
+  assert.match(source, /id: 'orderSummary',[\s\S]*?minWidth: 210/u)
   assert.match(source, /<QsCopyableText label="订单编号" :text="row\.original\.orderNo" \/>/u)
   assert.doesNotMatch(source, /<CopyCellButton label="订单编号"/u)
+})
+
+test('补发配件标签只在补发配件订单上出现在订单列与详情抽屉头部', async () => {
+  const [listSource, drawerSource] = await Promise.all([
+    readFile(new URL('index.vue', ROOT), 'utf8'),
+    readFile(
+      new URL('../../src/components/business/QsSalesOrderDrawer/index.vue', import.meta.url),
+      'utf8',
+    ),
+  ])
+
+  assert.match(listSource, /v-if="row\.original\.isReplacementParts"[\s\S]*?补发配件/u)
+  assert.match(drawerSource, /v-if="currentOrder\.isReplacementParts"[\s\S]*?salesOrderDesc\.orderTypes\.REPLACEMENT_PARTS/u)
 })
 
 test('全部销售订单通过统一编辑弹窗提供订单信息与产品修改入口', async () => {

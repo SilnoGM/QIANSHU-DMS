@@ -178,6 +178,29 @@ test('空态、主题和 i18n 契约保持稳定', () => {
   }
 })
 
+test('基础信息展示订单类型，补发配件与普通新订单使用不同的 i18n 文案', () => {
+  const source = readRelativeSource(
+    '../../src/components/business/QsSalesOrderDesc/index.vue',
+  )
+  const typesSource = readRelativeSource(
+    '../../src/components/business/QsSalesOrderDesc/types.ts',
+  )
+  const locales = ['zh-cn', 'zh-tw', 'en'].map(locale => readRelativeSource(
+    `../../src/locales/lang/sales-order-desc/${locale}.json`,
+  ))
+
+  assert.match(typesSource, /readonly isReplacementParts: boolean/u)
+  assert.match(source, /model\.isReplacementParts/u)
+  assert.match(source, /salesOrderDesc\.fields\.orderType/u)
+  assert.match(source, /salesOrderDesc\.orderTypes\.REPLACEMENT_PARTS/u)
+  assert.match(source, /salesOrderDesc\.orderTypes\.NEW/u)
+  for (const locale of locales) {
+    assert.match(locale, /"orderType"/u)
+    assert.match(locale, /"REPLACEMENT_PARTS"/u)
+    assert.match(locale, /"NEW"/u)
+  }
+})
+
 test('中文文档说明显式导入、响应式布局和纯展示边界', () => {
   const readme = readRelativeSource(
     '../../src/components/business/QsSalesOrderDesc/README.md',

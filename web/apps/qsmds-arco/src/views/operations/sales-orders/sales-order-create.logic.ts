@@ -56,6 +56,8 @@ export interface SalesOrderFormModel {
   balanceDueAmount: string | null
   issuanceVoucher: SalesOrderIssuanceVoucherFormModel | null
   remark: string
+  /** 补发配件单是售后补寄，不发布销售订单提交通知；只在新增加载时选择。 */
+  isReplacementParts: boolean
 }
 
 export type BuildSalesOrderRequestResult
@@ -419,6 +421,7 @@ export function createSalesOrderFormModel(
     balanceDueAmount: null,
     issuanceVoucher: null,
     remark: '',
+    isReplacementParts: false,
   }
 }
 
@@ -841,6 +844,7 @@ export function buildCreateSalesOrderRequest(
           .mediaAssetId,
       },
       remark: optionalText(model.remark),
+      isReplacementParts: model.isReplacementParts,
     },
   }
 }
@@ -883,6 +887,7 @@ export function hasSalesOrderChanges(model: SalesOrderFormModel): boolean {
     || model.balanceDueAmount !== null
     || model.issuanceVoucher !== null
     || model.remark !== ''
+    || model.isReplacementParts
     || model.lines.length !== 1
     || !isBlankCatalogLine(model.lines[0]!)
 }

@@ -420,7 +420,7 @@ const columns: QsGenericTableColumn<SalesOrderListItemDto>[] = [
     accessorKey: 'orderNo',
     id: 'orderSummary',
     fixed: 'left',
-    minWidth: 168,
+    minWidth: 210,
     title: '订单',
   },
   { accessorFn: item => item.issuer.displayName, id: 'issuerSummary', minWidth: 180, title: '出单人' },
@@ -1550,6 +1550,13 @@ onBeforeUnmount(() => {
                 {{ row.original.currencyCode }}
               </FaTag>
               <span class="text-muted-foreground">{{ row.original.orderDate }}</span>
+              <FaTag
+                v-if="row.original.isReplacementParts"
+                variant="outline"
+                class="text-amber-700 qs-type-status-tag px-1.5 py-0 border-amber-500/30 bg-amber-500/10 shrink-0 !text-[10px] dark:text-amber-300 !leading-4"
+              >
+                补发配件
+              </FaTag>
             </QsTableStackedLine>
           </QsTableStackedCell>
         </template>

@@ -1297,6 +1297,30 @@ onBeforeUnmount(() => {
                 <FaFormItem name="currencyCode" label="订单币种">
                   <FaInput :model-value="formModel.currencyCode" readonly class="font-mono w-full" />
                 </FaFormItem>
+                <FaFormItem
+                  name="isReplacementParts"
+                  label="订单类型"
+                  description="补发配件是售后补寄：创建后不发送销售订单提交通知（站内与企微一致）。"
+                  :auto-bind="false"
+                >
+                  <div class="flex gap-3 min-h-9 items-center">
+                    <span
+                      class="text-sm"
+                      :class="formModel.isReplacementParts ? 'text-muted-foreground' : 'text-foreground font-medium'"
+                    >新订单</span>
+                    <FaSwitch
+                      :model-value="formModel.isReplacementParts"
+                      :disabled="submitLocked"
+                      :aria-label="formModel.isReplacementParts ? '订单类型：补发配件' : '订单类型：新订单'"
+                      class="my-1 relative before:absolute before:-inset-3"
+                      @update:model-value="formModel.isReplacementParts = $event === true"
+                    />
+                    <span
+                      class="text-sm"
+                      :class="formModel.isReplacementParts ? 'text-amber-700 font-medium dark:text-amber-300' : 'text-muted-foreground'"
+                    >补发配件</span>
+                  </div>
+                </FaFormItem>
                 <FaAlert
                   v-if="currencyUnavailable"
                   title="当前币种不可用于新订单"

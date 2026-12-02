@@ -85,6 +85,13 @@ function onClosed() {
             <FaTag variant="outline" :class="currentOrder.currencyCode === 'TWD' ? 'border-emerald-500/30 bg-emerald-500/8 text-emerald-700 dark:text-emerald-300' : 'border-blue-500/30 bg-blue-500/8 text-blue-700 dark:text-blue-300'">
               {{ currentOrder.currencyCode }}
             </FaTag>
+            <FaTag
+              v-if="currentOrder.isReplacementParts"
+              variant="outline"
+              class="text-amber-700 border-amber-500/30 bg-amber-500/10 dark:text-amber-300"
+            >
+              {{ t('salesOrderDesc.orderTypes.REPLACEMENT_PARTS') }}
+            </FaTag>
             <span aria-hidden="true">·</span><span class="inline-flex gap-1.5 items-center"><FaIcon name="i-lucide:calendar-days" class="size-3.5" aria-hidden="true" />{{ currentOrder.orderDate }}</span>
             <template v-if="holdDescription">
               <span aria-hidden="true">·</span>

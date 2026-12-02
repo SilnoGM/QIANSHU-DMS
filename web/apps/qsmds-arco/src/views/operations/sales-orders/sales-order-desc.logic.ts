@@ -48,6 +48,7 @@ export function mapSalesOrderDetailToDesc(
         return normalized === null ? [] : [normalized]
       }),
     },
+    isReplacementParts: detail.isReplacementParts,
     documents: detail.documents
       .filter(document => document.detachedAt === null)
       .map((document) => {

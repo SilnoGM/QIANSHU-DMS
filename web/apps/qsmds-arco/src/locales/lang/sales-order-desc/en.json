@@ -14,6 +14,7 @@
       "orderDate": "Order date",
       "issuer": "Issued by",
       "currency": "Currency",
+      "orderType": "Order type",
       "customerName": "Customer",
       "customerPhone": "Phone",
       "region": "Region",
@@ -31,6 +32,10 @@
     "lineTypes": {
       "CATALOG": "Catalog product",
       "CUSTOM": "Order-only product"
+    },
+    "orderTypes": {
+      "NEW": "New order",
+      "REPLACEMENT_PARTS": "Replacement parts"
     },
     "documentTypes": {
       "ORDER_ISSUANCE_VOUCHER": "Issuance voucher",

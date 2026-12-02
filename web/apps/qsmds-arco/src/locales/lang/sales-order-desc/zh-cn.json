@@ -14,6 +14,7 @@
       "orderDate": "出单日期",
       "issuer": "出单人",
       "currency": "订单币种",
+      "orderType": "订单类型",
       "customerName": "客户姓名",
       "customerPhone": "客户电话",
       "region": "三级地区",
@@ -31,6 +32,10 @@
     "lineTypes": {
       "CATALOG": "数据库产品",
       "CUSTOM": "本单临时产品"
+    },
+    "orderTypes": {
+      "NEW": "新订单",
+      "REPLACEMENT_PARTS": "补发配件"
     },
     "documentTypes": {
       "ORDER_ISSUANCE_VOUCHER": "出单凭证",

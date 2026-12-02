@@ -24,6 +24,7 @@ export const SALES_ORDER_DESC_SHOWCASE_MODEL = {
     phone: '+886 912 345 678',
     regionNames: ['中国台湾', '台湾', '高雄市'],
   },
+  isReplacementParts: false,
   documents: [
     {
       documentType: 'ORDER_ISSUANCE_VOUCHER',
