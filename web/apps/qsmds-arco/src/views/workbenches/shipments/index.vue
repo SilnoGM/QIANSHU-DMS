@@ -10,6 +10,7 @@ import purchaseShipmentsApi from '@/api/modules/purchase-shipments'
 import DateTimeDisplay from '@/components/base/DateTimeDisplay/index.vue'
 import { useQsToast } from '@/components/base/QsToast/useQsToast'
 import QsDateRangeFilter from '@/components/business/QsDateRangeFilter/index.vue'
+import { resolveActionColumnWidth } from '@/components/business/QsGenericTable/action-column-width'
 import CopyCellButton from '@/components/business/QsGenericTable/CopyCellButton.vue'
 import QsGenericTable from '@/components/business/QsGenericTable/index.vue'
 import QsCopyableText from '@/components/business/QsGenericTable/QsCopyableText.vue'
@@ -178,8 +179,11 @@ const filterDefinitions = computed<QsGenericTableFilterDefinition[]>(() => [
   { key: 'createdByUserId', label: t('purchaseShipments.buyer'), options: buyerOptions.value.map(user => ({ value: user.id, label: user.displayName })) },
   { key: 'purchaseType', label: t('purchaseShipments.purchaseType'), options: ['SALES_LINKED', 'STOCK'].map(value => ({ value, label: t(`purchaseShipments.${value}`) })) },
 ])
-// 两列网格按最多两个业务动作加一个详情菜单计算。
-const actionColumnWidth = 196
+// 操作列直显「货件详情」与按需出现的「发海快」，其余动作收进更多菜单。
+const actionColumnWidth = Math.max(
+  resolveActionColumnWidth([{ kind: 'text', chars: 4 }, { kind: 'icon' }]),
+  resolveActionColumnWidth([{ kind: 'text', chars: 4 }, { kind: 'text', chars: 3 }, { kind: 'icon' }]),
+)
 const columns = computed<QsGenericTableColumn<PurchaseShipmentListItemDto>[]>(() => [
   { id: 'shipmentNo', title: t('purchaseShipments.shipmentNo'), accessorKey: 'shipmentNo', fixed: 'left', minWidth: 177 },
   { id: 'part', title: t('purchaseShipments.part'), accessorFn: row => `${row.purchaseOrder.orderNo} / ${formatShipmentNumber(row.partNumber)}`, minWidth: 260 },
@@ -216,6 +220,10 @@ function openStorageRecord(storage: PurchaseShipmentStorageDto): void {
   })
 }
 
+function canSeaExpressShipment(row: PurchaseShipmentListItemDto): boolean {
+  return canDispatchSeaExpress.value && showWarehouseFilter.value && row.viewStatus === 'WAREHOUSE_RECEIVED' && isSeaExpressWarehouse(row.destinationWarehouseValue)
+}
+
 function shipmentBusinessActions(row: PurchaseShipmentListItemDto) {
   const actions: { key: 'transport' | 'seaExpress' | 'warehouse', label: string }[] = []
   if (canReceive.value && shipmentRowAction(activeView.value, row.viewStatus)) {
@@ -224,7 +232,7 @@ function shipmentBusinessActions(row: PurchaseShipmentListItemDto) {
       label: activeView.value === 'WAREHOUSE_RECEIVED' ? '装柜' : '签收',
     })
   }
-  if (canDispatchSeaExpress.value && showWarehouseFilter.value && row.viewStatus === 'WAREHOUSE_RECEIVED' && isSeaExpressWarehouse(row.destinationWarehouseValue)) {
+  if (canSeaExpressShipment(row)) {
     actions.push({ key: 'seaExpress', label: '发海快' })
   }
   if (canReceive.value && row.viewStatus === 'SHIPPED') {
@@ -250,13 +258,14 @@ function handleShipmentBusinessAction(
   warehouseActionRef.value?.open(row.purchaseOrder.id, [row.id])
 }
 
-function shipmentDetailItems(
-  row: PurchaseShipmentListItemDto,
-  includeShipment: boolean,
-): ActionMenuItem[][] {
+function shipmentMenuItems(row: PurchaseShipmentListItemDto): ActionMenuItem[][] {
   const items: ActionMenuItem[] = []
-  if (includeShipment) {
-    items.push({ label: '货件详情', handle: () => openShipment(row.id) })
+  // 装柜/签收/入仓都收进菜单；发海快已直显，不再重复。
+  for (const action of shipmentBusinessActions(row)) {
+    if (action.key === 'seaExpress') {
+      continue
+    }
+    items.push({ label: action.label, handle: () => handleShipmentBusinessAction(action.key, row) })
   }
   if (canReceive.value && row.viewStatus === 'WAREHOUSE_RECEIVED' && row.loadGroup === null) {
     items.push({ label: '合并装柜', handle: () => openLoadGroup(row) })
@@ -614,34 +623,31 @@ onBeforeUnmount(() => {
             </FaTooltip>
           </template>
           <template #actions="{ row }">
-            <div class="gap-1 grid grid-cols-2">
+            <div class="flex gap-1 items-center">
               <FaButton
-                v-for="action in shipmentBusinessActions(row)"
-                :key="action.key"
+                variant="ghost"
+                size="sm"
+                class="min-h-11 sm:min-h-8"
+                :aria-label="`${row.purchaseOrder.orderNo} ${formatShipmentNumber(row.partNumber)}：货件详情`"
+                @click="openShipment(row.id)"
+              >
+                货件详情
+              </FaButton>
+              <FaButton
+                v-if="canSeaExpressShipment(row)"
                 variant="ghost"
                 size="sm"
                 class="text-primary min-h-11 sm:min-h-8"
-                @click="handleShipmentBusinessAction(action.key, row)"
+                :aria-label="`${row.purchaseOrder.orderNo} ${formatShipmentNumber(row.partNumber)}：发海快`"
+                @click="handleShipmentBusinessAction('seaExpress', row)"
               >
-                {{ action.label }}
+                发海快
               </FaButton>
-              <FaButton v-if="shipmentBusinessActions(row).length <= 1" variant="ghost" size="sm" class="min-h-11 sm:min-h-8" :aria-label="`${row.purchaseOrder.orderNo} ${formatShipmentNumber(row.partNumber)}：货件详情`" @click="openShipment(row.id)">
-                货件详情
-              </FaButton>
-              <FaButton v-if="shipmentBusinessActions(row).length === 0" variant="ghost" size="sm" class="min-h-11 sm:min-h-8" :aria-label="`${row.purchaseOrder.orderNo}：采购详情`" @click="openOrder(row.purchaseOrder.id)">
-                采购详情
-              </FaButton>
-              <FaButton v-if="shipmentBusinessActions(row).length === 2" variant="ghost" size="sm" class="min-h-11 sm:min-h-8 md:hidden" :aria-label="`${row.purchaseOrder.orderNo} ${formatShipmentNumber(row.partNumber)}：货件详情`" @click="openShipment(row.id)">
-                货件详情
-              </FaButton>
-              <FaButton v-if="shipmentBusinessActions(row).length > 0" variant="ghost" size="sm" class="min-h-11 sm:min-h-8 md:hidden" :aria-label="`${row.purchaseOrder.orderNo}：采购详情`" @click="openOrder(row.purchaseOrder.id)">
-                采购详情
-              </FaButton>
-              <FaDropdown v-if="shipmentBusinessActions(row).length > 0" :items="shipmentDetailItems(row, shipmentBusinessActions(row).length === 2)" align="end">
+              <FaDropdown :items="shipmentMenuItems(row)" align="end">
                 <FaButton
                   variant="ghost"
                   size="icon-sm"
-                  class="min-h-11 min-w-11 hidden md:inline-flex sm:min-h-8 sm:min-w-8"
+                  class="min-h-11 min-w-11 sm:min-h-8 sm:min-w-8"
                   :aria-label="`${row.purchaseOrder.orderNo}：更多操作`"
                 >
                   <FaIcon name="i-lucide:ellipsis-vertical" class="size-4" aria-hidden="true" />

@@ -6,6 +6,7 @@ import { runInNewContext } from 'node:vm'
 import { parseDate } from '@internationalized/date'
 import ts from 'typescript'
 import { computed, reactive, ref, shallowRef, watch } from 'vue'
+import { resolveActionColumnWidth } from '../../src/components/business/QsGenericTable/action-column-width'
 import { buildWarehouseFilterOptions, warehouseFilterFromQuery, warehouseFilterToQuery } from '../../src/views/operations/warehouse-arrivals/logic'
 import { isSeaExpressWarehouse } from '../../src/views/workbenches/sea-express/logic'
 import { buildShipmentRouteQuery, canOpenStorage, formatDestinationWarehouse, formatShipmentNumber, parseShipmentQuery, SHIPMENT_VIEWS, shipmentCountsQuery, shipmentRowAction, shipmentStatusClass, storageStatusClass, storageStatusLabel } from '../../src/views/workbenches/shipments/logic'
@@ -126,6 +127,7 @@ async function pageFixture() {
     shallowRef,
     useTemplateRef: () => ref(null),
     parseDate,
+    resolveActionColumnWidth,
     watch: (...args: Parameters<typeof watch>) => stops.push(watch(...args)),
     defineOptions: () => {},
     useRoute: () => route,
