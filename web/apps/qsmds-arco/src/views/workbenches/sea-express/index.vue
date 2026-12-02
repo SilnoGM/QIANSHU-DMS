@@ -527,8 +527,8 @@ const detailFields = computed(() => detail.value === null
     </FaPageHeader>
     <FaAlert v-if="importError" variant="destructive" :title="t('seaExpress.importFailed')" :description="importError" class="mx-4 mt-4" role="alert" />
     <FaPageMain>
-      <div class="mb-4 flex flex-wrap gap-2 items-center">
-        <QsStatusSwitchToolbar :model-value="status" :items="statusTabs" :aria-label="t('seaExpress.statusFilterLabel')" stretch @update:model-value="selectStatus" />
+      <div class="mb-4 w-full">
+        <QsStatusSwitchToolbar :model-value="status" :items="statusTabs" :aria-label="t('seaExpress.statusFilterLabel')" stretch class="w-full" @update:model-value="selectStatus" />
       </div>
       <QsGenericTable
         v-model:page="page" v-model:page-size="pageSize" v-model:search="search"
