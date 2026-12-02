@@ -16,7 +16,10 @@ import {
   SeaExpressRowIdParamDto,
   SeaExpressRowListQueryDto,
   SeaExpressRowPageDto,
+  SeaExpressReverseDto,
   SeaExpressRowUpdateDto,
+  SeaExpressSettleDto,
+  SeaExpressSettleResultDto,
   SeaExpressVendorParamDto,
   VoidSeaExpressDto,
 } from './sea-express.dto'
@@ -24,6 +27,7 @@ import { readSeaExpressBillUpload, type SeaExpressBillUploadRequest } from './se
 import { SeaExpressBillService } from './sea-express-bill.service'
 import { SeaExpressDispatchService, type SeaExpressCommandContext } from './sea-express-dispatch.service'
 import { SeaExpressQueryService } from './sea-express-query.service'
+import { SeaExpressSettlementService } from './sea-express-settlement.service'
 
 function contract(operationId: string, mutation = false, errors: ApiContractErrorOptions[] = []) {
   return ApiApplicationContract({
@@ -71,6 +75,7 @@ export class SeaExpressController {
     private readonly queries: SeaExpressQueryService,
     private readonly dispatchService: SeaExpressDispatchService,
     private readonly billService: SeaExpressBillService,
+    private readonly settlementService: SeaExpressSettlementService,
   ) {}
 
   @Get(':vendor/rows')
@@ -161,5 +166,31 @@ export class SeaExpressController {
       { shipmentId: dto.shipmentId, shipmentNo: dto.shipmentNo },
       dto.version,
     )
+  }
+
+  @Post(':vendor/rows/:id/settle')
+  @RequirePermissions(SEA_EXPRESS_PERMISSIONS.SETTLE)
+  @HttpCode(HttpStatus.OK)
+  @ApiContractResponse({ status: HttpStatus.OK, type: SeaExpressSettleResultDto })
+  @contract('sea_express_settle_row', true, [notFound, conflict])
+  settle(
+    @Param() params: SeaExpressRowIdParamDto,
+    @Body() dto: SeaExpressSettleDto,
+    @Req() request: object,
+  ): Promise<SeaExpressSettleResultDto> {
+    return this.settlementService.settle(context(request), vendorFromPath(params.vendor), params.id, dto)
+  }
+
+  @Post(':vendor/rows/:id/settle-reverse')
+  @RequirePermissions(SEA_EXPRESS_PERMISSIONS.SETTLE_REVERSE)
+  @HttpCode(HttpStatus.OK)
+  @ApiContractResponse({ status: HttpStatus.OK, type: SeaExpressRowDto })
+  @contract('sea_express_reverse_settlement', true, [notFound, conflict])
+  reverseSettlement(
+    @Param() params: SeaExpressRowIdParamDto,
+    @Body() dto: SeaExpressReverseDto,
+    @Req() request: object,
+  ): Promise<SeaExpressRowDto> {
+    return this.settlementService.reverse(context(request), vendorFromPath(params.vendor), params.id, dto)
   }
 }

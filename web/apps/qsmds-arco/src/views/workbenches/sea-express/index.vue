@@ -329,6 +329,112 @@ async function submitLink(): Promise<void> {
   }
 }
 
+const canSettle = computed(() => auth('sea-express:settle'))
+const canReverseSettlement = computed(() => auth('sea-express:settle-reverse'))
+
+const settleTarget = shallowRef<SeaExpressRowDto | null>(null)
+const settleRateSource = ref<'EMBEDDED' | 'SYSTEM' | 'MANUAL'>('EMBEDDED')
+const settleManualRate = ref('')
+const settling = ref(false)
+const settleError = ref<string | null>(null)
+const settleVisible = computed({ get: () => settleTarget.value !== null, set: (value) => {
+  if (!value) {
+    settleTarget.value = null
+  }
+} })
+const settleRateSourceOptions = computed(() => [
+  { value: 'EMBEDDED', label: t('seaExpress.rateEmbedded') },
+  { value: 'SYSTEM', label: t('seaExpress.rateSystem') },
+  { value: 'MANUAL', label: t('seaExpress.rateManual') },
+])
+
+function openSettle(row: SeaExpressRowDto): void {
+  settleTarget.value = row
+  settleRateSource.value = row.billEmbeddedRate === null ? 'SYSTEM' : 'EMBEDDED'
+  settleManualRate.value = ''
+  settleError.value = null
+}
+
+async function submitSettle(): Promise<void> {
+  if (settleTarget.value === null || settling.value) {
+    return
+  }
+  if (settleRateSource.value === 'MANUAL' && settleManualRate.value.trim() === '') {
+    settleError.value = t('seaExpress.manualRateRequired')
+    return
+  }
+  settling.value = true
+  settleError.value = null
+  try {
+    const target = settleTarget.value
+    const response = await seaExpressApi.settle(vendor.value, target.id, {
+      rateSource: settleRateSource.value,
+      ...(settleRateSource.value === 'MANUAL' ? { rate: settleManualRate.value.trim() } : {}),
+      requestKey: crypto.randomUUID(),
+      version: target.version,
+    }, new AbortController().signal)
+    toast.success(t('seaExpress.settleSuccess', { amount: response.data.settlementAmountCny ?? '0.00' }))
+    settleTarget.value = null
+    if (detail.value?.id === target.id) {
+      detail.value = response.data.row
+    }
+    void load()
+  }
+  catch (cause) {
+    settleError.value = cause instanceof Error ? cause.message : t('seaExpress.requestFailed')
+  }
+  finally {
+    settling.value = false
+  }
+}
+
+const reverseTarget = shallowRef<SeaExpressRowDto | null>(null)
+const reverseReason = ref('')
+const reversing = ref(false)
+const reverseError = ref<string | null>(null)
+const reverseVisible = computed({ get: () => reverseTarget.value !== null, set: (value) => {
+  if (!value) {
+    reverseTarget.value = null
+  }
+} })
+
+function openReverse(row: SeaExpressRowDto): void {
+  reverseTarget.value = row
+  reverseReason.value = ''
+  reverseError.value = null
+}
+
+async function submitReverse(): Promise<void> {
+  if (reverseTarget.value === null || reversing.value) {
+    return
+  }
+  if (reverseReason.value.trim() === '') {
+    reverseError.value = t('seaExpress.reverseReasonPlaceholder')
+    return
+  }
+  reversing.value = true
+  reverseError.value = null
+  try {
+    const target = reverseTarget.value
+    const response = await seaExpressApi.reverseSettlement(vendor.value, target.id, {
+      reason: reverseReason.value.trim(),
+      requestKey: crypto.randomUUID(),
+    }, new AbortController().signal)
+    toast.success(t('seaExpress.reverseSuccess'))
+    reverseTarget.value = null
+    if (detail.value?.id === target.id) {
+      detail.value = response.data
+    }
+    void load()
+  }
+  catch (cause) {
+    reverseError.value = cause instanceof Error ? cause.message : t('seaExpress.requestFailed')
+  }
+  finally {
+    reversing.value = false
+  }
+}
+
 const detailFields = computed(() => detail.value === null
   ? []
   : [
@@ -427,6 +533,20 @@ const detailFields = computed(() => detail.value === null
               @click="openLink(row)"
             >
               {{ t('seaExpress.linkAction') }}
+            </FaButton>
+            <FaButton
+              v-if="canSettle && (row.status === 'BILLED' || row.status === 'BILL_ONLY')"
+              variant="ghost" size="sm" class="min-h-11 sm:min-h-8"
+              @click="openSettle(row)"
+            >
+              {{ t('seaExpress.settleAction') }}
+            </FaButton>
+            <FaButton
+              v-if="canReverseSettlement && row.status === 'SETTLED'"
+              variant="ghost" size="sm" class="text-destructive min-h-11 sm:min-h-8"
+              @click="openReverse(row)"
+            >
+              {{ t('seaExpress.reverseAction') }}
             </FaButton>
             <FaButton
               v-if="canVoid && isSeaExpressRowVoidable(row.status)"
@@ -550,6 +670,45 @@ const detailFields = computed(() => detail.value === null
         </FaButton>
         <FaButton :disabled="linking" @click="submitLink">
           {{ t('seaExpress.linkSubmit') }}
+        </FaButton>
+      </template>
+    </QsGenericModal>
+    <QsGenericModal v-model="settleVisible" :title="t('seaExpress.settleTitle')" :description="t('seaExpress.settleHint')" size="md" :submitting="settling">
+      <FaAlert v-if="settleError" variant="destructive" :title="t('seaExpress.requestFailed')" :description="settleError" class="mb-4" role="alert" />
+      <div class="space-y-3">
+        <label class="block space-y-1">
+          <span class="qs-type-meta text-muted-foreground">{{ t('seaExpress.rateSource') }}</span>
+          <FaSelect v-model="settleRateSource" :options="settleRateSourceOptions" :disabled="settling" />
+        </label>
+        <label v-if="settleRateSource === 'MANUAL'" class="block space-y-1">
+          <span class="qs-type-meta text-muted-foreground">{{ t('seaExpress.manualRate') }}</span>
+          <FaInput v-model="settleManualRate" class="w-full" inputmode="decimal" :placeholder="t('seaExpress.manualRatePlaceholder')" :disabled="settling" />
+        </label>
+        <p class="qs-type-meta text-muted-foreground m-0">
+          {{ t('seaExpress.settleFormulaHint') }}
+        </p>
+      </div>
+      <template #footer>
+        <FaButton variant="outline" :disabled="settling" @click="settleTarget = null">
+          {{ t('seaExpress.cancel') }}
+        </FaButton>
+        <FaButton :disabled="settling" @click="submitSettle">
+          {{ t('seaExpress.settleSubmit') }}
+        </FaButton>
+      </template>
+    </QsGenericModal>
+    <QsGenericModal v-model="reverseVisible" :title="t('seaExpress.reverseTitle')" :description="t('seaExpress.reverseHint')" size="sm" :submitting="reversing">
+      <FaAlert v-if="reverseError" variant="destructive" :title="t('seaExpress.requestFailed')" :description="reverseError" class="mb-4" role="alert" />
+      <label class="block space-y-1">
+        <span class="qs-type-meta text-muted-foreground">{{ t('seaExpress.reverseReason') }}</span>
+        <FaInput v-model="reverseReason" class="w-full" maxlength="500" :placeholder="t('seaExpress.reverseReasonPlaceholder')" :disabled="reversing" />
+      </label>
+      <template #footer>
+        <FaButton variant="outline" :disabled="reversing" @click="reverseTarget = null">
+          {{ t('seaExpress.cancel') }}
+        </FaButton>
+        <FaButton variant="destructive" :disabled="reversing" @click="submitReverse">
+          {{ t('seaExpress.reverseSubmit') }}
         </FaButton>
       </template>
     </QsGenericModal>

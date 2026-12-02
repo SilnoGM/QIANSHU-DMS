@@ -185,3 +185,30 @@ export class SeaExpressLinkRowDto {
 
   @ApiProperty({ minimum: 1 }) @IsInt() @Min(1) version!: number
 }
+
+export const SEA_EXPRESS_RATE_SOURCES = ['EMBEDDED', 'SYSTEM', 'MANUAL'] as const
+export type SeaExpressRateSourceValue = (typeof SEA_EXPRESS_RATE_SOURCES)[number]
+
+export class SeaExpressSettleDto {
+  @ApiProperty({ enum: SEA_EXPRESS_RATE_SOURCES, description: '默认账单内嵌汇率，可改选系统汇率或手动输入。' })
+  @IsIn(SEA_EXPRESS_RATE_SOURCES) rateSource!: SeaExpressRateSourceValue
+
+  @ApiPropertyOptional({ type: 'string', example: '4.8000', description: '手动汇率；rateSource=MANUAL 时必填。' })
+  @IsOptional() @IsString() @MaxLength(32) rate?: string
+
+  @ApiProperty({ maxLength: 128, description: '客户端幂等键；同一行重复提交返回原结算结果。' })
+  @IsString() @Matches(NON_BLANK_PATTERN) @MaxLength(128) requestKey!: string
+
+  @ApiProperty({ minimum: 1 }) @IsInt() @Min(1) version!: number
+}
+
+export class SeaExpressReverseDto {
+  @ApiProperty({ maxLength: 500 }) @IsString() @Matches(NON_BLANK_PATTERN) @MaxLength(500) reason!: string
+  @ApiProperty({ maxLength: 128 }) @IsString() @Matches(NON_BLANK_PATTERN) @MaxLength(128) requestKey!: string
+}
+
+export class SeaExpressSettleResultDto {
+  @ApiProperty({ type: SeaExpressRowDto }) row!: SeaExpressRowDto
+  @ApiProperty({ type: 'string', nullable: true }) settlementAmountCny!: string | null
+  @ApiProperty({ type: 'string' }) settlementRate!: string
+}

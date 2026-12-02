@@ -4,9 +4,12 @@ import type {
   SeaExpressBillImportResultDto,
   SeaExpressLinkRowDto,
   SeaExpressListRowsData,
+  SeaExpressReverseDto,
   SeaExpressRowDto,
   SeaExpressRowPageDto,
   SeaExpressRowUpdateDto,
+  SeaExpressSettleDto,
+  SeaExpressSettleResultDto,
   VoidSeaExpressDto,
 } from '../generated/types.gen'
 import api from '../index'
@@ -38,6 +41,10 @@ export function createSeaExpressApi(client: AxiosInstance) {
       client.patch<SeaExpressRowDto>(rowPath(vendor, id), data, write(signal)),
     linkRow: (vendor: SeaExpressVendorPath, id: string, data: SeaExpressLinkRowDto, signal: AbortSignal) =>
       client.post<SeaExpressRowDto>(`${rowPath(vendor, id)}/link`, data, write(signal)),
+    settle: (vendor: SeaExpressVendorPath, id: string, data: SeaExpressSettleDto, signal: AbortSignal) =>
+      client.post<SeaExpressSettleResultDto>(`${rowPath(vendor, id)}/settle`, data, write(signal)),
+    reverseSettlement: (vendor: SeaExpressVendorPath, id: string, data: SeaExpressReverseDto, signal: AbortSignal) =>
+      client.post<SeaExpressRowDto>(`${rowPath(vendor, id)}/settle-reverse`, data, write(signal)),
   }
 }
 
