@@ -118,6 +118,7 @@ onMounted(async () => {
   <nav
     data-slot="qs-status-switch-toolbar"
     class="p-2 border border-border rounded-lg bg-background h-14 relative overflow-hidden"
+    :class="stretch ? 'w-full min-w-0' : ''"
     :aria-label="ariaLabel"
   >
     <div
