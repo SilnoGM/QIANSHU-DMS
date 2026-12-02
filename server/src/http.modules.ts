@@ -23,6 +23,7 @@ import { RolesModule } from './modules/roles/roles.module'
 import { ProxyNodesModule } from './modules/proxy-nodes/proxy-node.module'
 import { AdAccountsModule } from './modules/ad-accounts/ad-account.module'
 import { SalesOrdersModule } from './modules/sales-orders/sales-orders.module'
+import { SeaExpressModule } from './modules/sea-express/sea-express.module'
 import { ShipmentStorageModule } from './modules/shipment-storage/shipment-storage.module'
 import { SlhBillModule } from './modules/slh-bills/slh-bill.module'
 import { SlhReconciliationBatchModule } from './modules/slh-reconciliation-batches/slh-reconciliation-batch.module'
@@ -60,6 +61,7 @@ export const HTTP_MODULES = [
   PackagingCostModule,
   PaymentRecipientsModule,
   ContainerBatchModule,
+  SeaExpressModule,
   SlhBillModule,
   SlhReconciliationBatchModule,
   InvoiceRequestModule,

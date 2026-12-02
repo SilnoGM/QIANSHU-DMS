@@ -38,10 +38,16 @@ export interface ShippingMarkLabelSource {
   readonly excludedProductIds: ReadonlySet<string>
 }
 
-/** 只含产品名的部分；销售单提交通知等处不重复出单前缀与客户名。 */
+/** 只含产品名的部分，不含出单前缀与客户名；STOCK 后缀与单测直接复用。 */
 export type ShippingMarkProductBlockSource = Omit<
   ShippingMarkLabelSource,
   'issuerPrefix' | 'customerName'
+>
+
+/** 只按产品原名拼接的产品名块，不接受别名映射。 */
+export type ProductNameBlockSource = Pick<
+  ShippingMarkProductBlockSource,
+  'products' | 'excludedProductIds'
 >
 
 interface AliasEntry {
@@ -168,7 +174,7 @@ function buildParenthetical(source: ShippingMarkLabelSource): string {
 
 /**
  * 只拼产品名块（别名优先级、数量聚合、排除与截断与唛头后缀完全一致），
- * 不含「（出单前缀-客户名）」。销售单提交通知直接复用这一口径。
+ * 不含「（出单前缀-客户名）」。
  */
 export function buildShippingMarkProductBlock(
   source: ShippingMarkProductBlockSource,
@@ -178,6 +184,21 @@ export function buildShippingMarkProductBlock(
       source.products,
       source.aliases,
       source.defaultAliases,
+      source.excludedProductIds,
+    ).map(aliasItem),
+  )
+}
+
+/**
+ * 只按产品原名拼接：销售单提交通知使用，不读个人别名与产品默认别名，
+ * 数量聚合、补差价排除、行号排序与 438 截断仍与唛头后缀保持一致。
+ */
+export function buildProductNameBlock(source: ProductNameBlockSource): string {
+  return joinAliasItems(
+    buildAliasEntries(
+      source.products,
+      new Map(),
+      new Map(),
       source.excludedProductIds,
     ).map(aliasItem),
   )

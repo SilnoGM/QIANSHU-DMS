@@ -305,6 +305,7 @@ test('权限目录以中文展示现有业务资源', () => {
     'roles',
     'sales-orders',
     'sales-receipts',
+    'sea-express',
     'slh-bills',
     'supplier-payment-profiles',
     'users',
@@ -329,6 +330,7 @@ test('权限目录以中文展示现有业务资源', () => {
   assert.equal(permissionResourceLabel('products'), '产品管理')
   assert.equal(permissionResourceLabel('sales-orders'), '销售订单')
   assert.equal(permissionResourceLabel('sales-receipts'), '销售收款')
+  assert.equal(permissionResourceLabel('sea-express'), '海快')
   assert.equal(permissionResourceLabel('slh-bills'), '顺联航账单')
   assert.equal(permissionResourceLabel('supplier-payment-profiles'), '供应商收款配置')
   assert.equal(permissionResourceLabel('workbench'), '工作台准入')

@@ -273,8 +273,59 @@ enum AuditEventType {
   COMMUNITY_POST_DELETED
   COMMUNITY_POST_HIDDEN
   COMMUNITY_POST_RESTORED
+  /// 海快出货登记、账单导入、关联、结算与撤销。追加在末尾与数据库枚举顺序一致。
+  SEA_EXPRESS_DISPATCHED
+  SEA_EXPRESS_VOIDED
+  SEA_EXPRESS_BILL_IMPORTED
+  SEA_EXPRESS_ROW_UPDATED
+  SEA_EXPRESS_ROW_LINKED
+  SEA_EXPRESS_SETTLED
+  SEA_EXPRESS_SETTLEMENT_REVERSED
 
   @@map("audit_event_type")
+}
+
+/// 海快渠道：顺联航与优集的数据严格分表，本枚举只出现在货件事实与路由层，不用于分表选择。
+enum SeaExpressVendor {
+  SLH
+  YOUJI
+
+  @@map("sea_express_vendor")
+}
+
+/// 海快行状态：出货登记 → 账单补齐 → 已结算；账单导入未命中货件时为待关联。
+enum SeaExpressRowStatus {
+  DISPATCHED
+  BILL_ONLY
+  BILLED
+  SETTLED
+  VOID
+
+  @@map("sea_express_row_status")
+}
+
+enum SeaExpressSettlementStatus {
+  ACTIVE
+  REVERSED
+
+  @@map("sea_express_settlement_status")
+}
+
+/// 结算基准：关联货件时按销售单分摊，无货件时只能计入公司账户。
+enum SeaExpressSettlementBasis {
+  SHIPMENT
+  COMPANY
+
+  @@map("sea_express_settlement_basis")
+}
+
+/// 结算汇率来源：账单内嵌（默认）/ 系统汇率 / 财务手动输入。
+enum SeaExpressRateSource {
+  EMBEDDED
+  SYSTEM
+  MANUAL
+
+  @@map("sea_express_rate_source")
 }
 
 enum RegionLevel {
@@ -419,6 +470,8 @@ enum SalesOrderPaymentOrigin {
   REVIEWED
   /// 代收货款渠道：由顺联航账单对账完成时的结算回填产生，不经过收款申请审核。
   COD_SETTLEMENT
+  /// 海快结算回填：由海快行确认结算时产生，与海运来源分开统计。追加在末尾。
+  SEA_EXPRESS_COD_SETTLEMENT
 
   @@map("sales_order_payment_origin")
 }
@@ -895,6 +948,7 @@ model User {
   purchaseOrderPartsShipped         PurchaseOrderPart[] @relation("PurchaseOrderPartShippedBy")
   purchaseOrderPartsWarehouseReceived PurchaseOrderPart[] @relation("PurchaseOrderPartWarehouseReceivedBy")
   purchaseOrderPartsLoaded          PurchaseOrderPart[] @relation("PurchaseOrderPartLoadedBy")
+  purchaseOrderPartsSeaExpressDispatched PurchaseOrderPart[] @relation("PurchaseOrderPartSeaExpressDispatchedBy")
   purchaseOrderPartsDelivered       PurchaseOrderPart[] @relation("PurchaseOrderPartDeliveredBy")
   purchaseOrderPaymentsCreated      PurchaseOrderPayment[]       @relation("PurchaseOrderPaymentCreatedBy")
   purchaseOrderPaymentsVoided       PurchaseOrderPayment[]       @relation("PurchaseOrderPaymentVoidedBy")
@@ -1473,6 +1527,10 @@ model SalesOrder {
   @@index([currencyCode, orderStatus, customerCityId, orderDate(sort: Desc), id(sort: Desc)], map: "sales_orders_currency_city_date_idx")
   @@index([issuerUserId, orderDate(sort: Desc), id(sort: Desc)], map: "sales_orders_issuer_order_date_id_idx")
   reconciliationSettlements SlhReconciliationSettlement[]
+  slhSeaExpressRows SlhSeaExpressRow[]
+  youjiSeaExpressRows YoujiSeaExpressRow[]
+  slhSeaExpressSettlements SlhSeaExpressSettlement[]
+  youjiSeaExpressSettlements YoujiSeaExpressSettlement[]
   @@map("sales_orders")
 }
 
@@ -1525,10 +1583,15 @@ model SalesOrderPayment {
   exchangeRateCapturedAt DateTime? @map("exchange_rate_captured_at") @db.Timestamptz(6)
   /// 代收回填的溯源锚点：非空时唯一指向产生这笔收款的结算记录；其余来源恒为空。
   slhReconciliationSettlementId String? @unique(map: "sales_order_payments_reconciliation_settlement_key") @map("slh_reconciliation_settlement_id") @db.Uuid
+  /// 海快代收回填锚点：与海运锚点互斥，最多一个非空。
+  slhSeaExpressSettlementId String? @unique(map: "sales_order_payments_slh_sea_express_settlement_key") @map("slh_sea_express_settlement_id") @db.Uuid
+  youjiSeaExpressSettlementId String? @unique(map: "sales_order_payments_youji_sea_express_settlement_key") @map("youji_sea_express_settlement_id") @db.Uuid
   fundPostingBatch FundPostingBatch? @relation("ReceiptPostingBatch", fields: [fundPostingBatchId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   fundReversalBatch FundPostingBatch? @relation("ReceiptReversalBatch", fields: [fundReversalBatchId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   exchangeRate ExchangeRate? @relation(fields: [exchangeRateId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   slhReconciliationSettlement SlhReconciliationSettlement? @relation("SlhReconciliationSettlementPayments", fields: [slhReconciliationSettlementId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  slhSeaExpressSettlement SlhSeaExpressSettlement? @relation("SlhSeaExpressSettlementPayments", fields: [slhSeaExpressSettlementId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  youjiSeaExpressSettlement YoujiSeaExpressSettlement? @relation("YoujiSeaExpressSettlementPayments", fields: [youjiSeaExpressSettlementId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   receiptRequest SalesReceiptRequest?
 
   salesOrder SalesOrder           @relation(fields: [salesOrderId], references: [id], onDelete: Restrict, onUpdate: Restrict)
@@ -1736,6 +1799,12 @@ model PurchaseOrderPart {
   loadedById String? @map("loaded_by_id") @db.Uuid
   loadedRecordedAt DateTime? @map("loaded_recorded_at") @db.Timestamptz(6)
   loadedBy User? @relation("PurchaseOrderPartLoadedBy", fields: [loadedById], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  // 海快出货事实：发海快时一次写入，撤销时清空；与装柜事实并列，驱动在途/签收/订单回退。
+  seaExpressDispatchedAt DateTime? @map("sea_express_dispatched_at") @db.Timestamptz(6)
+  seaExpressDispatchedById String? @map("sea_express_dispatched_by_id") @db.Uuid
+  seaExpressDispatchedRecordedAt DateTime? @map("sea_express_dispatched_recorded_at") @db.Timestamptz(6)
+  seaExpressVendor SeaExpressVendor? @map("sea_express_vendor")
+  seaExpressDispatchedBy User? @relation("PurchaseOrderPartSeaExpressDispatchedBy", fields: [seaExpressDispatchedById], references: [id], onDelete: Restrict, onUpdate: Restrict)
   // 客户签收事实：装柜后一次写入，签收后不可改写、不可清空。
   deliveredAt DateTime? @map("delivered_at") @db.Timestamptz(6)
   deliveredById String? @map("delivered_by_id") @db.Uuid
@@ -1748,6 +1817,8 @@ model PurchaseOrderPart {
   storageRecords   ShipmentStorageRecord[]
   primaryLoadGroups ShipmentLoadGroup[] @relation("ShipmentLoadGroupPrimary")
   loadGroupMemberships ShipmentLoadGroupMember[]
+  slhSeaExpressRows SlhSeaExpressRow[]
+  youjiSeaExpressRows YoujiSeaExpressRow[]
 
   @@unique([id, purchaseOrderId], map: "purchase_order_parts_id_order_id_key")
   @@unique([purchaseOrderId, key], map: "purchase_order_parts_order_id_key_key")
@@ -4366,4 +4437,205 @@ model CommunityPost {
   @@index([status, publishedAt(sort: Desc), id(sort: Desc)], map: "community_posts_status_published_idx")
   @@index([category, status, publishedAt(sort: Desc), id(sort: Desc)], map: "community_posts_category_status_published_idx")
   @@map("community_posts")
+}
+
+/// 顺联航海快行：发海快写入 DMS 段，账单导入/手工补全写入账单段，逐行核对与结算。
+/// 与柜次/装柜明细完全分表；shipment_id 仅在有效行内唯一（部分唯一索引见迁移）。
+model SlhSeaExpressRow {
+  id                        String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  status                    SeaExpressRowStatus @default(DISPATCHED)
+  shipmentId                String?             @map("shipment_id") @db.Uuid
+  shipmentNo                String?             @map("shipment_no") @db.VarChar(64)
+  warehouseValue            String?             @map("warehouse_value") @db.VarChar(64)
+  warehouseLabelSnapshot    String?             @map("warehouse_label_snapshot") @db.VarChar(128)
+  customerName              String?             @map("customer_name") @db.VarChar(128)
+  recipientName             String?             @map("recipient_name") @db.VarChar(128)
+  recipientPhone            String?             @map("recipient_phone") @db.VarChar(64)
+  recipientAddress          String?             @map("recipient_address") @db.VarChar(1000)
+  productNames              String?             @map("product_names") @db.VarChar(1000)
+  salesOrderId              String?             @map("sales_order_id") @db.Uuid
+  salesOrderNo              String?             @map("sales_order_no") @db.VarChar(64)
+  issuerUserId              String?             @map("issuer_user_id") @db.Uuid
+  issuerDisplayName         String?             @map("issuer_display_name") @db.VarChar(128)
+  dispatchedById            String?             @map("dispatched_by_id") @db.Uuid
+  dispatchedAt              DateTime?           @map("dispatched_at") @db.Timestamptz(6)
+  codAmountTwdSnapshot      Decimal?            @map("cod_amount_twd_snapshot") @db.Decimal(30, 2)
+  loadingDate               DateTime?           @map("loading_date") @db.Date
+  transportMode             String              @default("海快") @map("transport_mode") @db.VarChar(64)
+  warehouseReceiptReference String?             @map("warehouse_receipt_reference") @db.VarChar(64)
+  carrierMarkText           String?             @map("carrier_mark_text") @db.VarChar(255)
+  goodsName                 String?             @map("goods_name") @db.VarChar(1000)
+  packageCount              Int?                @map("package_count")
+  grossWeightKg             Decimal?            @map("gross_weight_kg") @db.Decimal(18, 2)
+  dimensionsRaw             String?             @map("dimensions_raw") @db.VarChar(100)
+  unitPriceAmount           Decimal?            @map("unit_price_amount") @db.Decimal(30, 2)
+  volumeCai                 Decimal?            @map("volume_cai") @db.Decimal(24, 2)
+  freightAmountCny          Decimal?            @map("freight_amount_cny") @db.Decimal(30, 2)
+  taxAmountTwd              Decimal?            @map("tax_amount_twd") @db.Decimal(30, 2)
+  oversizeAmountTwd         Decimal?            @map("oversize_amount_twd") @db.Decimal(30, 2)
+  codAmountTwd              Decimal?            @map("cod_amount_twd") @db.Decimal(30, 2)
+  codHandlingAmountTwd      Decimal?            @map("cod_handling_amount_twd") @db.Decimal(30, 2)
+  deliveryFeeCny            Decimal?            @map("delivery_fee_cny") @db.Decimal(30, 2)
+  payableNetAmountCny       Decimal?            @map("payable_net_amount_cny") @db.Decimal(30, 2)
+  recipientInfoRaw          String?             @map("recipient_info_raw") @db.VarChar(2000)
+  billEmbeddedRate          Decimal?            @map("bill_embedded_rate") @db.Decimal(30, 4)
+  codCurrentAmountTwd       Decimal?            @map("cod_current_amount_twd") @db.Decimal(30, 2)
+  codDifferenceAmountTwd    Decimal?            @map("cod_difference_amount_twd") @db.Decimal(30, 2)
+  sourceFileName            String?             @map("source_file_name") @db.VarChar(255)
+  sourceRowNumber           Int?                @map("source_row_number")
+  billImportedAt            DateTime?           @map("bill_imported_at") @db.Timestamptz(6)
+  billImportedById          String?             @map("bill_imported_by_id") @db.Uuid
+  billOverwriteHistory      Json?               @map("bill_overwrite_history") @db.JsonB
+  reconciledAt              DateTime?           @map("reconciled_at") @db.Timestamptz(6)
+  reconciledById            String?             @map("reconciled_by_id") @db.Uuid
+  settledAt                 DateTime?           @map("settled_at") @db.Timestamptz(6)
+  settledById               String?             @map("settled_by_id") @db.Uuid
+  voidedAt                  DateTime?           @map("voided_at") @db.Timestamptz(6)
+  voidedById                String?             @map("voided_by_id") @db.Uuid
+  voidReason                String?             @map("void_reason") @db.VarChar(500)
+  version                   Int                 @default(1)
+  createdAt                 DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt                 DateTime            @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  shipment    PurchaseOrderPart?        @relation(fields: [shipmentId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  salesOrder  SalesOrder?               @relation(fields: [salesOrderId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  settlements SlhSeaExpressSettlement[]
+
+  @@index([status, dispatchedAt(sort: Desc), id(sort: Desc)], map: "slh_sea_express_rows_status_dispatched_idx")
+  @@index([shipmentId], map: "slh_sea_express_rows_shipment_idx")
+  @@index([warehouseReceiptReference], map: "slh_sea_express_rows_receipt_idx")
+  @@map("slh_sea_express_rows")
+}
+
+/// 优集海快行：与顺联航行同构但独立成表，数据严格分离。
+model YoujiSeaExpressRow {
+  id                        String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  status                    SeaExpressRowStatus @default(DISPATCHED)
+  shipmentId                String?             @map("shipment_id") @db.Uuid
+  shipmentNo                String?             @map("shipment_no") @db.VarChar(64)
+  warehouseValue            String?             @map("warehouse_value") @db.VarChar(64)
+  warehouseLabelSnapshot    String?             @map("warehouse_label_snapshot") @db.VarChar(128)
+  customerName              String?             @map("customer_name") @db.VarChar(128)
+  recipientName             String?             @map("recipient_name") @db.VarChar(128)
+  recipientPhone            String?             @map("recipient_phone") @db.VarChar(64)
+  recipientAddress          String?             @map("recipient_address") @db.VarChar(1000)
+  productNames              String?             @map("product_names") @db.VarChar(1000)
+  salesOrderId              String?             @map("sales_order_id") @db.Uuid
+  salesOrderNo              String?             @map("sales_order_no") @db.VarChar(64)
+  issuerUserId              String?             @map("issuer_user_id") @db.Uuid
+  issuerDisplayName         String?             @map("issuer_display_name") @db.VarChar(128)
+  dispatchedById            String?             @map("dispatched_by_id") @db.Uuid
+  dispatchedAt              DateTime?           @map("dispatched_at") @db.Timestamptz(6)
+  codAmountTwdSnapshot      Decimal?            @map("cod_amount_twd_snapshot") @db.Decimal(30, 2)
+  loadingDate               DateTime?           @map("loading_date") @db.Date
+  transportMode             String              @default("海快") @map("transport_mode") @db.VarChar(64)
+  warehouseReceiptReference String?             @map("warehouse_receipt_reference") @db.VarChar(64)
+  carrierMarkText           String?             @map("carrier_mark_text") @db.VarChar(255)
+  goodsName                 String?             @map("goods_name") @db.VarChar(1000)
+  packageCount              Int?                @map("package_count")
+  grossWeightKg             Decimal?            @map("gross_weight_kg") @db.Decimal(18, 2)
+  dimensionsRaw             String?             @map("dimensions_raw") @db.VarChar(100)
+  unitPriceAmount           Decimal?            @map("unit_price_amount") @db.Decimal(30, 2)
+  volumeCai                 Decimal?            @map("volume_cai") @db.Decimal(24, 2)
+  freightAmountCny          Decimal?            @map("freight_amount_cny") @db.Decimal(30, 2)
+  taxAmountTwd              Decimal?            @map("tax_amount_twd") @db.Decimal(30, 2)
+  oversizeAmountTwd         Decimal?            @map("oversize_amount_twd") @db.Decimal(30, 2)
+  codAmountTwd              Decimal?            @map("cod_amount_twd") @db.Decimal(30, 2)
+  codHandlingAmountTwd      Decimal?            @map("cod_handling_amount_twd") @db.Decimal(30, 2)
+  deliveryFeeCny            Decimal?            @map("delivery_fee_cny") @db.Decimal(30, 2)
+  payableNetAmountCny       Decimal?            @map("payable_net_amount_cny") @db.Decimal(30, 2)
+  recipientInfoRaw          String?             @map("recipient_info_raw") @db.VarChar(2000)
+  billEmbeddedRate          Decimal?            @map("bill_embedded_rate") @db.Decimal(30, 4)
+  codCurrentAmountTwd       Decimal?            @map("cod_current_amount_twd") @db.Decimal(30, 2)
+  codDifferenceAmountTwd    Decimal?            @map("cod_difference_amount_twd") @db.Decimal(30, 2)
+  sourceFileName            String?             @map("source_file_name") @db.VarChar(255)
+  sourceRowNumber           Int?                @map("source_row_number")
+  billImportedAt            DateTime?           @map("bill_imported_at") @db.Timestamptz(6)
+  billImportedById          String?             @map("bill_imported_by_id") @db.Uuid
+  billOverwriteHistory      Json?               @map("bill_overwrite_history") @db.JsonB
+  reconciledAt              DateTime?           @map("reconciled_at") @db.Timestamptz(6)
+  reconciledById            String?             @map("reconciled_by_id") @db.Uuid
+  settledAt                 DateTime?           @map("settled_at") @db.Timestamptz(6)
+  settledById               String?             @map("settled_by_id") @db.Uuid
+  voidedAt                  DateTime?           @map("voided_at") @db.Timestamptz(6)
+  voidedById                String?             @map("voided_by_id") @db.Uuid
+  voidReason                String?             @map("void_reason") @db.VarChar(500)
+  version                   Int                 @default(1)
+  createdAt                 DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt                 DateTime            @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  shipment    PurchaseOrderPart?         @relation(fields: [shipmentId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  salesOrder  SalesOrder?                @relation(fields: [salesOrderId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  settlements YoujiSeaExpressSettlement[]
+
+  @@index([status, dispatchedAt(sort: Desc), id(sort: Desc)], map: "youji_sea_express_rows_status_dispatched_idx")
+  @@index([shipmentId], map: "youji_sea_express_rows_shipment_idx")
+  @@index([warehouseReceiptReference], map: "youji_sea_express_rows_receipt_idx")
+  @@map("youji_sea_express_rows")
+}
+
+/// 顺联航海快逐行结算快照；同一行同一时刻只允许一条 ACTIVE（部分唯一索引见迁移）。
+model SlhSeaExpressSettlement {
+  id                    String                     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  rowId                 String                     @map("row_id") @db.Uuid
+  status                SeaExpressSettlementStatus @default(ACTIVE)
+  basis                 SeaExpressSettlementBasis
+  salesOrderId          String?                    @map("sales_order_id") @db.Uuid
+  rateSource            SeaExpressRateSource       @map("rate_source")
+  billEmbeddedRate      Decimal?                   @map("bill_embedded_rate") @db.Decimal(30, 4)
+  settlementRate        Decimal                    @map("settlement_rate") @db.Decimal(30, 4)
+  codAmountTwd          Decimal?                   @map("cod_amount_twd") @db.Decimal(30, 2)
+  ntdSurchargeAmountTwd Decimal?                   @map("ntd_surcharge_amount_twd") @db.Decimal(30, 2)
+  payableAmountCny      Decimal?                   @map("payable_amount_cny") @db.Decimal(30, 2)
+  settlementAmountCny   Decimal?                   @map("settlement_amount_cny") @db.Decimal(30, 2)
+  allocationSnapshot    Json?                      @map("allocation_snapshot") @db.JsonB
+  postingBatchIds       Json?                      @map("posting_batch_ids") @db.JsonB
+  requestKey            String                     @map("request_key") @db.VarChar(128)
+  createdById           String                     @map("created_by_id") @db.Uuid
+  createdAt             DateTime                   @default(now()) @map("created_at") @db.Timestamptz(6)
+  reversedAt            DateTime?                  @map("reversed_at") @db.Timestamptz(6)
+  reversedById          String?                    @map("reversed_by_id") @db.Uuid
+  reversalReason        String?                    @map("reversal_reason") @db.VarChar(500)
+  updatedAt             DateTime                   @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  row        SlhSeaExpressRow      @relation(fields: [rowId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  salesOrder SalesOrder?           @relation(fields: [salesOrderId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  payments   SalesOrderPayment[]   @relation("SlhSeaExpressSettlementPayments")
+
+  @@unique([rowId, requestKey], map: "slh_sea_express_settlements_row_request_key")
+  @@index([rowId, status], map: "slh_sea_express_settlements_row_status_idx")
+  @@map("slh_sea_express_settlements")
+}
+
+/// 优集海快逐行结算快照；与顺联航结算同构、独立成表。
+model YoujiSeaExpressSettlement {
+  id                    String                     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  rowId                 String                     @map("row_id") @db.Uuid
+  status                SeaExpressSettlementStatus @default(ACTIVE)
+  basis                 SeaExpressSettlementBasis
+  salesOrderId          String?                    @map("sales_order_id") @db.Uuid
+  rateSource            SeaExpressRateSource       @map("rate_source")
+  billEmbeddedRate      Decimal?                   @map("bill_embedded_rate") @db.Decimal(30, 4)
+  settlementRate        Decimal                    @map("settlement_rate") @db.Decimal(30, 4)
+  codAmountTwd          Decimal?                   @map("cod_amount_twd") @db.Decimal(30, 2)
+  ntdSurchargeAmountTwd Decimal?                   @map("ntd_surcharge_amount_twd") @db.Decimal(30, 2)
+  payableAmountCny      Decimal?                   @map("payable_amount_cny") @db.Decimal(30, 2)
+  settlementAmountCny   Decimal?                   @map("settlement_amount_cny") @db.Decimal(30, 2)
+  allocationSnapshot    Json?                      @map("allocation_snapshot") @db.JsonB
+  postingBatchIds       Json?                      @map("posting_batch_ids") @db.JsonB
+  requestKey            String                     @map("request_key") @db.VarChar(128)
+  createdById           String                     @map("created_by_id") @db.Uuid
+  createdAt             DateTime                   @default(now()) @map("created_at") @db.Timestamptz(6)
+  reversedAt            DateTime?                  @map("reversed_at") @db.Timestamptz(6)
+  reversedById          String?                    @map("reversed_by_id") @db.Uuid
+  reversalReason        String?                    @map("reversal_reason") @db.VarChar(500)
+  updatedAt             DateTime                   @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  row        YoujiSeaExpressRow    @relation(fields: [rowId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  salesOrder SalesOrder?           @relation(fields: [salesOrderId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  payments   SalesOrderPayment[]   @relation("YoujiSeaExpressSettlementPayments")
+
+  @@unique([rowId, requestKey], map: "youji_sea_express_settlements_row_request_key")
+  @@index([rowId, status], map: "youji_sea_express_settlements_row_status_idx")
+  @@map("youji_sea_express_settlements")
 }

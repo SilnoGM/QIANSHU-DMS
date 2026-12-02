@@ -22,6 +22,7 @@ const PART_LOCK_SELECT = {
   id: true,
   status: true,
   loadedAt: true,
+  seaExpressDispatchedAt: true,
   deliveredAt: true,
   purchaseOrderId: true,
   shipmentNo: true,
@@ -155,8 +156,8 @@ export class PurchaseShipmentDeliveryService {
         if (member.status !== 'ACTIVE') {
           return notAllowed('只有有效货件可以签收')
         }
-        if (member.loadedAt === null) {
-          return notAllowed('货件尚未装柜，不能签收')
+        if (member.loadedAt == null && member.seaExpressDispatchedAt == null) {
+          return notAllowed('货件尚未装柜或发海快，不能签收')
         }
         // 寄仓中的货件归属已转出销售单，物流动作冻结到认领为止。
         if (member.ownershipCurrent?.ownerType === 'STORAGE_POOL') {
@@ -209,7 +210,7 @@ export class PurchaseShipmentDeliveryService {
         where: {
           id: { in: undeliveredIds },
           status: 'ACTIVE',
-          loadedAt: { not: null },
+          OR: [{ loadedAt: { not: null } }, { seaExpressDispatchedAt: { not: null } }],
           deliveredAt: null,
         },
         data: {

@@ -25,6 +25,7 @@ const expectedDictionaries: ReadonlyArray<readonly [string, readonly string[]]> 
     'SLH.SZ.BA.SJJD.HSNP.B5',
     'SLH.DW.FHSNL.4HGYQ.B',
     'YJ.594540.DGHM.ZTBHCG.B.DXM',
+    'YOUJI.SZ.BA.RUIDA.CB.WH.NO.2',
     'QITA',
   ]],
   ['overseas.warehouse', [
@@ -45,15 +46,15 @@ const expectedDictionaries: ReadonlyArray<readonly [string, readonly string[]]> 
   ['warehouse.packaging_type', ['WOODEN_BOX', 'WOODEN_FRAME']],
 ]
 const expectedRoles: ReadonlyArray<readonly [string, number]> = [
-  ['finance_staff', 31],
-  ['operations_staff', 36],
-  ['purchasing_staff', 22],
+  ['finance_staff', 35],
+  ['operations_staff', 39],
+  ['purchasing_staff', 25],
 ]
 const expectedRolePermissionCodes: ReadonlyArray<
   readonly [string, readonly string[]]
 > = [
-  ['operations_staff', ['ad-accounts:read', 'shipment-storage:release', 'purchase-orders:price-revision', 'machine-viewings:update']],
-  ['purchasing_staff', ['ad-accounts:manage', 'ad-accounts:read', 'shipment-storage:release', 'purchase-orders:price-revision', 'machine-viewings:update']],
+  ['operations_staff', ['ad-accounts:read', 'shipment-storage:release', 'purchase-orders:price-revision', 'machine-viewings:update', 'sea-express:dispatch', 'sea-express:read', 'sea-express:void']],
+  ['purchasing_staff', ['ad-accounts:manage', 'ad-accounts:read', 'shipment-storage:release', 'purchase-orders:price-revision', 'machine-viewings:update', 'sea-express:dispatch', 'sea-express:read', 'sea-express:void']],
 ]
 const expectedRuleShapes: Readonly<Record<string, string>> = {
   ADVERTISING_RECHARGE_NO: 'FIXED(AD) SEP(/) DATE(YYYYMMDD) SEP(-) SEQ(4)',

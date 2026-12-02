@@ -23,6 +23,7 @@ const SHIPMENT_PROGRESS_SELECT = {
   id: true,
   status: true,
   loadedAt: true,
+  seaExpressDispatchedAt: true,
   shippedAt: true,
   warehouseReceivedAt: true,
   items: {
@@ -40,6 +41,7 @@ const SHIPMENT_DELIVERY_SELECT = {
   partNumber: true,
   status: true,
   loadedAt: true,
+  seaExpressDispatchedAt: true,
   deliveredAt: true,
 } as const satisfies PrismaTypes.PurchaseOrderPartSelect
 
@@ -115,7 +117,7 @@ export async function readSalesOrderShipmentFacts(
       allLoaded = false
       break
     }
-    if (part.loadedAt === null) allLoaded = false
+    if (part.loadedAt == null && part.seaExpressDispatchedAt == null) allLoaded = false
     for (const item of part.items) {
       const sourceId = item.line.sourceSalesOrderLineId
       if (sourceId !== null) receivedBySource.set(sourceId, (receivedBySource.get(sourceId) ?? 0) + item.quantity)

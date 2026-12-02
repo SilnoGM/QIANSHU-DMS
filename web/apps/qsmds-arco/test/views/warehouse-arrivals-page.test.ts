@@ -6,6 +6,7 @@ import test from 'node:test'
 import { runInNewContext } from 'node:vm'
 import ts from 'typescript'
 import { compile, computed, createRenderer, defineComponent, effectScope, h, nextTick, reactive, ref, shallowRef, watch } from 'vue'
+import { resolveActionColumnWidth } from '../../src/components/business/QsGenericTable/action-column-width'
 import * as arrivalLogic from '../../src/views/operations/warehouse-arrivals/logic'
 import { useShippingInfoData } from '../../src/views/operations/warehouse-arrivals/use-shipping-info'
 import { useWarehouseArrivalData } from '../../src/views/operations/warehouse-arrivals/use-warehouse-arrival-data'
@@ -64,6 +65,7 @@ async function fixture(initialQuery: Record<string, string> = {}) {
   const state = scope.run(() => runInNewContext(ts.transpileModule(`${script}\n;({ enabled, activeView, activeWarehouse, query, rows, tabs, warehouseTabs, keyword, page, pageSize, packagingShipment, shippingInfoVisible, shippingInfoShipment, shippingInfoSalesOrder, shippingInfoError, closeShippingInfo, loadShippingInfo, selectView, selectWarehouse, search, paginate, handleAction, refresh, viewOrderFromShipment, shipmentClosed })`, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.None } }).outputText, {
     ...arrivalLogic,
     computed,
+    resolveActionColumnWidth,
     ref,
     shallowRef,
     watch,
@@ -81,6 +83,7 @@ async function fixture(initialQuery: Record<string, string> = {}) {
     ] }), error: ref(null), missing: ref(false) }),
     useWarehouseArrivalData: (...args: Parameters<typeof useWarehouseArrivalData>) => useWarehouseArrivalData(args[0], args[1], args[2], args[3], api, api),
     useShippingInfoData: (...args: Parameters<typeof useShippingInfoData>) => useShippingInfoData(args[0], args[1], salesApi),
+    useSalesOrderDetail: () => ({ detail: ref(null), loading: ref(false), error: ref<string | null>(null), load: () => {} }),
     defineOptions: () => {},
     onMounted: (callback: () => void) => lifecycle.mount = callback,
     onActivated: (callback: () => void) => lifecycle.activate = callback,
@@ -389,14 +392,14 @@ test('缺少销售查看权限不出货信息，撤权或身份变化中止读�
   assert.equal(f.state.shippingInfoSalesOrder.value, null)
 })
 
-test('大熊猫仓已到仓货件的海快出货只轻提示，不读取详情、提报包装或修改货件', async (context) => {
+test('大熊猫仓已到仓货件的海快改为打开登记弹窗，不读取详情、提报包装或修改货件', async (context) => {
   const f = await fixture()
   context.after(f.dispose)
   const row = { id: 'panda-part', viewStatus: 'WAREHOUSE_RECEIVED', destinationWarehouseValue: 'YJ.594540.DGHM.ZTBHCG.B.DXM' }
   const requestCount = f.calls.length
   const before = JSON.stringify(f.state.rows.value)
   f.state.handleAction('seaExpress', row)
-  assert.deepEqual(f.info, ['warehouseArrivals.seaExpressUnavailable'])
+  assert.deepEqual(f.info, [])
   assert.equal(f.state.packagingShipment.value, null)
   assert.equal(f.calls.length, requestCount)
   assert.equal(JSON.stringify(f.state.rows.value), before)
@@ -412,5 +415,14 @@ test('大熊猫仓已到仓货件的海快出货只轻提示，不读取详情�
   f.permission.value = true
   f.lifecycle.deactivate!()
   f.state.handleAction('seaExpress', row)
-  assert.equal(f.info.length, 1)
+  assert.equal(f.info.length, 0)
+})
+
+test('到仓操作列直显业务动作，货件/销售/采购详情收进更多菜单', async () => {
+  const source = await readFile(new URL('../../src/views/operations/warehouse-arrivals/index.vue', import.meta.url), 'utf8')
+  assert.match(source, /v-for="action in arrivalBusinessActions\(row\)"/u)
+  assert.match(source, /:items="arrivalDetailItems\(row\)"/u)
+  assert.match(source, /label: '货件详情'/u)
+  assert.match(source, /label: '销售详情'/u)
+  assert.match(source, /label: '采购详情'/u)
 })

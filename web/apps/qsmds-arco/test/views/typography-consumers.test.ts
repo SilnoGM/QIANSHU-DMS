@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
 // eslint-disable-next-line test/no-import-node-test -- 排版消费契约只需静态检查模板，不需要浏览器环境。
 import test from 'node:test'
+import { fileURLToPath } from 'node:url'
 
 function readRelativeSource(relativePath: string) {
   return readFileSync(new URL(relativePath, import.meta.url), 'utf8')
@@ -112,4 +114,22 @@ test('独立拼贴登录页使用新页壳、Fa 表单和忘记密码提示', ()
   assert.match(form, /请联系管理员重置/u)
   assert.match(form, /登录系统/u)
   assert.doesNotMatch(form, /card-logo/u)
+})
+
+test('FaTag 不传 size 属性，避免 UnoCSS attributify 把标签撑成容器尺寸', () => {
+  const sourceRoot = fileURLToPath(new URL('../../src/', import.meta.url))
+  const offenders: string[] = []
+  for (const relativePath of readdirSync(sourceRoot, { recursive: true })) {
+    if (!relativePath.endsWith('.vue')) {
+      continue
+    }
+    const source = readFileSync(join(sourceRoot, relativePath), 'utf8')
+    for (const tag of source.matchAll(/<FaTag\b[^>]*>/gu)) {
+      if (/\ssize=/u.test(tag[0])) {
+        offenders.push(relativePath)
+        break
+      }
+    }
+  }
+  assert.deepEqual(offenders, [])
 })

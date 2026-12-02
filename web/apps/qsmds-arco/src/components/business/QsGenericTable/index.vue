@@ -66,6 +66,8 @@ const props = withDefaults(defineProps<{
   rowClass?: TableProps<TData>['rowClass']
   searchable?: boolean
   searchPlaceholder?: string
+  /** 搜索框自身宽度类；默认 sm-max-w-80，需要更长的搜索框时由页面覆盖。 */
+  searchInputClass?: string
   /** 桌面表格可选多选；移动端卡片列表不渲染选择列，批量入口由页面自行隐藏。 */
   selectable?: boolean
   selectionDisabled?: (row: TData, index: number) => boolean
@@ -92,6 +94,7 @@ const props = withDefaults(defineProps<{
   rowKey: undefined,
   searchable: true,
   searchPlaceholder: '搜索当前业务数据',
+  searchInputClass: 'sm-max-w-80',
   selectable: false,
   selectionDisabled: undefined,
   showColumnSettings: true,
@@ -642,7 +645,7 @@ watch([tableColumns, isNarrow], () => {
           v-if="searchable"
           v-model="searchDraft"
           class="flex-1 basis-full sm-basis-auto"
-          input-class="sm-max-w-80"
+          :input-class="searchInputClass"
           :placeholder="searchPlaceholder"
           @search="handleSearch"
         />

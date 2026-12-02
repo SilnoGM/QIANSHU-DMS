@@ -151,6 +151,63 @@ export const financeWorkbench: RouteRecordMainRaw = {
       ],
     },
     {
+      path: '/qs-finance/invoices',
+      name: 'qsFinanceInvoices',
+      component: () => import('@/layouts/index.vue'),
+      meta: {
+        title: 'workbench.invoiceManagement',
+        icon: 'qs-invoices',
+        // 只用于菜单过滤：组内叶子业务码的并集；直接 URL 准入仍由工作台准入码覆盖。
+        auth: ['invoice-requests:read', 'invoice-requests:review'],
+      },
+      children: [
+        {
+          path: 'approval',
+          name: 'qsFinanceInvoicesApproval',
+          component: () => import('@/views/workbenches/invoices/approval/index.vue'),
+          meta: {
+            title: 'workbench.invoiceApproval',
+            icon: 'qs-invoice-approval',
+            auth: 'invoice-requests:review',
+          },
+        },
+      ],
+    },
+    FundAccountManagement,
+    {
+      // 海快对账与海运账单完全分离：独立分组、独立权限、独立行表。
+      path: '/qs-finance/sea-express',
+      name: 'qsFinanceSeaExpress',
+      component: () => import('@/layouts/index.vue'),
+      meta: {
+        title: 'workbench.seaExpressReconciliation',
+        icon: 'qs-container-management',
+        auth: ['sea-express:reconcile'],
+      },
+      children: [
+        {
+          path: 'slh',
+          name: 'qsFinanceSeaExpressSlh',
+          component: () => import('@/views/workbenches/sea-express/index.vue'),
+          meta: {
+            title: 'workbench.slhSeaExpressReconciliation',
+            icon: 'qs-container-management',
+            auth: 'sea-express:reconcile',
+          },
+        },
+        {
+          path: 'youji',
+          name: 'qsFinanceSeaExpressYouji',
+          component: () => import('@/views/workbenches/sea-express/index.vue'),
+          meta: {
+            title: 'workbench.yujiSeaExpressReconciliation',
+            icon: 'qs-container-management',
+            auth: 'sea-express:reconcile',
+          },
+        },
+      ],
+    },
+    {
       path: '/qs-finance/bill-reconciliation',
       name: 'qsFinanceBillReconciliation',
       component: () => import('@/layouts/index.vue'),
@@ -221,30 +278,6 @@ export const financeWorkbench: RouteRecordMainRaw = {
         },
       ],
     },
-    {
-      path: '/qs-finance/invoices',
-      name: 'qsFinanceInvoices',
-      component: () => import('@/layouts/index.vue'),
-      meta: {
-        title: 'workbench.invoiceManagement',
-        icon: 'qs-invoices',
-        // 只用于菜单过滤：组内叶子业务码的并集；直接 URL 准入仍由工作台准入码覆盖。
-        auth: ['invoice-requests:read', 'invoice-requests:review'],
-      },
-      children: [
-        {
-          path: 'approval',
-          name: 'qsFinanceInvoicesApproval',
-          component: () => import('@/views/workbenches/invoices/approval/index.vue'),
-          meta: {
-            title: 'workbench.invoiceApproval',
-            icon: 'qs-invoice-approval',
-            auth: 'invoice-requests:review',
-          },
-        },
-      ],
-    },
-    FundAccountManagement,
   ],
 }
 
@@ -292,41 +325,86 @@ export const purchaseTransportWorkbench: RouteRecordMainRaw = {
       },
     },
     {
-      path: '/qs-purchase-transport/containers',
-      name: 'qsPurchaseTransportContainers',
-      component: () => import('@/views/workbenches/containers/index.vue'),
+      // 柜次按渠道分组：分组只承载菜单层级，自身不是可访问页面。
+      // 页面沿用既有绝对地址（详情、导入与旧书签都不受影响），分组路径只用于菜单展开与面包屑。
+      path: '/qs-purchase-transport/slh-channel',
+      name: 'qsPurchaseTransportSlhChannel',
+      component: () => import('@/layouts/index.vue'),
       meta: {
-        title: 'workbench.containers',
+        title: 'workbench.slhChannel',
         icon: 'qs-container-management',
-        singleMenu: true,
-        auth: 'container-batches:read',
+        // 只用于菜单过滤：取组内页面的并集；直接 URL 准入由工作台准入码加叶子业务码承担。
+        auth: ['container-batches:read', 'sea-express:read'],
       },
+      children: [
+        {
+          path: '/qs-purchase-transport/containers',
+          name: 'qsPurchaseTransportContainers',
+          component: () => import('@/views/workbenches/containers/index.vue'),
+          meta: {
+            title: 'workbench.containers',
+            icon: 'qs-ocean-containers',
+            auth: 'container-batches:read',
+          },
+        },
+        {
+          path: '/qs-purchase-transport/containers/:id',
+          name: 'qsPurchaseTransportContainerDetail',
+          component: () => import('@/views/workbenches/containers/detail.vue'),
+          meta: {
+            title: 'workbench.containerDetail',
+            icon: 'qs-ocean-containers',
+            menu: false,
+            activeMenu: '/qs-purchase-transport/containers',
+            auth: 'container-batches:read',
+          },
+        },
+        {
+          path: '/qs-purchase-transport/containers/:id/import',
+          name: 'qsPurchaseTransportContainerImport',
+          component: () => import('@/views/workbenches/containers/import/index.vue'),
+          meta: {
+            title: 'workbench.containerImport',
+            icon: 'qs-ocean-containers',
+            menu: false,
+            activeMenu: '/qs-purchase-transport/containers',
+            auth: 'container-batches:update',
+          },
+        },
+        {
+          // 海快没有柜次概念：独立行表与页面，菜单与权限都不复用柜次。
+          path: '/qs-purchase-transport/slh-sea-express',
+          name: 'qsPurchaseTransportSlhSeaExpress',
+          component: () => import('@/views/workbenches/sea-express/index.vue'),
+          meta: {
+            title: 'workbench.slhSeaExpress',
+            icon: 'qs-container-management',
+            auth: 'sea-express:read',
+          },
+        },
+      ],
     },
     {
-      path: '/qs-purchase-transport/containers/:id',
-      name: 'qsPurchaseTransportContainerDetail',
-      component: () => import('@/views/workbenches/containers/detail.vue'),
+      path: '/qs-purchase-transport/yuji-channel',
+      name: 'qsPurchaseTransportYujiChannel',
+      component: () => import('@/layouts/index.vue'),
       meta: {
-        title: 'workbench.containerDetail',
+        title: 'workbench.yujiChannel',
         icon: 'qs-container-management',
-        singleMenu: true,
-        menu: false,
-        activeMenu: '/qs-purchase-transport/containers',
-        auth: 'container-batches:read',
+        auth: ['sea-express:read'],
       },
-    },
-    {
-      path: '/qs-purchase-transport/containers/:id/import',
-      name: 'qsPurchaseTransportContainerImport',
-      component: () => import('@/views/workbenches/containers/import/index.vue'),
-      meta: {
-        title: 'workbench.containerImport',
-        icon: 'qs-container-management',
-        singleMenu: true,
-        menu: false,
-        activeMenu: '/qs-purchase-transport/containers',
-        auth: 'container-batches:update',
-      },
+      children: [
+        {
+          path: '/qs-purchase-transport/yuji-sea-express',
+          name: 'qsPurchaseTransportYujiSeaExpress',
+          component: () => import('@/views/workbenches/sea-express/index.vue'),
+          meta: {
+            title: 'workbench.yujiSeaExpress',
+            icon: 'qs-container-management',
+            auth: 'sea-express:read',
+          },
+        },
+      ],
     },
     {
       path: '/qs-purchase-transport/storage',

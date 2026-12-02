@@ -25,7 +25,7 @@ describe('sales order payment and receipt schema', () => {
       /DEPOSIT\s+PROGRESS\s+INVOICE_TAX\s+BALANCE\s+OTHER\s+(?:\/\/\/[^\n]*\n\s*)?COD_BALANCE\s+@@map\("sales_order_payment_type"\)/u,
     )
     expect(extractPrismaBlock(schema, 'enum', 'SalesOrderPaymentOrigin')).toMatch(
-      /LEGACY\s+REVIEWED\s+(?:\/\/\/[^\n]*\n\s*)?COD_SETTLEMENT\s+@@map\("sales_order_payment_origin"\)/u,
+      /LEGACY\s+REVIEWED\s+(?:\/\/\/[^\n]*\n\s*)?COD_SETTLEMENT\s+(?:\/\/\/[^\n]*\n\s*)?SEA_EXPRESS_COD_SETTLEMENT\s+@@map\("sales_order_payment_origin"\)/u,
     )
     expect(extractPrismaBlock(schema, 'enum', 'SalesOrderDocumentType')).toMatch(
       /ORDER_ISSUANCE_VOUCHER\s+PAYMENT_VOUCHER\s+DELIVERY_RECEIPT\s+@@map\("sales_order_document_type"\)/u,

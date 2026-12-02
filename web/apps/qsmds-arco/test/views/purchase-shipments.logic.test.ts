@@ -6,7 +6,9 @@ import { runInNewContext } from 'node:vm'
 import { parseDate } from '@internationalized/date'
 import ts from 'typescript'
 import { computed, reactive, ref, shallowRef, watch } from 'vue'
+import { resolveActionColumnWidth } from '../../src/components/business/QsGenericTable/action-column-width'
 import { buildWarehouseFilterOptions, warehouseFilterFromQuery, warehouseFilterToQuery } from '../../src/views/operations/warehouse-arrivals/logic'
+import { isSeaExpressWarehouse } from '../../src/views/workbenches/sea-express/logic'
 import { buildShipmentRouteQuery, canOpenStorage, formatDestinationWarehouse, formatShipmentNumber, parseShipmentQuery, SHIPMENT_VIEWS, shipmentCountsQuery, shipmentRowAction, shipmentStatusClass, storageStatusClass, storageStatusLabel } from '../../src/views/workbenches/shipments/logic'
 
 test('货件默认待发货；非法 URL 参数不进入查询', () => {
@@ -44,14 +46,14 @@ test('货件序号不截断，状态绿色采用主题 primary', () => {
 })
 
 test('运输视图可从 URL 恢复，保留筛选并具有状态颜色', () => {
-  for (const view of ['CONTAINER_LOADED', 'DELIVERED'] as const) {
+  for (const view of ['CONTAINER_LOADED', 'SEA_EXPRESS_DISPATCHED', 'DELIVERED'] as const) {
     const query = parseShipmentQuery({ view, keyword: '货件', page: '2' })
     assert.equal(query.view, view)
     assert.equal(buildShipmentRouteQuery(query).view, view)
     assert.deepEqual(shipmentCountsQuery(query), { keyword: '货件' })
     assert.ok(shipmentStatusClass(view))
   }
-  assert.deepEqual(SHIPMENT_VIEWS.slice(-3), ['CONTAINER_LOADED', 'DELIVERED', 'CANCELLED'])
+  assert.deepEqual(SHIPMENT_VIEWS.slice(-3), ['SEA_EXPRESS_DISPATCHED', 'DELIVERED', 'CANCELLED'])
   assert.equal(parseShipmentQuery({ view: 'OVERSEAS_STORAGE' }).view, 'AWAITING_SHIPMENT')
 })
 
@@ -125,6 +127,7 @@ async function pageFixture() {
     shallowRef,
     useTemplateRef: () => ref(null),
     parseDate,
+    resolveActionColumnWidth,
     watch: (...args: Parameters<typeof watch>) => stops.push(watch(...args)),
     defineOptions: () => {},
     useRoute: () => route,
@@ -145,7 +148,9 @@ async function pageFixture() {
         ]
       : [] }), error: ref(null) }),
     useWarehouseArrivalData: () => data,
+    useSalesOrderDetail: () => ({ detail: ref(null), loading: ref(false), error: ref<string | null>(null), load: () => {} }),
     buildWarehouseFilterOptions,
+    isSeaExpressWarehouse,
     warehouseFilterFromQuery,
     warehouseFilterToQuery,
     buildShipmentRouteQuery,
@@ -313,21 +318,21 @@ test('未知选择不导航，仓库统计未完成或失败时不伪造零；�
   assert.equal(f.navigations.length, 0)
 })
 
-test('采运已到仓海快只轻提示，错误视图、货件状态、撤权和停用均不响应', async (context) => {
+test('采运已到仓海快改为打开发海快弹窗，错误视图、撤权和停用均不响应', async (context) => {
   const f = await pageFixture()
   context.after(f.dispose)
   f.route.query.view = 'WAREHOUSE_RECEIVED'
-  f.state.handleTransportAction({ viewStatus: 'WAREHOUSE_RECEIVED' }, 'seaExpress')
-  assert.deepEqual(f.info, ['purchaseShipments.seaExpressUnavailable'])
-  f.state.handleTransportAction({ viewStatus: 'SHIPPED' }, 'seaExpress')
+  f.state.handleTransportAction({ viewStatus: 'WAREHOUSE_RECEIVED', destinationWarehouseValue: 'YJ.594540.DGHM.ZTBHCG.B.DXM' }, 'seaExpress')
+  assert.deepEqual(f.info, [])
+  f.state.handleTransportAction({ viewStatus: 'SHIPPED', destinationWarehouseValue: 'YJ.594540.DGHM.ZTBHCG.B.DXM' }, 'seaExpress')
   f.route.query.view = 'CONTAINER_LOADED'
-  f.state.handleTransportAction({ viewStatus: 'CONTAINER_LOADED' }, 'seaExpress')
+  f.state.handleTransportAction({ viewStatus: 'CONTAINER_LOADED', destinationWarehouseValue: 'YJ.594540.DGHM.ZTBHCG.B.DXM' }, 'seaExpress')
   f.route.query.view = 'WAREHOUSE_RECEIVED'
   f.permission.value = false
-  f.state.handleTransportAction({ viewStatus: 'WAREHOUSE_RECEIVED' }, 'seaExpress')
+  f.state.handleTransportAction({ viewStatus: 'WAREHOUSE_RECEIVED', destinationWarehouseValue: 'YJ.594540.DGHM.ZTBHCG.B.DXM' }, 'seaExpress')
   f.permission.value = true
   f.lifecycle.deactivate!()
-  f.state.handleTransportAction({ viewStatus: 'WAREHOUSE_RECEIVED' }, 'seaExpress')
-  assert.equal(f.info.length, 1)
+  f.state.handleTransportAction({ viewStatus: 'WAREHOUSE_RECEIVED', destinationWarehouseValue: 'YJ.594540.DGHM.ZTBHCG.B.DXM' }, 'seaExpress')
+  assert.equal(f.info.length, 0)
   assert.equal(f.navigations.length, 0)
 })

@@ -8,6 +8,7 @@ import { extractContainerReferenceTokens, type ReferenceField } from './import-m
 const shipmentSelect = {
   ...containerShipmentEligibilitySelect,
   id: true, shipmentNo: true, shippingMarkText: true, trackingNo: true, shippedAt: true,
+  seaExpressDispatchedAt: true,
   purchaseOrder: {
     select: { orderNo: true, purchaseType: true, salesOrder: { select: { orderNo: true, customerName: true } } },
   },
