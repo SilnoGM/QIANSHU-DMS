@@ -245,6 +245,39 @@ export const financeWorkbench: RouteRecordMainRaw = {
       ],
     },
     FundAccountManagement,
+    {
+      // 海快对账与海运账单完全分离：独立分组、独立权限、独立行表。
+      path: '/qs-finance/sea-express',
+      name: 'qsFinanceSeaExpress',
+      component: () => import('@/layouts/index.vue'),
+      meta: {
+        title: 'workbench.seaExpressReconciliation',
+        icon: 'qs-container-management',
+        auth: ['sea-express:reconcile'],
+      },
+      children: [
+        {
+          path: 'slh',
+          name: 'qsFinanceSeaExpressSlh',
+          component: () => import('@/views/workbenches/sea-express/index.vue'),
+          meta: {
+            title: 'workbench.slhSeaExpressReconciliation',
+            icon: 'qs-container-management',
+            auth: 'sea-express:reconcile',
+          },
+        },
+        {
+          path: 'youji',
+          name: 'qsFinanceSeaExpressYouji',
+          component: () => import('@/views/workbenches/sea-express/index.vue'),
+          meta: {
+            title: 'workbench.yujiSeaExpressReconciliation',
+            icon: 'qs-container-management',
+            auth: 'sea-express:reconcile',
+          },
+        },
+      ],
+    },
   ],
 }
 

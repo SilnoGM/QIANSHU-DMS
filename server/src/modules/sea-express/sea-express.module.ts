@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common'
 
 import { PrismaModule } from '../../infrastructure/database/prisma.module'
 import { AuthModule } from '../auth/auth.module'
+import { SeaExpressBillService } from './sea-express-bill.service'
 import { SeaExpressController } from './sea-express.controller'
 import { SeaExpressDispatchService } from './sea-express-dispatch.service'
 import { SeaExpressQueryService } from './sea-express-query.service'
@@ -13,6 +14,6 @@ import { SeaExpressQueryService } from './sea-express-query.service'
 @Module({
   imports: [PrismaModule, AuthModule],
   controllers: [SeaExpressController],
-  providers: [SeaExpressDispatchService, SeaExpressQueryService],
+  providers: [SeaExpressDispatchService, SeaExpressQueryService, SeaExpressBillService],
 })
 export class SeaExpressModule {}

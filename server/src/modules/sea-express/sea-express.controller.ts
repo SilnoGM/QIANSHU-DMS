@@ -1,5 +1,5 @@
-import { Body, Controller, Get, HttpCode, HttpStatus, Param, Post, Query, Req } from '@nestjs/common'
-import { ApiTags } from '@nestjs/swagger'
+import { Body, Controller, Get, HttpCode, HttpStatus, Param, Patch, Post, Query, Req } from '@nestjs/common'
+import { ApiBody, ApiConsumes, ApiTags } from '@nestjs/swagger'
 
 import { getRequestId } from '../../infrastructure/http/request-id.middleware'
 import { ApiApplicationContract } from '../../openapi/api-contract.decorator'
@@ -10,13 +10,18 @@ import { RequirePermissions } from '../auth/decorators/auth.decorators'
 import { SEA_EXPRESS_PERMISSIONS, vendorFromPath } from './sea-express.contract'
 import {
   DispatchSeaExpressDto,
+  SeaExpressBillImportResultDto,
+  SeaExpressLinkRowDto,
   SeaExpressRowDto,
   SeaExpressRowIdParamDto,
   SeaExpressRowListQueryDto,
   SeaExpressRowPageDto,
+  SeaExpressRowUpdateDto,
   SeaExpressVendorParamDto,
   VoidSeaExpressDto,
 } from './sea-express.dto'
+import { readSeaExpressBillUpload, type SeaExpressBillUploadRequest } from './sea-express-bill-multipart'
+import { SeaExpressBillService } from './sea-express-bill.service'
 import { SeaExpressDispatchService, type SeaExpressCommandContext } from './sea-express-dispatch.service'
 import { SeaExpressQueryService } from './sea-express-query.service'
 
@@ -65,6 +70,7 @@ export class SeaExpressController {
   constructor(
     private readonly queries: SeaExpressQueryService,
     private readonly dispatchService: SeaExpressDispatchService,
+    private readonly billService: SeaExpressBillService,
   ) {}
 
   @Get(':vendor/rows')
@@ -109,5 +115,51 @@ export class SeaExpressController {
     @Req() request: object,
   ): Promise<SeaExpressRowDto> {
     return this.dispatchService.void(context(request), vendorFromPath(params.vendor), params.id, dto)
+  }
+
+  @Post(':vendor/bill-import')
+  @RequirePermissions(SEA_EXPRESS_PERMISSIONS.RECONCILE)
+  @HttpCode(HttpStatus.OK)
+  @ApiConsumes('multipart/form-data')
+  @ApiBody({ schema: { type: 'object', properties: { file: { type: 'string', format: 'binary' } }, required: ['file'] } })
+  @ApiContractResponse({ status: HttpStatus.OK, type: SeaExpressBillImportResultDto })
+  @contract('sea_express_import_bill', true, [conflict])
+  async importBill(
+    @Param() params: SeaExpressVendorParamDto,
+    @Req() request: object,
+  ): Promise<SeaExpressBillImportResultDto> {
+    const upload = await readSeaExpressBillUpload(request as unknown as SeaExpressBillUploadRequest)
+    return this.billService.importBill(context(request), vendorFromPath(params.vendor), upload.fileName, upload.buffer)
+  }
+
+  @Patch(':vendor/rows/:id')
+  @RequirePermissions(SEA_EXPRESS_PERMISSIONS.RECONCILE)
+  @ApiContractResponse({ status: HttpStatus.OK, type: SeaExpressRowDto })
+  @contract('sea_express_update_row', true, [notFound, conflict])
+  updateRow(
+    @Param() params: SeaExpressRowIdParamDto,
+    @Body() dto: SeaExpressRowUpdateDto,
+    @Req() request: object,
+  ): Promise<SeaExpressRowDto> {
+    return this.billService.updateRow(context(request), vendorFromPath(params.vendor), params.id, dto)
+  }
+
+  @Post(':vendor/rows/:id/link')
+  @RequirePermissions(SEA_EXPRESS_PERMISSIONS.RECONCILE)
+  @HttpCode(HttpStatus.OK)
+  @ApiContractResponse({ status: HttpStatus.OK, type: SeaExpressRowDto })
+  @contract('sea_express_link_row', true, [notFound, conflict])
+  linkRow(
+    @Param() params: SeaExpressRowIdParamDto,
+    @Body() dto: SeaExpressLinkRowDto,
+    @Req() request: object,
+  ): Promise<SeaExpressRowDto> {
+    return this.billService.linkRow(
+      context(request),
+      vendorFromPath(params.vendor),
+      params.id,
+      { shipmentId: dto.shipmentId, shipmentNo: dto.shipmentNo },
+      dto.version,
+    )
   }
 }

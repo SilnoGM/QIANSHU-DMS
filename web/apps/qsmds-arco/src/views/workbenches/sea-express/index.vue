@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { SeaExpressRowDto } from '@/api/generated/types.gen'
+import type { SeaExpressBillImportResultDto, SeaExpressRowDto, SeaExpressRowUpdateDto } from '@/api/generated/types.gen'
 import type { SeaExpressVendorPath } from '@/api/modules/sea-express'
 import type { QsGenericTableColumn } from '@/components/business/QsGenericTable/logic'
 import seaExpressApi from '@/api/modules/sea-express'
@@ -17,11 +17,17 @@ const route = useRoute()
 const { t } = useI18n()
 const toast = useQsToast()
 const { auth } = useAppAuth()
-const vendor = computed<SeaExpressVendorPath>(() => route.name === 'qsPurchaseTransportSlhSeaExpress' ? 'slh' : 'youji')
-const title = computed(() => t(vendor.value === 'slh' ? 'seaExpress.slhTitle' : 'seaExpress.youjiTitle'))
-const description = computed(() => t(vendor.value === 'slh' ? 'seaExpress.slhDescription' : 'seaExpress.youjiDescription'))
+const isFinance = computed(() => route.name === 'qsFinanceSeaExpressSlh' || route.name === 'qsFinanceSeaExpressYouji')
+const vendor = computed<SeaExpressVendorPath>(() => route.name === 'qsFinanceSeaExpressYouji' || route.name === 'qsPurchaseTransportYujiSeaExpress' ? 'youji' : 'slh')
+const title = computed(() => isFinance.value
+  ? t(vendor.value === 'slh' ? 'workbench.slhSeaExpressReconciliation' : 'workbench.yujiSeaExpressReconciliation')
+  : t(vendor.value === 'slh' ? 'seaExpress.slhTitle' : 'seaExpress.youjiTitle'))
+const description = computed(() => isFinance.value
+  ? t('seaExpress.reconcileDescription')
+  : t(vendor.value === 'slh' ? 'seaExpress.slhDescription' : 'seaExpress.youjiDescription'))
 const canRead = computed(() => auth('sea-express:read'))
 const canVoid = computed(() => auth('sea-express:void'))
+const canReconcile = computed(() => auth('sea-express:reconcile'))
 
 const page = ref(1)
 const pageSize = ref(20)
@@ -163,6 +169,166 @@ async function submitVoid(): Promise<void> {
   }
 }
 
+const importInput = ref<HTMLInputElement | null>(null)
+const XLSX_ACCEPT = '.xlsx'
+const importing = ref(false)
+const importResult = shallowRef<SeaExpressBillImportResultDto | null>(null)
+const importError = ref<string | null>(null)
+const importVisible = computed({ get: () => importResult.value !== null, set: (value) => {
+  if (!value) {
+    importResult.value = null
+  }
+} })
+
+function pickImportFile(): void {
+  importInput.value?.click()
+}
+
+async function onImportFile(event: Event): Promise<void> {
+  const input = event.target as HTMLInputElement
+  const file = input.files?.[0]
+  input.value = ''
+  if (file === undefined) {
+    return
+  }
+  importing.value = true
+  importError.value = null
+  try {
+    const response = await seaExpressApi.importBill(vendor.value, file, new AbortController().signal)
+    importResult.value = response.data
+    toast.success(t('seaExpress.importSuccess', { count: response.data.lineCount }))
+    void load()
+  }
+  catch (cause) {
+    importError.value = cause instanceof Error ? cause.message : t('seaExpress.requestFailed')
+  }
+  finally {
+    importing.value = false
+  }
+}
+
+const EDIT_FIELDS = [
+  ['loadingDate', 'date'],
+  ['transportMode', 'text'],
+  ['warehouseReceiptReference', 'text'],
+  ['carrierMarkText', 'text'],
+  ['goodsName', 'text'],
+  ['packageCount', 'number'],
+  ['grossWeightKg', 'text'],
+  ['dimensionsRaw', 'text'],
+  ['unitPriceAmount', 'text'],
+  ['volumeCai', 'text'],
+  ['freightAmountCny', 'text'],
+  ['taxAmountTwd', 'text'],
+  ['oversizeAmountTwd', 'text'],
+  ['codAmountTwd', 'text'],
+  ['codHandlingAmountTwd', 'text'],
+  ['deliveryFeeCny', 'text'],
+  ['payableNetAmountCny', 'text'],
+  ['billEmbeddedRate', 'text'],
+  ['recipientInfoRaw', 'text'],
+] as const
+
+const editTarget = shallowRef<SeaExpressRowDto | null>(null)
+const editDraft = ref<Record<string, string>>({})
+const editError = ref<string | null>(null)
+const savingEdit = ref(false)
+const editVisible = computed({ get: () => editTarget.value !== null, set: (value) => {
+  if (!value) {
+    editTarget.value = null
+  }
+} })
+
+function openEdit(row: SeaExpressRowDto): void {
+  editTarget.value = row
+  editError.value = null
+  editDraft.value = Object.fromEntries(EDIT_FIELDS.map(([key]) => {
+    const value = row[key]
+    return [key, value === null || value === undefined ? '' : String(value)]
+  }))
+}
+
+async function saveEdit(): Promise<void> {
+  if (editTarget.value === null || savingEdit.value) {
+    return
+  }
+  savingEdit.value = true
+  editError.value = null
+  try {
+    const payload = { version: editTarget.value.version } as Record<string, unknown>
+    for (const [key, kind] of EDIT_FIELDS) {
+      const value = editDraft.value[key]?.trim() ?? ''
+      if (kind === 'number') {
+        payload[key] = value === '' ? null : Number(value)
+      }
+      else {
+        payload[key] = value === '' ? null : value
+      }
+    }
+    payload.transportMode = payload.transportMode ?? '海快'
+    const response = await seaExpressApi.updateRow(vendor.value, editTarget.value.id, payload as unknown as SeaExpressRowUpdateDto, new AbortController().signal)
+    toast.success(t('seaExpress.editSuccess'))
+    editTarget.value = null
+    if (detail.value?.id === response.data.id) {
+      detail.value = response.data
+    }
+    void load()
+  }
+  catch (cause) {
+    editError.value = cause instanceof Error ? cause.message : t('seaExpress.requestFailed')
+  }
+  finally {
+    savingEdit.value = false
+  }
+}
+
+const linkTarget = shallowRef<SeaExpressRowDto | null>(null)
+const linkShipmentNo = ref('')
+const linking = ref(false)
+const linkError = ref<string | null>(null)
+const linkVisible = computed({ get: () => linkTarget.value !== null, set: (value) => {
+  if (!value) {
+    linkTarget.value = null
+  }
+} })
+
+function openLink(row: SeaExpressRowDto): void {
+  linkTarget.value = row
+  linkShipmentNo.value = ''
+  linkError.value = null
+}
+
+async function submitLink(): Promise<void> {
+  if (linkTarget.value === null || linking.value) {
+    return
+  }
+  if (linkShipmentNo.value.trim() === '') {
+    linkError.value = t('seaExpress.linkShipmentRequired')
+    return
+  }
+  linking.value = true
+  linkError.value = null
+  try {
+    const target = linkTarget.value
+    const response = await seaExpressApi.linkRow(vendor.value, target.id, {
+      shipmentNo: linkShipmentNo.value.trim(),
+      version: target.version,
+    }, new AbortController().signal)
+    toast.success(t('seaExpress.linkSuccess'))
+    linkTarget.value = null
+    if (detail.value?.id === target.id) {
+      detail.value = response.data
+    }
+    void load()
+  }
+  catch (cause) {
+    linkError.value = cause instanceof Error ? cause.message : t('seaExpress.requestFailed')
+  }
+  finally {
+    linking.value = false
+  }
+}
+
 const detailFields = computed(() => detail.value === null
   ? []
   : [
@@ -203,7 +369,15 @@ const detailFields = computed(() => detail.value === null
 
 <template>
   <div class="min-w-0">
-    <FaPageHeader :title="title" :description="description" />
+    <FaPageHeader :title="title" :description="description">
+      <div class="flex flex-wrap gap-2">
+        <input ref="importInput" type="file" :accept="XLSX_ACCEPT" class="hidden" @change="onImportFile">
+        <FaButton v-if="canReconcile" :disabled="importing" @click="pickImportFile">
+          <FaIcon name="i-lucide:upload" aria-hidden="true" />{{ importing ? t('seaExpress.importing') : t('seaExpress.importBill') }}
+        </FaButton>
+      </div>
+    </FaPageHeader>
+    <FaAlert v-if="importError" variant="destructive" :title="t('seaExpress.importFailed')" :description="importError" class="mx-4 mt-4" role="alert" />
     <FaPageMain>
       <div class="mb-4 flex flex-wrap gap-2 items-center justify-between">
         <QsStatusSwitchToolbar :model-value="status" :items="statusTabs" :aria-label="t('seaExpress.statusFilterLabel')" @update:model-value="selectStatus" />
@@ -241,6 +415,20 @@ const detailFields = computed(() => detail.value === null
               {{ t('seaExpress.detail') }}
             </FaButton>
             <FaButton
+              v-if="canReconcile && row.status !== 'SETTLED' && row.status !== 'VOID'"
+              variant="ghost" size="sm" class="min-h-11 sm:min-h-8"
+              @click="openEdit(row)"
+            >
+              {{ t('seaExpress.editAction') }}
+            </FaButton>
+            <FaButton
+              v-if="canReconcile && row.status === 'BILL_ONLY'"
+              variant="ghost" size="sm" class="min-h-11 sm:min-h-8"
+              @click="openLink(row)"
+            >
+              {{ t('seaExpress.linkAction') }}
+            </FaButton>
+            <FaButton
               v-if="canVoid && isSeaExpressRowVoidable(row.status)"
               variant="ghost" size="sm" class="text-destructive min-h-11 sm:min-h-8"
               @click="openVoid(row)"
@@ -275,6 +463,93 @@ const detailFields = computed(() => detail.value === null
         </FaButton>
         <FaButton variant="destructive" :disabled="voiding" @click="submitVoid">
           {{ t('seaExpress.voidSubmit') }}
+        </FaButton>
+      </template>
+    </QsGenericModal>
+    <QsGenericModal v-model="importVisible" :title="t('seaExpress.importResultTitle')" size="md">
+      <dl v-if="importResult" class="m-0 gap-3 grid grid-cols-2 sm:grid-cols-4">
+        <div>
+          <dt class="qs-type-meta text-muted-foreground">
+            {{ t('seaExpress.importLineCount') }}
+          </dt>
+          <dd class="qs-type-data-emphasis m-0 mt-1">
+            {{ importResult.lineCount }}
+          </dd>
+        </div>
+        <div>
+          <dt class="qs-type-meta text-muted-foreground">
+            {{ t('seaExpress.importMatched') }}
+          </dt>
+          <dd class="qs-type-data-emphasis m-0 mt-1">
+            {{ importResult.matched }}
+          </dd>
+        </div>
+        <div>
+          <dt class="qs-type-meta text-muted-foreground">
+            {{ t('seaExpress.importOverwritten') }}
+          </dt>
+          <dd class="qs-type-data-emphasis m-0 mt-1">
+            {{ importResult.overwritten }}
+          </dd>
+        </div>
+        <div>
+          <dt class="qs-type-meta text-muted-foreground">
+            {{ t('seaExpress.importCreated') }}
+          </dt>
+          <dd class="qs-type-data-emphasis m-0 mt-1">
+            {{ importResult.created }}
+          </dd>
+        </div>
+      </dl>
+      <div v-if="importResult && importResult.rejected.length > 0" class="mt-4 space-y-2">
+        <p class="qs-type-body-medium text-destructive m-0">
+          {{ t('seaExpress.importRejected', { count: importResult.rejected.length }) }}
+        </p>
+        <ul class="m-0 pl-5 space-y-1">
+          <li v-for="item in importResult.rejected" :key="item.sourceRowNumber" class="qs-type-data">
+            {{ t('seaExpress.importRejectedLine', { row: item.sourceRowNumber, reason: item.reason }) }}
+          </li>
+        </ul>
+      </div>
+      <template #footer>
+        <FaButton @click="importResult = null">
+          {{ t('seaExpress.close') }}
+        </FaButton>
+      </template>
+    </QsGenericModal>
+    <QsGenericDrawer v-model="editVisible" :title="t('seaExpress.editTitle')" :description="editTarget?.shipmentNo ?? undefined" size="lg" :submitting="savingEdit">
+      <FaAlert v-if="editError" variant="destructive" :title="t('seaExpress.requestFailed')" :description="editError" class="mb-4" role="alert" />
+      <div class="gap-3 grid grid-cols-1 sm:grid-cols-2">
+        <label v-for="[key, kind] in EDIT_FIELDS" :key="key" class="block space-y-1" :class="key === 'recipientInfoRaw' ? 'sm:col-span-2' : ''">
+          <span class="qs-type-meta text-muted-foreground">{{ t(`seaExpress.fields.${key}`) }}</span>
+          <FaInput
+            v-model="editDraft[key]" class="w-full"
+            :type="kind === 'date' ? 'date' : kind === 'number' ? 'number' : 'text'"
+            :disabled="savingEdit"
+          />
+        </label>
+      </div>
+      <template #footer>
+        <FaButton variant="outline" :disabled="savingEdit" @click="editTarget = null">
+          {{ t('seaExpress.cancel') }}
+        </FaButton>
+        <FaButton :disabled="savingEdit" @click="saveEdit">
+          {{ t('seaExpress.save') }}
+        </FaButton>
+      </template>
+    </QsGenericDrawer>
+    <QsGenericModal v-model="linkVisible" :title="t('seaExpress.linkTitle')" :description="t('seaExpress.linkHint')" size="sm" :submitting="linking">
+      <FaAlert v-if="linkError" variant="destructive" :title="t('seaExpress.requestFailed')" :description="linkError" class="mb-4" role="alert" />
+      <label class="block space-y-1">
+        <span class="qs-type-meta text-muted-foreground">{{ t('seaExpress.linkShipmentNo') }}</span>
+        <FaInput v-model="linkShipmentNo" class="w-full" :placeholder="t('seaExpress.linkShipmentNoPlaceholder')" :disabled="linking" />
+      </label>
+      <template #footer>
+        <FaButton variant="outline" :disabled="linking" @click="linkTarget = null">
+          {{ t('seaExpress.cancel') }}
+        </FaButton>
+        <FaButton :disabled="linking" @click="submitLink">
+          {{ t('seaExpress.linkSubmit') }}
         </FaButton>
       </template>
     </QsGenericModal>

@@ -118,3 +118,70 @@ export class SeaExpressRowPageDto {
   @ApiProperty({ type: [SeaExpressStatusCountDto], description: '同筛选条件下的各状态数量；与状态筛选无关。' })
   statusCounts!: SeaExpressStatusCountDto[]
 }
+
+export class SeaExpressBillRejectedRowDto {
+  @ApiProperty({ type: 'integer' }) sourceRowNumber!: number
+  @ApiProperty() reason!: string
+}
+
+export class SeaExpressBillImportResultDto {
+  @ApiProperty() fileName!: string
+  @ApiProperty({ type: 'integer' }) lineCount!: number
+  @ApiProperty({ type: 'integer' }) matched!: number
+  @ApiProperty({ type: 'integer' }) created!: number
+  @ApiProperty({ type: 'integer' }) overwritten!: number
+  @ApiProperty({ type: [SeaExpressBillRejectedRowDto] }) readonly rejected!: readonly SeaExpressBillRejectedRowDto[]
+}
+
+/** 手工补全/覆盖账单字段：字段缺省表示不修改，显式 null 表示清空。 */
+export class SeaExpressRowUpdateDto {
+  @ApiProperty({ minimum: 1 }) @IsInt() @Min(1) version!: number
+
+  @ApiPropertyOptional({ type: 'string', format: 'date', nullable: true })
+  @IsOptional() @IsString() loadingDate?: string | null
+
+  @ApiPropertyOptional({ maxLength: 64 })
+  @IsOptional() @IsString() @MaxLength(64) transportMode?: string
+
+  @ApiPropertyOptional({ maxLength: SEA_EXPRESS_TEXT_LIMITS.receipt, nullable: true })
+  @IsOptional() @IsString() @MaxLength(SEA_EXPRESS_TEXT_LIMITS.receipt) warehouseReceiptReference?: string | null
+
+  @ApiPropertyOptional({ maxLength: SEA_EXPRESS_TEXT_LIMITS.carrierMark, nullable: true })
+  @IsOptional() @IsString() @MaxLength(SEA_EXPRESS_TEXT_LIMITS.carrierMark) carrierMarkText?: string | null
+
+  @ApiPropertyOptional({ maxLength: SEA_EXPRESS_TEXT_LIMITS.goodsName, nullable: true })
+  @IsOptional() @IsString() @MaxLength(SEA_EXPRESS_TEXT_LIMITS.goodsName) goodsName?: string | null
+
+  @ApiPropertyOptional({ type: 'integer', nullable: true })
+  @IsOptional() @IsInt() @Min(0) packageCount?: number | null
+
+  @ApiPropertyOptional({ type: 'string', nullable: true })
+  @IsOptional() @IsString() grossWeightKg?: string | null
+
+  @ApiPropertyOptional({ maxLength: SEA_EXPRESS_TEXT_LIMITS.dimensions, nullable: true })
+  @IsOptional() @IsString() @MaxLength(SEA_EXPRESS_TEXT_LIMITS.dimensions) dimensionsRaw?: string | null
+
+  @ApiPropertyOptional({ type: 'string', nullable: true }) @IsOptional() @IsString() unitPriceAmount?: string | null
+  @ApiPropertyOptional({ type: 'string', nullable: true }) @IsOptional() @IsString() volumeCai?: string | null
+  @ApiPropertyOptional({ type: 'string', nullable: true }) @IsOptional() @IsString() freightAmountCny?: string | null
+  @ApiPropertyOptional({ type: 'string', nullable: true }) @IsOptional() @IsString() taxAmountTwd?: string | null
+  @ApiPropertyOptional({ type: 'string', nullable: true }) @IsOptional() @IsString() oversizeAmountTwd?: string | null
+  @ApiPropertyOptional({ type: 'string', nullable: true }) @IsOptional() @IsString() codAmountTwd?: string | null
+  @ApiPropertyOptional({ type: 'string', nullable: true }) @IsOptional() @IsString() codHandlingAmountTwd?: string | null
+  @ApiPropertyOptional({ type: 'string', nullable: true }) @IsOptional() @IsString() deliveryFeeCny?: string | null
+  @ApiPropertyOptional({ type: 'string', nullable: true }) @IsOptional() @IsString() payableNetAmountCny?: string | null
+  @ApiPropertyOptional({ type: 'string', nullable: true }) @IsOptional() @IsString() billEmbeddedRate?: string | null
+
+  @ApiPropertyOptional({ maxLength: 2000, nullable: true })
+  @IsOptional() @IsString() @MaxLength(2000) recipientInfoRaw?: string | null
+}
+
+export class SeaExpressLinkRowDto {
+  @ApiPropertyOptional({ format: 'uuid', description: '货件 id；与 shipmentNo 至少填一个。' })
+  @IsOptional() @IsUUID('4') shipmentId?: string
+
+  @ApiPropertyOptional({ maxLength: 64, description: '货件编号；财务通常按编号关联。' })
+  @IsOptional() @IsString() @MaxLength(64) shipmentNo?: string
+
+  @ApiProperty({ minimum: 1 }) @IsInt() @Min(1) version!: number
+}

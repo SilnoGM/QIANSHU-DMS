@@ -1,9 +1,12 @@
 import type { AxiosInstance } from 'axios'
 import type {
   DispatchSeaExpressDto,
+  SeaExpressBillImportResultDto,
+  SeaExpressLinkRowDto,
   SeaExpressListRowsData,
   SeaExpressRowDto,
   SeaExpressRowPageDto,
+  SeaExpressRowUpdateDto,
   VoidSeaExpressDto,
 } from '../generated/types.gen'
 import api from '../index'
@@ -26,6 +29,15 @@ export function createSeaExpressApi(client: AxiosInstance) {
       client.post<SeaExpressRowDto>('sea-express/dispatch', data, write(signal)),
     voidRow: (vendor: SeaExpressVendorPath, id: string, data: VoidSeaExpressDto, signal: AbortSignal) =>
       client.post<SeaExpressRowDto>(`${rowPath(vendor, id)}/void`, data, write(signal)),
+    importBill: (vendor: SeaExpressVendorPath, file: File, signal: AbortSignal) => {
+      const form = new FormData()
+      form.append('file', file)
+      return client.post<SeaExpressBillImportResultDto>(`${vendorPath(vendor)}/bill-import`, form, write(signal))
+    },
+    updateRow: (vendor: SeaExpressVendorPath, id: string, data: SeaExpressRowUpdateDto, signal: AbortSignal) =>
+      client.patch<SeaExpressRowDto>(rowPath(vendor, id), data, write(signal)),
+    linkRow: (vendor: SeaExpressVendorPath, id: string, data: SeaExpressLinkRowDto, signal: AbortSignal) =>
+      client.post<SeaExpressRowDto>(`${rowPath(vendor, id)}/link`, data, write(signal)),
   }
 }
 
