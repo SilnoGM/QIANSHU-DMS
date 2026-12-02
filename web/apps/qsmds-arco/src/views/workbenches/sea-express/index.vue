@@ -535,7 +535,7 @@ const detailFields = computed(() => detail.value === null
         row-key="id" :data="rows" :total="total" :columns="columns"
         :loading="loading" :error="error" :addable="false" :show-row-number="false"
         :page-size-options="[20, 50, 100]"
-        :search-placeholder="t('seaExpress.search')" :empty-title="t('seaExpress.empty')"
+        :search-placeholder="t('seaExpress.search')" search-input-class="sm-max-w-xl" :empty-title="t('seaExpress.empty')"
         :empty-description="t('seaExpress.emptyDescription')" :action-column="{ width: 120, minWidth: 110 }"
         table-class="w-max min-w-full" @retry="load"
       >
