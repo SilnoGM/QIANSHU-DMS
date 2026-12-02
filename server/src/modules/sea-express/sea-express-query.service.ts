@@ -2,7 +2,7 @@ import { HttpStatus, Injectable } from '@nestjs/common'
 
 import { Prisma } from '../../generated/prisma/client'
 import { PrismaService } from '../../infrastructure/database/prisma.service'
-import type { SeaExpressRowDto, SeaExpressRowListQueryDto, SeaExpressRowPageDto } from './sea-express.dto'
+import type { SeaExpressRowDto, SeaExpressRowListQueryDto, SeaExpressRowPageDto, SeaExpressShipmentCandidateDto } from './sea-express.dto'
 import { seaExpressFailure, SEA_EXPRESS_ERROR_CODES } from './sea-express.errors'
 import {
   SEA_EXPRESS_ROW_STATUS_VALUES,
@@ -159,6 +159,78 @@ export class SeaExpressQueryService {
       this.prisma.youjiSeaExpressRow.groupBy({ by: ['status'], where: youjiWhereWithoutStatus, _count: { _all: true } }),
     ])
     return this.page(rows, total, page, pageSize, groups, vendor)
+  }
+
+  async shipmentCandidates(keyword: string): Promise<SeaExpressShipmentCandidateDto[]> {
+    const term = keyword.trim()
+    if (term === '') {
+      return []
+    }
+    const rows = await this.prisma.purchaseOrderPart.findMany({
+      where: {
+        status: 'ACTIVE',
+        OR: [
+          { shipmentNo: { contains: term, mode: 'insensitive' } },
+          {
+            ownershipCurrent: {
+              ownerType: 'SALES_ORDER',
+              state: 'ACTIVE',
+              ownerSalesOrder: {
+                is: {
+                  OR: [
+                    { orderNo: { contains: term, mode: 'insensitive' } },
+                    { customerName: { contains: term, mode: 'insensitive' } },
+                    { customerPhone: { contains: term } },
+                  ],
+                },
+              },
+            },
+          },
+        ],
+      },
+      select: {
+        id: true,
+        shipmentNo: true,
+        destinationWarehouseValue: true,
+        deliveredAt: true,
+        seaExpressDispatchedAt: true,
+        ownershipCurrent: {
+          select: {
+            ownerSalesOrder: { select: { orderNo: true, customerName: true, customerPhone: true } },
+          },
+        },
+        slhSeaExpressRows: { where: { status: { not: 'VOID' } }, select: { id: true, status: true }, take: 1 },
+        youjiSeaExpressRows: { where: { status: { not: 'VOID' } }, select: { id: true, status: true }, take: 1 },
+      },
+      orderBy: [{ shipmentNo: { sort: 'asc', nulls: 'last' } }, { id: 'asc' }],
+      take: 20,
+    })
+    const warehouseValues = [...new Set(rows.map(row => row.destinationWarehouseValue).filter((value): value is string => value !== null))]
+    const labels = warehouseValues.length === 0
+      ? []
+      : await this.prisma.dictionaryItem.findMany({
+          where: { value: { in: warehouseValues }, dictionaryType: { code: 'mainland.warehouse' } },
+          select: { value: true, label: true },
+        })
+    const labelByValue = new Map(labels.map(item => [item.value, item.label]))
+    return rows.map((row) => {
+      const slh = row.slhSeaExpressRows[0] ?? null
+      const youji = row.youjiSeaExpressRows[0] ?? null
+      return {
+        id: row.id,
+        shipmentNo: row.shipmentNo,
+        customerName: row.ownershipCurrent?.ownerSalesOrder?.customerName ?? null,
+        recipientPhone: row.ownershipCurrent?.ownerSalesOrder?.customerPhone ?? null,
+        salesOrderNo: row.ownershipCurrent?.ownerSalesOrder?.orderNo ?? null,
+        warehouseValue: row.destinationWarehouseValue,
+        warehouseLabel: row.destinationWarehouseValue === null ? null : labelByValue.get(row.destinationWarehouseValue) ?? null,
+        dispatchedAt: row.seaExpressDispatchedAt?.toISOString() ?? null,
+        deliveredAt: row.deliveredAt?.toISOString() ?? null,
+        seaExpressVendor: slh !== null ? 'SLH' : youji !== null ? 'YOUJI' : null,
+        seaExpressRowId: slh?.id ?? youji?.id ?? null,
+        seaExpressRowStatus: slh?.status ?? youji?.status ?? null,
+      }
+    })
   }
 
   async detail(vendor: SeaExpressVendorValue, id: string): Promise<SeaExpressRowDto> {

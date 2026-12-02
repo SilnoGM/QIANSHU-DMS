@@ -20,6 +20,8 @@ import {
   SeaExpressRowUpdateDto,
   SeaExpressSettleDto,
   SeaExpressSettleResultDto,
+  SeaExpressShipmentCandidateDto,
+  SeaExpressShipmentCandidateQueryDto,
   SeaExpressVendorParamDto,
   VoidSeaExpressDto,
 } from './sea-express.dto'
@@ -77,6 +79,14 @@ export class SeaExpressController {
     private readonly billService: SeaExpressBillService,
     private readonly settlementService: SeaExpressSettlementService,
   ) {}
+
+  @Get('shipment-candidates')
+  @RequirePermissions(SEA_EXPRESS_PERMISSIONS.RECONCILE)
+  @ApiContractResponse({ status: HttpStatus.OK, type: [SeaExpressShipmentCandidateDto] })
+  @contract('sea_express_shipment_candidates')
+  shipmentCandidates(@Query() query: SeaExpressShipmentCandidateQueryDto): Promise<SeaExpressShipmentCandidateDto[]> {
+    return this.queries.shipmentCandidates(query.keyword)
+  }
 
   @Get(':vendor/rows')
   @RequirePermissions(SEA_EXPRESS_PERMISSIONS.READ)

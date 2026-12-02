@@ -189,6 +189,26 @@ export class SeaExpressLinkRowDto {
 export const SEA_EXPRESS_RATE_SOURCES = ['EMBEDDED', 'SYSTEM', 'MANUAL'] as const
 export type SeaExpressRateSourceValue = (typeof SEA_EXPRESS_RATE_SOURCES)[number]
 
+export class SeaExpressShipmentCandidateQueryDto {
+  @ApiProperty({ minLength: 1, maxLength: 64, description: '货件编号、销售单号、客户名或客户电话。' })
+  @IsString() @Matches(NON_BLANK_PATTERN) @MaxLength(64) keyword!: string
+}
+
+export class SeaExpressShipmentCandidateDto {
+  @ApiProperty({ format: 'uuid' }) id!: string
+  @ApiProperty({ type: 'string', nullable: true }) shipmentNo!: string | null
+  @ApiProperty({ type: 'string', nullable: true }) customerName!: string | null
+  @ApiProperty({ type: 'string', nullable: true }) recipientPhone!: string | null
+  @ApiProperty({ type: 'string', nullable: true }) salesOrderNo!: string | null
+  @ApiProperty({ type: 'string', nullable: true }) warehouseValue!: string | null
+  @ApiProperty({ type: 'string', nullable: true }) warehouseLabel!: string | null
+  @ApiProperty({ type: 'string', nullable: true }) dispatchedAt!: string | null
+  @ApiProperty({ type: 'string', nullable: true }) deliveredAt!: string | null
+  @ApiProperty({ enum: ['SLH', 'YOUJI'], nullable: true }) seaExpressVendor!: 'SLH' | 'YOUJI' | null
+  @ApiProperty({ type: 'string', format: 'uuid', nullable: true }) seaExpressRowId!: string | null
+  @ApiProperty({ type: 'string', nullable: true }) seaExpressRowStatus!: string | null
+}
+
 export class SeaExpressSettleDto {
   @ApiProperty({ enum: SEA_EXPRESS_RATE_SOURCES, description: '默认账单内嵌汇率，可改选系统汇率或手动输入。' })
   @IsIn(SEA_EXPRESS_RATE_SOURCES) rateSource!: SeaExpressRateSourceValue

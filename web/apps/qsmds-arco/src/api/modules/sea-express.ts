@@ -10,6 +10,7 @@ import type {
   SeaExpressRowUpdateDto,
   SeaExpressSettleDto,
   SeaExpressSettleResultDto,
+  SeaExpressShipmentCandidateDto,
   VoidSeaExpressDto,
 } from '../generated/types.gen'
 import api from '../index'
@@ -45,6 +46,8 @@ export function createSeaExpressApi(client: AxiosInstance) {
       client.post<SeaExpressSettleResultDto>(`${rowPath(vendor, id)}/settle`, data, write(signal)),
     reverseSettlement: (vendor: SeaExpressVendorPath, id: string, data: SeaExpressReverseDto, signal: AbortSignal) =>
       client.post<SeaExpressRowDto>(`${rowPath(vendor, id)}/settle-reverse`, data, write(signal)),
+    shipmentCandidates: (keyword: string, signal: AbortSignal) =>
+      client.get<SeaExpressShipmentCandidateDto[]>('sea-express/shipment-candidates', { ...read(signal), params: { keyword } }),
   }
 }
 

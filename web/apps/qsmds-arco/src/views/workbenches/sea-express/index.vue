@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { SeaExpressBillImportResultDto, SeaExpressRowDto, SeaExpressRowUpdateDto } from '@/api/generated/types.gen'
+import type { SeaExpressBillImportResultDto, SeaExpressRowDto, SeaExpressRowUpdateDto, SeaExpressShipmentCandidateDto } from '@/api/generated/types.gen'
 import type { SeaExpressVendorPath } from '@/api/modules/sea-express'
 import type { QsGenericTableColumn } from '@/components/business/QsGenericTable/logic'
 import seaExpressApi from '@/api/modules/sea-express'
@@ -283,7 +283,12 @@ async function saveEdit(): Promise<void> {
 }
 
 const linkTarget = shallowRef<SeaExpressRowDto | null>(null)
-const linkShipmentNo = ref('')
+const linkKeyword = ref('')
+const linkCandidates = shallowRef<SeaExpressShipmentCandidateDto[]>([])
+const linkSearching = ref(false)
+const linkSearched = ref(false)
+const linkSearchError = ref<string | null>(null)
+const linkSelectedId = ref<string | null>(null)
 const linking = ref(false)
 const linkError = ref<string | null>(null)
 const linkVisible = computed({ get: () => linkTarget.value !== null, set: (value) => {
@@ -291,19 +296,56 @@ const linkVisible = computed({ get: () => linkTarget.value !== null, set: (value
     linkTarget.value = null
   }
 } })
+const currentVendorValue = computed(() => vendor.value === 'slh' ? 'SLH' : 'YOUJI')
 
 function openLink(row: SeaExpressRowDto): void {
   linkTarget.value = row
-  linkShipmentNo.value = ''
+  linkKeyword.value = row.recipientPhone ?? row.shipmentNo ?? ''
+  linkCandidates.value = []
+  linkSearched.value = false
+  linkSearchError.value = null
+  linkSelectedId.value = null
   linkError.value = null
+}
+
+function isCandidateDisabled(candidate: SeaExpressShipmentCandidateDto): boolean {
+  return candidate.seaExpressVendor !== null && candidate.seaExpressVendor !== currentVendorValue.value
+}
+
+async function searchLinkCandidates(): Promise<void> {
+  const keyword = linkKeyword.value.trim()
+  if (keyword === '' || linkSearching.value) {
+    return
+  }
+  linkSearching.value = true
+  linkSearchError.value = null
+  linkSelectedId.value = null
+  try {
+    const response = await seaExpressApi.shipmentCandidates(keyword, new AbortController().signal)
+    linkCandidates.value = response.data
+    linkSearched.value = true
+  }
+  catch (cause) {
+    linkSearchError.value = cause instanceof Error ? cause.message : t('seaExpress.requestFailed')
+  }
+  finally {
+    linkSearching.value = false
+  }
+}
+
+function selectLinkCandidate(candidate: SeaExpressShipmentCandidateDto): void {
+  if (isCandidateDisabled(candidate)) {
+    return
+  }
+  linkSelectedId.value = candidate.id
 }
 
 async function submitLink(): Promise<void> {
   if (linkTarget.value === null || linking.value) {
     return
   }
-  if (linkShipmentNo.value.trim() === '') {
-    linkError.value = t('seaExpress.linkShipmentRequired')
+  if (linkSelectedId.value === null) {
+    linkError.value = t('seaExpress.linkSelectRequired')
     return
   }
   linking.value = true
@@ -311,7 +353,7 @@ async function submitLink(): Promise<void> {
   try {
     const target = linkTarget.value
     const response = await seaExpressApi.linkRow(vendor.value, target.id, {
-      shipmentNo: linkShipmentNo.value.trim(),
+      shipmentId: linkSelectedId.value,
       version: target.version,
     }, new AbortController().signal)
     toast.success(t('seaExpress.linkSuccess'))
@@ -658,17 +700,59 @@ const detailFields = computed(() => detail.value === null
         </FaButton>
       </template>
     </QsGenericDrawer>
-    <QsGenericModal v-model="linkVisible" :title="t('seaExpress.linkTitle')" :description="t('seaExpress.linkHint')" size="sm" :submitting="linking">
+    <QsGenericModal v-model="linkVisible" :title="t('seaExpress.linkTitle')" :description="t('seaExpress.linkHint')" size="md" :submitting="linking">
       <FaAlert v-if="linkError" variant="destructive" :title="t('seaExpress.requestFailed')" :description="linkError" class="mb-4" role="alert" />
-      <label class="block space-y-1">
-        <span class="qs-type-meta text-muted-foreground">{{ t('seaExpress.linkShipmentNo') }}</span>
-        <FaInput v-model="linkShipmentNo" class="w-full" :placeholder="t('seaExpress.linkShipmentNoPlaceholder')" :disabled="linking" />
-      </label>
+      <div class="space-y-2">
+        <div class="flex gap-2 items-center">
+          <FaInput
+            v-model="linkKeyword" class="flex-1 min-w-0" :placeholder="t('seaExpress.linkSearchPlaceholder')"
+            :disabled="linking || linkSearching" @keyup.enter="searchLinkCandidates"
+          />
+          <FaButton variant="outline" :disabled="linking || linkSearching || linkKeyword.trim() === ''" @click="searchLinkCandidates">
+            {{ linkSearching ? t('seaExpress.linkSearching') : t('seaExpress.linkSearch') }}
+          </FaButton>
+        </div>
+        <FaAlert v-if="linkSearchError" variant="destructive" :title="t('seaExpress.linkSearchFailed')" :description="linkSearchError" role="alert" />
+        <p v-if="linkSearched && linkCandidates.length === 0" class="qs-type-meta text-muted-foreground m-0">
+          {{ t('seaExpress.linkEmpty') }}
+        </p>
+        <div v-if="linkCandidates.length > 0" class="max-h-72 overflow-auto space-y-1">
+          <button
+            v-for="candidate in linkCandidates" :key="candidate.id"
+            type="button"
+            class="px-3 py-2 text-left border border-border rounded-md w-full transition-colors"
+            :class="[
+              linkSelectedId === candidate.id ? 'border-primary bg-primary/5' : 'hover:bg-muted/50',
+              isCandidateDisabled(candidate) ? 'cursor-not-allowed opacity-60' : '',
+            ]"
+            :aria-pressed="linkSelectedId === candidate.id"
+            :disabled="isCandidateDisabled(candidate) || linking"
+            @click="selectLinkCandidate(candidate)"
+          >
+            <div class="flex flex-wrap gap-2 items-baseline justify-between">
+              <span class="qs-type-data-emphasis">{{ candidate.shipmentNo ?? t('purchaseShipments.unnumbered') }}</span>
+              <span class="qs-type-meta text-muted-foreground">{{ candidate.warehouseLabel ?? candidate.warehouseValue ?? '—' }}</span>
+            </div>
+            <div class="qs-type-meta text-muted-foreground mt-1">
+              {{ candidate.customerName ?? '—' }} · {{ candidate.recipientPhone ?? '—' }} · {{ candidate.salesOrderNo ?? '—' }}
+            </div>
+            <div v-if="candidate.seaExpressVendor === currentVendorValue" class="qs-type-meta text-primary mt-1">
+              {{ t('seaExpress.linkWillMerge') }}
+            </div>
+            <div v-else-if="isCandidateDisabled(candidate)" class="qs-type-meta text-destructive mt-1">
+              {{ t('seaExpress.linkOtherVendor') }}
+            </div>
+            <div v-if="candidate.deliveredAt" class="qs-type-meta text-muted-foreground mt-1">
+              {{ t('seaExpress.linkDelivered') }}
+            </div>
+          </button>
+        </div>
+      </div>
       <template #footer>
         <FaButton variant="outline" :disabled="linking" @click="linkTarget = null">
           {{ t('seaExpress.cancel') }}
         </FaButton>
-        <FaButton :disabled="linking" @click="submitLink">
+        <FaButton :disabled="linking || linkSelectedId === null" @click="submitLink">
           {{ t('seaExpress.linkSubmit') }}
         </FaButton>
       </template>
