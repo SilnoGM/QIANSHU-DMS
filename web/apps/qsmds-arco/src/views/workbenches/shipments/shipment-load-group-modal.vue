@@ -190,7 +190,7 @@ async function submit(): Promise<void> {
           <div class="flex flex-1 flex-col gap-1 min-w-0">
             <div class="flex flex-wrap gap-2 items-center">
               <span class="qs-type-data-emphasis [overflow-wrap:anywhere]">{{ candidate.shipmentNo || '未编号' }}</span>
-              <FaTag v-if="candidate.id === primaryId" variant="outline" size="sm">
+              <FaTag v-if="candidate.id === primaryId" variant="outline">
                 主货件
               </FaTag>
             </div>

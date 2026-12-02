@@ -511,7 +511,7 @@ onBeforeUnmount(() => {
             <div class="qs-type-data-emphasis flex gap-2 items-center">
               <QsCopyableText v-if="row.original.shipmentNo" :text="row.original.shipmentNo" :label="t('purchaseShipments.shipmentNo')" />
               <span v-else class="text-muted-foreground whitespace-nowrap">{{ t('purchaseShipments.unnumbered') }}</span>
-              <FaTag v-if="row.original.loadGroup" variant="outline" size="sm">
+              <FaTag v-if="row.original.loadGroup" variant="outline">
                 同票 {{ row.original.loadGroup.members.length }} 件
               </FaTag>
             </div>
