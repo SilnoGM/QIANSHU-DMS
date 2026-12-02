@@ -399,28 +399,47 @@ BEGIN
     RAISE EXCEPTION 'sea express migration invariant mismatch: permissions';
   END IF;
 
-  SELECT count(*)::integer INTO granted_count
-  FROM "role_permissions" AS grant_row
-  JOIN "roles" AS role ON role."id" = grant_row."role_id"
-  JOIN "permissions" AS permission ON permission."id" = grant_row."permission_id"
-  WHERE role."code" = 'finance_staff'
-    AND permission."code" IN (
-      'sea-express:read', 'sea-express:reconcile', 'sea-express:settle', 'sea-express:settle-reverse'
-    );
-  IF granted_count <> 4 THEN
-    RAISE EXCEPTION 'sea express migration invariant mismatch: finance grants';
+  -- 业务角色由 seed 创建；空库迁移只校验已存在角色的授权，缺角色时跳过。
+  IF EXISTS (SELECT 1 FROM "roles" WHERE "code" = 'finance_staff') THEN
+    SELECT count(*)::integer INTO granted_count
+    FROM "role_permissions" AS grant_row
+    JOIN "roles" AS role ON role."id" = grant_row."role_id"
+    JOIN "permissions" AS permission ON permission."id" = grant_row."permission_id"
+    WHERE role."code" = 'finance_staff'
+      AND permission."code" IN (
+        'sea-express:read', 'sea-express:reconcile', 'sea-express:settle', 'sea-express:settle-reverse'
+      );
+    IF granted_count <> 4 THEN
+      RAISE EXCEPTION 'sea express migration invariant mismatch: finance grants';
+    END IF;
   END IF;
 
-  SELECT count(*)::integer INTO granted_count
-  FROM "role_permissions" AS grant_row
-  JOIN "roles" AS role ON role."id" = grant_row."role_id"
-  JOIN "permissions" AS permission ON permission."id" = grant_row."permission_id"
-  WHERE role."code" IN ('operations_staff', 'purchasing_staff')
-    AND permission."code" IN (
-      'sea-express:read', 'sea-express:dispatch', 'sea-express:void'
-    );
-  IF granted_count <> 6 THEN
-    RAISE EXCEPTION 'sea express migration invariant mismatch: dispatch grants';
+  IF EXISTS (SELECT 1 FROM "roles" WHERE "code" = 'operations_staff') THEN
+    SELECT count(*)::integer INTO granted_count
+    FROM "role_permissions" AS grant_row
+    JOIN "roles" AS role ON role."id" = grant_row."role_id"
+    JOIN "permissions" AS permission ON permission."id" = grant_row."permission_id"
+    WHERE role."code" = 'operations_staff'
+      AND permission."code" IN (
+        'sea-express:read', 'sea-express:dispatch', 'sea-express:void'
+      );
+    IF granted_count <> 3 THEN
+      RAISE EXCEPTION 'sea express migration invariant mismatch: operations dispatch grants';
+    END IF;
+  END IF;
+
+  IF EXISTS (SELECT 1 FROM "roles" WHERE "code" = 'purchasing_staff') THEN
+    SELECT count(*)::integer INTO granted_count
+    FROM "role_permissions" AS grant_row
+    JOIN "roles" AS role ON role."id" = grant_row."role_id"
+    JOIN "permissions" AS permission ON permission."id" = grant_row."permission_id"
+    WHERE role."code" = 'purchasing_staff'
+      AND permission."code" IN (
+        'sea-express:read', 'sea-express:dispatch', 'sea-express:void'
+      );
+    IF granted_count <> 3 THEN
+      RAISE EXCEPTION 'sea express migration invariant mismatch: purchasing dispatch grants';
+    END IF;
   END IF;
 END $$;
 
