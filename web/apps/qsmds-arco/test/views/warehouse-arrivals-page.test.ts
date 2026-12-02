@@ -414,3 +414,9 @@ test('大熊猫仓已到仓货件的海快改为打开登记弹窗，不读取�
   f.state.handleAction('seaExpress', row)
   assert.equal(f.info.length, 0)
 })
+
+test('已到仓存在多个业务动作时仍保留详情入口，列宽覆盖更多图标', async () => {
+  const source = await readFile(new URL('../../src/views/operations/warehouse-arrivals/index.vue', import.meta.url), 'utf8')
+  assert.equal(source.match(/arrivalBusinessActions\(row\)\.length >= 2/gu)?.length, 2)
+  assert.match(source, /resolveActionColumnWidth\(\[\.\.\.labels, \{ kind: 'icon' \}\]\)/u)
+})

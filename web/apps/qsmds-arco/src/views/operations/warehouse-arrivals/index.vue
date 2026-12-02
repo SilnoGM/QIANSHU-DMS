@@ -70,16 +70,28 @@ function seaExpressDispatched(): void {
   refresh()
 }
 const actionColumnWidth = computed(() => {
-  if (activeView.value === 'SHIPPED') {
+  if (activeView.value !== 'WAREHOUSE_RECEIVED') {
     return resolveActionColumnWidth([{ chars: 2, kind: 'text' }])
   }
-  // 已到仓行最多同时出现「复制出货信息 / 木架 / 发海快」三个文字按钮，按最长文案预留列宽。
-  if (canReadShippingInfo.value && canDispatchSeaExpress.value) {
-    return resolveActionColumnWidth([{ chars: 6, kind: 'text' }, { chars: 2, kind: 'text' }, { chars: 3, kind: 'text' }])
+  // 已到仓行按权限取可能出现的业务动作：>=2 个时直显业务动作、详情进更多菜单，
+  // 列宽必须同时覆盖「最多业务动作 + 更多图标」与「详情 + 单个业务动作」。
+  const labels: Array<{ chars: number, kind: 'text' }> = []
+  if (canReadShippingInfo.value) {
+    labels.push({ chars: 6, kind: 'text' })
   }
-  return resolveActionColumnWidth(canReadShippingInfo.value
-    ? [{ chars: 6, kind: 'text' }, { chars: 2, kind: 'text' }, { kind: 'icon' }]
-    : [{ chars: 2, kind: 'text' }, { chars: 2, kind: 'text' }])
+  if (canCreatePackaging.value) {
+    labels.push({ chars: 2, kind: 'text' })
+  }
+  if (canDispatchSeaExpress.value) {
+    labels.push({ chars: 3, kind: 'text' })
+  }
+  if (labels.length >= 2) {
+    return resolveActionColumnWidth([...labels, { kind: 'icon' }])
+  }
+  if (labels.length === 1) {
+    return resolveActionColumnWidth([{ chars: 2, kind: 'text' }, ...labels])
+  }
+  return resolveActionColumnWidth([{ chars: 2, kind: 'text' }])
 })
 const tabs = computed(() => WAREHOUSE_ARRIVAL_VIEWS.map(value => ({ value, label: t(`warehouseArrivals.${value}`), count: countsError.value || counts.value.length === 0 ? undefined : counts.value.find(item => item.value === value)?.count ?? 0 })))
 const columns = computed(() => createWarehouseArrivalColumns(activeView.value, t))
@@ -331,7 +343,7 @@ onBeforeUnmount(() => activated.value = false)
                 详情
               </FaButton>
               <FaButton
-                v-if="arrivalBusinessActions(row).length === 2"
+                v-if="arrivalBusinessActions(row).length >= 2"
                 variant="ghost"
                 size="sm"
                 class="min-h-11 sm:min-h-8 md:hidden"
@@ -341,7 +353,7 @@ onBeforeUnmount(() => activated.value = false)
                 详情
               </FaButton>
               <FaDropdown
-                v-if="arrivalBusinessActions(row).length === 2"
+                v-if="arrivalBusinessActions(row).length >= 2"
                 :items="arrivalDetailItems(row)"
                 align="end"
               >
