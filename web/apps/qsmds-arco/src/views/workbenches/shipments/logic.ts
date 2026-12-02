@@ -1,16 +1,19 @@
 import type { PurchaseShipmentStorageDto } from '@/api/generated/types.gen'
 import type { PurchaseShipmentListQuery } from '@/api/modules/purchase-shipments'
 
-export const SHIPMENT_VIEWS = ['ALL', 'PENDING_REVIEW', 'AWAITING_SHIPMENT', 'SHIPPED', 'WAREHOUSE_RECEIVED', 'CONTAINER_LOADED', 'DELIVERED', 'CANCELLED'] as const
+export const SHIPMENT_VIEWS = ['ALL', 'PENDING_REVIEW', 'AWAITING_SHIPMENT', 'SHIPPED', 'WAREHOUSE_RECEIVED', 'CONTAINER_LOADED', 'SEA_EXPRESS_DISPATCHED', 'DELIVERED', 'CANCELLED'] as const
 export type ShipmentView = typeof SHIPMENT_VIEWS[number]
 export type ShipmentListQuery = Omit<PurchaseShipmentListQuery, 'view'> & { view?: ShipmentView }
 
-/** 已到仓→已装柜；已装柜可签收，已签收为终态。 */
+/** 已到仓→已装柜/已发海快；装柜或海快出货后都可签收，已签收为终态。 */
 export function shipmentRowAction(view: ShipmentView, status: Exclude<ShipmentView, 'ALL'>): 'loadContainer' | 'sign' | null {
   if (view === 'WAREHOUSE_RECEIVED' && status === 'WAREHOUSE_RECEIVED') {
     return 'loadContainer'
   }
-  return view === 'CONTAINER_LOADED' && status === 'CONTAINER_LOADED' ? 'sign' : null
+  return (view === 'CONTAINER_LOADED' && status === 'CONTAINER_LOADED')
+    || (view === 'SEA_EXPRESS_DISPATCHED' && status === 'SEA_EXPRESS_DISPATCHED')
+    ? 'sign'
+    : null
 }
 
 function text(value: unknown): string | undefined {
@@ -86,6 +89,7 @@ export function shipmentStatusClass(status: Exclude<ShipmentView, 'ALL'>): strin
     SHIPPED: 'border-violet-500/35 bg-violet-500/10 text-violet-700 dark:text-violet-300',
     WAREHOUSE_RECEIVED: 'border-primary/35 bg-primary/10 text-primary',
     CONTAINER_LOADED: 'border-cyan-500/35 bg-cyan-500/10 text-cyan-700 dark:text-cyan-300',
+    SEA_EXPRESS_DISPATCHED: 'border-teal-500/35 bg-teal-500/10 text-teal-700 dark:text-teal-300',
     DELIVERED: 'border-emerald-500/35 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300',
     CANCELLED: 'border-destructive/35 bg-destructive/10 text-destructive',
   }[status]

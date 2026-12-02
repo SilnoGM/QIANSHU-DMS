@@ -1,0 +1,282 @@
+<script setup lang="ts">
+import type { SeaExpressRowDto } from '@/api/generated/types.gen'
+import type { SeaExpressVendorPath } from '@/api/modules/sea-express'
+import type { QsGenericTableColumn } from '@/components/business/QsGenericTable/logic'
+import seaExpressApi from '@/api/modules/sea-express'
+import DateTimeDisplay from '@/components/base/DateTimeDisplay/index.vue'
+import { useQsToast } from '@/components/base/QsToast/useQsToast'
+import QsGenericDrawer from '@/components/business/QsGenericDrawer/index.vue'
+import QsGenericModal from '@/components/business/QsGenericModal/index.vue'
+import QsGenericTable from '@/components/business/QsGenericTable/index.vue'
+import QsStatusSwitchToolbar from '@/components/business/QsStatusSwitchToolbar/index.vue'
+import { isSeaExpressRowVoidable, seaExpressStatusClass, seaExpressStatusLabelKey } from './logic'
+
+defineOptions({ name: 'QsPurchaseTransportSeaExpress' })
+
+const route = useRoute()
+const { t } = useI18n()
+const toast = useQsToast()
+const { auth } = useAppAuth()
+const vendor = computed<SeaExpressVendorPath>(() => route.name === 'qsPurchaseTransportSlhSeaExpress' ? 'slh' : 'youji')
+const title = computed(() => t(vendor.value === 'slh' ? 'seaExpress.slhTitle' : 'seaExpress.youjiTitle'))
+const description = computed(() => t(vendor.value === 'slh' ? 'seaExpress.slhDescription' : 'seaExpress.youjiDescription'))
+const canRead = computed(() => auth('sea-express:read'))
+const canVoid = computed(() => auth('sea-express:void'))
+
+const page = ref(1)
+const pageSize = ref(20)
+const search = ref('')
+const status = ref<'ALL' | SeaExpressRowDto['status']>('ALL')
+const rows = ref<SeaExpressRowDto[]>([])
+const total = ref(0)
+const statusCounts = ref<{ value: SeaExpressRowDto['status'], count: number }[]>([])
+const loading = ref(false)
+const error = ref('')
+let controller: AbortController | null = null
+
+const STATUS_VALUES: SeaExpressRowDto['status'][] = ['DISPATCHED', 'BILL_ONLY', 'BILLED', 'SETTLED', 'VOID']
+
+const statusTabs = computed(() => {
+  const countByStatus = new Map(statusCounts.value.map(item => [item.value, item.count]))
+  const all = statusCounts.value.reduce((sum, item) => sum + item.count, 0)
+  return [
+    { value: 'ALL', label: t('seaExpress.allStatus'), count: all },
+    ...STATUS_VALUES.map(value => ({ value, label: t(seaExpressStatusLabelKey(value)), count: countByStatus.get(value) ?? 0 })),
+  ]
+})
+
+function selectStatus(value: string): void {
+  if (value === status.value) {
+    return
+  }
+  status.value = value === 'ALL' ? 'ALL' : value as SeaExpressRowDto['status']
+  page.value = 1
+}
+
+async function load(): Promise<void> {
+  if (!canRead.value) {
+    return
+  }
+  controller?.abort()
+  const request = new AbortController()
+  controller = request
+  loading.value = true
+  error.value = ''
+  try {
+    const response = await seaExpressApi.list(vendor.value, {
+      page: page.value,
+      pageSize: pageSize.value,
+      ...(search.value.trim() === '' ? {} : { keyword: search.value.trim() }),
+      ...(status.value === 'ALL' ? {} : { status: status.value }),
+    }, request.signal)
+    if (request.signal.aborted) {
+      return
+    }
+    rows.value = response.data.items
+    total.value = response.data.total
+    statusCounts.value = response.data.statusCounts
+  }
+  catch (cause) {
+    if (!request.signal.aborted) {
+      error.value = cause instanceof Error ? cause.message : t('seaExpress.requestFailed')
+    }
+  }
+  finally {
+    if (!request.signal.aborted) {
+      loading.value = false
+    }
+  }
+}
+
+watch([vendor, page, pageSize, status, search], () => {
+  void load()
+}, { immediate: true })
+
+onBeforeUnmount(() => {
+  controller?.abort()
+})
+
+const columns = computed<QsGenericTableColumn<SeaExpressRowDto>[]>(() => [
+  { id: 'shipmentNo', title: t('seaExpress.shipmentNo'), accessorKey: 'shipmentNo', width: 170, minWidth: 150, fixed: 'left', cellClass: 'qs-type-data-emphasis whitespace-nowrap' },
+  { id: 'status', title: t('seaExpress.statusFilterLabel'), accessorFn: row => t(seaExpressStatusLabelKey(row.status)), width: 120, minWidth: 110 },
+  { id: 'warehouseLabel', title: t('seaExpress.warehouse'), accessorKey: 'warehouseLabel', width: 230, minWidth: 180 },
+  { id: 'customerName', title: t('seaExpress.customer'), accessorKey: 'customerName', width: 140, minWidth: 120 },
+  { id: 'recipientName', title: t('seaExpress.recipient'), accessorFn: row => row.recipientName ?? '', width: 140, minWidth: 120 },
+  { id: 'dispatchedAt', title: t('seaExpress.dispatchedAt'), accessorKey: 'dispatchedAt', width: 170, minWidth: 160 },
+  { id: 'warehouseReceiptReference', title: t('seaExpress.receipt'), accessorKey: 'warehouseReceiptReference', width: 140, minWidth: 130 },
+  { id: 'carrierMarkText', title: t('seaExpress.carrierMark'), accessorKey: 'carrierMarkText', width: 160, minWidth: 140 },
+  { id: 'goodsName', title: t('seaExpress.goodsName'), accessorKey: 'goodsName', width: 180, minWidth: 150 },
+  { id: 'grossWeightKg', title: t('seaExpress.grossWeightKg'), accessorKey: 'grossWeightKg', width: 120, minWidth: 110, align: 'right' },
+  { id: 'freightAmountCny', title: t('seaExpress.freight'), accessorKey: 'freightAmountCny', width: 120, minWidth: 110, align: 'right' },
+  { id: 'payableNetAmountCny', title: t('seaExpress.payableNetAmountCny'), accessorKey: 'payableNetAmountCny', width: 150, minWidth: 140, align: 'right' },
+  { id: 'salesOrderNo', title: t('seaExpress.salesOrderNo'), accessorKey: 'salesOrderNo', width: 170, minWidth: 150 },
+])
+
+const detail = shallowRef<SeaExpressRowDto | null>(null)
+const detailVisible = computed({ get: () => detail.value !== null, set: (value) => {
+  if (!value) {
+    detail.value = null
+  }
+} })
+
+const voidTarget = shallowRef<SeaExpressRowDto | null>(null)
+const voidReason = ref('')
+const voiding = ref(false)
+const voidError = ref<string | null>(null)
+const voidVisible = computed({ get: () => voidTarget.value !== null, set: (value) => {
+  if (!value) {
+    voidTarget.value = null
+  }
+} })
+
+function openVoid(row: SeaExpressRowDto): void {
+  voidTarget.value = row
+  voidReason.value = ''
+  voidError.value = null
+}
+
+async function submitVoid(): Promise<void> {
+  if (voidTarget.value === null || voiding.value) {
+    return
+  }
+  if (voidReason.value.trim() === '') {
+    voidError.value = t('seaExpress.voidReasonPlaceholder')
+    return
+  }
+  voiding.value = true
+  voidError.value = null
+  try {
+    const target = voidTarget.value
+    await seaExpressApi.voidRow(vendor.value, target.id, { reason: voidReason.value.trim(), version: target.version }, new AbortController().signal)
+    toast.success(t('seaExpress.voidSuccess'))
+    if (detail.value?.id === target.id) {
+      detail.value = null
+    }
+    voidTarget.value = null
+    void load()
+  }
+  catch (cause) {
+    voidError.value = cause instanceof Error ? cause.message : t('seaExpress.requestFailed')
+  }
+  finally {
+    voiding.value = false
+  }
+}
+
+const detailFields = computed(() => detail.value === null
+  ? []
+  : [
+      ['shipmentNo', detail.value.shipmentNo],
+      ['statusLabel', t(seaExpressStatusLabelKey(detail.value.status))],
+      ['warehouse', detail.value.warehouseLabel],
+      ['customer', detail.value.customerName],
+      ['recipient', detail.value.recipientName],
+      ['recipientPhone', detail.value.recipientPhone],
+      ['salesOrderNo', detail.value.salesOrderNo],
+      ['issuer', detail.value.issuerDisplayName],
+      ['dispatchedAt', detail.value.dispatchedAt],
+      ['loadingDate', detail.value.loadingDate],
+      ['transportMode', detail.value.transportMode],
+      ['receipt', detail.value.warehouseReceiptReference],
+      ['carrierMark', detail.value.carrierMarkText],
+      ['goodsName', detail.value.goodsName],
+      ['packageCount', detail.value.packageCount],
+      ['grossWeightKg', detail.value.grossWeightKg],
+      ['dimensions', detail.value.dimensionsRaw],
+      ['unitPrice', detail.value.unitPriceAmount],
+      ['volumeCai', detail.value.volumeCai],
+      ['freight', detail.value.freightAmountCny],
+      ['taxAmountTwd', detail.value.taxAmountTwd],
+      ['oversizeAmountTwd', detail.value.oversizeAmountTwd],
+      ['codAmountTwd', detail.value.codAmountTwd],
+      ['codHandlingAmountTwd', detail.value.codHandlingAmountTwd],
+      ['deliveryFeeCny', detail.value.deliveryFeeCny],
+      ['payableNetAmountCny', detail.value.payableNetAmountCny],
+      ['recipientInfo', detail.value.recipientInfoRaw],
+      ['billEmbeddedRate', detail.value.billEmbeddedRate],
+      ['billImportedAt', detail.value.billImportedAt],
+      ['settledAt', detail.value.settledAt],
+      ['voidedAt', detail.value.voidedAt],
+      ['voidReasonLabel', detail.value.voidReason],
+    ] as [string, string | number | null][])
+</script>
+
+<template>
+  <div class="min-w-0">
+    <FaPageHeader :title="title" :description="description" />
+    <FaPageMain>
+      <div class="mb-4 flex flex-wrap gap-2 items-center justify-between">
+        <QsStatusSwitchToolbar :model-value="status" :items="statusTabs" :aria-label="t('seaExpress.statusFilterLabel')" @update:model-value="selectStatus" />
+      </div>
+      <QsGenericTable
+        v-model:page="page" v-model:page-size="pageSize" v-model:search="search"
+        row-key="id" :data="rows" :total="total" :columns="columns"
+        :loading="loading" :error="error" :addable="false" :show-row-number="false"
+        :page-size-options="[20, 50, 100]"
+        :search-placeholder="t('seaExpress.search')" :empty-title="t('seaExpress.empty')"
+        :empty-description="t('seaExpress.emptyDescription')" :action-column="{ width: 120, minWidth: 110 }"
+        table-class="w-max min-w-full" @retry="load"
+      >
+        <template #cell-status="{ row }">
+          <span :class="seaExpressStatusClass(row.original.status)">{{ t(seaExpressStatusLabelKey(row.original.status)) }}</span>
+        </template>
+        <template #cell-recipientName="{ row }">
+          <span class="qs-type-data">{{ row.original.recipientName ?? '—' }}</span>
+        </template>
+        <template #cell-dispatchedAt="{ row }">
+          <DateTimeDisplay :value="row.original.dispatchedAt" />
+        </template>
+        <template #cell-grossWeightKg="{ row }">
+          <span class="qs-type-data">{{ row.original.grossWeightKg ?? '—' }}</span>
+        </template>
+        <template #cell-freightAmountCny="{ row }">
+          <span class="qs-type-data">{{ row.original.freightAmountCny ?? '—' }}</span>
+        </template>
+        <template #cell-payableNetAmountCny="{ row }">
+          <span class="qs-type-data">{{ row.original.payableNetAmountCny ?? '—' }}</span>
+        </template>
+        <template #actions="{ row }">
+          <div class="flex flex-wrap gap-1 items-center">
+            <FaButton variant="ghost" size="sm" class="min-h-11 sm:min-h-8" @click="detail = row">
+              {{ t('seaExpress.detail') }}
+            </FaButton>
+            <FaButton
+              v-if="canVoid && isSeaExpressRowVoidable(row.status)"
+              variant="ghost" size="sm" class="text-destructive min-h-11 sm:min-h-8"
+              @click="openVoid(row)"
+            >
+              {{ t('seaExpress.voidAction') }}
+            </FaButton>
+          </div>
+        </template>
+      </QsGenericTable>
+    </FaPageMain>
+    <QsGenericDrawer v-model="detailVisible" :title="t('seaExpress.detailTitle')" :description="detail?.shipmentNo ?? undefined" size="md">
+      <dl v-if="detail" class="m-0 gap-3 grid grid-cols-1 sm:grid-cols-2">
+        <div v-for="[key, value] in detailFields" :key="key" class="min-w-0">
+          <dt class="qs-type-meta text-muted-foreground">
+            {{ t(`seaExpress.${key}`) }}
+          </dt>
+          <dd class="qs-type-data m-0 mt-1 [overflow-wrap:anywhere]">
+            {{ value ?? '—' }}
+          </dd>
+        </div>
+      </dl>
+    </QsGenericDrawer>
+    <QsGenericModal v-model="voidVisible" :title="t('seaExpress.voidTitle')" :description="t('seaExpress.voidHint')" size="sm" :submitting="voiding">
+      <FaAlert v-if="voidError" variant="destructive" :title="t('seaExpress.requestFailed')" :description="voidError" class="mb-4" role="alert" />
+      <label class="block space-y-1">
+        <span class="qs-type-meta text-muted-foreground">{{ t('seaExpress.voidReason') }}</span>
+        <FaInput v-model="voidReason" class="w-full" maxlength="500" :placeholder="t('seaExpress.voidReasonPlaceholder')" :disabled="voiding" />
+      </label>
+      <template #footer>
+        <FaButton variant="outline" :disabled="voiding" @click="voidTarget = null">
+          {{ t('seaExpress.cancel') }}
+        </FaButton>
+        <FaButton variant="destructive" :disabled="voiding" @click="submitVoid">
+          {{ t('seaExpress.voidSubmit') }}
+        </FaButton>
+      </template>
+    </QsGenericModal>
+  </div>
+</template>

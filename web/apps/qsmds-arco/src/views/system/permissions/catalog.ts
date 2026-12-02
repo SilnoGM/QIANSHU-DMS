@@ -31,6 +31,7 @@ const RESOURCE_LABELS: Readonly<Record<string, string>> = {
   'roles': '角色管理',
   'sales-orders': '销售订单',
   'sales-receipts': '销售收款',
+  'sea-express': '海快',
   'slh-bills': '顺联航账单',
   'supplier-payment-profiles': '供应商收款配置',
   'users': '用户管理',

@@ -301,7 +301,7 @@ export const purchaseTransportWorkbench: RouteRecordMainRaw = {
         title: 'workbench.slhChannel',
         icon: 'qs-container-management',
         // 只用于菜单过滤：取组内页面的并集；直接 URL 准入由工作台准入码加叶子业务码承担。
-        auth: ['container-batches:read'],
+        auth: ['container-batches:read', 'sea-express:read'],
       },
       children: [
         {
@@ -339,14 +339,14 @@ export const purchaseTransportWorkbench: RouteRecordMainRaw = {
           },
         },
         {
-          // 海快柜次先占位：页面只有页头与「功能待开放」，接入数据前沿用柜次读取权限。
+          // 海快没有柜次概念：独立行表与页面，菜单与权限都不复用柜次。
           path: '/qs-purchase-transport/slh-sea-express',
           name: 'qsPurchaseTransportSlhSeaExpress',
-          component: () => import('@/views/workbenches/placeholder.vue'),
+          component: () => import('@/views/workbenches/sea-express/index.vue'),
           meta: {
-            title: 'workbench.slhSeaExpressContainers',
+            title: 'workbench.slhSeaExpress',
             icon: 'qs-container-management',
-            auth: 'container-batches:read',
+            auth: 'sea-express:read',
           },
         },
       ],
@@ -358,17 +358,17 @@ export const purchaseTransportWorkbench: RouteRecordMainRaw = {
       meta: {
         title: 'workbench.yujiChannel',
         icon: 'qs-container-management',
-        auth: ['container-batches:read'],
+        auth: ['sea-express:read'],
       },
       children: [
         {
           path: '/qs-purchase-transport/yuji-sea-express',
           name: 'qsPurchaseTransportYujiSeaExpress',
-          component: () => import('@/views/workbenches/placeholder.vue'),
+          component: () => import('@/views/workbenches/sea-express/index.vue'),
           meta: {
-            title: 'workbench.yujiSeaExpressContainers',
+            title: 'workbench.yujiSeaExpress',
             icon: 'qs-container-management',
-            auth: 'container-batches:read',
+            auth: 'sea-express:read',
           },
         },
       ],

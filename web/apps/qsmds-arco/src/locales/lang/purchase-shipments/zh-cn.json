@@ -6,6 +6,7 @@
     "AWAITING_SHIPMENT": "待发货",
     "SHIPPED": "已发货",
     "CONTAINER_LOADED": "已装柜",
+    "SEA_EXPRESS_DISPATCHED": "海快在途",
     "DELIVERED": "已签收",
     "storageStatus": "寄仓状态",
     "loadContainer": "海运装柜",

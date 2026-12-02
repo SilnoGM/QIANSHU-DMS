@@ -389,14 +389,14 @@ test('缺少销售查看权限不出货信息，撤权或身份变化中止读�
   assert.equal(f.state.shippingInfoSalesOrder.value, null)
 })
 
-test('大熊猫仓已到仓货件的海快出货只轻提示，不读取详情、提报包装或修改货件', async (context) => {
+test('大熊猫仓已到仓货件的海快改为打开登记弹窗，不读取详情、提报包装或修改货件', async (context) => {
   const f = await fixture()
   context.after(f.dispose)
   const row = { id: 'panda-part', viewStatus: 'WAREHOUSE_RECEIVED', destinationWarehouseValue: 'YJ.594540.DGHM.ZTBHCG.B.DXM' }
   const requestCount = f.calls.length
   const before = JSON.stringify(f.state.rows.value)
   f.state.handleAction('seaExpress', row)
-  assert.deepEqual(f.info, ['warehouseArrivals.seaExpressUnavailable'])
+  assert.deepEqual(f.info, [])
   assert.equal(f.state.packagingShipment.value, null)
   assert.equal(f.calls.length, requestCount)
   assert.equal(JSON.stringify(f.state.rows.value), before)
@@ -412,5 +412,5 @@ test('大熊猫仓已到仓货件的海快出货只轻提示，不读取详情�
   f.permission.value = true
   f.lifecycle.deactivate!()
   f.state.handleAction('seaExpress', row)
-  assert.equal(f.info.length, 1)
+  assert.equal(f.info.length, 0)
 })

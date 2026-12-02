@@ -4,7 +4,6 @@ import type { PurchaseShipmentListItemDto } from '@/api/generated/types.gen'
 import type { PurchaseShipmentListQuery } from '@/api/modules/purchase-shipments'
 import type { ActionMenuItem } from '@/components/business/QsGenericTable/action-column-width'
 import DateTimeDisplay from '@/components/base/DateTimeDisplay/index.vue'
-import { useQsToast } from '@/components/base/QsToast/useQsToast'
 import { resolveActionColumnWidth } from '@/components/business/QsGenericTable/action-column-width'
 import CopyCellButton from '@/components/business/QsGenericTable/CopyCellButton.vue'
 import QsGenericTable from '@/components/business/QsGenericTable/index.vue'
@@ -16,6 +15,7 @@ import QsPurchaseOrderDrawer from '@/components/business/QsPurchaseOrderDrawer/i
 import QsStatusSwitchToolbar from '@/components/business/QsStatusSwitchToolbar/index.vue'
 import { useCurrencyCatalog } from '@/currency-catalog/use-currency-catalog'
 import { useDictionaryCatalog } from '@/dictionary-catalog/use-dictionary-catalog'
+import SeaExpressDispatchModal from '../../workbenches/sea-express/dispatch-modal.vue'
 import { formatDestinationWarehouse } from '../../workbenches/shipments/logic'
 import ShipmentDetailDrawer from '../../workbenches/shipments/shipment-detail-drawer.vue'
 import { getShipmentSourceEmptyKey } from '../../workbenches/shipments/shipment-detail.logic'
@@ -31,7 +31,6 @@ defineOptions({ name: 'QsWarehouseArrivals' })
 const route = useRoute()
 const router = useRouter()
 const { t } = useI18n()
-const toast = useQsToast()
 const { auth } = useAppAuth()
 const account = useAppAccountStore()
 const currencyCatalog = useCurrencyCatalog()
@@ -40,6 +39,7 @@ const canRead = computed(() => auth('purchase-orders:read'))
 const canCreatePackaging = computed(() => auth('packaging-costs:create'))
 // 出货信息的客户电话、收货地址与代收尾款属于销售域资料，另有销售查看权限才提供入口。
 const canReadShippingInfo = computed(() => auth('sales-orders:read'))
+const canDispatchSeaExpress = computed(() => auth('sea-express:dispatch'))
 const instancePath = route.fullPath
 const activated = ref(false)
 // 每个 fullPath 对应独立缓存实例；离开或撤权后立即停止列表、计数和详情读取。
@@ -51,6 +51,7 @@ const activeWarehouse = computed(() => warehouseFilterFromQuery(query.value))
 const page = ref(query.value.page ?? 1)
 const pageSize = ref(query.value.pageSize ?? 20)
 const packagingShipment = shallowRef<PurchaseShipmentListItemDto | null>(null)
+const seaExpressTarget = shallowRef<PurchaseShipmentListItemDto | null>(null)
 const warehouseOptions = computed(() => buildWarehouseFilterOptions(warehouseCatalog.catalog.value, query.value.destinationWarehouseValue, t))
 const { rows, total, loading, error, counts, countsError, warehouseCounts, warehouseCountsError, detail, orderDetail, detailKind, detailLoading, detailError, refresh, loadCounts, loadDetail, openShipment, openOrder } = useWarehouseArrivalData(enabled, computed(() => account.authEpoch), query, value => navigate({ ...query.value, page: value }, true))
 const { shipment: shippingInfoShipment, salesOrder: shippingInfoSalesOrder, loading: shippingInfoLoading, error: shippingInfoError, open: openShippingInfo, load: loadShippingInfo, close: closeShippingInfo } = useShippingInfoData(enabled, computed(() => account.authEpoch))
@@ -59,12 +60,25 @@ const shippingInfoVisible = computed({ get: () => shippingInfoShipment.value !==
     closeShippingInfo()
   }
 } })
+const seaExpressVisible = computed({ get: () => seaExpressTarget.value !== null, set: (value) => {
+  if (!value) {
+    seaExpressTarget.value = null
+  }
+} })
+function seaExpressDispatched(): void {
+  seaExpressTarget.value = null
+  refresh()
+}
 const actionColumnWidth = computed(() => {
   if (activeView.value === 'SHIPPED') {
     return resolveActionColumnWidth([{ chars: 2, kind: 'text' }])
   }
+  // 已到仓行最多同时出现「复制出货信息 / 木架 / 发海快」三个文字按钮，按最长文案预留列宽。
+  if (canReadShippingInfo.value && canDispatchSeaExpress.value) {
+    return resolveActionColumnWidth([{ chars: 6, kind: 'text' }, { chars: 2, kind: 'text' }, { chars: 3, kind: 'text' }])
+  }
   return resolveActionColumnWidth(canReadShippingInfo.value
-    ? [{ chars: 2, kind: 'text' }, { chars: 2, kind: 'text' }, { kind: 'icon' }]
+    ? [{ chars: 6, kind: 'text' }, { chars: 2, kind: 'text' }, { kind: 'icon' }]
     : [{ chars: 2, kind: 'text' }, { chars: 2, kind: 'text' }])
 })
 const tabs = computed(() => WAREHOUSE_ARRIVAL_VIEWS.map(value => ({ value, label: t(`warehouseArrivals.${value}`), count: countsError.value || counts.value.length === 0 ? undefined : counts.value.find(item => item.value === value)?.count ?? 0 })))
@@ -114,6 +128,7 @@ function paginate(value: { page: number, pageSize: number }): void {
 function visibleArrivalActions(row: PurchaseShipmentListItemDto): WarehouseArrivalAction[] {
   return warehouseArrivalActions(activeView.value, row.viewStatus, row.destinationWarehouseValue)
     .filter(value => (value !== 'woodenFrame' || canCreatePackaging.value)
+      && (value !== 'seaExpress' || canDispatchSeaExpress.value)
       && (value !== 'shippingInfo' || canReadShippingInfo.value))
 }
 
@@ -124,9 +139,9 @@ function arrivalBusinessActions(row: PurchaseShipmentListItemDto): WarehouseArri
 function shortArrivalActionLabel(action: WarehouseArrivalAction): string {
   switch (action) {
     case 'view': return '详情'
-    case 'shippingInfo': return '出货'
+    case 'shippingInfo': return '复制出货信息'
     case 'woodenFrame': return '木架'
-    case 'seaExpress': return '海快'
+    case 'seaExpress': return '发海快'
   }
 }
 
@@ -142,7 +157,9 @@ function handleAction(action: WarehouseArrivalAction, row: PurchaseShipmentListI
     void openShipment(row.id)
   }
   else if (action === 'seaExpress') {
-    toast.info(t('warehouseArrivals.seaExpressUnavailable'))
+    if (canDispatchSeaExpress.value) {
+      seaExpressTarget.value = row
+    }
   }
   else if (action === 'shippingInfo') {
     if (canReadShippingInfo.value) {
@@ -349,5 +366,6 @@ onBeforeUnmount(() => activated.value = false)
     <QsPurchaseOrderDrawer v-model="orderVisible" :order="null" :detail="orderDetail" :currencies="currencyCatalog.currencies.value" :loading="detailLoading" :error="detailError" action-error="" :busy="false" :can-attach-document="false" @reload="loadDetail" />
     <PackagingCostAction v-if="packagingShipment" :shipment="packagingShipment" :enabled="enabled && canCreatePackaging" @close="packagingShipment = null" @submitted="refresh" />
     <ShippingInfoModal v-model="shippingInfoVisible" :shipment="shippingInfoShipment" :sales-order="shippingInfoSalesOrder" :loading="shippingInfoLoading" :error="shippingInfoError" @retry="loadShippingInfo" />
+    <SeaExpressDispatchModal v-model="seaExpressVisible" :shipment="seaExpressTarget" :active="enabled && canDispatchSeaExpress" @dispatched="seaExpressDispatched" />
   </div>
 </template>

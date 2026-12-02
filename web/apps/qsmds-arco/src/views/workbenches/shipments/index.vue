@@ -23,6 +23,8 @@ import { useDictionaryCatalog } from '@/dictionary-catalog/use-dictionary-catalo
 import PurchaseWarehouseReceiptAction from '@/views/operations/purchase-orders/purchase-warehouse-receipt-action.vue'
 import { buildWarehouseFilterOptions, warehouseFilterFromQuery, warehouseFilterToQuery } from '../../operations/warehouse-arrivals/logic'
 import { useWarehouseArrivalData } from '../../operations/warehouse-arrivals/use-warehouse-arrival-data'
+import SeaExpressDispatchModal from '../sea-express/dispatch-modal.vue'
+import { isSeaExpressWarehouse } from '../sea-express/logic'
 import { buildShipmentRouteQuery, canOpenStorage, formatDestinationWarehouse, formatShipmentNumber, parseShipmentQuery, SHIPMENT_VIEWS, shipmentRowAction, shipmentStatusClass, storageStatusClass, storageStatusLabel } from './logic'
 import ShipmentDeliverModal from './shipment-deliver-modal.vue'
 import ShipmentDetailDrawer from './shipment-detail-drawer.vue'
@@ -43,6 +45,7 @@ const supplierCatalog = useDictionaryCatalog('service_provider.supplier')
 const warehouseCatalog = useDictionaryCatalog('mainland.warehouse')
 const warehouseActionRef = useTemplateRef<InstanceType<typeof PurchaseWarehouseReceiptAction>>('warehouseActionRef')
 const canReceive = computed(() => auth('purchase-orders:update'))
+const canDispatchSeaExpress = computed(() => auth('sea-express:dispatch'))
 const canRead = computed(() => auth('purchase-orders:read'))
 const instancePath = route.fullPath
 const activated = ref(false)
@@ -94,6 +97,15 @@ const deliverVisible = computed({
   set: (value) => {
     if (!value) {
       deliverTarget.value = null
+    }
+  },
+})
+const seaExpressTarget = shallowRef<PurchaseShipmentListItemDto | null>(null)
+const seaExpressVisible = computed({
+  get: () => seaExpressTarget.value !== null,
+  set: (value) => {
+    if (!value) {
+      seaExpressTarget.value = null
     }
   },
 })
@@ -212,8 +224,8 @@ function shipmentBusinessActions(row: PurchaseShipmentListItemDto) {
       label: activeView.value === 'WAREHOUSE_RECEIVED' ? '装柜' : '签收',
     })
   }
-  if (canReceive.value && showWarehouseFilter.value && row.viewStatus === 'WAREHOUSE_RECEIVED') {
-    actions.push({ key: 'seaExpress', label: '海快' })
+  if (canDispatchSeaExpress.value && showWarehouseFilter.value && row.viewStatus === 'WAREHOUSE_RECEIVED' && isSeaExpressWarehouse(row.destinationWarehouseValue)) {
+    actions.push({ key: 'seaExpress', label: '发海快' })
   }
   if (canReceive.value && row.viewStatus === 'SHIPPED') {
     actions.push({ key: 'warehouse', label: '入仓' })
@@ -230,7 +242,9 @@ function handleShipmentBusinessAction(
     return
   }
   if (action === 'seaExpress') {
-    handleTransportAction(row, 'seaExpress')
+    if (enabled.value && canDispatchSeaExpress.value && isSeaExpressWarehouse(row.destinationWarehouseValue)) {
+      seaExpressTarget.value = row
+    }
     return
   }
   warehouseActionRef.value?.open(row.purchaseOrder.id, [row.id])
@@ -255,7 +269,16 @@ function shipmentDetailItems(
 }
 
 function handleTransportAction(row: PurchaseShipmentListItemDto, action: 'loadContainer' | 'seaExpress' | 'sign' | null = shipmentRowAction(activeView.value, row.viewStatus)): void {
-  if (!enabled.value || !canReceive.value) {
+  if (!enabled.value) {
+    return
+  }
+  if (action === 'seaExpress') {
+    if (canDispatchSeaExpress.value && isSeaExpressWarehouse(row.destinationWarehouseValue)) {
+      seaExpressTarget.value = row
+    }
+    return
+  }
+  if (!canReceive.value) {
     return
   }
   const availableAction = shipmentRowAction(activeView.value, row.viewStatus)
@@ -263,13 +286,19 @@ function handleTransportAction(row: PurchaseShipmentListItemDto, action: 'loadCo
     deliverTarget.value = row
     return
   }
-  if (action && (action === availableAction || (action === 'seaExpress' && availableAction === 'loadContainer'))) {
+  if (action && action === availableAction) {
     toast.info(t(`purchaseShipments.${action}Unavailable`))
   }
 }
 
 function shipmentDelivered(): void {
   deliverTarget.value = null
+  refresh()
+  void loadDetail()
+}
+
+function seaExpressDispatched(): void {
+  seaExpressTarget.value = null
   refresh()
   void loadDetail()
 }
@@ -693,6 +722,7 @@ onBeforeUnmount(() => {
     </FaPageMain>
     <PurchaseWarehouseReceiptAction ref="warehouseActionRef" :active="enabled" @detail-updated="warehouseUpdated" />
     <ShipmentDeliverModal v-model="deliverVisible" :shipment="deliverTarget" :active="enabled" @delivered="shipmentDelivered" />
+    <SeaExpressDispatchModal v-model="seaExpressVisible" :shipment="seaExpressTarget" :active="enabled && canDispatchSeaExpress" @dispatched="seaExpressDispatched" />
     <ShipmentLoadGroupModal v-model="loadGroupVisible" :shipment="loadGroupTarget" @saved="loadGroupSaved" />
     <FaModal v-model="releaseGroupVisible" title="撤销装柜合并" size="sm">
       <div class="flex flex-col gap-3">

@@ -212,6 +212,13 @@ const EVENT_LABELS: Readonly<Record<AuditEventDto['eventType'], string>> = {
   COMMUNITY_POST_DELETED: '社群帖子已删除',
   COMMUNITY_POST_HIDDEN: '社群帖子已隐藏',
   COMMUNITY_POST_RESTORED: '社群帖子已恢复',
+  SEA_EXPRESS_DISPATCHED: '海快出货已登记',
+  SEA_EXPRESS_VOIDED: '海快出货已作废',
+  SEA_EXPRESS_BILL_IMPORTED: '海快账单已导入',
+  SEA_EXPRESS_ROW_UPDATED: '海快记录已更新',
+  SEA_EXPRESS_ROW_LINKED: '海快记录已关联货件',
+  SEA_EXPRESS_SETTLED: '海快已结算',
+  SEA_EXPRESS_SETTLEMENT_REVERSED: '海快结算已撤销',
 }
 
 export function auditMetadataEntries(

@@ -2,6 +2,7 @@ import type { PurchaseShipmentListItemDto } from '@/api/generated/types.gen'
 import type { PurchaseShipmentListQuery } from '@/api/modules/purchase-shipments'
 import type { QsGenericTableColumn } from '@/components/business/QsGenericTable/logic'
 import type { QsStatusSwitchItem } from '@/components/business/QsStatusSwitchToolbar/types'
+import { isSeaExpressWarehouse } from '../../workbenches/sea-express/logic'
 import { formatDestinationWarehouse } from '../../workbenches/shipments/logic'
 
 export const WAREHOUSE_ARRIVAL_VIEWS = ['SHIPPED', 'WAREHOUSE_RECEIVED'] as const
@@ -11,7 +12,6 @@ const ALL_WAREHOUSES_FILTER = '__all__'
 const WAREHOUSE_FILTER_PREFIX = 'warehouse:'
 // 打木架仅向深圳南浦科技园 B5 仓开放，以仓库稳定值判断，避免名称调整影响入口。
 const WOODEN_PACKING_WAREHOUSE_VALUE = 'SLH.SZ.BA.SJJD.HSNP.B5'
-const SEA_EXPRESS_WAREHOUSE_VALUE = 'YJ.594540.DGHM.ZTBHCG.B.DXM'
 
 /** 此页面只接收两个到仓视图的公共筛选；排序由视图语义决定，不能被 URL 覆盖。 */
 export function parseWarehouseArrivalQuery(raw: Record<string, unknown>): PurchaseShipmentListQuery {
@@ -73,10 +73,11 @@ export function warehouseArrivalActions(view: WarehouseArrivalView, status: Purc
   }
   // 出货信息按到仓事实提供：此时货件已在顺联航仓，客户与代收资料取自销售订单。
   const actions: WarehouseArrivalAction[] = ['view', 'shippingInfo']
+  // B5 同时支持打木架与发海快，两个判断必须并列，不能再用 else-if。
   if (destinationWarehouseValue === WOODEN_PACKING_WAREHOUSE_VALUE) {
     actions.push('woodenFrame')
   }
-  else if (destinationWarehouseValue === SEA_EXPRESS_WAREHOUSE_VALUE) {
+  if (isSeaExpressWarehouse(destinationWarehouseValue)) {
     actions.push('seaExpress')
   }
   return actions

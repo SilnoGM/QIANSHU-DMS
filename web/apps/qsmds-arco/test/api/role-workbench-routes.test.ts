@@ -38,7 +38,8 @@ test('财务和采运工作台需要准入码，组内入口再按业务权限�
   assert.deepEqual(visiblePaths([PURCHASE_TRANSPORT_WORKBENCH_PERMISSION]), [])
   assert.deepEqual(visiblePaths([PURCHASE_TRANSPORT_WORKBENCH_PERMISSION, 'purchase-orders:review']), ['/qs-purchase-transport/reviews'])
   assert.deepEqual(visiblePaths([PURCHASE_TRANSPORT_WORKBENCH_PERMISSION, 'purchase-orders:read']), ['/qs-purchase-transport/shipments'])
-  assert.deepEqual(visiblePaths([PURCHASE_TRANSPORT_WORKBENCH_PERMISSION, 'container-batches:read']), ['/qs-purchase-transport/containers', '/qs-purchase-transport/slh-sea-express', '/qs-purchase-transport/yuji-sea-express'])
+  assert.deepEqual(visiblePaths([PURCHASE_TRANSPORT_WORKBENCH_PERMISSION, 'container-batches:read']), ['/qs-purchase-transport/containers'])
+  assert.deepEqual(visiblePaths([PURCHASE_TRANSPORT_WORKBENCH_PERMISSION, 'sea-express:read']), ['/qs-purchase-transport/slh-sea-express', '/qs-purchase-transport/yuji-sea-express'])
   assert.deepEqual(visiblePaths([PURCHASE_TRANSPORT_WORKBENCH_PERMISSION, 'shipment-storage:read']), ['/qs-purchase-transport/storage'])
   assert.deepEqual(visiblePaths([FINANCE_WORKBENCH_PERMISSION, 'sales-receipts:read']), ['/qs-finance/realtime-payments/sales-receipts'])
   assert.deepEqual(visiblePaths([FINANCE_WORKBENCH_PERMISSION, 'packaging-costs:pay']), [])
@@ -52,7 +53,7 @@ test('财务和采运工作台需要准入码，组内入口再按业务权限�
   assert.deepEqual(visiblePaths([FINANCE_WORKBENCH_PERMISSION, 'invoice-requests:create']), [])
   // 兼任两个工作台准入码时，两侧入口都可见；这是角色配置的并集语义，不是门槛失效。
   assert.deepEqual(
-    visiblePaths([FINANCE_WORKBENCH_PERMISSION, PURCHASE_TRANSPORT_WORKBENCH_PERMISSION, 'sales-receipts:read', 'purchase-orders:read', 'purchase-orders:review', 'container-batches:read']),
+    visiblePaths([FINANCE_WORKBENCH_PERMISSION, PURCHASE_TRANSPORT_WORKBENCH_PERMISSION, 'sales-receipts:read', 'purchase-orders:read', 'purchase-orders:review', 'container-batches:read', 'sea-express:read']),
     [
       '/qs-finance/realtime-payments/sales-receipts',
       '/qs-purchase-transport/reviews',
@@ -143,14 +144,14 @@ test('采运柜次按渠道分为顺联航与优集两组，组内页面继续�
   // 分组权限取组内页面的并集，页面沿用既有绝对地址，旧书签与详情返回逻辑不受影响。
   assert.equal(slhChannel?.meta?.title, 'workbench.slhChannel')
   assert.equal(slhChannel?.meta?.icon, 'qs-container-management')
-  assert.deepEqual(slhChannel?.meta?.auth, ['container-batches:read'])
+  assert.deepEqual(slhChannel?.meta?.auth, ['container-batches:read', 'sea-express:read'])
   assert.equal(typeof slhChannel?.component, 'function')
   const slhLeaves = (slhChannel?.children ?? []).filter(leaf => leaf.meta?.menu !== false)
   assert.deepEqual(slhLeaves.map(FIVE_TUPLE), [
     ['/qs-purchase-transport/containers', 'qsPurchaseTransportContainers', 'workbench.containers', 'qs-ocean-containers', 'container-batches:read'],
-    ['/qs-purchase-transport/slh-sea-express', 'qsPurchaseTransportSlhSeaExpress', 'workbench.slhSeaExpressContainers', 'qs-container-management', 'container-batches:read'],
+    ['/qs-purchase-transport/slh-sea-express', 'qsPurchaseTransportSlhSeaExpress', 'workbench.slhSeaExpress', 'qs-container-management', 'sea-express:read'],
   ])
-  assert.match(String(slhLeaves[1]?.component), /workbenches\/placeholder\.vue/u)
+  assert.match(String(slhLeaves[1]?.component), /workbenches\/sea-express\/index\.vue/u)
   // 详情与导入是列表的隐藏兄弟叶子，菜单不展示但仍保留原地址与原权限。
   assert.deepEqual(
     (slhChannel?.children ?? []).filter(leaf => leaf.meta?.menu === false).map(leaf => [leaf.path, leaf.name, leaf.meta?.title, leaf.meta?.activeMenu, leaf.meta?.auth]),
@@ -162,13 +163,13 @@ test('采运柜次按渠道分为顺联航与优集两组，组内页面继续�
 
   assert.equal(yujiChannel?.meta?.title, 'workbench.yujiChannel')
   assert.equal(yujiChannel?.meta?.icon, 'qs-container-management')
-  assert.deepEqual(yujiChannel?.meta?.auth, ['container-batches:read'])
+  assert.deepEqual(yujiChannel?.meta?.auth, ['sea-express:read'])
   assert.equal(typeof yujiChannel?.component, 'function')
   const yujiLeaves = (yujiChannel?.children ?? []).filter(leaf => leaf.meta?.menu !== false)
   assert.deepEqual(yujiLeaves.map(FIVE_TUPLE), [
-    ['/qs-purchase-transport/yuji-sea-express', 'qsPurchaseTransportYujiSeaExpress', 'workbench.yujiSeaExpressContainers', 'qs-container-management', 'container-batches:read'],
+    ['/qs-purchase-transport/yuji-sea-express', 'qsPurchaseTransportYujiSeaExpress', 'workbench.yujiSeaExpress', 'qs-container-management', 'sea-express:read'],
   ])
-  assert.match(String(yujiLeaves[0]?.component), /workbenches\/placeholder\.vue/u)
+  assert.match(String(yujiLeaves[0]?.component), /workbenches\/sea-express\/index\.vue/u)
   for (const group of [slhChannel, yujiChannel]) {
     for (const leaf of group?.children ?? []) {
       assert.equal(leaf.meta?.singleMenu, undefined)
