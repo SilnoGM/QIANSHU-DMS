@@ -25,6 +25,7 @@ const expectedDictionaries: ReadonlyArray<readonly [string, readonly string[]]> 
     'SLH.SZ.BA.SJJD.HSNP.B5',
     'SLH.DW.FHSNL.4HGYQ.B',
     'YJ.594540.DGHM.ZTBHCG.B.DXM',
+    'YOUJI.SZ.BA.RUIDA.CB.WH.NO.2',
     'QITA',
   ]],
   ['overseas.warehouse', [

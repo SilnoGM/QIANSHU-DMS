@@ -21,6 +21,8 @@ const DEFERRED_SHIPMENT_DELIVERY_MIGRATIONS = [
   '20261113130000_purchase_chain_correction_signed',
   // 签收一致性触发器改按归属投影；必须排在旧签收迁移之后回放，否则旧迁移的 CREATE FUNCTION 会撞名。
   '20261201100000_sales_order_shipment_delivery_ownership',
+  // 海快触发器重定义同一函数并引用海快与签收列，必须等签收列就位后再应用。
+  '20261202120000_purchase_part_sea_express_trigger',
 ] as const
 
 /**
