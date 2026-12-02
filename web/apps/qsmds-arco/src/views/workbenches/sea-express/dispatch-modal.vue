@@ -33,7 +33,27 @@ const displayShipment = shallowRef<PurchaseShipmentListItemDto | null>(null)
 let controller: AbortController | null = null
 
 const isYouji = computed(() => isYoujiSeaExpressWarehouse(displayShipment.value?.destinationWarehouseValue))
-const shipmentLabel = computed(() => displayShipment.value === null ? '' : displayShipment.value.shipmentNo || t('purchaseShipments.unnumbered'))
+const partLabel = computed(() => displayShipment.value === null
+  ? '—'
+  : `货件-${String(displayShipment.value.partNumber).padStart(2, '0')}`)
+const summaryItems = computed<[string, string][]>(() => {
+  const shipment = displayShipment.value
+  if (shipment === null) {
+    return []
+  }
+  return [
+    [t('seaExpress.shipmentNo'), shipment.shipmentNo || t('purchaseShipments.unnumbered')],
+    [t('seaExpress.purchaseOrder'), `${shipment.purchaseOrder.orderNo} · ${partLabel.value}`],
+    [t('seaExpress.salesOrderNo'), shipment.salesSource?.orderNo ?? t('seaExpress.stockPurchase')],
+    [t('seaExpress.customer'), shipment.salesSource?.customerName ?? '—'],
+    [t('seaExpress.warehouse'), shipment.destinationWarehouse?.label ?? shipment.destinationWarehouseValue ?? '—'],
+    [t('seaExpress.supplier'), shipment.supplier.label],
+    [t('seaExpress.carrierMark'), shipment.shippingMarkText || '—'],
+    [t('seaExpress.products'), shipment.lineSummary.previews
+      .map(preview => preview.quantity > 1 ? `${preview.productName}×${preview.quantity}` : preview.productName)
+      .join('、') || '—'],
+  ]
+})
 
 watch(() => props.modelValue, (value) => {
   if (value) {
@@ -103,6 +123,8 @@ async function submit(): Promise<void> {
     }
     toast.success(t('seaExpress.dispatchSuccess'))
     completed = true
+    // QsGenericModal 在 submitting 为 true 时拒绝受控关闭，必须先释放再关窗。
+    submitting.value = false
     emit('dispatched', response.data)
     emit('update:modelValue', false)
   }
@@ -124,33 +146,41 @@ async function submit(): Promise<void> {
   <QsGenericModal
     :model-value="modelValue" :title="t('seaExpress.dispatchTitle')"
     :description="isYouji ? t('seaExpress.dispatchYoujiHint') : t('seaExpress.dispatchConfirm')"
-    size="md" :submitting="submitting" @update:model-value="close"
+    size="lg" :submitting="submitting" @update:model-value="close"
   >
     <template #header-leading>
       <FaIcon name="i-lucide:send" class="text-primary size-5" />
     </template>
     <FaAlert v-if="error" variant="destructive" :title="t('seaExpress.operationFailed')" :description="error" class="mb-4" role="alert" />
-    <div class="mb-4 px-3 py-2.5 rounded-md bg-muted/40 flex gap-3 items-center justify-between">
-      <span class="qs-type-meta text-muted-foreground">{{ t('seaExpress.shipmentNo') }}</span>
-      <span class="qs-type-data-emphasis">{{ shipmentLabel }}</span>
-    </div>
-    <div v-if="isYouji" class="space-y-3">
-      <label class="block space-y-1">
-        <span class="qs-type-meta text-muted-foreground">{{ t('seaExpress.fields.grossWeightKg') }}</span>
-        <FaInput v-model="grossWeightKg" class="w-full" inputmode="decimal" :placeholder="t('seaExpress.fields.grossWeightKgPlaceholder')" :disabled="submitting" />
-      </label>
-      <label class="block space-y-1">
-        <span class="qs-type-meta text-muted-foreground">{{ t('seaExpress.fields.freightAmountCny') }}</span>
-        <FaInput v-model="freightAmountCny" class="w-full" inputmode="decimal" :placeholder="t('seaExpress.fields.freightAmountCnyPlaceholder')" :disabled="submitting" />
-      </label>
-      <label class="block space-y-1">
-        <span class="qs-type-meta text-muted-foreground">{{ t('seaExpress.fields.warehouseReceiptReference') }}</span>
-        <FaInput v-model="warehouseReceiptReference" class="w-full" :placeholder="t('seaExpress.fields.warehouseReceiptReferencePlaceholder')" :disabled="submitting" />
-      </label>
-      <label class="block space-y-1">
-        <span class="qs-type-meta text-muted-foreground">{{ t('seaExpress.fields.goodsName') }}</span>
-        <FaInput v-model="goodsName" class="w-full" :placeholder="t('seaExpress.fields.goodsNamePlaceholder')" :disabled="submitting" />
-      </label>
+    <div class="flex flex-col gap-4">
+      <dl class="m-0 p-3 border border-border rounded-lg bg-muted/30 gap-x-4 gap-y-3 grid grid-cols-1 sm:grid-cols-2">
+        <div v-for="[label, value] in summaryItems" :key="label" class="min-w-0">
+          <dt class="qs-type-meta text-muted-foreground">
+            {{ label }}
+          </dt>
+          <dd class="qs-type-data m-0 mt-0.5 [overflow-wrap:anywhere]">
+            {{ value }}
+          </dd>
+        </div>
+      </dl>
+      <div v-if="isYouji" class="space-y-3">
+        <label class="block space-y-1">
+          <span class="qs-type-meta text-muted-foreground">{{ t('seaExpress.fields.grossWeightKg') }}</span>
+          <FaInput v-model="grossWeightKg" class="w-full" inputmode="decimal" :placeholder="t('seaExpress.fields.grossWeightKgPlaceholder')" :disabled="submitting" />
+        </label>
+        <label class="block space-y-1">
+          <span class="qs-type-meta text-muted-foreground">{{ t('seaExpress.fields.freightAmountCny') }}</span>
+          <FaInput v-model="freightAmountCny" class="w-full" inputmode="decimal" :placeholder="t('seaExpress.fields.freightAmountCnyPlaceholder')" :disabled="submitting" />
+        </label>
+        <label class="block space-y-1">
+          <span class="qs-type-meta text-muted-foreground">{{ t('seaExpress.fields.warehouseReceiptReference') }}</span>
+          <FaInput v-model="warehouseReceiptReference" class="w-full" :placeholder="t('seaExpress.fields.warehouseReceiptReferencePlaceholder')" :disabled="submitting" />
+        </label>
+        <label class="block space-y-1">
+          <span class="qs-type-meta text-muted-foreground">{{ t('seaExpress.fields.goodsName') }}</span>
+          <FaInput v-model="goodsName" class="w-full" :placeholder="t('seaExpress.fields.goodsNamePlaceholder')" :disabled="submitting" />
+        </label>
+      </div>
     </div>
     <template #footer>
       <FaButton variant="outline" :disabled="submitting" @click="close">
