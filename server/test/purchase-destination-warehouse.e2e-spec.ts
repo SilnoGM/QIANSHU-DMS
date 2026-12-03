@@ -4,6 +4,7 @@ import { Prisma } from '../src/generated/prisma/client'
 import { DictionaryLookupService } from '../src/modules/dictionaries/dictionary-lookup.service'
 import { PurchaseOrderFactoryShipmentService } from '../src/modules/purchase-orders/factory-shipments/purchase-order-factory-shipment.service'
 import { PurchaseShipmentQueryService } from '../src/modules/purchase-orders/shipments/purchase-shipment-query.service'
+import { PurchaseShipmentWarehouseMoveService } from '../src/modules/purchase-orders/shipments/purchase-shipment-warehouse-move.service'
 import { destinationWarehouses, OTHER_DESTINATION_WAREHOUSE, TEST_DESTINATION_WAREHOUSE } from './purchase-destination-warehouse.fixture'
 import { createHistoricalCustomPurchase, reviewHistoricalPurchase, shipHistoricalPurchase } from './purchase-order-historical-review.fixture'
 import { createAtomicityFixture, createCommands, createReviewMutations, customInput, prepareImageReview, type AtomicityFixture } from './purchase-shipping-mark-atomicity.fixture'
@@ -126,6 +127,62 @@ describe('purchase shipment destination warehouse with isolated PostgreSQL', () 
           shipment_recorded_at = clock_timestamp()
         WHERE id = ${order.parts[0].id}::uuid`)).rejects.toThrow()
       expect(await shipmentFacts(fixture, order.id)).toEqual(before)
+    }
+    finally { await fixture.dispose() }
+  })
+
+  it('moves a shipped part through the append-only fact and keeps direct projection mutation blocked', async () => {
+    const fixture = await createAtomicityFixture()
+    try {
+      const order = await createReviewedParts(fixture)
+      const partIds = order.parts.map(part => part.id)
+      await shipmentService(fixture).shipPurchaseOrder(fixture.context(), order.id, {
+        expectedVersion: order.version,
+        partIds,
+        destinationWarehouses: [
+          { partId: partIds[0], warehouseValue: TEST_DESTINATION_WAREHOUSE },
+          { partId: partIds[1], warehouseValue: OTHER_DESTINATION_WAREHOUSE },
+        ],
+      })
+      const dictionaries = new DictionaryLookupService(fixture.prisma)
+      const service = new PurchaseShipmentWarehouseMoveService(
+        fixture.prisma,
+        fixture.audit,
+        dictionaries,
+        new PurchaseShipmentQueryService(fixture.prisma, dictionaries),
+      )
+      const requestKey = randomUUID()
+      const input = {
+        warehouseValue: OTHER_DESTINATION_WAREHOUSE,
+        expectedWarehouseValue: TEST_DESTINATION_WAREHOUSE,
+        reason: '客户改仓',
+        requestKey,
+      }
+      const moved = await service.move(fixture.context(), partIds[0], input)
+      expect(moved).toMatchObject({
+        destinationWarehouseValue: OTHER_DESTINATION_WAREHOUSE,
+        warehouseMoves: [{ sequence: 1, fromWarehouseValue: TEST_DESTINATION_WAREHOUSE, toWarehouseValue: OTHER_DESTINATION_WAREHOUSE, reason: '客户改仓' }],
+      })
+      expect(await fixture.prisma.shipmentWarehouseMove.findMany({ where: { shipmentId: partIds[0] } })).toMatchObject([{
+        sequence: 1,
+        fromWarehouseValue: TEST_DESTINATION_WAREHOUSE,
+        toWarehouseValue: OTHER_DESTINATION_WAREHOUSE,
+      }])
+
+      // 同 key 同载荷重放返回当前详情，不追加第二条事实。
+      await expect(service.move(fixture.context(), partIds[0], input)).resolves.toMatchObject({ destinationWarehouseValue: OTHER_DESTINATION_WAREHOUSE })
+      expect(await fixture.prisma.shipmentWarehouseMove.count({ where: { shipmentId: partIds[0] } })).toBe(1)
+
+      // 没有同事务事件时，直接改投影仍被不可变触发器拒绝。
+      await expect(fixture.prisma.purchaseOrderPart.update({
+        where: { id: partIds[1] },
+        data: { destinationWarehouseValue: TEST_DESTINATION_WAREHOUSE },
+      })).rejects.toThrow()
+      // 移仓事实只追加。
+      await expect(fixture.prisma.shipmentWarehouseMove.update({
+        where: { id: (await fixture.prisma.shipmentWarehouseMove.findFirstOrThrow({ where: { shipmentId: partIds[0] } })).id },
+        data: { reason: '改写' },
+      })).rejects.toThrow()
     }
     finally { await fixture.dispose() }
   })

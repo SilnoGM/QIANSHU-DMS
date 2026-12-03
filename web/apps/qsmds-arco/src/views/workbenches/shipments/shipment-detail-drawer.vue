@@ -6,7 +6,7 @@ import QsGenericDrawer from '@/components/business/QsGenericDrawer/index.vue'
 import CopyCellButton from '@/components/business/QsGenericTable/CopyCellButton.vue'
 import QsGoodTooltipContent from '@/components/business/QsGoodTooltip/QsGoodTooltipContent.vue'
 import QsPersonDisplay from '@/components/business/QsPersonDisplay/index.vue'
-import { formatShipmentNumber, shipmentStatusClass } from './logic'
+import { formatDestinationWarehouse, formatShipmentNumber, shipmentStatusClass } from './logic'
 import { buildShipmentDetailProducts, getShipmentMarkEmptyKey, getShipmentSourceEmptyKey } from './shipment-detail.logic'
 
 defineOptions({ name: 'PurchaseShipmentDetailDrawer' })
@@ -160,6 +160,14 @@ const hasShipmentInformation = computed(() => props.detail && (
             </dt>
             <dd class="m-0">
               {{ t(`purchaseOrderDrawer.productModes.${detail.purchaseOrder.productMode}`) }}
+            </dd>
+          </div>
+          <div class="min-w-0 sm:col-span-2">
+            <dt class="qs-type-meta text-muted-foreground mb-1">
+              当前目的地仓库
+            </dt>
+            <dd class="m-0 [overflow-wrap:anywhere]" :class="detail.destinationWarehouseValue === null && 'text-muted-foreground'">
+              {{ formatDestinationWarehouse(detail, t) }}
             </dd>
           </div>
           <div class="sm:col-span-2">
@@ -348,6 +356,27 @@ const hasShipmentInformation = computed(() => props.detail && (
         <p v-else class="qs-type-meta text-muted-foreground m-0 p-4 border border-border/70 rounded-lg bg-muted/20">
           {{ t('purchaseShipmentDetail.notReceived') }}
         </p>
+      </section>
+      <section v-if="detail.warehouseMoves.length" aria-label="移仓记录">
+        <h3 class="qs-type-component-title m-0 mb-3 flex gap-2 items-center">
+          <span class="rounded-full bg-primary shrink-0 h-5 w-1" aria-hidden="true" />移仓记录
+        </h3>
+        <ul class="m-0 p-0 list-none flex flex-col gap-2">
+          <li v-for="move in detail.warehouseMoves" :key="move.id" class="p-4 border border-border/70 rounded-lg bg-muted/20 flex flex-col gap-2 min-w-0">
+            <div class="flex flex-wrap gap-x-3 gap-y-1 items-center justify-between">
+              <span class="qs-type-body-medium min-w-0 [overflow-wrap:anywhere]">
+                {{ move.fromWarehouseLabel ?? move.fromWarehouseValue }} → {{ move.toWarehouseLabel ?? move.toWarehouseValue }}
+              </span>
+              <span class="qs-type-meta text-muted-foreground">
+                <DateTimeDisplay :value="move.occurredAt" />
+              </span>
+            </div>
+            <div class="flex flex-wrap gap-x-3 gap-y-1 items-center">
+              <QsPersonDisplay :display-name="move.actor.displayName" size="sm" :avatar-url="move.actor.avatarUrl" />
+              <span class="qs-type-meta text-muted-foreground min-w-0 [overflow-wrap:anywhere]">{{ move.reason }}</span>
+            </div>
+          </li>
+        </ul>
       </section>
       <section :aria-label="t('purchaseShipmentDetail.containerLoading')">
         <h3 class="qs-type-component-title m-0 mb-3 flex gap-2 items-center">

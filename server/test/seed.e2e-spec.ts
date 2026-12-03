@@ -48,13 +48,13 @@ const expectedDictionaries: ReadonlyArray<readonly [string, readonly string[]]> 
 const expectedRoles: ReadonlyArray<readonly [string, number]> = [
   ['finance_staff', 35],
   ['operations_staff', 39],
-  ['purchasing_staff', 25],
+  ['purchasing_staff', 26],
 ]
 const expectedRolePermissionCodes: ReadonlyArray<
   readonly [string, readonly string[]]
 > = [
   ['operations_staff', ['ad-accounts:read', 'shipment-storage:release', 'purchase-orders:price-revision', 'machine-viewings:update', 'sea-express:dispatch', 'sea-express:read', 'sea-express:void']],
-  ['purchasing_staff', ['ad-accounts:manage', 'ad-accounts:read', 'shipment-storage:release', 'purchase-orders:price-revision', 'machine-viewings:update', 'sea-express:dispatch', 'sea-express:read', 'sea-express:void']],
+  ['purchasing_staff', ['ad-accounts:manage', 'ad-accounts:read', 'shipment-storage:release', 'purchase-orders:price-revision', 'purchase-orders:warehouse-move', 'machine-viewings:update', 'sea-express:dispatch', 'sea-express:read', 'sea-express:void']],
 ]
 const expectedRuleShapes: Readonly<Record<string, string>> = {
   ADVERTISING_RECHARGE_NO: 'FIXED(AD) SEP(/) DATE(YYYYMMDD) SEP(-) SEQ(4)',

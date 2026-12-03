@@ -27,13 +27,14 @@ import { buildWarehouseFilterOptions, warehouseFilterFromQuery, warehouseFilterT
 import { useWarehouseArrivalData } from '../../operations/warehouse-arrivals/use-warehouse-arrival-data'
 import SeaExpressDispatchModal from '../sea-express/dispatch-modal.vue'
 import { isSeaExpressWarehouse } from '../sea-express/logic'
-import { buildShipmentRouteQuery, canOpenStorage, formatDestinationWarehouse, formatShipmentNumber, parseShipmentQuery, SHIPMENT_VIEWS, shipmentRowAction, shipmentStatusClass, storageStatusClass, storageStatusLabel } from './logic'
+import { buildShipmentRouteQuery, canMoveShipmentWarehouse, canOpenStorage, formatDestinationWarehouse, formatShipmentNumber, parseShipmentQuery, SHIPMENT_VIEWS, shipmentRowAction, shipmentStatusClass, storageStatusClass, storageStatusLabel } from './logic'
 import ShipmentDeliverModal from './shipment-deliver-modal.vue'
 import ShipmentDetailDrawer from './shipment-detail-drawer.vue'
 import { getShipmentSourceEmptyKey } from './shipment-detail.logic'
 import ShipmentLoadGroupModal from './shipment-load-group-modal.vue'
 import ShipmentProducts from './shipment-products.vue'
 import ShipmentStorageReleaseModal from './shipment-storage-release-modal.vue'
+import ShipmentWarehouseMoveModal from './shipment-warehouse-move-modal.vue'
 import { useSalesOrderDetail } from './use-sales-order-detail'
 
 defineOptions({ name: 'QsPurchaseTransportShipments' })
@@ -49,6 +50,7 @@ const warehouseCatalog = useDictionaryCatalog('mainland.warehouse')
 const warehouseActionRef = useTemplateRef<InstanceType<typeof PurchaseWarehouseReceiptAction>>('warehouseActionRef')
 const canReceive = computed(() => auth('purchase-orders:update'))
 const canDispatchSeaExpress = computed(() => auth('sea-express:dispatch'))
+const canMoveWarehouse = computed(() => auth('purchase-orders:warehouse-move'))
 const canRead = computed(() => auth('purchase-orders:read'))
 const canReadSalesDetail = computed(() => auth('sales-orders:read'))
 const instancePath = route.fullPath
@@ -101,6 +103,15 @@ const deliverVisible = computed({
   set: (value) => {
     if (!value) {
       deliverTarget.value = null
+    }
+  },
+})
+const warehouseMoveTarget = shallowRef<PurchaseShipmentListItemDto | null>(null)
+const warehouseMoveVisible = computed({
+  get: () => warehouseMoveTarget.value !== null,
+  set: (value) => {
+    if (!value) {
+      warehouseMoveTarget.value = null
     }
   },
 })
@@ -204,6 +215,7 @@ const filterDefinitions = computed<QsGenericTableFilterDefinition[]>(() => [
 const actionColumnWidth = resolveActionColumnWidth([
   { kind: 'text', chars: 4 },
   { kind: 'text', chars: 3 },
+  { kind: 'text', chars: 2 },
   { kind: 'icon' },
 ])
 const columns = computed<QsGenericTableColumn<PurchaseShipmentListItemDto>[]>(() => [
@@ -258,6 +270,9 @@ function shipmentDirectActions(row: PurchaseShipmentListItemDto): ActionMenuItem
   if (canReceive.value && row.viewStatus === 'SHIPPED') {
     actions.push({ label: '入仓', icon: 'i-lucide:package-check', handle: () => warehouseActionRef.value?.open(row.purchaseOrder.id, [row.id]) })
   }
+  if (canMoveShipmentWarehouse(row, canMoveWarehouse.value)) {
+    actions.push({ label: '移仓', icon: 'i-lucide:warehouse', handle: () => openWarehouseMove(row) })
+  }
   if (canReceive.value && row.viewStatus === 'WAREHOUSE_RECEIVED' && row.loadGroup === null) {
     actions.push({ label: '合并装柜', icon: 'i-lucide:merge', handle: () => openLoadGroup(row) })
   }
@@ -307,6 +322,16 @@ function shipmentDelivered(): void {
 
 function seaExpressDispatched(): void {
   seaExpressTarget.value = null
+  refresh()
+  void loadDetail()
+}
+
+function openWarehouseMove(row: PurchaseShipmentListItemDto): void {
+  warehouseMoveTarget.value = row
+}
+
+function warehouseMoved(): void {
+  warehouseMoveTarget.value = null
   refresh()
   void loadDetail()
 }
@@ -722,6 +747,7 @@ onBeforeUnmount(() => {
     <ShipmentDeliverModal v-model="deliverVisible" :shipment="deliverTarget" :active="enabled" @delivered="shipmentDelivered" />
     <SeaExpressDispatchModal v-model="seaExpressVisible" :shipment="seaExpressTarget" :active="enabled && canDispatchSeaExpress" @dispatched="seaExpressDispatched" />
     <ShipmentLoadGroupModal v-model="loadGroupVisible" :shipment="loadGroupTarget" @saved="loadGroupSaved" />
+    <ShipmentWarehouseMoveModal v-model="warehouseMoveVisible" :shipment="warehouseMoveTarget" @moved="warehouseMoved" />
     <FaModal v-model="releaseGroupVisible" title="撤销装柜合并" size="sm">
       <div class="flex flex-col gap-3">
         <p class="text-sm text-muted-foreground m-0">

@@ -113,6 +113,22 @@ const DETAIL_SELECT = {
     purchaseOrderLineId: true, quantity: true,
     line: { select: { ...LINE_SELECT, productAttributesSnapshot: true, descriptionSnapshot: true } },
   } },
+  packagingCosts: {
+    where: { status: { in: ['PENDING_PAYMENT', 'PAID'] } },
+    take: 1,
+    select: { id: true },
+  },
+  warehouseMoves: {
+    orderBy: [{ sequence: 'desc' }],
+    take: 20,
+    select: {
+      id: true, sequence: true,
+      fromWarehouseValue: true, fromWarehouseLabelSnapshot: true,
+      toWarehouseValue: true, toWarehouseLabelSnapshot: true,
+      reason: true, occurredAt: true,
+      actor: { select: PERSON_REFERENCE_SELECT },
+    },
+  },
 } as const satisfies Prisma.PurchaseOrderPartSelect
 
 type PartRow = Prisma.PurchaseOrderPartGetPayload<{ select: typeof PART_SELECT }>
@@ -388,12 +404,27 @@ export class PurchaseShipmentQueryService {
     if (row === null) throw new ApiException(HttpStatus.NOT_FOUND, 'PURCHASE_ORDER_PART_NOT_FOUND', '采购货件不存在')
     const [suppliers, warehouses] = await Promise.all([this.resolveSuppliers([row]), this.resolveWarehouses([row])])
     const mapped = mapPart(row, suppliers.get(row.purchaseOrder.id)!, warehouses.get(row.destinationWarehouseValue) ?? null)
-    return { ...mapped, items: row.items.map((item, index) => ({
-      purchaseOrderLineId: item.purchaseOrderLineId, lineNumber: item.line.lineNumber, lineType: item.line.lineType,
-      productId: item.line.productId, productNo: item.line.productNoSnapshot, productName: item.line.productNameSnapshot,
-      productAttributes: Array.isArray(item.line.productAttributesSnapshot) ? item.line.productAttributesSnapshot.filter((attribute): attribute is Prisma.JsonObject => typeof attribute === 'object' && attribute !== null && !Array.isArray(attribute)) : [],
-      description: item.line.descriptionSnapshot, quantity: item.quantity, mainImage: mapped.lineSummary.previews[index].mainImage,
-    })) }
+    return {
+      ...mapped,
+      items: row.items.map((item, index) => ({
+        purchaseOrderLineId: item.purchaseOrderLineId, lineNumber: item.line.lineNumber, lineType: item.line.lineType,
+        productId: item.line.productId, productNo: item.line.productNoSnapshot, productName: item.line.productNameSnapshot,
+        productAttributes: Array.isArray(item.line.productAttributesSnapshot) ? item.line.productAttributesSnapshot.filter((attribute): attribute is Prisma.JsonObject => typeof attribute === 'object' && attribute !== null && !Array.isArray(attribute)) : [],
+        description: item.line.descriptionSnapshot, quantity: item.quantity, mainImage: mapped.lineSummary.previews[index].mainImage,
+      })),
+      warehouseMoves: row.warehouseMoves.map(move => ({
+        id: move.id,
+        sequence: move.sequence,
+        fromWarehouseValue: move.fromWarehouseValue,
+        fromWarehouseLabel: move.fromWarehouseLabelSnapshot,
+        toWarehouseValue: move.toWarehouseValue,
+        toWarehouseLabel: move.toWarehouseLabelSnapshot,
+        reason: move.reason,
+        occurredAt: move.occurredAt.toISOString(),
+        actor: toPersonReference(move.actor),
+      })),
+      hasActivePackagingCost: row.packagingCosts.length > 0,
+    }
   }
 
   private async resolveWarehouses(rows: readonly PartRow[]): Promise<ReadonlyMap<string | null, PurchaseShipmentDestinationWarehouseDto>> {

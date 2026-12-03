@@ -98,6 +98,7 @@ export const PURCHASE_ORDER_PERMISSION_CODES = [
   'purchase-orders:auto-review',
   'purchase-orders:price-revision',
   'purchase-orders:update',
+  'purchase-orders:warehouse-move',
   'purchase-orders:payment',
   'purchase-orders:document',
   'purchase-orders:correction',

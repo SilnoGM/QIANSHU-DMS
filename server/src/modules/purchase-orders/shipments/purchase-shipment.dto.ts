@@ -152,6 +152,18 @@ export class PurchaseShipmentStorageDto {
   @ApiProperty({ type: 'string', maxLength: 64 }) readonly warehouseValue!: string
 }
 
+export class PurchaseShipmentWarehouseMoveDto {
+  @ApiProperty({ type: 'string', format: 'uuid' }) readonly id!: string
+  @ApiProperty({ type: 'integer', minimum: 1 }) readonly sequence!: number
+  @ApiProperty({ type: 'string', maxLength: 64 }) readonly fromWarehouseValue!: string
+  @ApiProperty({ type: 'string', nullable: true, maxLength: 128 }) readonly fromWarehouseLabel!: string | null
+  @ApiProperty({ type: 'string', maxLength: 64 }) readonly toWarehouseValue!: string
+  @ApiProperty({ type: 'string', nullable: true, maxLength: 128 }) readonly toWarehouseLabel!: string | null
+  @ApiProperty({ type: 'string', maxLength: 500 }) readonly reason!: string
+  @ApiProperty({ type: 'string', format: 'date-time' }) readonly occurredAt!: string
+  @ApiProperty({ type: () => PurchaseOrderActorDto }) readonly actor!: PurchaseOrderActorDto
+}
+
 export class PurchaseShipmentListItemDto {
   @ApiProperty({ type: 'string', format: 'uuid' }) readonly id!: string
   @ApiProperty({ type: 'string', nullable: true, maxLength: 64, description: 'SHIPMENT_NO 派发的永久货件编号；未补号历史货件为空' }) readonly shipmentNo!: string | null
@@ -204,12 +216,35 @@ export class PurchaseShipmentItemDto {
 
 export class PurchaseShipmentDetailDto extends PurchaseShipmentListItemDto {
   @ApiProperty({ type: () => [PurchaseShipmentItemDto] }) readonly items!: readonly PurchaseShipmentItemDto[]
+  @ApiProperty({ type: () => [PurchaseShipmentWarehouseMoveDto], description: '按发生顺序倒序返回；最多 20 条' }) readonly warehouseMoves!: readonly PurchaseShipmentWarehouseMoveDto[]
+  @ApiProperty({ type: 'boolean', description: '是否存在待付款或已付款的木架提报；仅用于移仓前提示' }) readonly hasActivePackagingCost!: boolean
 }
 
 export class PurchaseShipmentDeliverRequestDto {
   @ApiProperty({ type: 'string', maxLength: 500, nullable: true, required: false, description: '签收备注；仅随签收事实一次保存' })
   @IsOptional() @IsString() @IsUnicodeCodePointLength(0, 500)
   remark?: string | null
+}
+
+export class PurchaseShipmentWarehouseMoveRequestDto {
+  @ApiProperty({ type: 'string', maxLength: 64, description: 'mainland.warehouse 的稳定 value；目标仓库必须当前有效' })
+  @Transform(({ value }: { value: unknown }) => isNormalizableDictionaryItemValue(value) ? normalizeDictionaryItemValue(value) : value)
+  @IsString() @IsUnicodeCodePointLength(1, 64) @Matches(/^[A-Z0-9][A-Z0-9._-]*$/u)
+  warehouseValue!: string
+
+  @ApiProperty({ type: 'string', maxLength: 500, description: '移仓原因；必填并写入移仓事实与审计' })
+  @Transform(({ value }: { value: unknown }) => typeof value === 'string' ? value.trim() : value)
+  @IsString() @IsUnicodeCodePointLength(1, 500)
+  reason!: string
+
+  @ApiProperty({ type: 'string', format: 'uuid', description: '幂等键；同一操作人重复提交同一内容时返回当前详情' })
+  @Matches(UUID_PATTERN)
+  requestKey!: string
+
+  @ApiProperty({ type: 'string', maxLength: 64, description: '客户端看到的当前目的地仓库；与数据库不一致时返回 409' })
+  @Transform(({ value }: { value: unknown }) => isNormalizableDictionaryItemValue(value) ? normalizeDictionaryItemValue(value) : value)
+  @IsString() @IsUnicodeCodePointLength(1, 64) @Matches(/^[A-Z0-9][A-Z0-9._-]*$/u)
+  expectedWarehouseValue!: string
 }
 
 export class PurchaseShipmentDeliverResultDto {
