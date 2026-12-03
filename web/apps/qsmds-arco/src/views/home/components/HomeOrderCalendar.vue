@@ -572,6 +572,9 @@ onBeforeUnmount(() => {
   --calendar-surface: #fff;
   --calendar-panel: #fbfcfb;
 
+  /* 金档星点：稀疏四角星 + 小星 + 光点，配合金属斜纹使用 */
+  --calendar-gold-sparkle: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 44'%3E%3Cpath fill='%23d97706' fill-opacity='.55' d='M10 4l1.4 4.6L16 10l-4.6 1.4L10 16l-1.4-4.6L4 10l4.6-1.4z'/%3E%3Cpath fill='%23b45309' fill-opacity='.36' d='M33 27l1 3.2 3.2 1-3.2 1-1 3.2-1-3.2-3.2-1 3.2-1z'/%3E%3Ccircle cx='31' cy='7' r='1.1' fill='%23d97706' fill-opacity='.6'/%3E%3C/svg%3E");
+
   display: flex;
   width: 100%;
   min-width: 0;
@@ -818,7 +821,7 @@ onBeforeUnmount(() => {
   background: var(--calendar-surface);
   border: 1px solid #e8ebe9;
   border-radius: 9px;
-  transition: background 0.15s, border-color 0.15s, box-shadow 0.15s;
+  transition: background-color 0.15s, border-color 0.15s, box-shadow 0.15s;
 }
 
 .calendar-cell:hover {
@@ -861,14 +864,33 @@ onBeforeUnmount(() => {
   border-color: #93cbaa;
 }
 
+/*
+ * 金色档用金属斜纹 + 暖金光斑 + 稀疏星点。
+ * hover 只能改 background-color：background 简写会连带清空 background-image，图案会闪掉。
+ */
 .calendar-cell.heat-gold {
-  background: #fef3c7;
+  background-color: #fef3c7;
+  background-image:
+    var(--calendar-gold-sparkle),
+    linear-gradient(135deg, rgb(255 255 255 / 0%) 14%, rgb(255 255 255 / 28%) 36%, rgb(255 255 255 / 0%) 60%),
+    radial-gradient(120% 110% at 100% 0%, rgb(255 247 205 / 95%) 0%, rgb(252 211 77 / 38%) 42%, rgb(252 211 77 / 0%) 70%),
+    radial-gradient(90% 90% at 0% 100%, rgb(245 158 11 / 22%) 0%, rgb(245 158 11 / 0%) 58%),
+    repeating-linear-gradient(135deg, rgb(255 255 255 / 40%) 0 1px, rgb(255 255 255 / 0%) 1px 3.5px, rgb(180 83 9 / 9%) 3.5px 5px, rgb(180 83 9 / 0%) 5px 7px);
+  background-repeat: repeat, no-repeat, no-repeat, no-repeat, repeat;
+  background-position: 0 0;
+  background-size: 44px 44px, auto, auto, auto, auto;
   border-color: #fbbf24;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 80%);
 }
 
 .calendar-cell.heat-gold:hover {
-  background: #fde68a;
+  background-color: #fde68a;
   border-color: #f59e0b;
+}
+
+/* 金档金额用深金色；#a16207 在 #fef3c7 上仍有约 5:1 对比度 */
+.calendar-cell.heat-gold .day-amount {
+  color: #a16207;
 }
 
 .calendar-cell.is-selected {
@@ -1030,8 +1052,11 @@ onBeforeUnmount(() => {
 }
 
 .swatch.heat-gold {
-  background: #fef3c7;
-  border-color: #fbbf24;
+  background-color: #fde68a;
+  background-image:
+    radial-gradient(circle at 66% 30%, rgb(255 255 255 / 95%) 0 1.2px, rgb(255 255 255 / 0%) 1.6px),
+    repeating-linear-gradient(135deg, rgb(180 83 9 / 35%) 0 1px, rgb(253 230 138 / 0%) 1px 2.6px);
+  border-color: #f59e0b;
 }
 
 .detail-panel {
