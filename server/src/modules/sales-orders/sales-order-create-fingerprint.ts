@@ -73,6 +73,9 @@ function serializeSalesOrderCreateFingerprint(
         mediaAssetId: payload.issuanceVoucher.mediaAssetId,
       },
       remark: payload.remark,
+      // 开关只在开启时进入序列化：新订单请求（缺省或 false）的指纹保持 v2 不变，
+      // 部署窗口内的在途重试不会被误判成不同请求；补发配件单则与之区分。
+      ...(payload.isReplacementParts ? { isReplacementParts: true } : {}),
     },
   })
 }

@@ -4,6 +4,7 @@ import {
   ArrayMaxSize,
   ArrayMinSize,
   IsArray,
+  IsBoolean,
   IsDefined,
   IsEnum,
   IsIn,
@@ -166,4 +167,14 @@ export class CreateSalesOrderRequestDto {
   @IsString()
   @IsUnicodeCodePointLength(1, 1000)
   remark!: string | null
+
+  @ApiPropertyOptional({
+    type: 'boolean',
+    default: false,
+    description: '补发配件订单：创建后不发布销售订单提交通知；缺省为新订单',
+  })
+  @ValidateIf((_object: CreateSalesOrderRequestDto, value: unknown) =>
+    value !== undefined)
+  @IsBoolean()
+  isReplacementParts?: boolean
 }

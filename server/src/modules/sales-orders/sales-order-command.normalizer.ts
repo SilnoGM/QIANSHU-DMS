@@ -74,6 +74,7 @@ export interface NormalizedSalesOrderCreateCommand {
   readonly balanceDueAmount: string
   readonly issuanceVoucher: NormalizedSalesOrderIssuanceVoucher
   readonly remark: string | null
+  readonly isReplacementParts: boolean
 }
 
 function requireRecord(
@@ -142,6 +143,16 @@ function normalizeOptionalText(
     return salesOrderValidationFailure(field)
   }
   return normalized
+}
+
+/**
+ * 开关字段：缺省视为关闭，但显式传 null 或非布尔值一律拒绝。
+ * 只有真正的 true 才进入补发配件分支，避免 "false"、1 之类的写法绕过通知跳过。
+ */
+function normalizeOptionalBoolean(value: unknown, field: string): boolean {
+  if (value === undefined) return false
+  if (typeof value !== 'boolean') return salesOrderValidationFailure(field)
+  return value
 }
 
 function normalizeUuid(value: unknown, field: string): string {
@@ -368,6 +379,7 @@ export function normalizeSalesOrderCreateCommand(
     'balanceDueAmount',
     'issuanceVoucher',
     'remark',
+    'isReplacementParts',
   ])
   if (
     typeof body.currencyCode !== 'string'
@@ -402,6 +414,10 @@ export function normalizeSalesOrderCreateCommand(
     ...amounts,
     issuanceVoucher: normalizeIssuanceVoucher(body.issuanceVoucher),
     remark: normalizeNullableText(body.remark, 'remark', 1000),
+    isReplacementParts: normalizeOptionalBoolean(
+      body.isReplacementParts,
+      'isReplacementParts',
+    ),
   })
 }
 

@@ -206,6 +206,28 @@ describe('normalizeSalesOrderCreateCommand', () => {
       .toMatchObject({ code: 'VALIDATION_FAILED' })
   })
 
+  it('normalizes the replacement-parts flag as a strict boolean defaulting to false', () => {
+    expect(normalizeSalesOrderCreateCommand(validInput(), TODAY).isReplacementParts)
+      .toBe(false)
+    expect(normalizeSalesOrderCreateCommand({
+      ...validInput(),
+      isReplacementParts: false,
+    }, TODAY).isReplacementParts).toBe(false)
+    expect(normalizeSalesOrderCreateCommand({
+      ...validInput(),
+      isReplacementParts: true,
+    }, TODAY).isReplacementParts).toBe(true)
+
+    // 开关只接受真正的布尔值：字符串、数字与 null 都不能被当成 true，
+    // 否则外部请求可以用 "false" 之类的写法绕过“补发配件不发通知”的判断。
+    for (const invalid of ['true', 'false', 1, 0, null]) {
+      expect(captureApiException(() => normalizeSalesOrderCreateCommand({
+        ...validInput(),
+        isReplacementParts: invalid,
+      }, TODAY))).toMatchObject({ code: 'VALIDATION_FAILED' })
+    }
+  })
+
   it('accepts canonical UUID v5 region identities from the existing region domain', () => {
     const input = validInput()
     input.customer = {

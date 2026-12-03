@@ -307,6 +307,8 @@ export class SalesOrderDetailDto {
   @ApiProperty({ type: () => SalesOrderCompletionHoldDto, nullable: true })
   readonly completionHold!: SalesOrderCompletionHoldDto | null
   @ApiProperty({ type: 'string', nullable: true }) readonly remark!: string | null
+  @ApiProperty({ type: 'boolean', description: '补发配件订单：创建时不发布销售订单提交通知' })
+  readonly isReplacementParts!: boolean
   @ApiProperty({ type: 'integer', minimum: 1 }) readonly version!: number
   @ApiProperty({ type: () => [SalesOrderLineDto] }) readonly lines!: readonly SalesOrderLineDto[]
   @ApiProperty({ type: () => [SalesOrderPaymentDto] }) readonly payments!: readonly SalesOrderPaymentDto[]
@@ -395,6 +397,8 @@ export class SalesOrderListItemDto {
   @ApiProperty({ type: 'string' }) readonly receivedAmount!: string
   @ApiProperty({ type: 'string' }) readonly outstandingAmount!: string
   @ApiProperty({ type: 'string', nullable: true }) readonly remark!: string | null
+  @ApiProperty({ type: 'boolean', description: '补发配件订单：创建时不发布销售订单提交通知' })
+  readonly isReplacementParts!: boolean
   @ApiProperty({ enum: SalesOrderStatus }) readonly orderStatus!: SalesOrderStatus
   @ApiProperty({ enum: SalesOrderFulfillmentStatus }) readonly fulfillmentStatus!: SalesOrderFulfillmentStatus
   @ApiProperty({ enum: SalesOrderPaymentStatus }) readonly paymentStatus!: SalesOrderPaymentStatus

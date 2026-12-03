@@ -34,6 +34,8 @@ function row() {
     loadGroupMemberships: [],
     storageRecords: [],
     ownershipCurrent: null,
+    warehouseMoves: [],
+    packagingCosts: [],
   }
 }
 
@@ -477,6 +479,40 @@ describe('PurchaseShipmentQueryService', () => {
     expect(listCall[0].where.AND[0]).toMatchObject({ purchaseOrder: { is: { purchaseType: 'SALES_LINKED' } } })
     expect(listCall[0].where.AND[0]).not.toHaveProperty('purchaseOrder.is.salesOrder')
     expect(listCall[0].where.AND[0]).not.toHaveProperty('ownershipCurrent')
+  })
+
+  it('maps warehouse move history and active packaging warning in detail', async () => {
+    const f = fixture('ALL')
+    f.part.findUnique.mockResolvedValue({
+      ...row(),
+      warehouseMoves: [{
+        id: 'move-1',
+        sequence: 1,
+        fromWarehouseValue: 'SLH.SZ.BA.SJJD.HSNP.B5',
+        fromWarehouseLabelSnapshot: '顺联航-深圳南浦科技园B5仓',
+        toWarehouseValue: 'YOUJI.SZ.BA.RUIDA.CB.WH.NO.2',
+        toWarehouseLabelSnapshot: '优集-深圳宝安瑞达跨境2号仓',
+        reason: '客户改仓',
+        occurredAt: new Date('2026-12-03T08:00:00.000Z'),
+        actor: { id: 'actor-1', displayName: '采运人员', profile: { avatarUrl: null } },
+      }],
+      packagingCosts: [{ id: 'cost-1' }],
+    })
+
+    const detail = await f.service.getById('part-1', 'actor-1')
+
+    expect(detail.warehouseMoves).toEqual([{
+      id: 'move-1',
+      sequence: 1,
+      fromWarehouseValue: 'SLH.SZ.BA.SJJD.HSNP.B5',
+      fromWarehouseLabel: '顺联航-深圳南浦科技园B5仓',
+      toWarehouseValue: 'YOUJI.SZ.BA.RUIDA.CB.WH.NO.2',
+      toWarehouseLabel: '优集-深圳宝安瑞达跨境2号仓',
+      reason: '客户改仓',
+      occurredAt: '2026-12-03T08:00:00.000Z',
+      actor: { id: 'actor-1', displayName: '采运人员', avatarUrl: null },
+    }])
+    expect(detail.hasActivePackagingCost).toBe(true)
   })
 
   it('returns 404 for a SELF-scoped shipment outside the sales owner chain', async () => {

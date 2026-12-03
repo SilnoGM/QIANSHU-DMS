@@ -291,6 +291,33 @@ describe('SalesOrderCommandService', () => {
     })
   })
 
+  it('skips the submitted notification for a replacement-parts order but still persists it', async () => {
+    const fixture = setup()
+
+    await expect(fixture.service.create({
+      actorUserId: ACTOR_ID,
+      requestId: 'request-replacement-parts',
+      idempotencyKey: IDEMPOTENCY_KEY,
+    }, input({ isReplacementParts: true }))).resolves.toEqual(fixture.detail)
+
+    // 补发配件单是售后补寄：订单、编号、凭证与审计全部照常，只是不播报新单。
+    expect(fixture.notifications.publish).not.toHaveBeenCalled()
+    expect(fixture.numbering.generateScoped).toHaveBeenCalledTimes(1)
+    expect(fixture.transaction.salesOrder.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ isReplacementParts: true }),
+      }),
+    )
+    expect(fixture.media.activate).toHaveBeenCalledTimes(1)
+
+    const createAuditCall = fixture.audit.record.mock.calls.find(
+      call => (call[1] as { eventType?: string }).eventType === 'SALES_ORDER_CREATED',
+    )
+    expect(createAuditCall?.[1]).toMatchObject({
+      metadata: expect.objectContaining({ isReplacementParts: true }),
+    })
+  })
+
   it('allows an active catalog product without the current currency standard price', async () => {
     const fixture = setup()
     fixture.transaction.product.findMany.mockResolvedValue([{

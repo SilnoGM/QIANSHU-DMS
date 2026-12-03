@@ -121,6 +121,19 @@ describe('sales order create fingerprint', () => {
     )).not.toBe(baseline)
   })
 
+  it('keeps the v2 fingerprint stable when the replacement-parts flag is absent or false', () => {
+    const baseline = calculateSalesOrderCreateFingerprint(ACTOR_ID, payload())
+
+    // 缺省与显式 false 都不进入序列化，保证部署窗口内旧客户端的在途重试指纹不变。
+    expect(calculateSalesOrderCreateFingerprint(ACTOR_ID, payload({
+      isReplacementParts: false,
+    }))).toBe(baseline)
+
+    expect(calculateSalesOrderCreateFingerprint(ACTOR_ID, payload({
+      isReplacementParts: true,
+    }))).not.toBe(baseline)
+  })
+
   it('hashes idempotency keys before persistence', () => {
     const key = '123e4567-e89b-42d3-a456-426614174000'
     const hash = hashSalesOrderIdempotencyKey(key)

@@ -72473,6 +72473,303 @@
         }
       }
     },
+    "/api/purchase-order-parts/{partId}/warehouse-moves": {
+      "post": {
+        "operationId": "purchase_shipments_move_warehouse",
+        "parameters": [
+          {
+            "name": "partId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Qianshu-CSRF",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PurchaseShipmentWarehouseMoveRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PurchaseShipmentDetailDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "purchase-order-parts"
+        ],
+        "x-qianshu-contract": {
+          "kind": "application",
+          "authentication": true,
+          "authorization": true,
+          "resourceLocator": true,
+          "conflict": true,
+          "validation": true,
+          "session": "required",
+          "csrf": true,
+          "privateNoStore": true,
+          "errors": [
+            {
+              "status": 403,
+              "codes": [
+                "CSRF_REJECTED",
+                "FORBIDDEN",
+                "PASSWORD_CHANGE_REQUIRED"
+              ]
+            },
+            {
+              "status": 404,
+              "codes": [
+                "PURCHASE_ORDER_PART_NOT_FOUND"
+              ]
+            },
+            {
+              "status": 409,
+              "codes": [
+                "PURCHASE_SHIPMENT_WAREHOUSE_MOVE_IDEMPOTENCY_CONFLICT",
+                "PURCHASE_SHIPMENT_WAREHOUSE_MOVE_STATE_CHANGED"
+              ]
+            },
+            {
+              "status": 422,
+              "codes": [
+                "PURCHASE_SHIPMENT_WAREHOUSE_MOVE_NOT_ALLOWED",
+                "VALIDATION_FAILED"
+              ]
+            }
+          ]
+        }
+      }
+    },
     "/api/purchase-order-parts/{partId}/deliver": {
       "post": {
         "operationId": "purchase_shipments_deliver",
@@ -89418,7 +89715,8 @@
                 "SEA_EXPRESS_ROW_UPDATED",
                 "SEA_EXPRESS_ROW_LINKED",
                 "SEA_EXPRESS_SETTLED",
-                "SEA_EXPRESS_SETTLEMENT_REVERSED"
+                "SEA_EXPRESS_SETTLEMENT_REVERSED",
+                "PURCHASE_SHIPMENT_WAREHOUSE_MOVED"
               ]
             }
           },
@@ -133813,6 +134111,10 @@
             "type": "string",
             "nullable": true
           },
+          "isReplacementParts": {
+            "type": "boolean",
+            "description": "补发配件订单：创建时不发布销售订单提交通知"
+          },
           "orderStatus": {
             "type": "string",
             "enum": [
@@ -133923,6 +134225,7 @@
           "receivedAmount",
           "outstandingAmount",
           "remark",
+          "isReplacementParts",
           "orderStatus",
           "fulfillmentStatus",
           "paymentStatus",
@@ -135139,6 +135442,11 @@
             "type": "string",
             "maxLength": 1000,
             "nullable": true
+          },
+          "isReplacementParts": {
+            "type": "boolean",
+            "default": false,
+            "description": "补发配件订单：创建后不发布销售订单提交通知；缺省为新订单"
           }
         },
         "required": [
@@ -135637,6 +135945,10 @@
             "type": "string",
             "nullable": true
           },
+          "isReplacementParts": {
+            "type": "boolean",
+            "description": "补发配件订单：创建时不发布销售订单提交通知"
+          },
           "version": {
             "type": "integer",
             "minimum": 1
@@ -135693,6 +136005,7 @@
           "paymentStatus",
           "completionHold",
           "remark",
+          "isReplacementParts",
           "version",
           "lines",
           "payments",
@@ -142732,6 +143045,59 @@
           "mainImage"
         ]
       },
+      "PurchaseShipmentWarehouseMoveDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "sequence": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "fromWarehouseValue": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "fromWarehouseLabel": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 128
+          },
+          "toWarehouseValue": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "toWarehouseLabel": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 128
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "actor": {
+            "$ref": "#/components/schemas/PurchaseOrderActorDto"
+          }
+        },
+        "required": [
+          "id",
+          "sequence",
+          "fromWarehouseValue",
+          "fromWarehouseLabel",
+          "toWarehouseValue",
+          "toWarehouseLabel",
+          "reason",
+          "occurredAt",
+          "actor"
+        ]
+      },
       "PurchaseShipmentDetailDto": {
         "type": "object",
         "properties": {
@@ -142957,6 +143323,17 @@
             "items": {
               "$ref": "#/components/schemas/PurchaseShipmentItemDto"
             }
+          },
+          "warehouseMoves": {
+            "description": "按发生顺序倒序返回；最多 20 条",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PurchaseShipmentWarehouseMoveDto"
+            }
+          },
+          "hasActivePackagingCost": {
+            "type": "boolean",
+            "description": "是否存在待付款或已付款的木架提报；仅用于移仓前提示"
           }
         },
         "required": [
@@ -142994,7 +143371,9 @@
           "supplier",
           "salesSource",
           "lineSummary",
-          "items"
+          "items",
+          "warehouseMoves",
+          "hasActivePackagingCost"
         ]
       },
       "CreateShipmentLoadGroupDto": {
@@ -143116,6 +143495,37 @@
         },
         "required": [
           "expectedVersion"
+        ]
+      },
+      "PurchaseShipmentWarehouseMoveRequestDto": {
+        "type": "object",
+        "properties": {
+          "warehouseValue": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "mainland.warehouse 的稳定 value；目标仓库必须当前有效"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500,
+            "description": "移仓原因；必填并写入移仓事实与审计"
+          },
+          "requestKey": {
+            "type": "string",
+            "format": "uuid",
+            "description": "幂等键；同一操作人重复提交同一内容时返回当前详情"
+          },
+          "expectedWarehouseValue": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "客户端看到的当前目的地仓库；与数据库不一致时返回 409"
+          }
+        },
+        "required": [
+          "warehouseValue",
+          "reason",
+          "requestKey",
+          "expectedWarehouseValue"
         ]
       },
       "PurchaseShipmentDeliverRequestDto": {
@@ -146995,7 +147405,8 @@
               "SEA_EXPRESS_ROW_UPDATED",
               "SEA_EXPRESS_ROW_LINKED",
               "SEA_EXPRESS_SETTLED",
-              "SEA_EXPRESS_SETTLEMENT_REVERSED"
+              "SEA_EXPRESS_SETTLEMENT_REVERSED",
+              "PURCHASE_SHIPMENT_WAREHOUSE_MOVED"
             ]
           },
           "outcome": {

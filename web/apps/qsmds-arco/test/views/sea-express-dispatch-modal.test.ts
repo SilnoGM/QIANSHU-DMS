@@ -29,6 +29,8 @@ interface DispatchModalState {
   summaryItems: { value: Array<[string, string]> }
   submit: () => Promise<void>
   submitting: { value: boolean }
+  warehouseReceiptReference: { value: string }
+  goodsName: { value: string }
 }
 
 async function fixture(dispatchResult: 'resolve' | 'reject' = 'resolve') {
@@ -39,7 +41,7 @@ async function fixture(dispatchResult: 'resolve' | 'reject' = 'resolve') {
   const toasts: string[] = []
   let stateRef: DispatchModalState | null = null
   const scope = effectScope()
-  const state: DispatchModalState = scope.run(() => runInNewContext(ts.transpileModule(`${script}\n;({ displayShipment, summaryItems, submit, submitting })`, {
+  const state: DispatchModalState = scope.run(() => runInNewContext(ts.transpileModule(`${script}\n;({ displayShipment, summaryItems, submit, submitting, warehouseReceiptReference, goodsName })`, {
     compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.None },
   }).outputText, {
     ...logic,
@@ -101,4 +103,12 @@ test('发海快失败时保持弹窗打开并释放提交态', async (context) =
 
   assert.equal(f.state.submitting.value, false)
   assert.deepEqual(f.events.map(event => event.name), [])
+})
+
+test('打开出货弹窗不预填入仓单号与货物品名', async (context) => {
+  const f = await fixture()
+  context.after(f.dispose)
+
+  assert.equal(f.state.warehouseReceiptReference.value, '')
+  assert.equal(f.state.goodsName.value, '')
 })

@@ -60,8 +60,8 @@ watch(() => props.modelValue, (value) => {
     displayShipment.value = props.shipment
     grossWeightKg.value = ''
     freightAmountCny.value = ''
-    warehouseReceiptReference.value = props.shipment?.shipmentNo ?? ''
-    goodsName.value = props.shipment?.lineSummary.previews.map(preview => preview.productName).join(' ') ?? ''
+    warehouseReceiptReference.value = ''
+    goodsName.value = ''
     error.value = null
   }
 })

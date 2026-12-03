@@ -281,6 +281,8 @@ enum AuditEventType {
   SEA_EXPRESS_ROW_LINKED
   SEA_EXPRESS_SETTLED
   SEA_EXPRESS_SETTLEMENT_REVERSED
+  /// 货件在当前投影上的移仓事实。追加在末尾与数据库枚举顺序一致。
+  PURCHASE_SHIPMENT_WAREHOUSE_MOVED
 
   @@map("audit_event_type")
 }
@@ -958,6 +960,7 @@ model User {
   purchaseOrderStatusesChanged      PurchaseOrderStatusHistory[] @relation("PurchaseOrderStatusChangedBy")
   purchaseOrderAmountsChanged       PurchaseOrderAmountRevision[] @relation("PurchaseOrderAmountChangedBy")
   shipmentOwnershipEventsActed      ShipmentOwnershipEvent[]      @relation("ShipmentOwnershipEventActor")
+  shipmentWarehouseMovesActed       ShipmentWarehouseMove[]       @relation("ShipmentWarehouseMoveActor")
   shippingMarkBindingsCreated       SupplierShippingMarkRuleBinding[] @relation("ShippingMarkBindingCreatedBy")
   shippingMarkBindingsUpdated       SupplierShippingMarkRuleBinding[] @relation("ShippingMarkBindingUpdatedBy")
   proxyNodesAssigned                ProxyNode[]                     @relation("ProxyNodeAssignee")
@@ -1499,6 +1502,8 @@ model SalesOrder {
   fulfillmentStatus                 SalesOrderFulfillmentStatus @default(PENDING) @map("fulfillment_status")
   paymentStatus                     SalesOrderPaymentStatus     @default(UNPAID) @map("payment_status")
   remark                            String?                     @db.VarChar(1000)
+  /// 补发配件单是售后补寄，创建时不发布 SALES_ORDER_SUBMITTED 通知；创建后不可修改。
+  isReplacementParts                Boolean                     @default(false) @map("is_replacement_parts")
   version                           Int                         @default(1)
   createdAt                         DateTime                    @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt                         DateTime                    @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
@@ -1815,6 +1820,7 @@ model PurchaseOrderPart {
   ownershipEvents  ShipmentOwnershipEvent[]
   ownershipCurrent ShipmentOwnershipCurrent?
   storageRecords   ShipmentStorageRecord[]
+  warehouseMoves   ShipmentWarehouseMove[]
   primaryLoadGroups ShipmentLoadGroup[] @relation("ShipmentLoadGroupPrimary")
   loadGroupMemberships ShipmentLoadGroupMember[]
   slhSeaExpressRows SlhSeaExpressRow[]
@@ -1828,6 +1834,30 @@ model PurchaseOrderPart {
   @@index([status, warehouseReceivedAt, shippedAt], map: "purchase_order_parts_shipment_view_idx")
   @@index([destinationWarehouseValue], map: "purchase_order_parts_destination_warehouse_idx")
   @@map("purchase_order_parts")
+}
+
+/// 货件移仓事实：只追加；sequence 在同一货件内连续。当前仓库仍投影在 purchase_order_parts.destination_warehouse_value。
+model ShipmentWarehouseMove {
+  id                         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  shipmentId                 String   @map("shipment_id") @db.Uuid
+  sequence                   Int
+  fromWarehouseValue         String   @map("from_warehouse_value") @db.VarChar(64)
+  fromWarehouseLabelSnapshot String?  @map("from_warehouse_label_snapshot") @db.VarChar(128)
+  toWarehouseValue           String   @map("to_warehouse_value") @db.VarChar(64)
+  toWarehouseLabelSnapshot   String?  @map("to_warehouse_label_snapshot") @db.VarChar(128)
+  reason                     String   @db.VarChar(500)
+  actorUserId                String   @map("actor_user_id") @db.Uuid
+  requestKey                 String   @map("request_key") @db.Uuid
+  payloadHash                Bytes    @map("payload_hash") @db.ByteA
+  occurredAt                 DateTime @default(now()) @map("occurred_at") @db.Timestamptz(6)
+
+  shipment PurchaseOrderPart @relation(fields: [shipmentId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  actor    User              @relation("ShipmentWarehouseMoveActor", fields: [actorUserId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([shipmentId, sequence], map: "shipment_warehouse_moves_shipment_sequence_key")
+  @@unique([actorUserId, requestKey], map: "shipment_warehouse_moves_actor_request_key")
+  @@index([shipmentId, occurredAt(sort: Desc), id(sort: Desc)], map: "shipment_warehouse_moves_shipment_occurred_idx")
+  @@map("shipment_warehouse_moves")
 }
 
 model PurchaseOrderPartItem {

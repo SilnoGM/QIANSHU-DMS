@@ -180,6 +180,22 @@ function documentImageItems(
         <dd class="qs-type-data-emphasis m-0 break-words">
           {{ displayText(model.currencyCode) }}
         </dd>
+        <dt class="qs-type-compact-label text-muted-foreground">
+          {{ t('salesOrderDesc.fields.orderType') }}
+        </dt>
+        <dd class="m-0 break-words">
+          <FaTag
+            variant="outline"
+            class="qs-type-status-tag px-1.5 py-0 shrink-0 !text-[10px] !leading-4"
+            :class="model.isReplacementParts
+              ? 'text-amber-700 border-amber-500/30 bg-amber-500/10 dark:text-amber-300'
+              : 'text-primary border-primary/30 bg-primary/10'"
+          >
+            {{ model.isReplacementParts
+              ? t('salesOrderDesc.orderTypes.REPLACEMENT_PARTS')
+              : t('salesOrderDesc.orderTypes.NEW') }}
+          </FaTag>
+        </dd>
       </dl>
     </section>
 

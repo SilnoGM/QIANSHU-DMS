@@ -48,6 +48,7 @@ import { PurchaseShipmentNumberBackfillService } from './shipments/purchase-ship
 import { PurchaseShipmentController } from './shipments/purchase-shipment.controller'
 import { PurchaseShipmentDeliveryService } from './shipments/purchase-shipment-delivery.service'
 import { PurchaseShipmentQueryService } from './shipments/purchase-shipment-query.service'
+import { PurchaseShipmentWarehouseMoveService } from './shipments/purchase-shipment-warehouse-move.service'
 import { ShipmentLoadGroupService } from './shipments/shipment-load-group.service'
 
 import { PurchaseOrderWarehouseReceiptController } from './warehouse-receipts/purchase-order-warehouse-receipt.controller'
@@ -116,6 +117,7 @@ import { PurchaseAutoReviewService } from './auto-review/purchase-auto-review.se
     PurchaseOrderProductImageService,
     PurchaseShipmentQueryService,
     PurchaseShipmentDeliveryService,
+    PurchaseShipmentWarehouseMoveService,
     ShipmentLoadGroupService,
     PurchaseShipmentNumberingService,
     PurchaseShipmentNumberBackfillService,

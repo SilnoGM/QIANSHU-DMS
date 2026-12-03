@@ -7,9 +7,10 @@ import { ApiContractResponse } from '../../../openapi/contract-response.decorato
 import { getRequestAuthContext } from '../../auth/auth-context'
 import { CurrentUserId, resolveDataScopeActor } from '../../auth/decorators/current-user-id.decorator'
 import { RequirePermissions } from '../../auth/decorators/auth.decorators'
-import { PurchaseShipmentDeliverRequestDto, PurchaseShipmentDeliverResultDto, PurchaseShipmentDetailDto, PurchaseShipmentFilterDto, PurchaseShipmentIdParamDto, PurchaseShipmentListQueryDto, PurchaseShipmentPageDto, PurchaseShipmentStatusCountsDto } from './purchase-shipment.dto'
+import { PurchaseShipmentDeliverRequestDto, PurchaseShipmentDeliverResultDto, PurchaseShipmentDetailDto, PurchaseShipmentFilterDto, PurchaseShipmentIdParamDto, PurchaseShipmentListQueryDto, PurchaseShipmentPageDto, PurchaseShipmentStatusCountsDto, PurchaseShipmentWarehouseMoveRequestDto } from './purchase-shipment.dto'
 import { PurchaseShipmentDeliveryService } from './purchase-shipment-delivery.service'
 import { PurchaseShipmentQueryService } from './purchase-shipment-query.service'
+import { PurchaseShipmentWarehouseMoveService } from './purchase-shipment-warehouse-move.service'
 import { CreateShipmentLoadGroupDto, ReleaseShipmentLoadGroupDto, ShipmentLoadGroupDto, ShipmentLoadGroupIdParamDto } from './shipment-load-group.dto'
 import { ShipmentLoadGroupService } from './shipment-load-group.service'
 
@@ -20,6 +21,7 @@ export class PurchaseShipmentController {
     private readonly queries: PurchaseShipmentQueryService,
     private readonly deliveries: PurchaseShipmentDeliveryService,
     private readonly loadGroups: ShipmentLoadGroupService,
+    private readonly warehouseMoves: PurchaseShipmentWarehouseMoveService,
   ) {}
 
   @Get()
@@ -110,6 +112,39 @@ export class PurchaseShipmentController {
     return this.loadGroups.release(
       { actorUserId: getRequestAuthContext(request).userId, requestId: getRequestId(request) },
       params.groupId,
+      dto,
+    )
+  }
+
+  @Post(':partId/warehouse-moves')
+  @HttpCode(HttpStatus.OK)
+  @RequirePermissions('purchase-orders:warehouse-move')
+  @ApiContractResponse({ status: HttpStatus.OK, type: PurchaseShipmentDetailDto })
+  @ApiApplicationContract({
+    operationId: 'purchase_shipments_move_warehouse',
+    session: 'required',
+    authorization: true,
+    csrf: true,
+    badRequest: true,
+    resourceLocator: true,
+    conflict: true,
+    validation: true,
+    privateNoStore: true,
+    errors: [
+      { status: 403, codes: ['CSRF_REJECTED', 'FORBIDDEN', 'PASSWORD_CHANGE_REQUIRED'] },
+      { status: 404, codes: ['PURCHASE_ORDER_PART_NOT_FOUND'] },
+      { status: 409, codes: ['PURCHASE_SHIPMENT_WAREHOUSE_MOVE_STATE_CHANGED', 'PURCHASE_SHIPMENT_WAREHOUSE_MOVE_IDEMPOTENCY_CONFLICT'] },
+      { status: 422, codes: ['PURCHASE_SHIPMENT_WAREHOUSE_MOVE_NOT_ALLOWED', 'VALIDATION_FAILED'] },
+    ],
+  })
+  moveWarehouse(
+    @Param() params: PurchaseShipmentIdParamDto,
+    @Body() dto: PurchaseShipmentWarehouseMoveRequestDto,
+    @Req() request: object,
+  ): Promise<PurchaseShipmentDetailDto> {
+    return this.warehouseMoves.move(
+      { actorUserId: getRequestAuthContext(request).userId, requestId: getRequestId(request) },
+      params.partId,
       dto,
     )
   }

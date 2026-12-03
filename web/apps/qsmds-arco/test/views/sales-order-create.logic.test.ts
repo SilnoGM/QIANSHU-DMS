@@ -620,3 +620,29 @@ test('填写客户社交名称会被视为表单变更', () => {
   model.customerFbName = 'Wang FB'
   assert.equal(hasSalesOrderChanges(model), true)
 })
+
+test('补发配件开关默认关闭并随请求提交', () => {
+  const model = validModel()
+  assert.equal(model.isReplacementParts, false)
+
+  const normal = buildCreateSalesOrderRequest(model, 2)
+  assert.equal(normal.valid, true)
+  if (normal.valid) {
+    assert.equal(normal.request.isReplacementParts, false)
+  }
+
+  model.isReplacementParts = true
+  const replacement = buildCreateSalesOrderRequest(model, 2)
+  assert.equal(replacement.valid, true)
+  if (replacement.valid) {
+    assert.equal(replacement.request.isReplacementParts, true)
+  }
+})
+
+test('只切换补发配件开关而不填其它内容时仍提示离开将丢失编辑', () => {
+  const model = createSalesOrderFormModel('TWD')
+  model.lines = [createCatalogSalesOrderLine('blank')]
+  assert.equal(hasSalesOrderChanges(model), false)
+  model.isReplacementParts = true
+  assert.equal(hasSalesOrderChanges(model), true)
+})

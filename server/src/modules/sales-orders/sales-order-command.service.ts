@@ -319,6 +319,7 @@ export class SalesOrderCommandService {
             orderStatus: 'CONFIRMED',
             paymentStatus: 'UNPAID',
             remark: command.remark,
+            isReplacementParts: command.isReplacementParts,
           },
           select: { id: true },
         })
@@ -374,42 +375,47 @@ export class SalesOrderCommandService {
             currencyCode: command.currencyCode,
             lineCount: command.lines.length,
             documentCount: 1,
+            isReplacementParts: command.isReplacementParts,
           },
         })
-        const issuer = await transaction.user.findUnique({
-          where: { id: trusted.actorUserId },
-          select: { displayName: true },
-        })
-        const salesProducts = this.salesProductsBlock(
-          command,
-          effective.catalogProductsById,
-        )
-        await this.notifications.publish({
-          eventType: 'SALES_ORDER_SUBMITTED',
-          source: { type: 'SALES_ORDER', id: created.id },
-          // 兜底目标：策略配置为 GROUP 时由渠道策略决定实际群目标。
-          target: { kind: 'USERS', userIds: [trusted.actorUserId] },
-          variables: {
-            orderNo: issuance.number,
-            orderId: created.id,
-            customerName: command.customer.name,
-            orderDate: command.orderDate,
-            agreedTotalAmount: command.agreedTotalAmount,
-            currencyCode: command.currencyCode,
-            lineCount: String(command.lines.length),
-            issuerName: issuer?.displayName ?? '—',
-            customerFbName: command.customer.fbName ?? '',
-            customerLineName: command.customer.lineName ?? '',
-            salesProducts,
-          },
-          // 出单凭证在同一事务内先激活为 READY，这里只传资产与来源键。
-          media: [{
-            assetId: command.issuanceVoucher.mediaAssetId,
-            sourceKey: 'salesOrder.issuanceVoucher',
-          }],
-          dedupeKey: `sales-order-submitted:${created.id}`,
-          requestedByUserId: trusted.actorUserId,
-        }, { transaction })
+        // 补发配件单是售后补寄，站内与企微都不需要再播报一次新单；
+        // 通知模块没有按业务条件跳过发布的能力，只能在业务侧不调用发布。
+        if (!command.isReplacementParts) {
+          const salesProducts = this.salesProductsBlock(
+            command,
+            effective.catalogProductsById,
+          )
+          const issuer = await transaction.user.findUnique({
+            where: { id: trusted.actorUserId },
+            select: { displayName: true },
+          })
+          await this.notifications.publish({
+            eventType: 'SALES_ORDER_SUBMITTED',
+            source: { type: 'SALES_ORDER', id: created.id },
+            // 兜底目标：策略配置为 GROUP 时由渠道策略决定实际群目标。
+            target: { kind: 'USERS', userIds: [trusted.actorUserId] },
+            variables: {
+              orderNo: issuance.number,
+              orderId: created.id,
+              customerName: command.customer.name,
+              orderDate: command.orderDate,
+              agreedTotalAmount: command.agreedTotalAmount,
+              currencyCode: command.currencyCode,
+              lineCount: String(command.lines.length),
+              issuerName: issuer?.displayName ?? '—',
+              customerFbName: command.customer.fbName ?? '',
+              customerLineName: command.customer.lineName ?? '',
+              salesProducts,
+            },
+            // 出单凭证在同一事务内先激活为 READY，这里只传资产与来源键。
+            media: [{
+              assetId: command.issuanceVoucher.mediaAssetId,
+              sourceKey: 'salesOrder.issuanceVoucher',
+            }],
+            dedupeKey: `sales-order-submitted:${created.id}`,
+            requestedByUserId: trusted.actorUserId,
+          }, { transaction })
+        }
         return created.id
       }, { isolationLevel: 'Serializable' })
       return this.query.getById(salesOrderId, trusted.actorUserId)

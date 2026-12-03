@@ -46,6 +46,7 @@ export function mapSalesOrderCreateFormToDesc(
         return normalized === null ? [] : [normalized]
       }),
     },
+    isReplacementParts: model.isReplacementParts,
     documents: model.issuanceVoucher === null
       ? []
       : [model.issuanceVoucher].map((document) => {

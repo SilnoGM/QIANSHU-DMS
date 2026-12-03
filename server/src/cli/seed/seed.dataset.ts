@@ -249,6 +249,7 @@ export const SEED_ROLES: readonly SeedRole[] = [
       'purchase-orders:read',
       'purchase-orders:review',
       'purchase-orders:update',
+      'purchase-orders:warehouse-move',
       'sales-orders:read',
       'sales-performance:read',
       'sales-performance:read-team',

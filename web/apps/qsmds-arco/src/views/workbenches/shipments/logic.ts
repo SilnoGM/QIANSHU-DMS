@@ -5,6 +5,23 @@ export const SHIPMENT_VIEWS = ['ALL', 'PENDING_REVIEW', 'AWAITING_SHIPMENT', 'SH
 export type ShipmentView = typeof SHIPMENT_VIEWS[number]
 export type ShipmentListQuery = Omit<PurchaseShipmentListQuery, 'view'> & { view?: ShipmentView }
 
+/** 移仓只对本页的在途/已到仓货件开放，且必须已有仓库、未被寄仓或合并装柜占用。 */
+export function canMoveShipmentWarehouse(
+  row: {
+    readonly viewStatus: Exclude<ShipmentView, 'ALL'>
+    readonly destinationWarehouseValue: string | null
+    readonly storage: PurchaseShipmentStorageDto | null
+    readonly loadGroup: unknown
+  },
+  allowed: boolean,
+): boolean {
+  return allowed
+    && (row.viewStatus === 'SHIPPED' || row.viewStatus === 'WAREHOUSE_RECEIVED')
+    && row.destinationWarehouseValue !== null
+    && row.storage === null
+    && row.loadGroup === null
+}
+
 /** 已到仓→已装柜/已发海快；装柜或海快出货后都可签收，已签收为终态。 */
 export function shipmentRowAction(view: ShipmentView, status: Exclude<ShipmentView, 'ALL'>): 'loadContainer' | 'sign' | null {
   if (view === 'WAREHOUSE_RECEIVED' && status === 'WAREHOUSE_RECEIVED') {

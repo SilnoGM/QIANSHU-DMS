@@ -79,6 +79,7 @@ test('创建表单映射为独立订单详情模型并按行计算小计', () =>
       phone: '+886 912 345 678',
       regionNames: ['中国台湾', '台湾', '高雄市'],
     },
+    isReplacementParts: false,
     documents: [
       {
         documentType: 'ORDER_ISSUANCE_VOUCHER',
@@ -156,6 +157,7 @@ test('空白表单映射为稳定空态且不伪造产品行或小计', () => {
       regionNames: ['马来西亚'],
     },
     documents: [],
+    isReplacementParts: false,
     issuerName: null,
     lines: [],
     orderDate: null,

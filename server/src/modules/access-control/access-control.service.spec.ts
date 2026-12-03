@@ -107,6 +107,7 @@ describe('permission constants', () => {
       'purchase-orders:auto-review',
       'purchase-orders:price-revision',
       'purchase-orders:update',
+      'purchase-orders:warehouse-move',
       'purchase-orders:payment',
       'purchase-orders:document',
       'purchase-orders:correction',
@@ -177,7 +178,7 @@ describe('permission constants', () => {
       'sea-express:settle',
       'sea-express:settle-reverse',
     ])
-    expect(new Set(MANAGEMENT_PERMISSION_CODES)).toHaveProperty('size', 145)
+    expect(new Set(MANAGEMENT_PERMISSION_CODES)).toHaveProperty('size', 146)
   })
 })
 

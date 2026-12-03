@@ -23,6 +23,8 @@ const DEFERRED_SHIPMENT_DELIVERY_MIGRATIONS = [
   '20261201100000_sales_order_shipment_delivery_ownership',
   // 海快触发器重定义同一函数并引用海快与签收列，必须等签收列就位后再应用。
   '20261202120000_purchase_part_sea_express_trigger',
+  // 移仓触发器再次重定义同一函数并引用签收、海快与寄仓/合并组表，必须等签收列就位后回放。
+  '20261203100000_shipment_warehouse_moves',
 ] as const
 
 /**

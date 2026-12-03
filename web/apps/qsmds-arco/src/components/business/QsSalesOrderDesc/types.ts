@@ -57,6 +57,8 @@ export interface QsSalesOrderDescViewModel {
   readonly currencyCode: string
   readonly customer: Readonly<QsSalesOrderDescCustomerViewModel>
   readonly documents: readonly QsSalesOrderDescDocumentViewModel[]
+  /** 补发配件单创建时不发布销售订单提交通知，详情需显式标注订单类型。 */
+  readonly isReplacementParts: boolean
   readonly issuerName: null | string
   readonly lines: readonly QsSalesOrderDescLineViewModel[]
   readonly orderDate: null | string
