@@ -372,7 +372,14 @@ onBeforeUnmount(() => {
                 <div class="day-count">
                   {{ formatOrderCount(cell.orderCount) }}
                 </div>
-                <div class="day-amount" :title="formatAmount(cell.salesAmount)">
+                <FaTextShiny
+                  v-if="cell.heatClass === 'heat-gold'"
+                  class="day-amount"
+                  :title="formatAmount(cell.salesAmount)"
+                >
+                  {{ formatAmount(cell.salesAmount, true) }}
+                </FaTextShiny>
+                <div v-else class="day-amount" :title="formatAmount(cell.salesAmount)">
                   {{ formatAmount(cell.salesAmount, true) }}
                 </div>
               </div>
@@ -888,8 +895,10 @@ onBeforeUnmount(() => {
   border-color: #f59e0b;
 }
 
-/* 金档金额用深金色；#a16207 在 #fef3c7 上仍有约 5:1 对比度 */
+/* 金档金额用深金色 + 流光高光；#a16207 在 #fef3c7 上仍有约 5:1 对比度 */
 .calendar-cell.heat-gold .day-amount {
+  --shimmer-contrast: rgb(255 255 255 / 90%);
+
   color: #a16207;
 }
 
@@ -951,6 +960,12 @@ onBeforeUnmount(() => {
   font-weight: 500;
   color: var(--calendar-muted);
   white-space: nowrap;
+}
+
+/* 金档金额改为 FaTextShiny 后仍是行内元素，强制块级铺满格子才能触发省略号 */
+.calendar-cell .day-amount {
+  display: block;
+  width: 100%;
 }
 
 .day-amount {
