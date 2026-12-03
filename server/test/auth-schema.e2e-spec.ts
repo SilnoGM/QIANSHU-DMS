@@ -88,6 +88,7 @@ const MANAGEMENT_PERMISSION_CODES = [
   'purchase-orders:read',
   'purchase-orders:review',
   'purchase-orders:update',
+  'purchase-orders:warehouse-move',
   'purchase-shipping-marks:read',
   'purchase-shipping-marks:update',
   'regions:create',

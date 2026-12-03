@@ -1758,6 +1758,7 @@ test('真实 Chrome 覆盖管理员用户、角色、权限与审计 UI', {
     'purchase-orders:read',
     'purchase-orders:review',
     'purchase-orders:update',
+    'purchase-orders:warehouse-move',
     'purchase-shipping-marks:read',
     'purchase-shipping-marks:update',
     'regions:create',
