@@ -814,6 +814,7 @@ onBeforeUnmount(() => {
 }
 
 .calendar-cell {
+  position: relative;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -828,6 +829,7 @@ onBeforeUnmount(() => {
   background: var(--calendar-surface);
   border: 1px solid #e8ebe9;
   border-radius: 9px;
+  isolation: isolate;
   transition: background-color 0.15s, border-color 0.15s, box-shadow 0.15s;
 }
 
@@ -873,21 +875,34 @@ onBeforeUnmount(() => {
 
 /*
  * 金色档用金属斜纹 + 暖金光斑 + 稀疏星点。
+ * 星点单独放在伪元素上，再用径向遮罩淡出底部，避免压在单量与金额文字下面。
  * hover 只能改 background-color：background 简写会连带清空 background-image，图案会闪掉。
  */
 .calendar-cell.heat-gold {
   background-color: #fef3c7;
   background-image:
-    var(--calendar-gold-sparkle),
     linear-gradient(135deg, rgb(255 255 255 / 0%) 14%, rgb(255 255 255 / 28%) 36%, rgb(255 255 255 / 0%) 60%),
     radial-gradient(120% 110% at 100% 0%, rgb(255 247 205 / 95%) 0%, rgb(252 211 77 / 38%) 42%, rgb(252 211 77 / 0%) 70%),
     radial-gradient(90% 90% at 0% 100%, rgb(245 158 11 / 22%) 0%, rgb(245 158 11 / 0%) 58%),
     repeating-linear-gradient(135deg, rgb(255 255 255 / 40%) 0 1px, rgb(255 255 255 / 0%) 1px 3.5px, rgb(180 83 9 / 9%) 3.5px 5px, rgb(180 83 9 / 0%) 5px 7px);
-  background-repeat: repeat, no-repeat, no-repeat, no-repeat, repeat;
-  background-position: 0 0;
-  background-size: 44px 44px, auto, auto, auto, auto;
   border-color: #fbbf24;
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 80%);
+}
+
+/*
+ * z-index: -1 配合 isolation: isolate，让星点位于格子背景之上、文字之下；
+ * 遮罩只保留右上区域的星点，底部文字区域淡出。
+ */
+.calendar-cell.heat-gold::after {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  content: "";
+  background-image: var(--calendar-gold-sparkle);
+  background-repeat: repeat;
+  background-size: 44px 44px;
+  mask-image: radial-gradient(150% 120% at 82% 12%, #000 0%, #000 30%, transparent 58%);
 }
 
 .calendar-cell.heat-gold:hover {
