@@ -4,9 +4,16 @@ import { Prisma } from '../../generated/prisma/client'
 import { PackagingCostQueryService } from './packaging-cost-query.service'
 
 const shipmentId = '00000000-0000-4000-8000-000000000001'
+const purchaseIssuer = { id: 'purchase-issuer', displayName: '原销售出单人', profile: null }
+const currentIssuer = { id: 'current-issuer', displayName: '当前销售出单人', profile: null }
 const shipment = {
   shipmentNo: 'PKG/1', shippingMarkText: 'MARK/1', status: 'ACTIVE', shippedAt: new Date(), warehouseReceivedAt: new Date(),
-  purchaseOrder: { orderNo: 'PO/1', orderStatus: 'CONFIRMED', salesOrder: { orderNo: 'SO/1', issuer: { id: 'issuer', displayName: '销售出单人', profile: null } } },
+  ownershipCurrent: null,
+  purchaseOrder: { orderNo: 'PO/1', orderStatus: 'CONFIRMED', salesOrder: { orderNo: 'SO/1', issuer: purchaseIssuer } },
+}
+const currentOwnership = {
+  ownerType: 'SALES_ORDER' as const, state: 'ACTIVE' as const,
+  ownerSalesOrder: { orderNo: 'SO/CURRENT', issuer: currentIssuer },
 }
 const submittedAt = new Date('2026-09-18T04:00:00.000Z')
 const history = {
@@ -25,7 +32,16 @@ function setup(row: unknown, records: unknown[] = []) {
 }
 describe('PackagingCostQueryService shipment context', () => {
   it('returns the minimal shipment identity, true sales issuer and an empty history for first submission', async () => {
-    await expect(setup(shipment).query.shipmentContext(shipmentId)).resolves.toEqual({ shipmentId, shipmentNo: 'PKG/1', shippingMarkText: 'MARK/1', purchaseOrderNo: 'PO/1', salesOrderNo: 'SO/1', owner: { id: 'issuer', name: '销售出单人', avatarUrl: null }, eligible: true, unavailableReason: null, existingRequests: [] })
+    await expect(setup(shipment).query.shipmentContext(shipmentId)).resolves.toEqual({ shipmentId, shipmentNo: 'PKG/1', shippingMarkText: 'MARK/1', purchaseOrderNo: 'PO/1', salesOrderNo: 'SO/1', owner: { id: 'purchase-issuer', name: '原销售出单人', avatarUrl: null }, eligible: true, unavailableReason: null, existingRequests: [] })
+  })
+  it('returns the current owner instead of the purchase source after a shipment transfer', async () => {
+    await expect(setup({ ...shipment, ownershipCurrent: currentOwnership }).query.shipmentContext(shipmentId)).resolves.toEqual({ shipmentId, shipmentNo: 'PKG/1', shippingMarkText: 'MARK/1', purchaseOrderNo: 'PO/1', salesOrderNo: 'SO/CURRENT', owner: { id: 'current-issuer', name: '当前销售出单人', avatarUrl: null }, eligible: true, unavailableReason: null, existingRequests: [] })
+  })
+  it('does not expose the purchase source for a shipment currently in the storage pool', async () => {
+    await expect(setup({ ...shipment, ownershipCurrent: { ownerType: 'STORAGE_POOL', state: 'ACTIVE', ownerSalesOrder: null } }).query.shipmentContext(shipmentId)).resolves.toMatchObject({ salesOrderNo: null, owner: null, eligible: false, unavailableReason: 'noSalesSource' })
+  })
+  it('does not fall back to the purchase source for a voided sales ownership', async () => {
+    await expect(setup({ ...shipment, ownershipCurrent: { ...currentOwnership, state: 'VOIDED' } }).query.shipmentContext(shipmentId)).resolves.toMatchObject({ salesOrderNo: null, owner: null, eligible: false, unavailableReason: 'noSalesSource' })
   })
   it('queries only exact shipment history with a stable newest-first order and a restricted projection', async () => {
     const { query, findMany } = setup(shipment, [history])

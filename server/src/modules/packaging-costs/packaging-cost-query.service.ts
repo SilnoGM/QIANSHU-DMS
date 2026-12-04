@@ -55,11 +55,17 @@ export class PackagingCostQueryService {
     const scope = await this.dataScope.resolve(actorUserId)
     const shipment = await this.prisma.purchaseOrderPart.findFirst({ where: { id: shipmentId, ...purchaseOrderPartScopeWhere(scope, actorUserId) }, select: {
       shipmentNo: true, shippingMarkText: true, status: true, shippedAt: true, warehouseReceivedAt: true,
+      ownershipCurrent: { select: { ownerType: true, state: true, ownerSalesOrder: { select: { orderNo: true, issuer: { select: PERSON_REFERENCE_SELECT } } } } },
       purchaseOrder: { select: { orderNo: true, orderStatus: true, salesOrder: { select: { orderNo: true, issuer: { select: PERSON_REFERENCE_SELECT } } } } },
     } })
     // SELF 下不能通过上下文接口探测他人货件；ALL 保持原有可诊断的空上下文。
     if (!shipment && scope === 'SELF') return packagingCostFailure('PURCHASE_ORDER_PART_NOT_FOUND', '货件不存在', 404)
-    const sale = shipment?.purchaseOrder.salesOrder
+    // 有归属投影时以当前归属销售单为准，与提报写入口径一致；只有投影完全缺失的
+    // 历史货件才回退采购单原始销售来源，避免调货后继续显示原归属人。
+    const ownership = shipment?.ownershipCurrent ?? null
+    const sale = ownership === null
+      ? shipment?.purchaseOrder.salesOrder ?? null
+      : ownership.ownerType === 'SALES_ORDER' && ownership.state === 'ACTIVE' ? ownership.ownerSalesOrder : null
     const unavailableReason = !shipment || shipment.status !== 'ACTIVE' || !shipment.shippedAt || !shipment.warehouseReceivedAt || !shipment.shipmentNo || !shipment.shippingMarkText || !['CONFIRMED', 'COMPLETED'].includes(shipment.purchaseOrder.orderStatus)
       ? 'invalidShipment' : !sale ? 'noSalesSource' : null
     // 提报权限只允许核对当前货件的历史摘要，不借此开放付款资料、截图或其他货件记录。

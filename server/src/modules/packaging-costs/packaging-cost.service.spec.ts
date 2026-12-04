@@ -9,7 +9,8 @@ import type { MediaContentDeliveryService } from '../media/media-content-deliver
 import type { FundPostingService } from '../fund-accounts/application/fund-posting.contract'
 import { FundPostingError } from '../fund-accounts/application/fund-posting.errors'
 import type { PackagingCostQueryService } from './packaging-cost-query.service'
-import { PackagingCostService } from './packaging-cost.service'
+import { ApiException } from '../../infrastructure/http/api.exception'
+import { mapError, PackagingCostService } from './packaging-cost.service'
 
 const id = '00000000-0000-4000-8000-000000000001'
 const owner = '00000000-0000-4000-8000-000000000003'
@@ -142,5 +143,24 @@ describe('PackagingCostService amount correction', () => {
       await expect(f.service.updateAmount(context, id, { amount: '150', expectedVersion: 1 })).rejects.toMatchObject({ code: 'FORBIDDEN' })
       expect(f.update).not.toHaveBeenCalled()
     }
+  })
+})
+
+describe('PackagingCostService persistence error mapping', () => {
+  it('maps a source identity constraint violation to a refreshable conflict', () => {
+    let failure: unknown
+    try {
+      mapError({ code: '23514', constraint: 'packaging_cost_requests_source_check' })
+    }
+    catch (error) {
+      failure = error
+    }
+    expect(failure).toBeInstanceOf(ApiException)
+    expect(failure).toMatchObject({ code: 'PACKAGING_COST_OWNERSHIP_CHANGED', publicMessage: '货件归属已变化，请刷新后重新提报' })
+    expect((failure as ApiException).getStatus()).toBe(409)
+  })
+  it('keeps other check violations unhandled', () => {
+    const error = Object.assign(new Error('check violation'), { code: '23514', constraint: 'packaging_cost_requests_images_check' })
+    expect(() => mapError(error)).toThrow(error)
   })
 })

@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
 import { Injectable } from '@nestjs/common'
 import { Prisma } from '../../generated/prisma/client'
-import { hasPersistenceCode, readPersistenceErrorFacts } from '../../infrastructure/database/persistence-error-facts'
+import { hasPersistenceCode, hasPersistenceConstraint, readPersistenceErrorFacts } from '../../infrastructure/database/persistence-error-facts'
 import { PrismaService } from '../../infrastructure/database/prisma.service'
 import { applyTransactionTimeouts } from '../../infrastructure/database/transaction-timeouts'
 import { ApiException } from '../../infrastructure/http/api.exception'
@@ -28,7 +28,7 @@ import type { PackagingCostRequestCreateDto, PackagingCostRequestPayDto, Packagi
 const hash = (value: string) => createHash('sha256').update(value).digest()
 const imageFailure = () => packagingCostFailure('PACKAGING_COST_IMAGE_UNAVAILABLE', '所选截图凭证当前不可用，请重新上传')
 function stateChanged(): never { return packagingCostFailure('PACKAGING_COST_STATE_CHANGED', '提报状态已变化，请刷新后重新核对', 409) }
-function mapError(error: unknown): never {
+export function mapError(error: unknown): never {
   if (error instanceof ApiException) throw error
   if (error instanceof DictionaryValueUnavailableError) return packagingCostFailure('PACKAGING_COST_TYPE_UNAVAILABLE', '包装类型当前不可用')
   if (error instanceof MediaAssetLifecycleError) return imageFailure()
@@ -39,6 +39,10 @@ function mapError(error: unknown): never {
   }
   if (error instanceof FundCalculationError) return packagingCostFailure('PACKAGING_COST_POSTING_UNAVAILABLE', '当前金额无法按包装费用规则记账，付款未完成')
   const facts = readPersistenceErrorFacts(error)
+  // 归属口径切换后，旧触发器仍可能以 23514 拒绝；这是可刷新的业务冲突，不能暴露成 500。
+  if (hasPersistenceCode(facts, '23514') && hasPersistenceConstraint(facts, 'packaging_cost_requests_source_check')) {
+    return packagingCostFailure('PACKAGING_COST_OWNERSHIP_CHANGED', '货件归属已变化，请刷新后重新提报', 409)
+  }
   if ((error instanceof AuditWriteFailedError && error.transactionConflict) || ['P2034', '40001', '40P01', '55P03', '57014'].some(code => hasPersistenceCode(facts, code))) return stateChanged()
   throw error
 }
@@ -90,7 +94,10 @@ export class PackagingCostService {
         const raced = await replay(tx)
         if (raced) return raced.id
         const shipment = await tx.purchaseOrderPart.findUnique({ where: { id: normalized.shipmentId }, include: { purchaseOrder: true, ownershipCurrent: { include: { ownerSalesOrder: true } } } })
-        const order = shipment?.purchaseOrder, source = shipment?.ownershipCurrent?.ownerSalesOrder
+        const ownership = shipment?.ownershipCurrent
+        const order = shipment?.purchaseOrder
+        // 归属投影被作废时不能继续使用旧销售身份，否则付款会落到错误的资金账户。
+        const source = ownership?.state === 'ACTIVE' ? ownership.ownerSalesOrder : null
         if (!shipment || shipment.status !== 'ACTIVE' || !shipment.warehouseReceivedAt || !shipment.shippedAt || !shipment.shipmentNo || !shipment.shippingMarkText
           || !order || !['CONFIRMED', 'COMPLETED'].includes(order.orderStatus) || !source) return packagingCostFailure('PACKAGING_COST_NOT_ALLOWED', '仅已到仓且有销售来源的有效货件可以提报')
         if (normalized.packagingVendor === 'CHENGXIN') await this.recipients.requireConfigured(tx)
