@@ -25,6 +25,8 @@ const DEFERRED_SHIPMENT_DELIVERY_MIGRATIONS = [
   '20261202120000_purchase_part_sea_express_trigger',
   // 移仓触发器再次重定义同一函数并引用签收、海快与寄仓/合并组表，必须等签收列就位后回放。
   '20261203100000_shipment_warehouse_moves',
+  // 签收事实约束重定义依赖原始 CHECK，必须等签收迁移建立约束后再回放。
+  '20261204160000_sea_express_shipment_delivery',
 ] as const
 
 /**
