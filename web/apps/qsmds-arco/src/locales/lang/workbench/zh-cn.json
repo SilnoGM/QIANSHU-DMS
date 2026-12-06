@@ -367,7 +367,7 @@
       "focusBillCod": "账单明细行 · 代收货款",
       "focusEmptyNote": "本行不涉及待收",
       "inFlightReceiptAmount": "在途表外收款",
-      "inFlightNoticeInline": "当前在途表外收款{count}笔：",
+      "inFlightNoticeInline": "在途表外{count}笔：",
       "flip": {
         "currentTitle": "调货后销售单",
         "originTitle": "原销售单",
