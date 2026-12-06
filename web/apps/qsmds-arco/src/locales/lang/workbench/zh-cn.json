@@ -368,7 +368,7 @@
       "focusEmptyNote": "本行不涉及待收",
       "inFlightReceiptAmount": "在途表外收款",
       "inFlightNoticeInline": "在途表外{count}笔：",
-      "inFlightNoticeDifference": "，确认入账后差额：",
+      "inFlightNoticeDifference": "，确认入账后剩余：",
       "flip": {
         "currentTitle": "调货后销售单",
         "originTitle": "原销售单",
