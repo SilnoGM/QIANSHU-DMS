@@ -41,7 +41,7 @@ import {
 
 /**
  * 批次详情页：切换器自带面板，用来浏览创建时冻结的明细行；切换器下方是「核对焦点」——
- * 三个跨域金额（销售尾款 / 装柜代收货款 / 账单代收货款）并列展示供人工比对，只展示不判定；
+ * 三个跨域金额（实际待收款 / 装柜代收货款 / 账单代收货款）并列展示供人工比对，只展示不判定；
  * 再往下三块面板横向排布，分别展示选中行的销售/采购信息、装柜明细行信息与账单明细行信息。
  * 头部辅助文字给出批次状态、批次编号与账单基础信息；底部承接「完成批次对账」动作。
  */
@@ -456,11 +456,11 @@ onBeforeUnmount(() => {
                   </p>
                 </template>
                 <!--
-                  在途表外收款提示只放在销售尾款卡内：不占焦点区一整行，
+                  在途表外收款提示只放在实际待收款卡内：不占焦点区一整行，
                   一句「当前在途表外收款 N 笔：金额」解释实际待收为什么偏高。
                 -->
                 <div
-                  v-if="focus.id === 'salesBalance' && inFlightNotice"
+                  v-if="focus.id === 'salesOutstanding' && inFlightNotice"
                   class="qs-type-meta text-amber-700 mt-1 flex flex-wrap gap-1 items-center dark:text-amber-300"
                   role="note"
                 >

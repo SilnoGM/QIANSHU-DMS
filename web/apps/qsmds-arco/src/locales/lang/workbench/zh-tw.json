@@ -346,7 +346,7 @@
       "salesBalance": "銷售尾款",
       "focusSourceWithCurrency": "{source}（{currency}）",
       "focusTitle": "核對焦點",
-      "focusSalesBalance": "當前銷售單 · 尾款",
+      "focusSalesOutstanding": "實際待收款",
       "focusLoadingCod": "裝櫃明細行 · 代收貨款",
       "focusBillCod": "帳單明細行 · 代收貨款",
       "focusEmptyNote": "本行不涉及待收",

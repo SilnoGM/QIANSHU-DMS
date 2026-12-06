@@ -346,7 +346,7 @@
       "salesBalance": "Sales balance",
       "focusSourceWithCurrency": "{source} ({currency})",
       "focusTitle": "Reconciliation focus",
-      "focusSalesBalance": "Current sales order · Balance",
+      "focusSalesOutstanding": "Outstanding amount",
       "focusLoadingCod": "Loading row · COD",
       "focusBillCod": "Bill line · COD",
       "focusEmptyNote": "Not applicable for this row",

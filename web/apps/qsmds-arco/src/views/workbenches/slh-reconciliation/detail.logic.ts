@@ -701,7 +701,7 @@ export interface SlhReconciliationFocusValue {
  * 核对焦点：把三个跨域的金额并排放在一处供人工比对。
  *
  * 只做并列展示——不给一致/不一致结论、不给差异值、不做币种换算；
- * 币种跟随各自的来源（销售尾款是订单币种，两个代收恒为台币），标在来源标签里，
+ * 币种跟随各自的来源（实际待收款是订单币种，两个代收恒为台币），标在来源标签里，
  * 空值（本行不涉及）与 0 必须在视觉上可区分，因此空值只下发占位符与说明文案。
  */
 export function buildSlhReconciliationFocusValues(
@@ -711,7 +711,8 @@ export function buildSlhReconciliationFocusValues(
   // 调货行的核对对象是当前销售单乙；甲只是来源/费用承担方，普通行两者相同。
   const sales = member.currentSalesOrder ?? member.salesOrder ?? null
   const item = member.matchedLoadingItem
-  const salesBalance = sales?.balanceDueAmount ?? null
+  // 第一张卡与销售面板的「实际待收款」同口径：约定总额 − 未作废收款。
+  const salesOutstanding = sales?.outstandingAmount ?? null
   const loadingCod = item.codAmountTwd ?? null
   const billCod = member.codAmountTwd ?? null
   const sourceLabel = (key: string, currency: string) => (
@@ -721,13 +722,13 @@ export function buildSlhReconciliationFocusValues(
   )
   return [
     {
-      id: 'salesBalance',
-      sourceLabel: sourceLabel('slhReconciliation.detail.focusSalesBalance', sales?.currencyCode ?? ''),
-      value: salesBalance,
+      id: 'salesOutstanding',
+      sourceLabel: sourceLabel('slhReconciliation.detail.focusSalesOutstanding', sales?.currencyCode ?? ''),
+      value: salesOutstanding,
       currency: sales?.currencyCode ?? '',
       accent: 'emerald',
       motif: 'i-lucide:shopping-cart',
-      isEmpty: salesBalance === null,
+      isEmpty: salesOutstanding === null,
     },
     {
       id: 'loadingCod',
@@ -755,14 +756,14 @@ export interface SlhReconciliationInFlightNotice {
   readonly amount: string
   readonly currency: string
   readonly count: number
-  /** 约定尾款 − 在途表外收款：这些收款确认入账后尾款还剩多少（负数表示在途超过尾款）。 */
+  /** 实际待收款 − 在途表外收款：这些收款确认入账后还剩多少待收（负数表示在途已超过待收）。 */
   readonly differenceAmount: string
 }
 
 /**
- * 销售尾款卡内的在途表外收款提示：当前结算销售单（调货行为乙）存在三步在途收款时返回。
+ * 实际待收款卡内的在途表外收款提示：当前结算销售单（调货行为乙）存在三步在途收款时返回。
  *
- * 焦点三卡保持原口径（约定尾款/装柜代收/账单代收），这里只解释「实际待收款为什么偏高」；
+ * 焦点三卡保持原口径（实际待收款/装柜代收/账单代收），这里只解释「实际待收款为什么偏高」；
  * 三步都计入，与完成批次的额度预检同一口径，但不改变任何卡片的取值。
  */
 export function buildSlhReconciliationInFlightNotice(
@@ -776,7 +777,7 @@ export function buildSlhReconciliationInFlightNotice(
     amount: sales.inFlightReceiptAmount,
     currency: sales.currencyCode,
     count: sales.inFlightReceiptCount,
-    differenceAmount: new Decimal(sales.balanceDueAmount)
+    differenceAmount: new Decimal(sales.outstandingAmount)
       .minus(sales.inFlightReceiptAmount)
       .toFixed(2),
   }

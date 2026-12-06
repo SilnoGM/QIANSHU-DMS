@@ -1941,7 +1941,8 @@ test('核对焦点：三个跨域金额并列，来源标签与线索指向各�
       customerFullAddress: '新北市林口区',
       agreedTotalAmount: '129000.5',
       depositDueAmount: '30000',
-      balanceDueAmount: '99000.5',
+      // 与 outstanding 刻意不同：焦点卡取实际待收款，不再取约定尾款。
+      balanceDueAmount: '120000.00',
       receivedAmount: '30000',
       outstandingAmount: '99000.5',
       inFlightReceiptAmount: '0.00',
@@ -1952,10 +1953,10 @@ test('核对焦点：三个跨域金额并列，来源标签与线索指向各�
     },
   }), echoKey)
 
-  assert.deepEqual(focus.map(item => item.id), ['salesBalance', 'loadingCod', 'billCod'])
+  assert.deepEqual(focus.map(item => item.id), ['salesOutstanding', 'loadingCod', 'billCod'])
   // 来源标签带上各自的币种（销售侧跟随订单币种，两个代收恒为台币）。
   assert.deepEqual(focus.map(item => item.sourceLabel), [
-    '[slhReconciliation.detail.focusSourceWithCurrency:[slhReconciliation.detail.focusSalesBalance]:TWD]',
+    '[slhReconciliation.detail.focusSourceWithCurrency:[slhReconciliation.detail.focusSalesOutstanding]:TWD]',
     '[slhReconciliation.detail.focusSourceWithCurrency:[slhReconciliation.detail.focusLoadingCod]:TWD]',
     '[slhReconciliation.detail.focusSourceWithCurrency:[slhReconciliation.detail.focusBillCod]:TWD]',
   ])
@@ -1975,7 +1976,7 @@ test('核对焦点：三个跨域金额并列，来源标签与线索指向各�
   assert.equal('trace' in (focus[0] ?? {}), false)
 })
 
-test('核对焦点：销售尾款币种跟随订单，代收两项恒为台币', () => {
+test('核对焦点：实际待收款币种跟随订单，代收两项恒为台币', () => {
   const focus = buildSlhReconciliationFocusValues(memberFixture({
     salesOrder: {
       id: 'so-2',
@@ -2000,21 +2001,21 @@ test('核对焦点：销售尾款币种跟随订单，代收两项恒为台币',
 
   // 不做换算、不做判定：只把各自的币种如实标出来。
   assert.deepEqual(focus.map(item => item.currency), ['MYR', 'TWD', 'TWD'])
-  assert.equal(focus[0]?.sourceLabel, '[slhReconciliation.detail.focusSourceWithCurrency:[slhReconciliation.detail.focusSalesBalance]:MYR]')
+  assert.equal(focus[0]?.sourceLabel, '[slhReconciliation.detail.focusSourceWithCurrency:[slhReconciliation.detail.focusSalesOutstanding]:MYR]')
   // 身份色与金额无关，不随币种变化。
   assert.deepEqual(focus.map(item => item.accent), ['emerald', 'amber', 'blue'])
 })
 
 test('核对焦点提示：有在途表外收款时给金额、笔数与入账后差额，没有则不占位', () => {
   const notice = buildSlhReconciliationInFlightNotice(memberFixture({
-    salesOrder: salesOrderFixture({ inFlightReceiptAmount: '5000.00', inFlightReceiptCount: 2 }),
+    // 尾款刻意不同：差额取实际待收款（99000.5 − 5000），不取约定尾款。
+    salesOrder: salesOrderFixture({ balanceDueAmount: '150000.00', inFlightReceiptAmount: '5000.00', inFlightReceiptCount: 2 }),
   }))
-  // 差额＝约定尾款 − 在途（99000.5 − 5000）；与在途金额本身不同。
   assert.deepEqual(notice, { amount: '5000.00', currency: 'TWD', count: 2, differenceAmount: '94000.50' })
 
-  // 在途超过尾款时保留负数，暴露数据异常而不是静默归零。
+  // 在途超过实际待收时保留负数，暴露数据异常而不是静默归零。
   assert.equal(buildSlhReconciliationInFlightNotice(memberFixture({
-    salesOrder: salesOrderFixture({ balanceDueAmount: '100.00', inFlightReceiptAmount: '150.00', inFlightReceiptCount: 1 }),
+    salesOrder: salesOrderFixture({ outstandingAmount: '100.00', inFlightReceiptAmount: '150.00', inFlightReceiptCount: 1 }),
   }))?.differenceAmount, '-50.00')
 
   // 没有订单或没有在途收款都不显示提示。
@@ -2023,9 +2024,9 @@ test('核对焦点提示：有在途表外收款时给金额、笔数与入账�
   // 调货行以结算对象乙为准，与焦点区三卡同源。
   const transferred = buildSlhReconciliationInFlightNotice(memberFixture({
     salesOrder: salesOrderFixture({ inFlightReceiptAmount: '111.00', inFlightReceiptCount: 1 }),
-    currentSalesOrder: salesOrderFixture({ id: 'so-b', orderNo: 'SO-B', inFlightReceiptAmount: '222.00', inFlightReceiptCount: 3 }),
+    currentSalesOrder: salesOrderFixture({ id: 'so-b', orderNo: 'SO-B', outstandingAmount: '222000.00', inFlightReceiptAmount: '222.00', inFlightReceiptCount: 3 }),
   }))
-  assert.deepEqual(transferred, { amount: '222.00', currency: 'TWD', count: 3, differenceAmount: '98778.50' })
+  assert.deepEqual(transferred, { amount: '222.00', currency: 'TWD', count: 3, differenceAmount: '221778.00' })
 })
 
 test('调货翻转卡：正面乙销售、背面甲销售+采购；核对焦点改当前乙', () => {
@@ -2035,12 +2036,14 @@ test('调货翻转卡：正面乙销售、背面甲销售+采购；核对焦点�
       orderNo: 'SO-A',
       agreedTotalAmount: '40000.00',
       balanceDueAmount: '40000.00',
+      outstandingAmount: '40000.00',
     }),
     currentSalesOrder: salesOrderFixture({
       id: 'so-b',
       orderNo: 'SO-B',
       agreedTotalAmount: '325000.00',
       balanceDueAmount: '325000.00',
+      outstandingAmount: '325000.00',
     }),
     purchaseOrder: purchaseOrderFixture(),
   })
@@ -2053,7 +2056,7 @@ test('调货翻转卡：正面乙销售、背面甲销售+采购；核对焦点�
 
   const focus = buildSlhReconciliationFocusValues(member, echoKey)
   assert.equal(focus[0]?.value, '325000.00')
-  assert.match(focus[0]?.sourceLabel ?? '', /focusSalesBalance/u)
+  assert.match(focus[0]?.sourceLabel ?? '', /focusSalesOutstanding/u)
 })
 
 test('调货翻转卡：顶栏翻转、双面可访问性、成本/变更摘要与完整寄仓入口', async () => {
