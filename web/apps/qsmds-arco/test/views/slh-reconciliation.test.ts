@@ -2005,11 +2005,11 @@ test('核对焦点：销售尾款币种跟随订单，代收两项恒为台币',
   assert.deepEqual(focus.map(item => item.accent), ['emerald', 'amber', 'blue'])
 })
 
-test('核对焦点提示：有在途表外收款时给金额、笔数与当前销售单号，没有则不占位', () => {
+test('核对焦点提示：有在途表外收款时给金额与笔数，没有则不占位', () => {
   const notice = buildSlhReconciliationInFlightNotice(memberFixture({
     salesOrder: salesOrderFixture({ inFlightReceiptAmount: '5000.00', inFlightReceiptCount: 2 }),
   }))
-  assert.deepEqual(notice, { orderNo: 'XS-202609-01', amount: '5000.00', currency: 'TWD', count: 2 })
+  assert.deepEqual(notice, { amount: '5000.00', currency: 'TWD', count: 2 })
 
   // 没有订单或没有在途收款都不显示提示。
   assert.equal(buildSlhReconciliationInFlightNotice(memberFixture()), null)
@@ -2019,7 +2019,7 @@ test('核对焦点提示：有在途表外收款时给金额、笔数与当前�
     salesOrder: salesOrderFixture({ inFlightReceiptAmount: '111.00', inFlightReceiptCount: 1 }),
     currentSalesOrder: salesOrderFixture({ id: 'so-b', orderNo: 'SO-B', inFlightReceiptAmount: '222.00', inFlightReceiptCount: 3 }),
   }))
-  assert.deepEqual(transferred, { orderNo: 'SO-B', amount: '222.00', currency: 'TWD', count: 3 })
+  assert.deepEqual(transferred, { amount: '222.00', currency: 'TWD', count: 3 })
 })
 
 test('调货翻转卡：正面乙销售、背面甲销售+采购；核对焦点改当前乙', () => {

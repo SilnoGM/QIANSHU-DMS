@@ -351,8 +351,7 @@
       "focusBillCod": "帳單明細行 · 代收貨款",
       "focusEmptyNote": "本行不涉及待收",
       "inFlightReceiptAmount": "在途表外收款",
-      "inFlightNotice": "當前結算銷售單 {orderNo} 另有在途表外收款 {count} 筆：",
-      "inFlightNoticeSuffix": "焦點中的銷售尾款為約定值，未扣除在途收款。",
+      "inFlightNoticeInline": "當前在途表外收款{count}筆：",
       "flip": {
         "currentTitle": "調貨後銷售單",
         "originTitle": "原銷售單",

@@ -751,14 +751,13 @@ export function buildSlhReconciliationFocusValues(
 
 /** 焦点提示只带数据：文案由模板翻译，金额仍交给 AmountDisplay 保持与卡片同格式。 */
 export interface SlhReconciliationInFlightNotice {
-  readonly orderNo: string
   readonly amount: string
   readonly currency: string
   readonly count: number
 }
 
 /**
- * 核对焦点下方在途表外收款提示：当前结算销售单（调货行为乙）存在三步在途收款时返回。
+ * 销售尾款卡内的在途表外收款提示：当前结算销售单（调货行为乙）存在三步在途收款时返回。
  *
  * 焦点三卡保持原口径（约定尾款/装柜代收/账单代收），这里只解释「实际待收款为什么偏高」；
  * 三步都计入，与完成批次的额度预检同一口径，但不改变任何卡片的取值。
@@ -771,7 +770,6 @@ export function buildSlhReconciliationInFlightNotice(
     return null
   }
   return {
-    orderNo: sales.orderNo,
     amount: sales.inFlightReceiptAmount,
     currency: sales.currencyCode,
     count: sales.inFlightReceiptCount,
