@@ -476,6 +476,13 @@ onBeforeUnmount(() => {
                     :currencies="currencyCatalog.currencies.value"
                     class="!text-xs !font-semibold"
                   />
+                  <span>{{ t('slhReconciliation.detail.inFlightNoticeDifference') }}</span>
+                  <AmountDisplay
+                    :value="inFlightNotice.differenceAmount"
+                    :currency="inFlightNotice.currency"
+                    :currencies="currencyCatalog.currencies.value"
+                    class="!text-xs !font-semibold"
+                  />
                 </div>
               </div>
             </div>

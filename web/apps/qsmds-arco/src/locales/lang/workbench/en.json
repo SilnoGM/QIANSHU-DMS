@@ -352,6 +352,7 @@
       "focusEmptyNote": "Not applicable for this row",
       "inFlightReceiptAmount": "In-flight external receipts",
       "inFlightNoticeInline": "In-flight external ({count}):",
+      "inFlightNoticeDifference": ", difference after posting: ",
       "flip": {
         "currentTitle": "Sales order after transfer",
         "originTitle": "Original sales order",

@@ -5,6 +5,7 @@ import type {
   QsReconciliationLineSwitcherTone,
 } from '@/components/business/QsReconciliationLineSwitcher/types'
 import type { QsStatusTagTone } from '@/utils/status-tag-tone'
+import Decimal from 'decimal.js'
 import {
   formatSlhBillAmount,
   formatSlhBillDimensions,
@@ -754,6 +755,8 @@ export interface SlhReconciliationInFlightNotice {
   readonly amount: string
   readonly currency: string
   readonly count: number
+  /** 约定尾款 − 在途表外收款：这些收款确认入账后尾款还剩多少（负数表示在途超过尾款）。 */
+  readonly differenceAmount: string
 }
 
 /**
@@ -773,5 +776,8 @@ export function buildSlhReconciliationInFlightNotice(
     amount: sales.inFlightReceiptAmount,
     currency: sales.currencyCode,
     count: sales.inFlightReceiptCount,
+    differenceAmount: new Decimal(sales.balanceDueAmount)
+      .minus(sales.inFlightReceiptAmount)
+      .toFixed(2),
   }
 }
