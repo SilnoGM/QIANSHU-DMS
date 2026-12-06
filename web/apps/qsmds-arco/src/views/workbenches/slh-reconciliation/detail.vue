@@ -17,6 +17,7 @@ import {
   buildSlhReconciliationBillLinePanel,
   buildSlhReconciliationCompleteSteps,
   buildSlhReconciliationFocusValues,
+  buildSlhReconciliationInFlightNotice,
   buildSlhReconciliationLineItems,
   buildSlhReconciliationLoadingItemPanel,
   buildSlhReconciliationOrderSections,
@@ -92,6 +93,10 @@ const selectedMember = computed(() => resolveSlhReconciliationSelectedMember(mem
 /** 核对焦点与三块面板的字段清单都跟着选中行走；均为纯函数结果，不额外请求数据。 */
 const focusValues = computed(() => (
   selectedMember.value === null ? [] : buildSlhReconciliationFocusValues(selectedMember.value, translate)
+))
+/** 焦点三卡之外的在途收款提示：不改卡片口径，只解释实际待收为什么偏高。 */
+const inFlightNotice = computed(() => (
+  selectedMember.value === null ? null : buildSlhReconciliationInFlightNotice(selectedMember.value)
 ))
 const orderSections = computed(() => (
   selectedMember.value === null ? [] : buildSlhReconciliationOrderSections(selectedMember.value, translate)
@@ -452,6 +457,31 @@ onBeforeUnmount(() => {
                 </template>
               </div>
             </div>
+          </div>
+          <!--
+            在途表外收款提示：只在当前结算销售单存在待发群/待确认/待入账收款时出现。
+            焦点三卡主值保持不变，这里只说明「实际待收款偏高」的原因。
+          -->
+          <div
+            v-if="inFlightNotice"
+            class="qs-type-meta text-amber-900 mt-3 px-3 py-2 border border-amber-300/70 rounded-lg bg-amber-50 flex flex-wrap gap-x-2 gap-y-1 items-center dark:text-amber-200 dark:border-amber-500/40 dark:bg-amber-950/30"
+            role="note"
+          >
+            <FaIcon
+              name="i-lucide:info"
+              aria-hidden="true"
+              class="shrink-0 size-4"
+            />
+            <span>
+              {{ t('slhReconciliation.detail.inFlightNotice', { orderNo: inFlightNotice.orderNo, count: inFlightNotice.count }) }}
+            </span>
+            <AmountDisplay
+              :value="inFlightNotice.amount"
+              :currency="inFlightNotice.currency"
+              :currencies="currencyCatalog.currencies.value"
+              class="!text-sm !font-semibold"
+            />
+            <span>{{ t('slhReconciliation.detail.inFlightNoticeSuffix') }}</span>
           </div>
         </div>
         <!-- 选中行的三方资料横向排布：宽屏三列、中屏两列、窄屏堆叠。 -->

@@ -1,10 +1,11 @@
-import { createHash, randomUUID } from 'node:crypto'
+import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import request from 'supertest'
 import { Prisma } from '../src/generated/prisma/client'
 import type { SlhBillDto } from '../src/modules/slh-bills/slh-bill.dto'
 import { FundAccountCommandService } from '../src/modules/fund-accounts/application/fund-account-command.service'
 import { PAYMENT_FEE_RATE, resolveSettlementAmounts } from '../src/modules/slh-reconciliation-batches/slh-reconciliation-settlement.logic'
 import { createSlhBillFixture } from './fixtures/slh-bill-xlsx.fixture'
+import { ensureReceiptNumberingRule } from './fixtures/sales-receipt-numbering-service.fixture'
 import { markShipmentsContainerLoaded } from './fixtures/container-loaded.fixture'
 import { createPackagingCostHarness, packagingHeaders, type PackagingCostHarness } from './packaging-cost.fixture'
 import { TEST_DESTINATION_WAREHOUSE } from './purchase-destination-warehouse.fixture'
@@ -77,6 +78,8 @@ interface BatchDetail {
       balanceDueAmount: string
       receivedAmount: string
       outstandingAmount: string
+      inFlightReceiptAmount: string
+      inFlightReceiptCount: number
       fulfillmentStatus: string
       paymentStatus: string
       issuerDisplayName: string
@@ -1073,6 +1076,97 @@ describe('slh reconciliation batches with isolated PostgreSQL', () => {
       return (await salesOrderReader.get(`/api/sales-orders/${salesOrderId}`).expect(200)).body as Record<string, unknown>
     }
 
+    /**
+     * 造一笔在途表外收款：插入只能是 PENDING_REVIEW，再按真实状态机推进到目标态。
+     *
+     * 凭证资产必须 READY，且 READY 资产又必须被申请引用——两条延迟约束互为前提，
+     * 因此资产与申请必须在同一事务提交；新建申请还必须带真实派号。
+     */
+    const createInFlightReceipt = async (
+      salesOrderId: string,
+      amount: string,
+      target: 'PENDING_REVIEW' | 'PENDING_CONFIRM' | 'PENDING_POSTING',
+    ): Promise<string> => {
+      const order = await h.prisma.salesOrder.findUniqueOrThrow({
+        where: { id: salesOrderId }, select: { issuerUserId: true, currencyCode: true },
+      })
+      const rule = await ensureReceiptNumberingRule(h.prisma, h.fixture.actor.id)
+      const activeVersion = await h.prisma.numberingRuleVersion.findFirstOrThrow({
+        where: { ruleId: rule.id, status: 'ACTIVE' }, select: { id: true },
+      })
+      await h.prisma.numberingPeriodState.upsert({
+        where: { ruleId_periodKey: { ruleId: rule.id, periodKey: 'ALL' } },
+        create: { ruleId: rule.id, periodKey: 'ALL', nextSequenceValue: 2n, usedCount: 1 },
+        update: { nextSequenceValue: { increment: 1 }, usedCount: { increment: 1 } },
+      })
+      const fingerprint = randomBytes(32)
+      const collectionNo = `SC-E2E-${randomUUID().toUpperCase()}`
+      const issuance = await h.prisma.numberingIssuance.create({
+        data: {
+          ruleId: rule.id,
+          ruleVersionId: activeVersion.id,
+          periodKey: 'ALL',
+          generatedNumber: collectionNo,
+          sequenceValue: 1n,
+          consumerCode: 'SALES_COLLECTION.CREATE',
+          idempotencyKeyHash: randomBytes(32),
+          requestFingerprintHash: fingerprint,
+        },
+        select: { id: true },
+      })
+      const requestId = await h.prisma.$transaction(async (tx) => {
+        const voucher = await tx.mediaAsset.create({
+          data: {
+            mediaType: 'IMAGE',
+            status: 'READY',
+            storageDriver: 'local',
+            objectKey: `test/sales-receipt/${randomUUID()}.png`,
+            originalFilename: 'receipt.png',
+            mimeType: 'image/png',
+            sizeBytes: 128n,
+            checksumSha256: 'a'.repeat(64),
+            width: 1,
+            height: 1,
+            createdByUserId: h.fixture.actor.id,
+          },
+          select: { id: true },
+        })
+        const request = await tx.salesReceiptRequest.create({
+          data: {
+            salesOrderId,
+            accountOwnerUserId: order.issuerUserId,
+            paymentType: 'BALANCE',
+            amount: new Prisma.Decimal(amount),
+            currencyCode: order.currencyCode,
+            receivedAt: new Date(Date.now() - 86_400_000),
+            paymentMethod: 'test',
+            paymentMethodNameSnapshot: '测试收款方式',
+            voucherMediaAssetId: voucher.id,
+            voucherTitle: '测试收款凭证',
+            submittedByUserId: h.fixture.actor.id,
+            idempotencyKeyHash: randomBytes(32),
+            requestFingerprintHash: fingerprint,
+            collectionNo,
+            numberingIssuanceId: issuance.id,
+          },
+          select: { id: true },
+        })
+        return request.id
+      })
+      if (target === 'PENDING_REVIEW') return requestId
+      const sentAt = new Date()
+      await h.prisma.salesReceiptRequest.update({
+        where: { id: requestId },
+        data: { status: 'PENDING_CONFIRM', voucherSentByUserId: h.fixture.actor.id, voucherSentAt: sentAt, version: 2 },
+      })
+      if (target === 'PENDING_CONFIRM') return requestId
+      await h.prisma.salesReceiptRequest.update({
+        where: { id: requestId },
+        data: { status: 'PENDING_POSTING', confirmedByUserId: h.fixture.actor.id, confirmedAt: sentAt, version: 3 },
+      })
+      return requestId
+    }
+
     it('归属人没有资金账户时阻断完成：批次保持进行中、无资金流水、无完成审计', async () => {
       // 新用户只有登录身份，没有资金账户：它作为销售出单人时完成必须被阻断。
       const stranded = await h.browserWithPermissions(['slh-bills:read'])
@@ -1503,6 +1597,43 @@ describe('slh reconciliation batches with isolated PostgreSQL', () => {
       expect(await h.prisma.slhReconciliationSettlement.count({ where: { batchLineId: prepared.memberId } })).toBe(2)
       await browser.post(`${BASE}/${prepared.batchId}/complete`).set(packagingHeaders).send({}).expect(200)
       expect(await h.prisma.salesOrderPayment.count({ where: { salesOrderId, origin: 'COD_SETTLEMENT' } })).toBe(1)
+    })
+
+    it('在途表外收款：待确认与待入账也占用额度，完成批次给业务 409 而不是数据库 500', async () => {
+      await setSystemRate('5.2000')
+      const prepared = await preparedBatch('14', { payableAmountCny: '4555', codAmountTwd: '129000' })
+      await settleWith(prepared.batchId, prepared.memberId, '5.2000', {
+        codAmountTwd: '129000.00', ntdSurchargeAmountTwd: '6000.00', payableAmountCny: '4555.00',
+      })
+      const salesOrderId = await salesOrderIdOfMember(prepared.memberId)
+      // 总额压到 131000：已收 0 + 账单代收 129000 + 在途 5000 = 134000 > 131000。
+      await widenSalesTotal(salesOrderId, '131000.00')
+      const receiptId = await createInFlightReceipt(salesOrderId, '5000.00', 'PENDING_CONFIRM')
+
+      const rejected = await browser.post(`${BASE}/${prepared.batchId}/complete`).set(packagingHeaders).send({}).expect(409)
+      expect(errorCode(rejected)).toBe('SLH_RECON_BATCH_PENDING_RECEIPTS')
+      expect((rejected.body as { message: string }).message).toContain('待审核收款')
+
+      // 预检在入账前就把整批挡下：没有回填、没有资金流水、批次保持进行中。
+      expect(await h.prisma.salesOrderPayment.count({ where: { salesOrderId, origin: 'COD_SETTLEMENT' } })).toBe(0)
+      expect(await h.prisma.fundPostingBatch.count({ where: { businessId: receiptId } })).toBe(0)
+      expect((await h.prisma.slhReconciliationBatch.findUniqueOrThrow({
+        where: { id: prepared.batchId }, select: { completedAt: true },
+      })).completedAt).toBeNull()
+
+      // 详情按三步在途聚合：待确认也要出现在「在途表外收款」里。
+      const detail = (await browser.get(`${BASE}/${prepared.batchId}`).expect(200)).body as BatchDetail
+      expect(detail.members[0]?.salesOrder).toMatchObject({
+        inFlightReceiptAmount: '5000.00', inFlightReceiptCount: 1,
+      })
+
+      // 推进到待入账后仍在途，完成依旧给同一个业务错误。
+      await h.prisma.salesReceiptRequest.update({
+        where: { id: receiptId },
+        data: { status: 'PENDING_POSTING', confirmedByUserId: h.fixture.actor.id, confirmedAt: new Date(), version: 3 },
+      })
+      const stillRejected = await browser.post(`${BASE}/${prepared.batchId}/complete`).set(packagingHeaders).send({}).expect(409)
+      expect(errorCode(stillRejected)).toBe('SLH_RECON_BATCH_PENDING_RECEIPTS')
     })
 
     it('少收不拦截：回填只写实收，订单停留部分付款并保留未收余额', async () => {

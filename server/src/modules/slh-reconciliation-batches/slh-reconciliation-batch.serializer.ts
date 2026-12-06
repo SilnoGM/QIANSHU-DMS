@@ -9,8 +9,10 @@ import {
 import {
   formatSalesOrderAmountUnits,
   parseSalesOrderAmountUnits,
+  sumSalesOrderAmounts,
   sumSalesOrderReceivedUnits,
 } from '../sales-orders/domain/sales-order-decimal'
+import { SALES_RECEIPT_IN_FLIGHT_STATUSES } from '../sales-orders/receipts/sales-receipt-status'
 import { resolveSlhBillReconciliationStatus } from '../slh-bills/slh-bill-reconciliation'
 import { serializeSlhBillLine, serializeStoredFindings } from '../slh-bills/slh-bill.serializer'
 import type { SlhBillReconciliationStatusDto } from '../slh-bills/slh-bill.dto'
@@ -83,6 +85,11 @@ export const slhReconciliationBatchDetailInclude = {
                       fulfillmentStatus: true, paymentStatus: true,
                       // 实际已收款沿用销售域的累加口径，需要未作废的收款记录。
                       payments: { select: { amount: true, voidedAt: true } },
+                      // 在途表外收款只用于提示：三步状态合计，不计入实际已收款。
+                      receiptRequests: {
+                        where: { status: { in: [...SALES_RECEIPT_IN_FLIGHT_STATUSES] } },
+                        select: { amount: true },
+                      },
                       issuer: { select: { displayName: true, profile: { select: { avatarUrl: true } } } },
                     },
                   },
@@ -100,6 +107,11 @@ export const slhReconciliationBatchDetailInclude = {
                       fulfillmentStatus: true, paymentStatus: true,
                       issuerUserId: true,
                       payments: { select: { amount: true, voidedAt: true } },
+                      // 调货行的核对对象是乙：在途表外收款与已收/待收同源。
+                      receiptRequests: {
+                        where: { status: { in: [...SALES_RECEIPT_IN_FLIGHT_STATUSES] } },
+                        select: { amount: true },
+                      },
                       issuer: { select: { displayName: true, profile: { select: { avatarUrl: true } } } },
                     },
                   },
@@ -237,6 +249,9 @@ function serializeBatchMember(
         parseSalesOrderAmountUnits(salesOrderRow.agreedTotalAmount.toFixed(2))
         - sumSalesOrderReceivedUnits(salesOrderRow.payments),
       ),
+      // 在途表外收款只做提示：三步状态合计，不进入实际已收/待收。
+      inFlightReceiptAmount: sumSalesOrderAmounts(salesOrderRow.receiptRequests.map(request => request.amount.toFixed(2))),
+      inFlightReceiptCount: salesOrderRow.receiptRequests.length,
       fulfillmentStatus: salesOrderRow.fulfillmentStatus,
       paymentStatus: salesOrderRow.paymentStatus,
       issuerDisplayName: salesOrderRow.issuer.displayName,
@@ -258,6 +273,8 @@ function serializeBatchMember(
         parseSalesOrderAmountUnits(currentSalesOrderRow.agreedTotalAmount.toFixed(2))
         - sumSalesOrderReceivedUnits(currentSalesOrderRow.payments),
       ),
+      inFlightReceiptAmount: sumSalesOrderAmounts(currentSalesOrderRow.receiptRequests.map(request => request.amount.toFixed(2))),
+      inFlightReceiptCount: currentSalesOrderRow.receiptRequests.length,
       fulfillmentStatus: currentSalesOrderRow.fulfillmentStatus,
       paymentStatus: currentSalesOrderRow.paymentStatus,
       issuerDisplayName: currentSalesOrderRow.issuer.displayName,

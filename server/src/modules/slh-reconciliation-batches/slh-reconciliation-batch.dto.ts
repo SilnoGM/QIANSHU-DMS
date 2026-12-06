@@ -239,6 +239,12 @@ export class SlhReconciliationMatchedSalesOrderDto {
   @ApiProperty({ type: 'string', description: '四位小数的订单币种金额' }) balanceDueAmount!: string
   @ApiProperty({ type: 'string', description: '四位小数的订单币种金额' }) receivedAmount!: string
   @ApiProperty({ type: 'string', description: '四位小数的订单币种金额' }) outstandingAmount!: string
+  /**
+   * 在途表外收款（待发群/待确认/待入账）的合计与笔数：订单币种，不计入实际已收款。
+   * 只供对账页提示「实际待收为什么偏高」，不改变该域既有的收/待收口径。
+   */
+  @ApiProperty({ type: 'string', description: '订单币种金额（两位小数）；三条在途表外收款申请之和' }) inFlightReceiptAmount!: string
+  @ApiProperty({ type: 'number', description: '在途表外收款申请笔数（待发群/待确认/待入账）' }) inFlightReceiptCount!: number
   @ApiProperty({ enum: SalesOrderFulfillmentStatus }) fulfillmentStatus!: SalesOrderFulfillmentStatus
   @ApiProperty({ enum: SalesOrderPaymentStatus }) paymentStatus!: SalesOrderPaymentStatus
   @ApiProperty({ type: 'string' }) issuerDisplayName!: string

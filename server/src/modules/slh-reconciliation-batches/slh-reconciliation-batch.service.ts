@@ -30,6 +30,7 @@ import {
   formatSalesOrderAmountUnits,
   sumSalesOrderReceivedUnits,
 } from '../sales-orders/domain/sales-order-decimal'
+import { SALES_RECEIPT_IN_FLIGHT_STATUSES } from '../sales-orders/receipts/sales-receipt-status'
 import { SalesOrderAutomaticStateService } from '../sales-orders/sales-order-automatic-state.service'
 import { slhBillUuid } from '../slh-bills/slh-bill.normalizer'
 import { mapSlhReconciliationBatchError, slhReconciliationBatchFailure } from './slh-reconciliation-batch.errors'
@@ -460,7 +461,9 @@ export class SlhReconciliationBatchService {
       select: {
         id: true, orderNo: true, orderStatus: true, currencyCode: true, agreedTotalAmount: true,
         payments: { select: { amount: true, voidedAt: true } },
-        receiptRequests: { where: { status: 'PENDING_REVIEW' }, select: { amount: true } },
+        // 额度占用按三步在途计算：只统计待发群会让已发群/已确认到账的申请脱离预检，
+        // 回填时撞数据库预留约束（23514）变成 500，而不是这里可解释的 409。
+        receiptRequests: { where: { status: { in: [...SALES_RECEIPT_IN_FLIGHT_STATUSES] } }, select: { amount: true } },
       },
     })
     const orderById = new Map(orders.map(order => [order.id, order]))

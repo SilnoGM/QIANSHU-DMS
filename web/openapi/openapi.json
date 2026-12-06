@@ -152467,6 +152467,14 @@
             "type": "string",
             "description": "四位小数的订单币种金额"
           },
+          "inFlightReceiptAmount": {
+            "type": "string",
+            "description": "订单币种金额（两位小数）；三条在途表外收款申请之和"
+          },
+          "inFlightReceiptCount": {
+            "type": "number",
+            "description": "在途表外收款申请笔数（待发群/待确认/待入账）"
+          },
           "fulfillmentStatus": {
             "type": "string",
             "enum": [
@@ -152507,6 +152515,8 @@
           "balanceDueAmount",
           "receivedAmount",
           "outstandingAmount",
+          "inFlightReceiptAmount",
+          "inFlightReceiptCount",
           "fulfillmentStatus",
           "paymentStatus",
           "issuerDisplayName"

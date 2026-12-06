@@ -652,6 +652,10 @@ export function buildSlhReconciliationOrderSections(
         amountField('depositDueAmount', 'slhReconciliation.detail.salesDeposit', salesCurrency, sales?.depositDueAmount),
         amountField('balanceDueAmount', 'slhReconciliation.detail.salesBalance', salesCurrency, sales?.balanceDueAmount),
         amountField('receivedAmount', 'slhReconciliation.detail.receivedAmount', salesCurrency, sales?.receivedAmount),
+        // 在途表外收款只在实际存在时占一行：解释实际待收为什么偏高，不并入实际已收款。
+        ...(sales !== null && sales.inFlightReceiptCount > 0
+          ? [amountField('inFlightReceiptAmount', 'slhReconciliation.detail.inFlightReceiptAmount', salesCurrency, sales.inFlightReceiptAmount)]
+          : []),
         amountField('outstandingAmount', 'slhReconciliation.detail.outstandingAmount', salesCurrency, sales?.outstandingAmount, 'balance'),
       ],
     },
@@ -743,4 +747,33 @@ export function buildSlhReconciliationFocusValues(
       isEmpty: billCod === null,
     },
   ]
+}
+
+/** 焦点提示只带数据：文案由模板翻译，金额仍交给 AmountDisplay 保持与卡片同格式。 */
+export interface SlhReconciliationInFlightNotice {
+  readonly orderNo: string
+  readonly amount: string
+  readonly currency: string
+  readonly count: number
+}
+
+/**
+ * 核对焦点下方在途表外收款提示：当前结算销售单（调货行为乙）存在三步在途收款时返回。
+ *
+ * 焦点三卡保持原口径（约定尾款/装柜代收/账单代收），这里只解释「实际待收款为什么偏高」；
+ * 三步都计入，与完成批次的额度预检同一口径，但不改变任何卡片的取值。
+ */
+export function buildSlhReconciliationInFlightNotice(
+  member: SlhReconciliationBatchMemberDto,
+): SlhReconciliationInFlightNotice | null {
+  const sales = member.currentSalesOrder ?? member.salesOrder ?? null
+  if (sales === null || sales.inFlightReceiptCount <= 0) {
+    return null
+  }
+  return {
+    orderNo: sales.orderNo,
+    amount: sales.inFlightReceiptAmount,
+    currency: sales.currencyCode,
+    count: sales.inFlightReceiptCount,
+  }
 }

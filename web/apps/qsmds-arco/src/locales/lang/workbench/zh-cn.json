@@ -366,6 +366,9 @@
       "focusLoadingCod": "装柜明细行 · 代收货款",
       "focusBillCod": "账单明细行 · 代收货款",
       "focusEmptyNote": "本行不涉及待收",
+      "inFlightReceiptAmount": "在途表外收款",
+      "inFlightNotice": "当前结算销售单 {orderNo} 另有在途表外收款 {count} 笔：",
+      "inFlightNoticeSuffix": "焦点中的销售尾款为约定值，未扣除在途收款。",
       "flip": {
         "currentTitle": "调货后销售单",
         "originTitle": "原销售单",

@@ -27,6 +27,7 @@ import {
   buildSlhReconciliationBillLinePanel,
   buildSlhReconciliationCompleteSteps,
   buildSlhReconciliationFocusValues,
+  buildSlhReconciliationInFlightNotice,
   buildSlhReconciliationLineItems,
   buildSlhReconciliationLoadingItemPanel,
   buildSlhReconciliationOrderSections,
@@ -1722,6 +1723,8 @@ function salesOrderFixture(overrides: Partial<SlhReconciliationMatchedSalesOrder
     balanceDueAmount: '99000.5',
     receivedAmount: '30000',
     outstandingAmount: '99000.5',
+    inFlightReceiptAmount: '0.00',
+    inFlightReceiptCount: 0,
     fulfillmentStatus: 'SEA_TRANSIT',
     paymentStatus: 'PARTIALLY_PAID',
     issuerDisplayName: '张三',
@@ -1833,6 +1836,29 @@ test('对账详情截断文本：只在真的被截断时才给悬停提示', as
   assert.match(source, /useResizeObserver\(content, measure\)/u)
 })
 
+test('销售区块：在途表外收款只在实际存在时占一行，金额取自所选销售单', () => {
+  const withInFlight = buildSlhReconciliationOrderSections(memberFixture({
+    salesOrder: salesOrderFixture({ inFlightReceiptAmount: '5000.00', inFlightReceiptCount: 2 }),
+  }), echoKey)
+
+  // 插在「实际已收款」之后、「实际待收款」之前：待收偏高时先看到它。
+  assert.deepEqual(withInFlight[0]?.amountFields.map(field => field.id), [
+    'salesTotalAmount',
+    'depositDueAmount',
+    'balanceDueAmount',
+    'receivedAmount',
+    'inFlightReceiptAmount',
+    'outstandingAmount',
+  ])
+  const row = withInFlight[0]?.amountFields.find(field => field.id === 'inFlightReceiptAmount')
+  assert.deepEqual(row?.amount, { value: '5000.00', currency: 'TWD' })
+  assert.equal(row?.value, 'TWD 5000.00')
+
+  // 没有在途收款时不占行，避免每行都多一条 0.00。
+  const withoutInFlight = buildSlhReconciliationOrderSections(memberFixture(), echoKey)
+  assert.equal(withoutInFlight[0]?.amountFields.some(field => field.id === 'inFlightReceiptAmount'), false)
+})
+
 test('销售与采购区块：余额为零时不下发标记，已结清不染红', () => {
   const sections = buildSlhReconciliationOrderSections(memberFixture({
     purchaseOrder: purchaseOrderFixture({ outstandingAmount: '0.00' }),
@@ -1918,6 +1944,8 @@ test('核对焦点：三个跨域金额并列，来源标签与线索指向各�
       balanceDueAmount: '99000.5',
       receivedAmount: '30000',
       outstandingAmount: '99000.5',
+      inFlightReceiptAmount: '0.00',
+      inFlightReceiptCount: 0,
       fulfillmentStatus: 'SEA_TRANSIT',
       paymentStatus: 'PARTIALLY_PAID',
       issuerDisplayName: '张三',
@@ -1962,6 +1990,8 @@ test('核对焦点：销售尾款币种跟随订单，代收两项恒为台币',
       balanceDueAmount: '1000',
       receivedAmount: '0',
       outstandingAmount: '1000',
+      inFlightReceiptAmount: '0.00',
+      inFlightReceiptCount: 0,
       fulfillmentStatus: 'PENDING',
       paymentStatus: 'UNPAID',
       issuerDisplayName: '李四',
@@ -1973,6 +2003,23 @@ test('核对焦点：销售尾款币种跟随订单，代收两项恒为台币',
   assert.equal(focus[0]?.sourceLabel, '[slhReconciliation.detail.focusSourceWithCurrency:[slhReconciliation.detail.focusSalesBalance]:MYR]')
   // 身份色与金额无关，不随币种变化。
   assert.deepEqual(focus.map(item => item.accent), ['emerald', 'amber', 'blue'])
+})
+
+test('核对焦点提示：有在途表外收款时给金额、笔数与当前销售单号，没有则不占位', () => {
+  const notice = buildSlhReconciliationInFlightNotice(memberFixture({
+    salesOrder: salesOrderFixture({ inFlightReceiptAmount: '5000.00', inFlightReceiptCount: 2 }),
+  }))
+  assert.deepEqual(notice, { orderNo: 'XS-202609-01', amount: '5000.00', currency: 'TWD', count: 2 })
+
+  // 没有订单或没有在途收款都不显示提示。
+  assert.equal(buildSlhReconciliationInFlightNotice(memberFixture()), null)
+
+  // 调货行以结算对象乙为准，与焦点区三卡同源。
+  const transferred = buildSlhReconciliationInFlightNotice(memberFixture({
+    salesOrder: salesOrderFixture({ inFlightReceiptAmount: '111.00', inFlightReceiptCount: 1 }),
+    currentSalesOrder: salesOrderFixture({ id: 'so-b', orderNo: 'SO-B', inFlightReceiptAmount: '222.00', inFlightReceiptCount: 3 }),
+  }))
+  assert.deepEqual(transferred, { orderNo: 'SO-B', amount: '222.00', currency: 'TWD', count: 3 })
 })
 
 test('调货翻转卡：正面乙销售、背面甲销售+采购；核对焦点改当前乙', () => {

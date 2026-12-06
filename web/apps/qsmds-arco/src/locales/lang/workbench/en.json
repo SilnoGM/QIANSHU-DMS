@@ -350,6 +350,9 @@
       "focusLoadingCod": "Loading row · COD",
       "focusBillCod": "Bill line · COD",
       "focusEmptyNote": "Not applicable for this row",
+      "inFlightReceiptAmount": "In-flight external receipts",
+      "inFlightNotice": "Current settlement sales order {orderNo} has {count} in-flight external receipt(s):",
+      "inFlightNoticeSuffix": "The balance in focus is the agreed amount and does not net out in-flight receipts.",
       "flip": {
         "currentTitle": "Sales order after transfer",
         "originTitle": "Original sales order",
