@@ -31,6 +31,7 @@ import {
   buildSlhReconciliationLineItems,
   buildSlhReconciliationLoadingItemPanel,
   buildSlhReconciliationOrderSections,
+  buildSlhSalesAmountDraft,
   buildSlhSalesAmountPreview,
   isSlhReconciliationMemberReconciled,
   resolveSlhReconciliationSelectedMember,
@@ -2227,4 +2228,38 @@ test('销售金额预览：目标总额 = 已收 + 在途 + 本批次同订单�
   const unsplittable = buildSlhSalesAmountPreview(onlyThree, [onlyThree])
   assert.ok(unsplittable)
   assert.equal(unsplittable.splittable, false)
+})
+
+test('手动拆分：逐行输入单价，合计与目标精确对齐才允许提交', () => {
+  const lines = [
+    { lineId: 'line-a', lineNumber: 1, productName: '产品A', quantity: 1, unitPriceAmount: '80000.00', lineTotalAmount: '80000.00' },
+    { lineId: 'line-b', lineNumber: 2, productName: '产品B', quantity: 1, unitPriceAmount: '170000.00', lineTotalAmount: '170000.00' },
+  ]
+  // 目标 20000：单行吸收会为负，手动两行各 10000 可以精确凑齐。
+  const aligned = buildSlhSalesAmountDraft('20000.00', lines, { 'line-a': '10000.00', 'line-b': '10000.00' })
+  assert.equal(aligned.totalAmount, '20000.00')
+  assert.equal(aligned.differenceAmount, '0.00')
+  assert.equal(aligned.changedCount, 2)
+  assert.equal(aligned.valid, true)
+  // 差 0.01 不允许提交。
+  const short = buildSlhSalesAmountDraft('20000.00', lines, { 'line-a': '10000.00', 'line-b': '9999.99' })
+  assert.equal(short.differenceAmount, '0.01')
+  assert.equal(short.valid, false)
+  // 数量 3 的行无法精确到 100.00：33.33 × 3 = 99.99。
+  const three = buildSlhSalesAmountDraft('100.00', [
+    { lineId: 'line-c', lineNumber: 1, productName: '产品C', quantity: 3, unitPriceAmount: '30.00', lineTotalAmount: '90.00' },
+  ], { 'line-c': '33.33' })
+  assert.equal(three.lines[0]?.lineTotalAmount, '99.99')
+  assert.equal(three.valid, false)
+  // 空串与非法精度都按无效处理，确认按钮应禁用。
+  for (const value of ['', 'abc', '1.001']) {
+    const invalid = buildSlhSalesAmountDraft('20000.00', lines, { 'line-a': value, 'line-b': '10000.00' })
+    assert.equal(invalid.lines[0]?.valid, false)
+    assert.equal(invalid.valid, false)
+  }
+  // 只改一行、另一行保持原值时，changed 只算真正变化的行。
+  const single = buildSlhSalesAmountDraft('80000.00', lines, { 'line-a': '80000.00', 'line-b': '0.00' })
+  assert.equal(single.totalAmount, '80000.00')
+  assert.equal(single.changedCount, 1)
+  assert.equal(single.valid, true)
 })

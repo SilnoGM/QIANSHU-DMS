@@ -13,7 +13,7 @@ import { useQsToast } from '@/components/base/QsToast/useQsToast'
 import QsGenericModal from '@/components/business/QsGenericModal/index.vue'
 import { useCurrencyCatalog } from '@/currency-catalog/use-currency-catalog'
 import { containerFailure } from '../containers/use-container-resource'
-import { buildSlhSalesAmountPreview } from './detail.logic'
+import { buildSlhSalesAmountDraft, buildSlhSalesAmountPreview } from './detail.logic'
 
 /**
  * 差异处置弹窗：账单不可修改，财务只能在「修正装柜 / 修正销售金额 / 可解释放行 / 挂起」之间选择。
@@ -54,6 +54,8 @@ const holdForm = ref<{ kind: SlhReconciliationIssueCreateDto['kind'], descriptio
   description: '',
 })
 const salesReason = ref('')
+/** 手动拆分：每行的目标单价由财务输入，空值表示尚未填写。 */
+const salesDraftPrices = ref<Record<string, string>>({})
 const explainedNote = ref('')
 
 const visible = computed({
@@ -83,9 +85,21 @@ const salesBalance = computed(() => {
   }
   return new Decimal(preview.targetTotalAmount).minus(preview.depositDueAmount).toFixed(2)
 })
-const salesSubmittable = computed(() => {
+/** 手动拆分的实时结果：合计与目标对齐、每行单价合法才允许提交。 */
+const salesDraft = computed(() => {
   const preview = salesPreview.value
-  return preview !== null && preview.splittable && preview.lines.some(line => line.changed)
+  if (preview === null) {
+    return null
+  }
+  return buildSlhSalesAmountDraft(
+    preview.targetTotalAmount,
+    preview.lines,
+    salesDraftPrices.value,
+  )
+})
+const salesSubmittable = computed(() => {
+  const draft = salesDraft.value
+  return draft !== null && draft.valid && draft.changedCount > 0
     && salesBalance.value !== null && !new Decimal(salesBalance.value).isNegative()
 })
 
@@ -107,7 +121,20 @@ function reset(): void {
   holdForm.value = { kind: 'OTHER', description: '' }
   salesReason.value = ''
   explainedNote.value = ''
+  initializeSalesDraft()
   selectedMode.value = props.canFixLoading ? 'LOADING' : props.canAdjustSales ? 'SALES' : 'HOLD'
+}
+
+/** 自动分配：优先用自动建议值，没有建议时回到当前单价，由财务手动改。 */
+function initializeSalesDraft(): void {
+  const preview = salesPreview.value
+  if (preview === null) {
+    salesDraftPrices.value = {}
+    return
+  }
+  salesDraftPrices.value = Object.fromEntries(
+    preview.lines.map(line => [line.lineId, line.targetUnitPriceAmount]),
+  )
 }
 
 function selectMode(mode: ExceptionMode, enabled: boolean): void {
@@ -153,12 +180,13 @@ async function submitSales(): Promise<void> {
   const batch = props.batch
   const member = props.member
   const preview = salesPreview.value
-  if (batch === null || member === null || preview === null || !salesSubmittable.value || submitting.value) {
+  const draft = salesDraft.value
+  if (batch === null || member === null || preview === null || draft === null || !salesSubmittable.value || submitting.value) {
     return
   }
-  const adjustments = preview.lines
+  const adjustments = draft.lines
     .filter(line => line.changed)
-    .map(line => ({ lineId: line.lineId, targetUnitPriceAmount: line.targetUnitPriceAmount }))
+    .map(line => ({ lineId: line.lineId, targetUnitPriceAmount: line.unitPriceAmount }))
   if (salesReason.value.trim() === '') {
     toast.error(t('slhReconciliation.exception.reason'))
     return
@@ -353,24 +381,68 @@ function submitExplained(): void {
               <AmountDisplay :value="salesBalance ?? '0.00'" currency="TWD" :currencies="currencyCatalog.currencies.value" />
             </div>
           </div>
-          <div class="flex flex-col gap-1">
-            <div
-              v-for="line in salesPreview.lines"
-              :key="line.lineId"
-              class="text-sm gap-2 grid grid-cols-[minmax(0,1fr)_auto_auto] items-center"
-            >
-              <span class="truncate">{{ line.lineNumber }} · {{ line.productName }} × {{ line.quantity }}</span>
-              <span class="qs-type-meta text-muted-foreground line-through">{{ line.lineTotalAmount }}</span>
-              <span :class="line.changed ? 'font-semibold text-amber-700 dark:text-amber-300' : 'text-muted-foreground'">
-                {{ line.targetUnitPriceAmount }} / 件
+          <div class="flex gap-2 items-center justify-between">
+            <span class="qs-type-compact-label text-muted-foreground">{{ t('slhReconciliation.exception.allocatedTotal') }}</span>
+            <div class="flex gap-2 items-center">
+              <AmountDisplay :value="salesDraft?.totalAmount ?? '0.00'" currency="TWD" :currencies="currencyCatalog.currencies.value" />
+              <FaButton size="sm" variant="outline" type="button" @click="initializeSalesDraft">
+                {{ t('slhReconciliation.exception.autoAllocate') }}
+              </FaButton>
+            </div>
+          </div>
+          <div class="flex gap-2 items-center justify-between">
+            <span class="qs-type-compact-label text-muted-foreground">{{ t('slhReconciliation.exception.differenceAmount') }}</span>
+            <div class="flex gap-2 items-center">
+              <AmountDisplay
+                :value="salesDraft?.differenceAmount ?? '0.00'"
+                currency="TWD"
+                :currencies="currencyCatalog.currencies.value"
+                :class="salesDraft?.valid ? 'text-emerald-700 dark:text-emerald-300' : 'text-amber-700 dark:text-amber-300'"
+              />
+              <span v-if="salesDraft?.valid" class="qs-type-meta text-emerald-700 dark:text-emerald-300">
+                {{ t('slhReconciliation.exception.differenceAligned') }}
               </span>
             </div>
           </div>
+          <div class="flex flex-col gap-2">
+            <div
+              v-for="line in salesDraft?.lines ?? []"
+              :key="line.lineId"
+              class="gap-2 grid items-center sm:grid-cols-[minmax(0,1fr)_9rem_8rem]"
+            >
+              <div class="min-w-0">
+                <p class="text-sm m-0 truncate">
+                  {{ line.lineNumber }} · {{ line.productName }} × {{ line.quantity }}
+                </p>
+                <p class="qs-type-meta text-muted-foreground m-0">
+                  {{ t('slhReconciliation.exception.currentLineTotal') }}
+                  {{ line.currentLineTotalAmount }}
+                </p>
+              </div>
+              <MoneyInput
+                v-model="salesDraftPrices[line.lineId]"
+                currency="TWD"
+                :currencies="currencyCatalog.currencies.value"
+                :currency-selectable="false"
+                min="0"
+                :aria-label="t('slhReconciliation.exception.lineUnitPrice')"
+              />
+              <span
+                class="qs-type-data text-right"
+                :class="line.changed ? 'font-semibold text-amber-700 dark:text-amber-300' : 'text-muted-foreground'"
+              >
+                {{ line.lineTotalAmount }}
+              </span>
+            </div>
+            <p
+              v-if="salesDraft !== null && salesDraft.lines.some(line => !line.valid)"
+              class="qs-type-meta text-amber-700 m-0 dark:text-amber-300"
+            >
+              {{ t('slhReconciliation.exception.invalidUnitPrice') }}
+            </p>
+          </div>
           <p class="qs-type-meta text-muted-foreground m-0">
-            {{ t('slhReconciliation.exception.splittableHint') }}
-          </p>
-          <p v-if="!salesPreview.splittable" class="qs-type-meta text-amber-700 m-0 dark:text-amber-300">
-            {{ t('slhReconciliation.exception.notSplittable') }}
+            {{ t('slhReconciliation.exception.manualHint') }}
           </p>
           <div class="flex flex-col gap-1">
             <span class="qs-type-compact-label">{{ t('slhReconciliation.exception.reason') }}</span>

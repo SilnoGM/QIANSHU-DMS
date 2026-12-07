@@ -919,3 +919,77 @@ export function buildSlhSalesAmountPreview(
     splittable: suggestions !== null,
   }
 }
+
+/** 手动拆分的一行：单价由用户输入，行总额与是否变化由系统实时计算。 */
+export interface SlhSalesAmountDraftLine {
+  readonly lineId: string
+  readonly lineNumber: number
+  readonly productName: string
+  readonly quantity: number
+  readonly currentUnitPriceAmount: string
+  readonly currentLineTotalAmount: string
+  readonly unitPriceAmount: string
+  readonly lineTotalAmount: string
+  readonly changed: boolean
+  readonly valid: boolean
+}
+
+/** 手动拆分的实时结果：合计与目标对齐才允许提交，差额给用户继续调整。 */
+export interface SlhSalesAmountDraft {
+  readonly lines: readonly SlhSalesAmountDraftLine[]
+  readonly targetAmount: string
+  readonly totalAmount: string
+  readonly differenceAmount: string
+  readonly changedCount: number
+  readonly valid: boolean
+}
+
+const UNIT_PRICE_PATTERN = /^(?:0|[1-9]\d{0,25})(?:\.\d{1,2})?$/u
+
+/**
+ * 手动拆分：目标总额由公式锁定，用户只决定每行单价，系统实时算行总额与合计。
+ * 手动输入解决「单行吸收为负 / 需要跨行分摊」；数量大于 1 的行仍受
+ * 「行总额 = 单价 × 数量」约束，凑不齐时只能继续调整或挂起。
+ */
+export function buildSlhSalesAmountDraft(
+  targetAmount: string,
+  lines: readonly {
+    readonly lineId: string
+    readonly lineNumber: number
+    readonly productName: string
+    readonly quantity: number
+    readonly unitPriceAmount: string
+    readonly lineTotalAmount: string
+  }[],
+  unitPrices: Readonly<Record<string, string>>,
+): SlhSalesAmountDraft {
+  const draftLines = lines.map((line) => {
+    const raw = (unitPrices[line.lineId] ?? line.unitPriceAmount).trim()
+    const valid = raw !== '' && UNIT_PRICE_PATTERN.test(raw)
+    const price = valid ? new Decimal(raw) : new Decimal(0)
+    const lineTotalAmount = price.times(line.quantity).toFixed(2)
+    return {
+      lineId: line.lineId,
+      lineNumber: line.lineNumber,
+      productName: line.productName,
+      quantity: line.quantity,
+      currentUnitPriceAmount: line.unitPriceAmount,
+      currentLineTotalAmount: line.lineTotalAmount,
+      unitPriceAmount: raw,
+      lineTotalAmount,
+      changed: valid && price.toFixed(2) !== new Decimal(line.unitPriceAmount).toFixed(2),
+      valid,
+    }
+  })
+  const total = draftLines.reduce((sum, line) => sum.plus(line.lineTotalAmount), new Decimal(0))
+  const target = new Decimal(targetAmount)
+  const difference = target.minus(total)
+  return {
+    lines: draftLines,
+    targetAmount: target.toFixed(2),
+    totalAmount: total.toFixed(2),
+    differenceAmount: difference.toFixed(2),
+    changedCount: draftLines.filter(line => line.changed).length,
+    valid: draftLines.every(line => line.valid) && difference.isZero(),
+  }
+}
