@@ -21,6 +21,7 @@
     "slhBillManagement": "順聯航帳單管理",
     "slhBillReconciliation": "順聯航帳單對帳",
     "slhBillReconciliationDetail": "順聯航帳單對帳詳情",
+    "slhReconciliationIssues": "海運對帳掛起單",
     "invoiceManagement": "發票管理",
     "invoiceApproval": "開票審批"
   },
@@ -339,6 +340,38 @@
       "emptyBlockedHint": "目前生效中的帳單都可以發起對帳",
       "confirm": "確認選擇",
       "createdToast": "已建立對帳批次 {batchNo}"
+    },
+    "issues": {
+      "intro": "查看對帳過程中掛起的差異單；已解決的記錄保留用於追溯。",
+      "statusFilterLabel": "掛起單狀態篩選",
+      "kindFilter": "差異歸屬",
+      "status": {
+        "ALL": "全部",
+        "OPEN": "待處理",
+        "RESOLVED": "已解決",
+        "CANCELLED": "已取消"
+      },
+      "kind": {
+        "ALL": "全部歸屬",
+        "LOADING_ITEM": "裝櫃資訊有誤",
+        "SALES_AMOUNT": "銷售金額有誤",
+        "MATCHING": "匹配錯誤",
+        "EXPLAINED": "可解釋差異",
+        "OTHER": "其他差異"
+      },
+      "column": {
+        "createdAt": "掛起時間",
+        "lineNumber": "帳單行號",
+        "salesOrderNo": "銷售單號",
+        "kind": "差異歸屬",
+        "status": "狀態",
+        "description": "差異說明",
+        "createdBy": "掛起人",
+        "resolvedBy": "解決人",
+        "resolvedAt": "解決時間"
+      },
+      "empty": "暫無掛起單",
+      "emptyDescription": "對帳詳情頁掛起的差異會出現在這裡。"
     },
     "detail": {
       "purchaseDeposit": "採購定金",

@@ -21,6 +21,7 @@
     "slhBillManagement": "Shunlianhang Bill Management",
     "slhBillReconciliation": "Shunlianhang Bill Reconciliation",
     "slhBillReconciliationDetail": "Shunlianhang Bill Reconciliation Detail",
+    "slhReconciliationIssues": "Reconciliation Holds",
     "invoiceManagement": "Invoice management",
     "invoiceApproval": "Invoice approval"
   },
@@ -339,6 +340,38 @@
       "emptyBlockedHint": "Every active bill can start a reconciliation right now",
       "confirm": "Confirm selection",
       "createdToast": "Reconciliation batch {batchNo} created"
+    },
+    "issues": {
+      "intro": "Track held reconciliation differences across batches; resolved records stay for audit.",
+      "statusFilterLabel": "Held issue status filter",
+      "kindFilter": "Difference owner",
+      "status": {
+        "ALL": "All",
+        "OPEN": "Open",
+        "RESOLVED": "Resolved",
+        "CANCELLED": "Cancelled"
+      },
+      "kind": {
+        "ALL": "All owners",
+        "LOADING_ITEM": "Loading details",
+        "SALES_AMOUNT": "Sales amount",
+        "MATCHING": "Wrong match",
+        "EXPLAINED": "Explained difference",
+        "OTHER": "Other difference"
+      },
+      "column": {
+        "createdAt": "Held at",
+        "lineNumber": "Bill line",
+        "salesOrderNo": "Sales order",
+        "kind": "Difference owner",
+        "status": "Status",
+        "description": "Difference note",
+        "createdBy": "Held by",
+        "resolvedBy": "Resolved by",
+        "resolvedAt": "Resolved at"
+      },
+      "empty": "No held issues",
+      "emptyDescription": "Differences held on the reconciliation detail page appear here."
     },
     "detail": {
       "purchaseDeposit": "Purchase deposit",

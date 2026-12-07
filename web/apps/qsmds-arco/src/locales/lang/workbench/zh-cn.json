@@ -37,6 +37,7 @@
     "slhBillManagement": "顺联航海运账单",
     "slhBillReconciliation": "顺联航账单对账",
     "slhBillReconciliationDetail": "顺联航账单对账详情",
+    "slhReconciliationIssues": "海运对账挂起单",
     "invoiceManagement": "发票管理",
     "invoiceApproval": "开票审批"
   },
@@ -355,6 +356,38 @@
       "emptyBlockedHint": "当前生效中的账单都可以发起对账",
       "confirm": "确认选择",
       "createdToast": "已创建对账批次 {batchNo}"
+    },
+    "issues": {
+      "intro": "查看对账过程中挂起的差异单；已解决的记录保留用于追溯。",
+      "statusFilterLabel": "挂起单状态筛选",
+      "kindFilter": "差异归属",
+      "status": {
+        "ALL": "全部",
+        "OPEN": "待处理",
+        "RESOLVED": "已解决",
+        "CANCELLED": "已取消"
+      },
+      "kind": {
+        "ALL": "全部归属",
+        "LOADING_ITEM": "装柜信息有误",
+        "SALES_AMOUNT": "销售金额有误",
+        "MATCHING": "匹配错误",
+        "EXPLAINED": "可解释差异",
+        "OTHER": "其他差异"
+      },
+      "column": {
+        "createdAt": "挂起时间",
+        "lineNumber": "账单行号",
+        "salesOrderNo": "销售单号",
+        "kind": "差异归属",
+        "status": "状态",
+        "description": "差异说明",
+        "createdBy": "挂起人",
+        "resolvedBy": "解决人",
+        "resolvedAt": "解决时间"
+      },
+      "empty": "暂无挂起单",
+      "emptyDescription": "对账详情页挂起的差异会出现在这里。"
     },
     "detail": {
       "purchaseDeposit": "采购定金",
