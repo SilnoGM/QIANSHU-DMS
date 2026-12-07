@@ -276,6 +276,15 @@
     "source": "brand"
   },
   {
+    "name": "qs-bill-reconciliation-x",
+    "label": "对账差异",
+    "category": "财务",
+    "usages": [
+      "海运对账 / 海运对账挂起单"
+    ],
+    "source": "brand"
+  },
+  {
     "name": "qs-purchase-review",
     "label": "采购审核",
     "category": "订单",
@@ -1495,6 +1504,7 @@
       "apps/qsmds-arco/src/views/system/basic-data/exchange-rates/exchange-rate-form-modal.vue",
       "apps/qsmds-arco/src/views/system/basic-data/exchange-rates/index.vue",
       "apps/qsmds-arco/src/views/workbenches/sea-express/index.vue",
+      "apps/qsmds-arco/src/views/workbenches/slh-reconciliation/exception-modal.vue",
       "apps/qsmds-arco/src/views/workbenches/slh-reconciliation/settle-modal.vue"
     ]
   },
@@ -1827,6 +1837,7 @@
       "apps/qsmds-arco/src/views/system/basic-data/numbering/numbering-purpose-select-modal.vue",
       "apps/qsmds-arco/src/views/system/notifications/overview-panel.vue",
       "apps/qsmds-arco/src/views/workbenches/sales-receipts/receipt-detail.vue",
+      "apps/qsmds-arco/src/views/workbenches/slh-reconciliation/exception-modal.vue",
       "apps/qsmds-arco/src/views/workbenches/slh-reconciliation/settle-modal.vue"
     ]
   },
@@ -1860,7 +1871,8 @@
       "apps/qsmds-arco/src/views/admin/product-management/list/index.vue",
       "apps/qsmds-arco/src/views/system/basic-data/dictionaries/dictionary-status-change-modal.vue",
       "apps/qsmds-arco/src/views/system/basic-data/dictionaries/index.vue",
-      "apps/qsmds-arco/src/views/system/basic-data/regions/region-status-change-modal.vue"
+      "apps/qsmds-arco/src/views/system/basic-data/regions/region-status-change-modal.vue",
+      "apps/qsmds-arco/src/views/workbenches/slh-reconciliation/exception-modal.vue"
     ]
   },
   {
@@ -1904,6 +1916,7 @@
     "source": "iconify",
     "usages": [
       "apps/qsmds-arco/src/views/operations/sales-orders/index.vue",
+      "apps/qsmds-arco/src/views/workbenches/slh-reconciliation/exception-modal.vue",
       "apps/qsmds-arco/src/views/workbenches/slh-reconciliation/settle-modal.vue"
     ]
   },
@@ -3091,7 +3104,8 @@
       "apps/qsmds-arco/src/views/operations/machine-viewings/machine-viewing-feedback-modal.vue",
       "apps/qsmds-arco/src/views/system/notifications/wecom.vue",
       "apps/qsmds-arco/src/views/workbenches/machine-viewings/index.vue",
-      "apps/qsmds-arco/src/views/workbenches/machine-viewings/machine-viewing-feedback-modal.vue"
+      "apps/qsmds-arco/src/views/workbenches/machine-viewings/machine-viewing-feedback-modal.vue",
+      "apps/qsmds-arco/src/views/workbenches/slh-reconciliation/exception-modal.vue"
     ]
   },
   {
@@ -3808,7 +3822,8 @@
       "apps/qsmds-arco/src/views/workbenches/slh-bills/detail.vue",
       "apps/qsmds-arco/src/views/workbenches/slh-bills/import.vue",
       "apps/qsmds-arco/src/views/workbenches/slh-bills/index.vue",
-      "apps/qsmds-arco/src/views/workbenches/slh-reconciliation/index.vue"
+      "apps/qsmds-arco/src/views/workbenches/slh-reconciliation/index.vue",
+      "apps/qsmds-arco/src/views/workbenches/slh-reconciliation/issues.vue"
     ]
   },
   {
@@ -3871,7 +3886,8 @@
     "category": "通用图标",
     "source": "iconify",
     "usages": [
-      "apps/qsmds-arco/src/views/workbenches/slh-reconciliation/detail.logic.ts"
+      "apps/qsmds-arco/src/views/workbenches/slh-reconciliation/detail.logic.ts",
+      "apps/qsmds-arco/src/views/workbenches/slh-reconciliation/exception-modal.vue"
     ]
   },
   {
@@ -4182,7 +4198,8 @@
       "apps/qsmds-arco/src/views/workbenches/shipments/shipment-deliver-modal.vue",
       "apps/qsmds-arco/src/views/workbenches/slh-bills/slh-bill-comparison.vue",
       "apps/qsmds-arco/src/views/workbenches/slh-bills/slh-bill-conclusion.vue",
-      "apps/qsmds-arco/src/views/workbenches/slh-reconciliation/detail.vue"
+      "apps/qsmds-arco/src/views/workbenches/slh-reconciliation/detail.vue",
+      "apps/qsmds-arco/src/views/workbenches/slh-reconciliation/exception-modal.vue"
     ]
   },
   {

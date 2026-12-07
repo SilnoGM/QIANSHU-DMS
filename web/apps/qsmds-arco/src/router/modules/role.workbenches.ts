@@ -283,7 +283,7 @@ export const financeWorkbench: RouteRecordMainRaw = {
           component: () => import('@/views/workbenches/slh-reconciliation/issues.vue'),
           meta: {
             title: 'workbench.slhReconciliationIssues',
-            icon: 'qs-bill-reconciliation-check',
+            icon: 'qs-bill-reconciliation-x',
             auth: 'slh-bills:reconcile',
           },
         },

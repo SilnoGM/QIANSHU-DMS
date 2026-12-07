@@ -362,6 +362,8 @@
       },
       "column": {
         "createdAt": "掛起時間",
+        "containerBatch": "所屬櫃次",
+        "bill": "所屬帳單",
         "lineNumber": "帳單行號",
         "salesOrderNo": "銷售單號",
         "kind": "差異歸屬",

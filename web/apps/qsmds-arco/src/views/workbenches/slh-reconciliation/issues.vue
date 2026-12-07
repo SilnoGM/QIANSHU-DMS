@@ -6,6 +6,9 @@ import type { QsStatusTagTone } from '@/utils/status-tag-tone'
 import slhReconciliationBatchesApi from '@/api/modules/slh-reconciliation-batches'
 import DateTimeDisplay from '@/components/base/DateTimeDisplay/index.vue'
 import QsGenericTable from '@/components/business/QsGenericTable/index.vue'
+import QsTableStackedCell from '@/components/business/QsGenericTable/QsTableStackedCell.vue'
+import QsTableStackedLine from '@/components/business/QsGenericTable/QsTableStackedLine.vue'
+import QsPersonDisplay from '@/components/business/QsPersonDisplay/index.vue'
 import QsSearchInput from '@/components/business/QsSearchInput/index.vue'
 import QsStatusSwitchToolbar from '@/components/business/QsStatusSwitchToolbar/index.vue'
 import { withStatusSwitchCounts } from '@/components/business/QsStatusSwitchToolbar/logic'
@@ -65,17 +68,17 @@ const kindOptions = computed(() => ([
   { value: 'OTHER', label: t('slhReconciliation.issues.kind.OTHER') },
 ]))
 const columns = computed<QsGenericTableColumn<SlhReconciliationIssueListItemDto>[]>(() => [
-  { id: 'createdAt', title: t('slhReconciliation.issues.column.createdAt'), accessorKey: 'createdAt', width: 190, minWidth: 190, fixed: 'left' },
-  { id: 'batchNo', title: t('slhReconciliation.column.batchNo'), accessorKey: 'batchNo', width: 160, minWidth: 160, copyable: true, copyMode: 'text' },
-  { id: 'slhBillNo', title: t('slhBill.column.slhBillNo'), accessorKey: 'slhBillNo', width: 215, minWidth: 215 },
-  { id: 'lineNumber', title: t('slhReconciliation.issues.column.lineNumber'), accessorKey: 'lineNumber', width: 90, minWidth: 90, align: 'right' },
+  // 批次编号是最左身份列并固定；差异归属固定在右侧，中间按「柜次 → 账单 → 订单 → 状态」展开。
+  { id: 'batchNo', title: t('slhReconciliation.column.batchNo'), accessorKey: 'batchNo', width: 170, minWidth: 170, fixed: 'left', copyable: true, copyMode: 'text' },
+  { id: 'containerBatch', title: t('slhReconciliation.issues.column.containerBatch'), accessorFn: item => item.containerBatchName ?? t('slhBill.valueMissing'), width: 210, minWidth: 210 },
+  { id: 'bill', title: t('slhReconciliation.issues.column.bill'), accessorFn: item => `${item.slhBillNo} ${item.billName}`, width: 300, minWidth: 300 },
   { id: 'salesOrderNo', title: t('slhReconciliation.issues.column.salesOrderNo'), accessorFn: item => item.salesOrderNo ?? t('slhBill.valueMissing'), minWidth: 170 },
-  { id: 'kind', title: t('slhReconciliation.issues.column.kind'), accessorKey: 'kind', minWidth: 130 },
-  { id: 'status', title: t('slhReconciliation.issues.column.status'), accessorKey: 'status', minWidth: 120 },
+  { id: 'status', title: t('slhReconciliation.issues.column.status'), accessorKey: 'status', minWidth: 110 },
   { id: 'description', title: t('slhReconciliation.issues.column.description'), accessorKey: 'description', minWidth: 260 },
-  { id: 'createdBy', title: t('slhReconciliation.issues.column.createdBy'), accessorFn: item => item.createdByDisplayName, minWidth: 130 },
-  { id: 'resolvedBy', title: t('slhReconciliation.issues.column.resolvedBy'), accessorFn: item => item.resolvedByDisplayName ?? t('slhBill.valueMissing'), minWidth: 130 },
-  { id: 'resolvedAt', title: t('slhReconciliation.issues.column.resolvedAt'), accessorFn: item => item.resolvedAt ?? '', minWidth: 190 },
+  // 人员与时间合并成两行：第一行人员、第二行时间，扫读时按人归组。
+  { id: 'createdBy', title: t('slhReconciliation.issues.column.createdBy'), accessorFn: item => item.createdByDisplayName, width: 200, minWidth: 200 },
+  { id: 'resolvedBy', title: t('slhReconciliation.issues.column.resolvedBy'), accessorFn: item => item.resolvedByDisplayName ?? t('slhBill.valueMissing'), width: 200, minWidth: 200 },
+  { id: 'kind', title: t('slhReconciliation.issues.column.kind'), accessorKey: 'kind', width: 140, minWidth: 140, fixed: 'right' },
 ])
 
 async function load(): Promise<void> {
@@ -200,28 +203,42 @@ onBeforeUnmount(() => {
       >
         <template #query-leading>
           <div class="flex flex-col gap-2 sm:flex-row sm:items-center">
-            <QsSearchInput
-              v-model="keyword"
-              class="w-full sm:w-64"
-              :placeholder="t('slhReconciliation.issues.searchPlaceholder')"
-              @search="search"
-            />
             <FaSelect
               :model-value="kind"
               :options="kindOptions"
               :aria-label="t('slhReconciliation.issues.kindFilter')"
-              class="w-44"
+              class="shrink-0 w-44"
               @update:model-value="selectKind"
+            />
+            <QsSearchInput
+              v-model="keyword"
+              class="w-full sm:w-96"
+              :placeholder="t('slhReconciliation.issues.searchPlaceholder')"
+              @search="search"
             />
           </div>
         </template>
-        <template #cell-createdAt="{ row }">
-          <span class="qs-type-data whitespace-nowrap">
-            <DateTimeDisplay :value="row.original.createdAt" />
-          </span>
+        <!-- 所属柜次：第一行柜次名称、第二行装柜唛头。 -->
+        <template #cell-containerBatch="{ row }">
+          <QsTableStackedCell>
+            <QsTableStackedLine content-class="block truncate qs-type-data-emphasis">
+              {{ row.original.containerBatchName ?? t('slhBill.valueMissing') }}
+            </QsTableStackedLine>
+            <QsTableStackedLine content-class="block truncate qs-type-meta text-muted-foreground">
+              {{ row.original.shippingMarkText ?? t('slhBill.valueMissing') }}
+            </QsTableStackedLine>
+          </QsTableStackedCell>
         </template>
-        <template #cell-lineNumber="{ row }">
-          <span class="qs-type-data tabular-nums">{{ t('slhBill.line.lineNumberValue', { line: row.original.lineNumber }) }}</span>
+        <!-- 所属账单：第一行账单编号、第二行账单名称 · 账单行号。 -->
+        <template #cell-bill="{ row }">
+          <QsTableStackedCell>
+            <QsTableStackedLine content-class="block truncate qs-type-data-emphasis">
+              {{ row.original.slhBillNo }}
+            </QsTableStackedLine>
+            <QsTableStackedLine content-class="block truncate qs-type-meta text-muted-foreground">
+              {{ row.original.billName }} · {{ t('slhBill.line.lineNumberValue', { line: row.original.lineNumber }) }}
+            </QsTableStackedLine>
+          </QsTableStackedCell>
         </template>
         <template #cell-kind="{ row }">
           <FaTag variant="outline" class="qs-type-status-tag" :class="resolveStatusTagToneClass('info')">
@@ -238,11 +255,38 @@ onBeforeUnmount(() => {
             {{ row.original.description }}
           </span>
         </template>
-        <template #cell-resolvedAt="{ row }">
-          <span class="qs-type-data whitespace-nowrap">
-            <DateTimeDisplay v-if="row.original.resolvedAt" :value="row.original.resolvedAt" />
-            <span v-else class="text-muted-foreground">{{ t('slhBill.valueMissing') }}</span>
-          </span>
+        <!-- 挂起人：第一行人员、第二行挂起时间。 -->
+        <template #cell-createdBy="{ row }">
+          <QsTableStackedCell>
+            <QsTableStackedLine>
+              <QsPersonDisplay
+                :display-name="row.original.createdByDisplayName"
+                :avatar-url="row.original.createdByAvatarUrl"
+                size="md"
+              />
+            </QsTableStackedLine>
+            <QsTableStackedLine content-class="qs-type-meta text-muted-foreground">
+              <DateTimeDisplay :value="row.original.createdAt" />
+            </QsTableStackedLine>
+          </QsTableStackedCell>
+        </template>
+        <!-- 解决人：第一行人员、第二行解决时间；未解决时两行都显示占位符。 -->
+        <template #cell-resolvedBy="{ row }">
+          <QsTableStackedCell>
+            <QsTableStackedLine>
+              <QsPersonDisplay
+                v-if="row.original.resolvedByDisplayName"
+                :display-name="row.original.resolvedByDisplayName"
+                :avatar-url="row.original.resolvedByAvatarUrl"
+                size="md"
+              />
+              <span v-else class="text-muted-foreground">{{ t('slhBill.valueMissing') }}</span>
+            </QsTableStackedLine>
+            <QsTableStackedLine content-class="qs-type-meta text-muted-foreground">
+              <DateTimeDisplay v-if="row.original.resolvedAt" :value="row.original.resolvedAt" />
+              <span v-else>{{ t('slhBill.valueMissing') }}</span>
+            </QsTableStackedLine>
+          </QsTableStackedCell>
         </template>
       </QsGenericTable>
     </FaPageMain>

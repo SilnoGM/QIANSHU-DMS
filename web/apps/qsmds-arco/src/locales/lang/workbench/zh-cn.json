@@ -378,6 +378,8 @@
       },
       "column": {
         "createdAt": "挂起时间",
+        "containerBatch": "所属柜次",
+        "bill": "所属账单",
         "lineNumber": "账单行号",
         "salesOrderNo": "销售单号",
         "kind": "差异归属",

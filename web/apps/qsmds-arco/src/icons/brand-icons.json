@@ -246,6 +246,14 @@
     ]
   },
   {
+    "name": "qs-bill-reconciliation-x",
+    "label": "对账差异",
+    "category": "财务",
+    "usages": [
+      "海运对账 / 海运对账挂起单"
+    ]
+  },
+  {
     "name": "qs-purchase-review",
     "label": "采购审核",
     "category": "订单",

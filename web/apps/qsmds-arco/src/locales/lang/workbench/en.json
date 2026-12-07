@@ -362,6 +362,8 @@
       },
       "column": {
         "createdAt": "Held at",
+        "containerBatch": "Container",
+        "bill": "Bill",
         "lineNumber": "Bill line",
         "salesOrderNo": "Sales order",
         "kind": "Difference owner",
