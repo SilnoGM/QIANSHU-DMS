@@ -8,6 +8,9 @@ import { SalesOrdersModule } from '../sales-orders/sales-orders.module'
 import { SlhReconciliationBatchController } from './slh-reconciliation-batch.controller'
 import { SlhReconciliationBatchQueryService } from './slh-reconciliation-batch-query.service'
 import { SlhReconciliationBatchService } from './slh-reconciliation-batch.service'
+import { SlhReconciliationExceptionService } from './slh-reconciliation-exception.service'
+import { SlhReconciliationIssueController } from './slh-reconciliation-issue.controller'
+import { SlhReconciliationIssueService } from './slh-reconciliation-issue.service'
 
 /**
  * 对账批次模块。当前解冻的路径：候选账单（选账单的数据来源）、创建批次头与完成批次；
@@ -19,7 +22,12 @@ import { SlhReconciliationBatchService } from './slh-reconciliation-batch.servic
  */
 @Module({
   imports: [PrismaModule, AuthModule, DictionaryModule, NumberingModule, FundAccountsModule, SalesOrdersModule],
-  controllers: [SlhReconciliationBatchController],
-  providers: [SlhReconciliationBatchService, SlhReconciliationBatchQueryService],
+  controllers: [SlhReconciliationBatchController, SlhReconciliationIssueController],
+  providers: [
+    SlhReconciliationBatchService,
+    SlhReconciliationBatchQueryService,
+    SlhReconciliationIssueService,
+    SlhReconciliationExceptionService,
+  ],
 })
 export class SlhReconciliationBatchModule {}

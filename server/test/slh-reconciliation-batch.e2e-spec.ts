@@ -10,7 +10,10 @@ import { markShipmentsContainerLoaded } from './fixtures/container-loaded.fixtur
 import { createPackagingCostHarness, packagingHeaders, type PackagingCostHarness } from './packaging-cost.fixture'
 import { TEST_DESTINATION_WAREHOUSE } from './purchase-destination-warehouse.fixture'
 
-const permissions = ['slh-bills:read', 'slh-bills:create', 'slh-bills:reconcile']
+const permissions = [
+  'slh-bills:read', 'slh-bills:create', 'slh-bills:reconcile',
+  'slh-reconciliation:fix-loading-item', 'slh-reconciliation:adjust-sales-amount',
+]
 const XLSX_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
 const BASE = '/api/slh-reconciliation-batches'
 const BATCH_RULE_CODE = 'SLH_RECON_BATCH_NO'
@@ -47,9 +50,10 @@ interface BatchDetail {
     matchedContainerBatchName: string
     matchedLoadingItemId: string
     matchedLoadingItemLineNumber: number
-    matchedLoadingItem: { shipmentNo: string | null }
+    matchedLoadingItem: { shipmentNo: string | null, version: number }
     matchSource: string
     reconciliationStatus: string
+    issue: { id: string, kind: string, status: string, description: string } | null
     purchaseOrder: {
       id: string
       orderNo: string
@@ -68,6 +72,7 @@ interface BatchDetail {
     salesOrder: {
       id: string
       orderNo: string
+      version: number
       orderStatus: string
       currencyCode: string
       customerName: string
@@ -83,10 +88,19 @@ interface BatchDetail {
       fulfillmentStatus: string
       paymentStatus: string
       issuerDisplayName: string
+      lines: Array<{
+        id: string
+        lineNumber: number
+        productName: string
+        quantity: number
+        unitPriceAmount: string
+        lineTotalAmount: string
+      }>
     } | null
     reconciledAt: string | null
   }>
   reconciledMemberCount: number
+  heldMemberCount: number
   status: string
 }
 
@@ -2090,5 +2104,222 @@ describe('slh reconciliation batches with isolated PostgreSQL', () => {
 
     // 交还环境：本用例是最后一个，仍把规则恢复启用，避免影响后续可能的断言。
     await h.fixture.numberingCommands.enable(context, batchRuleId, { expectedVersion: disabled.version })
+  })
+
+  describe('差异处置', () => {
+    const excelSerial = (date: string) => String(Math.round((Date.parse(`${date}T00:00:00.000Z`) - Date.UTC(1899, 11, 30)) / 86_400_000))
+
+    async function ensureSystemRate(value: string): Promise<void> {
+      const currency = await h.prisma.currency.findUniqueOrThrow({ where: { code: 'TWD' }, select: { id: true } })
+      await h.prisma.exchangeRate.upsert({
+        where: { currencyId: currency.id },
+        create: { currencyId: currency.id, foreignUnitsPerCny: value },
+        update: { foreignUnitsPerCny: value },
+      })
+    }
+
+    /**
+     * 差异处置专用账单：单行、单一柜次、单一销售单，金额固定为
+     * 应付 100 / 代收 1000 / 无杂费，便于精确断言公式与行级拆分。
+     */
+    async function preparedExceptionBatch(suffix: string): Promise<{
+      batchId: string
+      billId: string
+      member: BatchDetail['members'][number]
+      salesOrderId: string
+    }> {
+      await ensureSystemRate('5.2000')
+      const date = `2026-04-${suffix}`
+      const containerBatchName = `04${suffix}-01柜`
+      const mark = `M-04${suffix}26`
+      const shipment = await h.shipment({ salesLinked: true, ownerUserId: h.fixture.actor.id })
+      if (shipment.source === null) throw new Error('sales linked shipment must create a sales order')
+      await widenSalesTotal(shipment.source.id)
+      await createContainer(containerBatchName, date, [{ mark, shipmentId: shipment.part.id }])
+      const bill = await importBill(`差异-${containerBatchName}`, createSlhBillFixture({
+        rows: [{
+          B: excelSerial(date), C: containerBatchName, D: '千树贸易', E: `WG-04${suffix}-0001`, F: mark,
+          G: '差异测试货品', H: '1', I: 'CTN',
+          R: '100', U: '100', V: '1000', W: '0', X: '差异处置', Y: '测试收货人一',
+        }],
+        subtotal: { payable: '100', cod: '1000', ntd: '0' },
+        netValue: '208.33',
+      }))
+      const created = (await createBatch(bill.id, randomUUID()).expect(201)).body as BatchDetail
+      const [member] = created.members
+      if (member === undefined || member.salesOrder === null) throw new Error('batch member or sales order missing')
+      return { batchId: created.id, billId: bill.id, member, salesOrderId: member.salesOrder.id }
+    }
+
+    it('挂起后完成批次：挂起行跳过完成门禁，重新发起并核对后问题单自动关闭', async () => {
+      const prepared = await preparedExceptionBatch('01')
+      const hold = (key: string, body: Record<string, unknown>) => browser
+        .post(`${BASE}/${prepared.batchId}/lines/${prepared.member.id}/issues`)
+        .set(packagingHeaders).set('Idempotency-Key', key).send(body)
+      const created = await hold(randomUUID(), { kind: 'SALES_AMOUNT', description: '客户只确认部分金额，待销售确认' }).expect(201)
+      const issueId = (created.body as { id: string }).id
+      // 同一成员行只能有一条 OPEN：重复挂起被拒，避免多个问题单并存。
+      expect(errorCode(await hold(randomUUID(), { kind: 'SALES_AMOUNT', description: '重复挂起' }).expect(409))).toBe('SLH_RECON_ISSUE_ALREADY_OPEN')
+
+      const detail = (await browser.get(`${BASE}/${prepared.batchId}`).expect(200)).body as BatchDetail
+      expect(detail.heldMemberCount).toBe(1)
+      expect(detail.members[0]?.issue).toMatchObject({ id: issueId, kind: 'SALES_AMOUNT', status: 'OPEN' })
+
+      // 门禁：未核对但已挂起 = 允许完成；挂起行不入账。
+      const completed = (await browser.post(`${BASE}/${prepared.batchId}/complete`).set(packagingHeaders).send({}).expect(200)).body as BatchDetail
+      expect(completed.status).toBe('COMPLETED')
+      expect(await h.prisma.salesOrderPayment.count({ where: { salesOrderId: prepared.salesOrderId, origin: 'COD_SETTLEMENT' } })).toBe(0)
+
+      const openList = (await browser.get('/api/slh-reconciliation-issues').query({ status: 'OPEN', pageSize: 100 }).expect(200))
+        .body as { items: Array<{ id: string, batchNo: string, slhBillNo: string }> }
+      expect(openList.items.some(item => item.id === issueId)).toBe(true)
+
+      // 账单行仍未对账：可再次发起；新批次核对成功时旧问题单自动解决。
+      const next = (await createBatch(prepared.billId, randomUUID()).expect(201)).body as BatchDetail
+      await settleMemberFromBillLine(next.id, next.members[0])
+      const resolved = await h.prisma.slhReconciliationIssue.findUniqueOrThrow({
+        where: { id: issueId }, select: { status: true, resolvedSettlementId: true, resolvedAt: true },
+      })
+      expect(resolved.status).toBe('RESOLVED')
+      expect(resolved.resolvedSettlementId).not.toBeNull()
+      expect(resolved.resolvedAt).not.toBeNull()
+    })
+
+    it('撤销核对：作废有效结算并清批次行与账单行留痕', async () => {
+      const prepared = await preparedExceptionBatch('02')
+      await settleMemberFromBillLine(prepared.batchId, prepared.member)
+      const settled = (await browser.get(`${BASE}/${prepared.batchId}`).expect(200)).body as BatchDetail
+      expect(settled.reconciledMemberCount).toBe(1)
+
+      const reverted = await browser.post(`${BASE}/${prepared.batchId}/lines/${prepared.member.id}/revert`)
+        .set(packagingHeaders).send({}).expect(200)
+      expect(reverted.body).toEqual({ batchLineId: prepared.member.id, reconciledAt: null })
+
+      const settlement = await h.prisma.slhReconciliationSettlement.findFirstOrThrow({
+        where: { batchLineId: prepared.member.id }, select: { status: true },
+      })
+      expect(settlement.status).toBe('SUPERSEDED')
+      expect((await h.prisma.slhReconciliationBatchLine.findUniqueOrThrow({ where: { id: prepared.member.id }, select: { reconciledAt: true } })).reconciledAt).toBeNull()
+      expect((await h.prisma.slhBillLine.findUniqueOrThrow({ where: { id: prepared.member.lineId }, select: { reconciledAt: true } })).reconciledAt).toBeNull()
+    })
+
+    it('修正装柜：只改代收与收货人，版本递增、写审计，旧版本提交被拒', async () => {
+      const prepared = await preparedExceptionBatch('03')
+      const fix = (body: Record<string, unknown>) => browser
+        .post(`${BASE}/${prepared.batchId}/lines/${prepared.member.id}/fix-loading-item`)
+        .set(packagingHeaders).send(body)
+      const response = await fix({
+        expectedVersion: prepared.member.matchedLoadingItem.version,
+        codAmountTwd: '2000.00',
+        recipientName: '新收货人',
+        recipientPhone: '0912000000',
+        recipientAddress: '测试地址',
+        reason: '按账单口径修正',
+      }).expect(200)
+      expect((response.body as { loadingItemVersion: number }).loadingItemVersion).toBe(prepared.member.matchedLoadingItem.version + 1)
+
+      const item = await h.prisma.containerLoadingItem.findUniqueOrThrow({
+        where: { id: prepared.member.matchedLoadingItemId },
+        select: { codAmountTwd: true, recipientName: true, recipientPhone: true, recipientAddress: true, version: true },
+      })
+      expect(item.codAmountTwd?.toFixed(2)).toBe('2000.00')
+      expect(item).toMatchObject({ recipientName: '新收货人', recipientPhone: '0912000000', recipientAddress: '测试地址' })
+      expect(await h.prisma.auditEvent.count({ where: { eventType: 'SLH_RECONCILIATION_LOADING_ITEM_FIXED', targetId: prepared.member.matchedLoadingItemId } })).toBe(1)
+
+      // 旧版本再次提交：装柜行已被本次修正推进，必须要求刷新。
+      expect(errorCode(await fix({
+        expectedVersion: prepared.member.matchedLoadingItem.version,
+        codAmountTwd: '2000.00', reason: '旧版本',
+      }).expect(409))).toBe('SLH_RECON_LOADING_ITEM_STATE_CHANGED')
+    })
+
+    it('修正销售金额：按三分量公式直接改产品行单价，写行级修订并作废旧结算', async () => {
+      const prepared = await preparedExceptionBatch('04')
+      const detail = (await browser.get(`${BASE}/${prepared.batchId}`).expect(200)).body as BatchDetail
+      const salesOrder = detail.members[0]?.salesOrder
+      if (salesOrder === null || salesOrder === undefined) throw new Error('sales order missing')
+      const [line] = salesOrder.lines
+      if (line === undefined) throw new Error('sales line missing')
+
+      // 公式：已收 0 + 在途 0 + 本批次账单代收 1000 = 1000；单行数量 1 可精确命中。
+      const response = (await browser
+        .post(`${BASE}/${prepared.batchId}/lines/${prepared.member.id}/adjust-sales-amount`)
+        .set(packagingHeaders).send({
+          salesOrderExpectedVersion: salesOrder.version,
+          targetLineAdjustments: [{ lineId: line.id, targetUnitPriceAmount: '1000.00' }],
+          depositDueAmount: '0.00',
+          balanceDueAmount: '1000.00',
+          reason: '按账单尾款修正销售金额',
+        }).expect(200)).body as {
+          agreedTotalAmount: string
+          receivedAmount: string
+          inFlightReceiptAmount: string
+          billCodAmountTwd: string
+          lineChanges: Array<{ lineId: string, oldUnitPriceAmount: string, newUnitPriceAmount: string }>
+        }
+      expect(response).toMatchObject({
+        agreedTotalAmount: '1000.00', receivedAmount: '0.00', inFlightReceiptAmount: '0.00', billCodAmountTwd: '1000.00',
+      })
+      expect(response.lineChanges).toHaveLength(1)
+      expect(response.lineChanges[0]).toMatchObject({ lineId: line.id, newUnitPriceAmount: '1000.00' })
+
+      const order = await h.prisma.salesOrder.findUniqueOrThrow({
+        where: { id: prepared.salesOrderId },
+        select: { agreedTotalAmount: true, depositDueAmount: true, balanceDueAmount: true, version: true },
+      })
+      expect(order.agreedTotalAmount.toFixed(2)).toBe('1000.00')
+      expect(order.depositDueAmount.toFixed(2)).toBe('0.00')
+      expect(order.balanceDueAmount.toFixed(2)).toBe('1000.00')
+      expect(order.version).toBe(salesOrder.version + 1)
+      const revision = await h.prisma.salesOrderAmountRevision.findFirstOrThrow({
+        where: { salesOrderId: prepared.salesOrderId }, orderBy: { changedAt: 'desc' }, select: { lineChanges: true, reason: true },
+      })
+      expect(revision.lineChanges).not.toBeNull()
+      expect(revision.reason).toContain('账单尾款')
+
+      // 行级拆不出来：目标金额 999 与公式 1000 不一致，必须在写库前拒绝。
+      expect(errorCode(await browser
+        .post(`${BASE}/${prepared.batchId}/lines/${prepared.member.id}/adjust-sales-amount`)
+        .set(packagingHeaders).send({
+          salesOrderExpectedVersion: order.version,
+          targetLineAdjustments: [{ lineId: line.id, targetUnitPriceAmount: '999.00' }],
+          depositDueAmount: '0.00',
+          balanceDueAmount: '1000.00',
+          reason: '故意拆分失败',
+        }).expect(409))).toBe('SLH_RECON_SALES_AMOUNT_SPLIT_UNREACHABLE')
+
+      // 修正后按新总额结算：账单代收 1000、应付 100，手续费按 1000/5.2 计。
+      const amounts = resolveSettlementAmounts({
+        codAmountTwd: '1000.00', ntdSurchargeAmountTwd: '0.00', payableAmountCny: '100.00',
+        salesAmount: '1000.00', rate: '5.2000', paymentFeeRate: PAYMENT_FEE_RATE,
+      })
+      await browser.post(`${BASE}/${prepared.batchId}/settlements`)
+        .set(packagingHeaders).set('Idempotency-Key', randomUUID())
+        .send({ batchLineId: prepared.member.id, rateSource: 'SYSTEM', rate: '5.2000', amounts }).expect(201)
+    })
+
+    it('可解释放行：核对正确时备注写入一条已解决的 EXPLAINED 问题单', async () => {
+      const prepared = await preparedExceptionBatch('05')
+      const amounts = resolveSettlementAmounts({
+        codAmountTwd: '1000.00', ntdSurchargeAmountTwd: '0.00', payableAmountCny: '100.00',
+        salesAmount: WIDE_SALES_TOTAL, rate: '5.2000', paymentFeeRate: PAYMENT_FEE_RATE,
+      })
+      await browser.post(`${BASE}/${prepared.batchId}/settlements`)
+        .set(packagingHeaders).set('Idempotency-Key', randomUUID())
+        .send({
+          batchLineId: prepared.member.id, rateSource: 'SYSTEM', rate: '5.2000', amounts,
+          differenceNote: '客户直付差额，账单代收只覆盖部分尾款',
+        }).expect(201)
+
+      const issue = await h.prisma.slhReconciliationIssue.findFirstOrThrow({
+        where: { billLineId: prepared.member.lineId }, select: { kind: true, status: true, description: true, resolvedSettlementId: true },
+      })
+      expect(issue).toMatchObject({
+        kind: 'EXPLAINED', status: 'RESOLVED', description: '客户直付差额，账单代收只覆盖部分尾款',
+      })
+      expect(issue.resolvedSettlementId).not.toBeNull()
+      // 可解释备注不占挂起名额：完成批次仍要求该行已核对，且能正常完成。
+      expect((await browser.post(`${BASE}/${prepared.batchId}/complete`).set(packagingHeaders).send({}).expect(200)).body).toMatchObject({ status: 'COMPLETED' })
+    })
   })
 })

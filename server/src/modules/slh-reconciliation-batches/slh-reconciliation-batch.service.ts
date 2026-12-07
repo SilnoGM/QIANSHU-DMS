@@ -49,6 +49,7 @@ import {
   type SlhAllocationResult,
 } from './slh-reconciliation-allocation.logic'
 import { SlhReconciliationBatchQueryService } from './slh-reconciliation-batch-query.service'
+import { SlhReconciliationIssueService } from './slh-reconciliation-issue.service'
 import { SlhReconciliationSettlementRateSourceDto } from './slh-reconciliation-batch.dto'
 import { loadSettlementAllocationPartyIssuers, withSettlementAllocationPartyIssuers } from './slh-reconciliation-settlement-party-issuer'
 import type {
@@ -160,6 +161,7 @@ export class SlhReconciliationBatchService {
     private readonly audit: AuditService,
     private readonly funds: FundPostingService,
     private readonly salesOrderStates: SalesOrderAutomaticStateService,
+    private readonly issues: SlhReconciliationIssueService,
     private readonly notifications: SystemNotificationService = noopSystemNotifications,
   ) {}
 
@@ -349,12 +351,19 @@ export class SlhReconciliationBatchService {
         if (!batch) {
           return slhReconciliationBatchFailure('SLH_RECON_BATCH_NOT_FOUND', '对账批次不存在', 404)
         }
-        // 完成前必须全部已核对：核对与留痕在结算事务里一起写入，缺留痕的行不能被完成吞掉。
-        if (batch.members.some(member => member.reconciledAt === null)) {
+        // 完成前必须全部已核对，或由 OPEN 问题单挂起：挂起是「暂时无法核对」的唯一豁免凭证。
+        const openIssues = await tx.slhReconciliationIssue.findMany({
+          where: { batchId, status: 'OPEN' },
+          select: { batchLineId: true },
+        })
+        const heldMemberIds = new Set(openIssues.map(issue => issue.batchLineId))
+        if (batch.members.some(member => member.reconciledAt === null && !heldMemberIds.has(member.id))) {
           return slhReconciliationBatchFailure('SLH_RECON_BATCH_UNRECONCILED_MEMBERS', '还有明细行未完成核对，不能完成批次对账', 409)
         }
-        const reconciled = batch.members.flatMap(member => member.settlements.map(settlement => ({ member, settlement })))
-        if (reconciled.length !== batch.members.length) {
+        const reconciledMembers = batch.members.filter(member => member.reconciledAt !== null)
+        const heldMemberCount = batch.members.filter(member => member.reconciledAt === null && heldMemberIds.has(member.id)).length
+        const reconciled = reconciledMembers.flatMap(member => member.settlements.map(settlement => ({ member, settlement })))
+        if (reconciled.length !== reconciledMembers.length) {
           return slhReconciliationBatchFailure('SLH_RECON_BATCH_STATE_CHANGED', '批次核对留痕不完整，请刷新后重试', 409)
         }
         let postingBatchIds: readonly string[] = []
@@ -395,6 +404,7 @@ export class SlhReconciliationBatchService {
             batchNo: batch.batchNo, slhBillNo: batch.bill.slhBillNo,
             memberCount: batch.members.length,
             reconciledMemberCount: batch.members.filter(member => member.reconciledAt !== null).length,
+            heldMemberCount,
             // 审计 metadata 只收标量：单笔入账直接记批次 id，多笔只记数量。
             // 逐笔关联在资金侧可回查（资金批次的 business_id = 结算记录 id）。
             fundPostingCount: postingBatchIds.length,
@@ -949,6 +959,8 @@ export class SlhReconciliationBatchService {
       allocationTargets: [...(input.allocationTargets ?? [])]
         .map(target => ({ key: target.key, target: target.target, reason: target.reason ?? null }))
         .sort((left, right) => left.key < right.key ? -1 : left.key > right.key ? 1 : 0),
+      // 可解释差异备注会生成一条 EXPLAINED 问题单，属于结算语义的一部分。
+      differenceNote: input.differenceNote ?? null,
     })
     const payloadBytes = Buffer.from(payloadFingerprint, 'hex')
     try {
@@ -1194,6 +1206,26 @@ export class SlhReconciliationBatchService {
             where: { id: member.lineId },
             // 账单行的「凭证不可改」触发器只放行 reconciled_at 等白名单列，这里也只改这一列。
             data: { reconciledAt },
+          })
+        }
+        // 挂起问题单与可解释备注都在核对成功这一刻收口：挂起自动解决，备注留一条 EXPLAINED。
+        await this.issues.resolveAfterSettlement(tx, {
+          billLineId: member.lineId,
+          settlementId: created.id,
+          actorUserId: context.actorUserId,
+          requestId: context.requestId,
+        })
+        if (input.differenceNote !== undefined && input.differenceNote !== null) {
+          await this.issues.recordExplained(tx, {
+            batchId,
+            batchLineId: member.id,
+            billLineId: member.lineId,
+            salesOrderId: currentSalesOrder.id,
+            loadingItemId: member.matchedLoadingItem.id,
+            note: input.differenceNote,
+            settlementId: created.id,
+            actorUserId: context.actorUserId,
+            requestId: context.requestId,
           })
         }
         await this.audit.record(tx, {

@@ -11,12 +11,18 @@ import {
   SlhReconciliationBatchCandidateQueryDto, SlhReconciliationBatchCreateDto, SlhReconciliationBatchDetailDto,
   SlhReconciliationBatchIdDto, SlhReconciliationBatchListQueryDto, SlhReconciliationBatchPageDto,
   SlhReconciliationBillOptionPageDto, SlhReconciliationBillOptionQueryDto,
+  SlhReconciliationIssueCancelDto, SlhReconciliationIssueCreateDto, SlhReconciliationIssueSummaryDto,
+  SlhReconciliationLoadingItemFixDto, SlhReconciliationLoadingItemFixResultDto,
   SlhReconciliationReconcilableCountsDto, SlhReconciliationReconcilableCountsRequestDto,
+  SlhReconciliationRevertResultDto,
+  SlhReconciliationSalesAmountAdjustDto, SlhReconciliationSalesAmountResultDto,
   SlhReconciliationSettlementCreateDto, SlhReconciliationSettlementDto,
   SlhReconciliationSettlementListDto, SlhReconciliationSettlementListQueryDto,
 } from './slh-reconciliation-batch.dto'
 import { SlhReconciliationBatchQueryService } from './slh-reconciliation-batch-query.service'
 import { SlhReconciliationBatchService } from './slh-reconciliation-batch.service'
+import { SlhReconciliationExceptionService } from './slh-reconciliation-exception.service'
+import { SlhReconciliationIssueService } from './slh-reconciliation-issue.service'
 
 function contract(operationId: string, mutation = false, errors: ApiContractErrorOptions[] = []) {
   return ApiApplicationContract({ operationId, session: 'required', authorization: true, csrf: mutation, badRequest: true, validation: true, privateNoStore: true,
@@ -53,6 +59,19 @@ const completeErrors: ApiContractErrorOptions[] = [
     'SLH_RECON_SETTLEMENT_COD_OVERCOLLECTED', 'SLH_RECON_SALES_CURRENCY_UNSUPPORTED',
   ] },
 ]
+/** 差异处置的新增失败出口：撤销核对、修正装柜/销售金额、挂起与取消问题单。 */
+const exceptionErrors: ApiContractErrorOptions[] = [
+  { status: 409, codes: [
+    'SLH_RECON_BATCH_NOT_IN_PROGRESS', 'SLH_RECON_BATCH_LINE_NOT_FOUND', 'SLH_RECON_BATCH_STATE_CHANGED',
+    'SLH_RECON_BATCH_IDEMPOTENCY_CONFLICT', 'SLH_RECON_ISSUE_ALREADY_OPEN', 'SLH_RECON_ISSUE_NOT_FOUND',
+    'SLH_RECON_ISSUE_STATE_CHANGED', 'SLH_RECON_LOADING_ITEM_STATE_CHANGED',
+    'SLH_RECON_SALES_AMOUNT_MISMATCH', 'SLH_RECON_SALES_AMOUNT_INVALID', 'SLH_RECON_SALES_AMOUNT_SPLIT_UNREACHABLE',
+    'SLH_RECON_SALES_PAYMENT_TERMS_MISMATCH', 'SLH_RECON_SALES_LINE_NOT_FOUND', 'SLH_RECON_SALES_LINE_DUPLICATED',
+    'SLH_RECON_SALES_ORDER_STATE_CHANGED', 'SLH_RECON_SALES_ORDER_NOT_EDITABLE', 'SLH_RECON_SALES_AMOUNT_UNCHANGED',
+    'SLH_RECON_SETTLEMENT_SOURCE_MISSING', 'SLH_RECON_SALES_CURRENCY_UNSUPPORTED',
+  ] },
+  { status: 422, codes: ['SLH_RECON_LOADING_ITEM_INVALID'] },
+]
 
 /** 对账批次接口：列表、候选/可选账单、静默算可核对行数、详情、创建与完成都已接上实现。 */
 function context(request: object) {
@@ -65,6 +84,8 @@ export class SlhReconciliationBatchController {
   constructor(
     private readonly commands: SlhReconciliationBatchService,
     private readonly queries: SlhReconciliationBatchQueryService,
+    private readonly exceptions: SlhReconciliationExceptionService,
+    private readonly issues: SlhReconciliationIssueService,
   ) {}
 
   @Get() @RequirePermissions('slh-bills:reconcile') @ApiContractResponse({ status: 200, type: SlhReconciliationBatchPageDto }) @contract('slh_reconciliation_batches_list')
@@ -113,5 +134,58 @@ export class SlhReconciliationBatchController {
   @ApiContractResponse({ status: 200, type: SlhReconciliationSettlementListDto }) @contract('slh_reconciliation_settlements_list', false, [notFound])
   settlements(@Param() params: SlhReconciliationBatchIdDto, @Query() query: SlhReconciliationSettlementListQueryDto) {
     return this.queries.settlements(params.id, query)
+  }
+
+  @Post(':id/lines/:batchLineId/revert') @HttpCode(200) @RequirePermissions('slh-bills:reconcile')
+  @ApiContractResponse({ status: 200, type: SlhReconciliationRevertResultDto }) @contract('slh_reconciliation_line_revert', true, [notFound, ...exceptionErrors])
+  revertLine(@Param('id') id: string, @Param('batchLineId') batchLineId: string, @Req() request: object) {
+    return this.issues.revert(context(request), id, batchLineId)
+  }
+
+  @Post(':id/lines/:batchLineId/fix-loading-item') @HttpCode(200) @RequirePermissions('slh-bills:reconcile')
+  @ApiContractResponse({ status: 200, type: SlhReconciliationLoadingItemFixResultDto }) @contract('slh_reconciliation_line_fix_loading_item', true, [notFound, ...exceptionErrors])
+  fixLoadingItem(
+    @Param('id') id: string,
+    @Param('batchLineId') batchLineId: string,
+    @Body() input: SlhReconciliationLoadingItemFixDto,
+    @Req() request: object,
+  ) {
+    return this.exceptions.fixLoadingItem(context(request), id, batchLineId, input)
+  }
+
+  @Post(':id/lines/:batchLineId/adjust-sales-amount') @HttpCode(200) @RequirePermissions('slh-bills:reconcile')
+  @ApiContractResponse({ status: 200, type: SlhReconciliationSalesAmountResultDto }) @contract('slh_reconciliation_line_adjust_sales_amount', true, [notFound, ...exceptionErrors])
+  adjustSalesAmount(
+    @Param('id') id: string,
+    @Param('batchLineId') batchLineId: string,
+    @Body() input: SlhReconciliationSalesAmountAdjustDto,
+    @Req() request: object,
+  ) {
+    return this.exceptions.adjustSalesAmount(context(request), id, batchLineId, input)
+  }
+
+  @Post(':id/lines/:batchLineId/issues') @HttpCode(201) @RequirePermissions('slh-bills:reconcile')
+  @ApiHeader({ name: 'Idempotency-Key', required: true, schema: { type: 'string', format: 'uuid' } })
+  @ApiContractResponse({ status: 201, type: SlhReconciliationIssueSummaryDto }) @contract('slh_reconciliation_line_hold_issue', true, [notFound, ...exceptionErrors])
+  holdIssue(
+    @Param('id') id: string,
+    @Param('batchLineId') batchLineId: string,
+    @Body() input: SlhReconciliationIssueCreateDto,
+    @Headers('idempotency-key') key: unknown,
+    @Req() request: object,
+  ) {
+    return this.issues.hold(context(request), id, batchLineId, input, key)
+  }
+
+  @Post(':id/lines/:batchLineId/issues/:issueId/cancel') @HttpCode(200) @RequirePermissions('slh-bills:reconcile')
+  @ApiContractResponse({ status: 200, type: SlhReconciliationIssueSummaryDto }) @contract('slh_reconciliation_line_cancel_issue', true, [notFound, ...exceptionErrors])
+  cancelIssue(
+    @Param('id') id: string,
+    @Param('batchLineId') batchLineId: string,
+    @Param('issueId') issueId: string,
+    @Body() input: SlhReconciliationIssueCancelDto,
+    @Req() request: object,
+  ) {
+    return this.issues.cancel(context(request), id, batchLineId, issueId, input)
   }
 }
