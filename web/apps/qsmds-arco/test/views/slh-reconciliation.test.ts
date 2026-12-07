@@ -26,6 +26,7 @@ import {
 import {
   buildSlhReconciliationBillLinePanel,
   buildSlhReconciliationCompleteSteps,
+  buildSlhReconciliationCompletionPreview,
   buildSlhReconciliationFocusValues,
   buildSlhReconciliationInFlightNotice,
   buildSlhReconciliationLineItems,
@@ -2262,4 +2263,51 @@ test('手动拆分：逐行输入单价，合计与目标精确对齐才允许�
   assert.equal(single.totalAmount, '80000.00')
   assert.equal(single.changedCount, 1)
   assert.equal(single.valid, true)
+})
+
+test('完成预检：按订单汇总三分量与完成后预计待收，超收只标记不阻断', () => {
+  const orderA = {
+    id: 'so-a',
+    orderNo: 'SO-A',
+    currencyCode: 'TWD',
+    agreedTotalAmount: '1000.00',
+    receivedAmount: '200.00',
+    inFlightReceiptAmount: '100.00',
+  } as unknown as SlhReconciliationMatchedSalesOrderDto
+  const orderB = {
+    id: 'so-b',
+    orderNo: 'SO-B',
+    currencyCode: 'TWD',
+    agreedTotalAmount: '500.00',
+    receivedAmount: '200.00',
+    inFlightReceiptAmount: '0.00',
+  } as unknown as SlhReconciliationMatchedSalesOrderDto
+  const preview = buildSlhReconciliationCompletionPreview([
+    // 订单 A：一行已核对回填 300，一行挂起不回填 200。
+    memberFixture({ lineId: 'a-1', codAmountTwd: '300.00', salesOrder: orderA, reconciliationStatus: 'RECONCILED' }),
+    memberFixture({ lineId: 'a-2', codAmountTwd: '200.00', salesOrder: orderA, reconciliationStatus: 'PENDING' }),
+    // 订单 B：已核对行回填 400，完成后预计待收为负，标记超收。
+    memberFixture({ lineId: 'b-1', codAmountTwd: '400.00', salesOrder: orderB, reconciliationStatus: 'RECONCILED' }),
+    // 来源缺失（历史/脏数据）不进入预检。
+    memberFixture({ lineId: 'c-1', codAmountTwd: '100.00', salesOrder: null, currentSalesOrder: null }),
+  ])
+
+  assert.equal(preview.orderCount, 2)
+  const [first, second] = preview.orders
+  assert.deepEqual(first, {
+    salesOrderId: 'so-a',
+    orderNo: 'SO-A',
+    currencyCode: 'TWD',
+    totalAmount: '1000.00',
+    receivedAmount: '200.00',
+    inFlightReceiptAmount: '100.00',
+    billCodAmount: '500.00',
+    backfillCodAmount: '300.00',
+    expectedOutstandingAmount: '500.00',
+    overcollected: false,
+  })
+  assert.equal(second?.expectedOutstandingAmount, '-100.00')
+  assert.equal(second?.overcollected, true)
+  // 合计只算台币订单：500 + (−100) = 400。
+  assert.equal(preview.expectedOutstandingTotalTwd, '400.00')
 })

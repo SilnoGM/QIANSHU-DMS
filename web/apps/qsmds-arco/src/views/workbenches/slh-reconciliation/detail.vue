@@ -16,6 +16,7 @@ import { containerFailure } from '../containers/use-container-resource'
 import {
   buildSlhReconciliationBillLinePanel,
   buildSlhReconciliationCompleteSteps,
+  buildSlhReconciliationCompletionPreview,
   buildSlhReconciliationFocusValues,
   buildSlhReconciliationInFlightNotice,
   buildSlhReconciliationLineItems,
@@ -88,6 +89,10 @@ const completeBlockReason = computed(() => (
   batch.value === null ? null : resolveSlhReconciliationCompleteBlockReason(batch.value)
 ))
 const canComplete = computed(() => batch.value !== null && completeBlockReason.value === null)
+/** 完成前的只读金额预检：按订单汇总三分量与完成后预计待收，不参与门禁。 */
+const completionPreview = computed(() => (
+  batch.value === null ? null : buildSlhReconciliationCompletionPreview(batch.value.members)
+))
 const members = computed(() => batch.value?.members ?? [])
 const lineSwitcherItems = computed(() => buildSlhReconciliationLineItems(members.value, translate))
 const selectedMember = computed(() => resolveSlhReconciliationSelectedMember(members.value, selectedLineId.value))
@@ -884,11 +889,70 @@ onBeforeUnmount(() => {
     <QsGenericModal
       v-model="completeOpen"
       :title="t('slhReconciliation.detail.completeTitle')"
-      size="sm"
+      size="lg"
     >
       <p class="qs-type-description text-muted-foreground m-0">
         {{ t('slhReconciliation.detail.completeHint') }}
       </p>
+      <!-- 完成前金额预检：只读展示，不作为完成门禁；超收仍由服务端拒绝。 -->
+      <div
+        v-if="completionPreview && completionPreview.orderCount > 0"
+        class="mt-4 p-3 border border-border rounded-lg bg-muted/25 flex flex-col gap-2"
+      >
+        <div class="flex flex-wrap gap-2 items-baseline justify-between">
+          <span class="qs-type-compact-label text-muted-foreground">
+            {{ t('slhReconciliation.detail.completePreview.title') }}
+          </span>
+          <span class="qs-type-meta text-muted-foreground">
+            {{ t('slhReconciliation.detail.completePreview.orderCount', { count: completionPreview.orderCount }) }}
+          </span>
+        </div>
+        <div
+          v-for="order in completionPreview.orders"
+          :key="order.salesOrderId"
+          class="py-2 border-t border-border flex flex-col gap-1 first:pt-0 first:border-t-0"
+        >
+          <div class="flex flex-wrap gap-x-3 gap-y-1 items-baseline justify-between">
+            <span class="text-sm font-mono">{{ order.orderNo }}</span>
+            <span class="flex flex-wrap gap-2 items-center">
+              <span class="qs-type-meta text-muted-foreground">
+                {{ t('slhReconciliation.detail.completePreview.expected') }}
+              </span>
+              <AmountDisplay
+                :value="order.expectedOutstandingAmount"
+                :currency="order.currencyCode"
+                :currencies="currencyCatalog.currencies.value"
+                :class="order.overcollected ? 'text-destructive' : ''"
+              />
+              <span v-if="order.overcollected" class="qs-type-meta text-destructive">
+                {{ t('slhReconciliation.detail.completePreview.overcollected') }}
+              </span>
+            </span>
+          </div>
+          <p class="qs-type-meta text-muted-foreground m-0">
+            {{ t('slhReconciliation.detail.completePreview.breakdown', {
+              total: order.totalAmount,
+              received: order.receivedAmount,
+              inFlight: order.inFlightReceiptAmount,
+              billCod: order.billCodAmount,
+            }) }}
+          </p>
+        </div>
+        <div class="pt-2 border-t border-border border-dashed flex flex-wrap gap-2 items-baseline justify-between">
+          <span class="qs-type-compact-label text-muted-foreground">
+            {{ t('slhReconciliation.detail.completePreview.total') }}
+          </span>
+          <AmountDisplay
+            :value="completionPreview.expectedOutstandingTotalTwd"
+            currency="TWD"
+            :currencies="currencyCatalog.currencies.value"
+            class="!font-semibold"
+          />
+        </div>
+        <p class="qs-type-meta text-muted-foreground m-0">
+          {{ t('slhReconciliation.detail.completePreview.note') }}
+        </p>
+      </div>
       <template #footer>
         <div class="flex flex-col gap-2 w-full sm:flex-row sm:justify-end">
           <FaButton type="button" variant="outline" class="w-full sm:w-auto" @click="completeOpen = false">

@@ -461,6 +461,15 @@
       "completeTitle": "完成批次对账？",
       "completeHint": "完成后本批次不能再继续核对，账单会重新回到可发起对账的状态。",
       "completeConfirm": "确认完成",
+      "completePreview": {
+        "title": "完成后金额预检",
+        "orderCount": "{count} 个订单",
+        "expected": "完成后预计待收",
+        "overcollected": "超出实际待收，完成会被拒绝",
+        "breakdown": "总额 {total} · 已收 {received} · 在途 {inFlight} · 账单代收 {billCod}",
+        "total": "台币订单预计待收合计",
+        "note": "只读预检，不阻断完成；少收差额会保留为订单待收。"
+      },
       "completedToast": "已完成本次对账",
       "completeSteps": {
         "accounts": "获取用户资金账户",

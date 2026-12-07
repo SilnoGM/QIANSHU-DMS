@@ -993,3 +993,88 @@ export function buildSlhSalesAmountDraft(
     valid: draftLines.every(line => line.valid) && difference.isZero(),
   }
 }
+
+/** 完成批次的单订单预检：只读展示，不参与完成门禁与后端校验。 */
+export interface SlhReconciliationCompletionOrderPreview {
+  readonly salesOrderId: string
+  readonly orderNo: string
+  readonly currencyCode: string
+  readonly totalAmount: string
+  readonly receivedAmount: string
+  readonly inFlightReceiptAmount: string
+  /** 本批次该订单全部成员行的账单代收合计（修正公式里的 B）。 */
+  readonly billCodAmount: string
+  /** 本次完成实际会回填的已核对行账单代收合计。 */
+  readonly backfillCodAmount: string
+  /** 完成后预计待收 = 销售总额 − 实际已收 − 本次回填代收；负数表示超收。 */
+  readonly expectedOutstandingAmount: string
+  readonly overcollected: boolean
+}
+
+export interface SlhReconciliationCompletionPreview {
+  readonly orders: readonly SlhReconciliationCompletionOrderPreview[]
+  readonly orderCount: number
+  /** 台币订单的预计待收合计；非台币订单只逐单展示，不参与合计。 */
+  readonly expectedOutstandingTotalTwd: string
+}
+
+/**
+ * 完成批次前的金额预检：按订单汇总「已收 + 在途 + 账单代收」与完成后预计待收。
+ *
+ * 只做展示：完成批次仍以服务端的超收、在途额度与全量核对门禁为准；少收差额会保留为订单待收，
+ * 在途被驳回也会在完成后重新出现，因此这里不把等式当作阻断条件。
+ */
+export function buildSlhReconciliationCompletionPreview(
+  members: readonly SlhReconciliationBatchMemberDto[],
+): SlhReconciliationCompletionPreview {
+  const groups = new Map<string, {
+    order: NonNullable<SlhReconciliationBatchMemberDto['currentSalesOrder'] | SlhReconciliationBatchMemberDto['salesOrder']>
+    billCod: Decimal
+    backfillCod: Decimal
+  }>()
+  for (const member of members) {
+    const order = member.currentSalesOrder ?? member.salesOrder ?? null
+    if (order === null) {
+      continue
+    }
+    const group = groups.get(order.id) ?? {
+      order,
+      billCod: new Decimal(0),
+      backfillCod: new Decimal(0),
+    }
+    const cod = new Decimal(member.codAmountTwd ?? 0)
+    group.billCod = group.billCod.plus(cod)
+    if (member.reconciliationStatus === 'RECONCILED') {
+      group.backfillCod = group.backfillCod.plus(cod)
+    }
+    groups.set(order.id, group)
+  }
+  const orders = [...groups.values()]
+    .sort((left, right) => left.order.orderNo.localeCompare(right.order.orderNo))
+    .map((group) => {
+      const total = new Decimal(group.order.agreedTotalAmount)
+      const received = new Decimal(group.order.receivedAmount)
+      const expected = total.minus(received).minus(group.backfillCod)
+      return {
+        salesOrderId: group.order.id,
+        orderNo: group.order.orderNo,
+        currencyCode: group.order.currencyCode,
+        totalAmount: total.toFixed(2),
+        receivedAmount: received.toFixed(2),
+        inFlightReceiptAmount: new Decimal(group.order.inFlightReceiptAmount).toFixed(2),
+        billCodAmount: group.billCod.toFixed(2),
+        backfillCodAmount: group.backfillCod.toFixed(2),
+        expectedOutstandingAmount: expected.toFixed(2),
+        overcollected: expected.isNegative(),
+      }
+    })
+  const expectedOutstandingTotalTwd = orders
+    .filter(order => order.currencyCode === 'TWD')
+    .reduce((sum, order) => sum.plus(order.expectedOutstandingAmount), new Decimal(0))
+    .toFixed(2)
+  return {
+    orders,
+    orderCount: orders.length,
+    expectedOutstandingTotalTwd,
+  }
+}

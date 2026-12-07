@@ -445,6 +445,15 @@
       "completeTitle": "Complete this batch?",
       "completeHint": "After completing, this batch can no longer be reconciled and the bill becomes available again.",
       "completeConfirm": "Complete",
+      "completePreview": {
+        "title": "Post-completion amount preview",
+        "orderCount": "{count} orders",
+        "expected": "Expected outstanding after completion",
+        "overcollected": "Exceeds the actual outstanding; completion will be rejected",
+        "breakdown": "Total {total} · received {received} · in-flight {inFlight} · bill COD {billCod}",
+        "total": "Expected outstanding total (TWD orders)",
+        "note": "Read-only preview; it does not block completion. Any shortfall stays as outstanding on the order."
+      },
       "completedToast": "Reconciliation completed",
       "completeSteps": {
         "accounts": "Loading the payer's fund account",

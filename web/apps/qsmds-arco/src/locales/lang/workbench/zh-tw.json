@@ -445,6 +445,15 @@
       "completeTitle": "完成批次對帳？",
       "completeHint": "完成後本批次不能再繼續核對，帳單會重新回到可發起對帳的狀態。",
       "completeConfirm": "確認完成",
+      "completePreview": {
+        "title": "完成後金額預檢",
+        "orderCount": "{count} 個訂單",
+        "expected": "完成後預計待收",
+        "overcollected": "超出實際待收，完成會被拒絕",
+        "breakdown": "總額 {total} · 已收 {received} · 在途 {inFlight} · 帳單代收 {billCod}",
+        "total": "台幣訂單預計待收合計",
+        "note": "唯讀預檢，不阻斷完成；少收差額會保留為訂單待收。"
+      },
       "completedToast": "已完成本次對帳",
       "completeSteps": {
         "accounts": "取得使用者資金帳戶",
