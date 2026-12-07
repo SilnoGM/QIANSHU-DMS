@@ -366,7 +366,7 @@ function submitExplained(): void {
               @change="selectMode(mode.value, mode.enabled)"
             >
             <span
-              class="p-4 border rounded-xl bg-background flex gap-3 min-h-24 transition-[border-color,background-color,box-shadow] duration-200 ease-out relative peer-focus-visible:ring-2 peer-focus-visible:ring-primary/40 peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-background"
+              class="p-3 border rounded-xl bg-background flex gap-2.5 transition-[border-color,background-color,box-shadow] duration-200 ease-out items-center relative peer-focus-visible:ring-2 peer-focus-visible:ring-primary/40 peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-background"
               :class="!mode.enabled
                 ? 'border-border bg-muted/30 opacity-60'
                 : selectedMode === mode.value
@@ -374,7 +374,7 @@ function submitExplained(): void {
                   : 'border-border shadow-sm hover:border-primary/40 hover:bg-muted/20 hover:shadow-md'"
             >
               <span
-                class="rounded-lg flex shrink-0 size-10 ring-1 items-center justify-center"
+                class="rounded-lg flex shrink-0 size-9 ring-1 items-center justify-center"
                 :class="selectedMode === mode.value && mode.enabled
                   ? 'text-primary bg-primary/10 ring-primary/20'
                   : 'text-muted-foreground bg-muted/50 ring-border'"
@@ -384,7 +384,7 @@ function submitExplained(): void {
               </span>
               <span class="flex-1 min-w-0">
                 <strong class="text-sm font-semibold block">{{ t(mode.labelKey) }}</strong>
-                <span class="qs-type-meta text-muted-foreground mt-1 block">{{ t(mode.hintKey) }}</span>
+                <span class="qs-type-meta text-muted-foreground mt-0.5 block">{{ t(mode.hintKey) }}</span>
               </span>
               <FaIcon
                 v-if="selectedMode === mode.value && mode.enabled"
