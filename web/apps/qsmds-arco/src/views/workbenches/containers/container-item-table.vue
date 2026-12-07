@@ -11,6 +11,7 @@ import { useCurrencyCatalog } from '@/currency-catalog/use-currency-catalog'
 import { CONTAINER_ITEM_ACTION_COLUMN_WIDTH } from './action-column.logic'
 import ContainerRemark from './container-remark.vue'
 import { formatContainerMeasurement, formatContainerWeight } from './display.logic'
+import { CONTAINER_RECONCILED_ROW_CLASS } from './reconciliation-stats.logic'
 
 const props = defineProps<{
   rows: ContainerLoadingItemDto[]
@@ -66,6 +67,10 @@ const value = (input: string | number | null) => input ?? t('containerPage.unkno
 const measurement = (input: string | null, places: 0 | 2 = 0) => value(formatContainerMeasurement(input, places))
 const weightText = (row: ContainerLoadingItemDto) => row.grossWeightKg === null ? t('containerPage.unknown') : `${value(formatContainerWeight(row.grossWeightKg))} kg`
 const dimensionsText = (row: ContainerLoadingItemDto) => `${[row.lengthCm, row.widthCm, row.heightCm].map(item => measurement(item)).join(' × ')} cm`
+/** 已对账的装柜明细行铺浅绿底；未对账保持白色，避免把「还没对」当成默认态被忽略。 */
+function rowClass(row: { original: ContainerLoadingItemDto }): string {
+  return row.original.reconciliationStatus === 'RECONCILED' ? CONTAINER_RECONCILED_ROW_CLASS : ''
+}
 const columns = computed<QsGenericTableColumn<ContainerLoadingItemDto>[]>(() => [
   { id: 'goods', title: t('containerPage.goods'), accessorFn: row => `${row.goodsName} ${row.oceanShippingMarkText ?? ''}`, width: 240, minWidth: 240, maxWidth: 240, fixed: 'left' },
   { id: 'shipment', title: t('containerPage.shipment'), accessorFn: row => row.shippingMark || row.shipmentNo || t('containerPage.unmatched'), width: 250, minWidth: 250, maxWidth: 250 },
@@ -94,7 +99,7 @@ const columns = computed<QsGenericTableColumn<ContainerLoadingItemDto>[]>(() => 
       </div>
     </template>
   </FaAlert>
-  <QsGenericTable v-model:page="page" v-model:page-size="pageSize" v-model:search="search" row-key="id" :columns="columns" :data="props.rows" :total="total" :loading="loading" :error="error" :addable="false" :page-size-options="[20, 50, 100]" :search-placeholder="t('containerPage.itemSearch')" :empty-title="t('containerPage.emptyItems')" :empty-description="t('containerPage.emptyItemsDescription')" :action-column="actionColumn" table-class="w-max min-w-full" @retry="emit('retry')">
+  <QsGenericTable v-model:page="page" v-model:page-size="pageSize" v-model:search="search" row-key="id" :columns="columns" :data="props.rows" :total="total" :loading="loading" :error="error" :addable="false" :page-size-options="[20, 50, 100]" :search-placeholder="t('containerPage.itemSearch')" :empty-title="t('containerPage.emptyItems')" :empty-description="t('containerPage.emptyItemsDescription')" :action-column="actionColumn" :row-class="rowClass" table-class="w-max min-w-full" @retry="emit('retry')">
     <template #cell-goods="{ row }">
       <QsTableStackedCell class="max-w-full">
         <QsTableStackedLine weight="medium" content-class="[overflow-wrap:anywhere]">

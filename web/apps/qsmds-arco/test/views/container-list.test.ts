@@ -3,6 +3,7 @@ import type { ContainerBatchDto } from '../../src/api/generated/types.gen'
 import type { QsGenericTableColumn } from '../../src/components/business/QsGenericTable/logic'
 import type { DictionaryCatalog } from '../../src/dictionary-catalog/types'
 import type { ContainerBindingFilter } from '../../src/views/workbenches/containers/binding-stats.logic'
+import type { ContainerReconciliationFilter } from '../../src/views/workbenches/containers/reconciliation-stats.logic'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 // eslint-disable-next-line test/no-import-node-test -- 与柜次领域测试保持一致，执行真实页面脚本验证字典异步回填。
@@ -15,6 +16,7 @@ import { withStatusSwitchCounts } from '../../src/components/business/QsStatusSw
 import { resolveDictionaryCatalogValue } from '../../src/dictionary-catalog/options'
 import { containerBindingFilterDefinitions, resolveContainerBindingStats } from '../../src/views/workbenches/containers/binding-stats.logic'
 import { formatContainerMeasurement, formatContainerWeight } from '../../src/views/workbenches/containers/display.logic'
+import { containerReconciliationFilterDefinitions, resolveContainerReconciliationStats } from '../../src/views/workbenches/containers/reconciliation-stats.logic'
 
 interface ContainerListState {
   readonly bindingCounts: Ref<{ value: ContainerBindingFilter, count: number }[]>
@@ -23,8 +25,12 @@ interface ContainerListState {
   readonly columns: ComputedRef<QsGenericTableColumn<ContainerBatchDto>[]>
   readonly create: (payload: unknown) => Promise<void>
   readonly page: Ref<number>
-  readonly query: ComputedRef<{ page: number, pageSize: number, search?: string, warehouseValue?: string, bindingState: ContainerBindingFilter }>
+  readonly query: ComputedRef<{ page: number, pageSize: number, search?: string, warehouseValue?: string, bindingState: ContainerBindingFilter, reconciliationState: ContainerReconciliationFilter }>
+  readonly reconciliationCounts: Ref<{ value: ContainerReconciliationFilter, count: number }[]>
+  readonly reconciliationState: Ref<ContainerReconciliationFilter>
+  readonly reconciliationTabs: ComputedRef<{ value: string, label: string, count?: number }[]>
   readonly selectBindingState: (value: string) => void
+  readonly selectReconciliationState: (value: string) => void
 }
 
 async function fixture(options: { permissions?: string[], created?: { id: string } | null } = {}) {
@@ -39,7 +45,7 @@ async function fixture(options: { permissions?: string[], created?: { id: string
   }
   const scope = effectScope()
   const navigations: { name: string, params: { id: string } }[] = []
-  const state = scope.run(() => runInNewContext(ts.transpileModule(`${script}; ({ columns, create, bindingTabs, selectBindingState, bindingState, bindingCounts, page, query })`, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.None } }).outputText, {
+  const state = scope.run(() => runInNewContext(ts.transpileModule(`${script}; ({ columns, create, bindingTabs, selectBindingState, bindingState, bindingCounts, reconciliationTabs, selectReconciliationState, reconciliationState, reconciliationCounts, page, query })`, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.None } }).outputText, {
     computed,
     ref,
     watch,
@@ -47,6 +53,8 @@ async function fixture(options: { permissions?: string[], created?: { id: string
     formatContainerWeight,
     resolveContainerBindingStats,
     containerBindingFilterDefinitions,
+    resolveContainerReconciliationStats,
+    containerReconciliationFilterDefinitions,
     withStatusSwitchCounts,
     defineOptions: () => {},
     useI18n: () => ({ t: (key: string) => key === 'containerManagement.volumeUnit' ? '材' : key }),
@@ -106,16 +114,21 @@ test('柜次列表保留指定汇总数据，系统编号不提供复制', async
   const f = await fixture()
   context.after(f.dispose)
   const columns = f.state.columns.value
-  assert.deepEqual(Array.from(columns, column => column.id), ['containerBatchNo', 'containerBatchName', 'loadingDate', 'warehouse', 'quantities', 'bindingStats', 'totals', 'remark'])
+  assert.deepEqual(Array.from(columns, column => column.id), ['containerBatchNo', 'containerBatchName', 'loadingDate', 'warehouse', 'quantities', 'bindingStats', 'reconciliationStats', 'totals', 'remark'])
   assert.ok(columns.every(column => column.defaultVisible !== false))
   assert.notEqual(columns.find(column => column.id === 'containerBatchNo')!.copyable, true)
-  const row = { itemCount: 10, boundItemCount: 8, shipmentCount: 8, packageCountTotal: 15, grossWeightKgTotal: '1173.400', volumeCaiTotal: '25.135', chargeableVolumeCaiTotal: 27 } as ContainerBatchDto
+  const row = { itemCount: 10, boundItemCount: 8, reconciledItemCount: 7, shipmentCount: 8, packageCountTotal: 15, grossWeightKgTotal: '1173.400', volumeCaiTotal: '25.135', chargeableVolumeCaiTotal: 27 } as ContainerBatchDto
   assert.equal(columns.find(column => column.id === 'quantities')!.accessorFn!(row, 0), '10 8')
   assert.equal(columns.find(column => column.id === 'bindingStats')!.accessorFn!(row, 0), '8/10 [containerPage.bindingPartial]')
   assert.equal(columns.find(column => column.id === 'bindingStats')!.align, 'right')
   assert.equal(columns.find(column => column.id === 'bindingStats')!.accessorFn!({ ...row, boundItemCount: 10 }, 0), '10/10 [containerPage.bindingAll]')
   assert.equal(columns.find(column => column.id === 'bindingStats')!.accessorFn!({ ...row, boundItemCount: 0 }, 0), '0/10 [containerPage.bindingNone]')
   assert.equal(columns.find(column => column.id === 'bindingStats')!.accessorFn!({ ...row, boundItemCount: 0, itemCount: 0 }, 0), '0/0 [containerPage.bindingEmpty]')
+  assert.equal(columns.find(column => column.id === 'reconciliationStats')!.accessorFn!(row, 0), '7/10 [slhBill.reconciliationStatus.PARTIAL]')
+  assert.equal(columns.find(column => column.id === 'reconciliationStats')!.align, 'right')
+  assert.equal(columns.find(column => column.id === 'reconciliationStats')!.accessorFn!({ ...row, reconciledItemCount: 10 }, 0), '10/10 [slhBill.reconciliationStatus.COMPLETED]')
+  assert.equal(columns.find(column => column.id === 'reconciliationStats')!.accessorFn!({ ...row, reconciledItemCount: 0 }, 0), '0/10 [slhBill.reconciliationStatus.PENDING]')
+  assert.equal(columns.find(column => column.id === 'reconciliationStats')!.accessorFn!({ ...row, reconciledItemCount: 0, itemCount: 0 }, 0), '0/0 [slhBill.reconciliationStatus.PENDING]')
   assert.equal(columns.find(column => column.id === 'totals')!.accessorFn!(row, 0), '1173.4 kg 25.14 材')
   assert.equal(columns.find(column => column.id === 'totals')!.accessorFn!({ ...row, grossWeightKgTotal: null, volumeCaiTotal: null, chargeableVolumeCaiTotal: null }, 0), 'containerPage.unknown containerPage.unknown')
 })
@@ -155,4 +168,42 @@ test('切换绑定页签写入查询参数并重置到第一页，未知取值�
   assert.equal(f.state.page.value, 2)
   f.state.selectBindingState('FULL')
   assert.equal(f.state.page.value, 2)
+})
+
+test('对账页签按全部/未对账/部分/完全对账排序并直接使用列表返回的计数', async (context) => {
+  const f = await fixture()
+  context.after(f.dispose)
+  assert.deepEqual(f.state.reconciliationTabs.value.map(item => [item.value, item.label, item.count]), [
+    ['ALL', 'slhBill.reconciliationStatus.all', 0],
+    ['NONE', 'slhBill.reconciliationStatus.PENDING', 0],
+    ['PARTIAL', 'slhBill.reconciliationStatus.PARTIAL', 0],
+    ['FULL', 'slhBill.reconciliationStatus.COMPLETED', 0],
+  ])
+  f.state.reconciliationCounts.value = [
+    { value: 'ALL', count: 41 },
+    { value: 'FULL', count: 16 },
+    { value: 'PARTIAL', count: 23 },
+    { value: 'NONE', count: 2 },
+  ]
+  assert.deepEqual(f.state.reconciliationTabs.value.map(item => item.count), [41, 2, 23, 16])
+})
+
+test('切换对账页签写入查询参数并重置到第一页，未知取值不改变状态', async (context) => {
+  const f = await fixture()
+  context.after(f.dispose)
+  assert.equal(f.state.query.value.reconciliationState, 'ALL')
+  f.state.page.value = 3
+  f.state.selectReconciliationState('PARTIAL')
+  assert.equal(f.state.reconciliationState.value, 'PARTIAL')
+  assert.equal(f.state.page.value, 1)
+  assert.equal(f.state.query.value.page, 1)
+  assert.equal(f.state.query.value.reconciliationState, 'PARTIAL')
+  f.state.page.value = 2
+  f.state.selectReconciliationState('EMPTY')
+  assert.equal(f.state.reconciliationState.value, 'PARTIAL')
+  assert.equal(f.state.page.value, 2)
+  f.state.selectReconciliationState('PARTIAL')
+  assert.equal(f.state.page.value, 2)
+  // 两个维度同时生效：绑定筛选保持不变。
+  assert.equal(f.state.query.value.bindingState, 'ALL')
 })

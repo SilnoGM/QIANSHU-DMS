@@ -78,6 +78,12 @@ test('装柜明细桌面操作列单行容纳两个四字详情与更多菜单',
   assert.ok(wrapperClasses.includes('md:items-center'))
 })
 
+test('已对账的装柜明细行套用浅绿底色，未对账保持白色', async () => {
+  const source = await readFile(new URL('../../src/views/workbenches/containers/container-item-table.vue', import.meta.url), 'utf8')
+  assert.match(source, /:row-class="rowClass"/u)
+  assert.match(source, /reconciliationStatus === 'RECONCILED'/u)
+})
+
 test('柜次详情汇总按整数重量和两位材积展示，缺值不会被当成零', async (context) => {
   const source = await readFile(new URL('../../src/views/workbenches/containers/detail.vue', import.meta.url), 'utf8')
   const script = source.split('<script setup lang="ts">')[1]!.split('</script>')[0]!.replace(/^import.*$/gm, '')
