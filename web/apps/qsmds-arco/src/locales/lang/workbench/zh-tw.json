@@ -345,6 +345,7 @@
       "intro": "查看對帳過程中掛起的差異單；已解決的記錄保留用於追溯。",
       "statusFilterLabel": "掛起單狀態篩選",
       "kindFilter": "差異歸屬",
+      "searchPlaceholder": "搜尋批次號、帳單號、銷售單號或差異說明",
       "status": {
         "ALL": "全部",
         "OPEN": "待處理",

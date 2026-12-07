@@ -6,7 +6,9 @@ import type { QsStatusTagTone } from '@/utils/status-tag-tone'
 import slhReconciliationBatchesApi from '@/api/modules/slh-reconciliation-batches'
 import DateTimeDisplay from '@/components/base/DateTimeDisplay/index.vue'
 import QsGenericTable from '@/components/business/QsGenericTable/index.vue'
+import QsSearchInput from '@/components/business/QsSearchInput/index.vue'
 import QsStatusSwitchToolbar from '@/components/business/QsStatusSwitchToolbar/index.vue'
+import { withStatusSwitchCounts } from '@/components/business/QsStatusSwitchToolbar/logic'
 import { resolveStatusTagToneClass } from '@/utils/status-tag-tone'
 import { containerFailure } from '../containers/use-container-resource'
 
@@ -24,20 +26,36 @@ const { auth } = useAppAuth()
 const canRead = computed(() => auth('slh-bills:reconcile'))
 const status = ref<IssueStatusFilter>('OPEN')
 const kind = ref<IssueKindFilter>('ALL')
+const keyword = ref('')
 const page = ref(1)
 const pageSize = ref(20)
 const items = shallowRef<SlhReconciliationIssueListItemDto[]>([])
 const total = ref(0)
+/** 状态计数：与关键词、归因同口径，忽略状态筛选。 */
+const counts = shallowRef<Partial<Record<'OPEN' | 'RESOLVED' | 'CANCELLED', number>>>({})
 const loading = ref(false)
 const error = ref('')
 let controller: AbortController | null = null
 
-const statusItems = computed(() => ([
-  { value: 'OPEN', label: t('slhReconciliation.issues.status.OPEN') },
-  { value: 'RESOLVED', label: t('slhReconciliation.issues.status.RESOLVED') },
-  { value: 'CANCELLED', label: t('slhReconciliation.issues.status.CANCELLED') },
-  { value: 'ALL', label: t('slhReconciliation.issues.status.ALL') },
-]))
+const statusItems = computed(() => withStatusSwitchCounts(
+  [
+    { value: 'OPEN', label: t('slhReconciliation.issues.status.OPEN') },
+    { value: 'RESOLVED', label: t('slhReconciliation.issues.status.RESOLVED') },
+    { value: 'CANCELLED', label: t('slhReconciliation.issues.status.CANCELLED') },
+    { value: 'ALL', label: t('slhReconciliation.issues.status.ALL') },
+  ],
+  [
+    { value: 'OPEN', count: counts.value.OPEN ?? 0 },
+    { value: 'RESOLVED', count: counts.value.RESOLVED ?? 0 },
+    { value: 'CANCELLED', count: counts.value.CANCELLED ?? 0 },
+    {
+      value: 'ALL',
+      count: (counts.value.OPEN ?? 0) + (counts.value.RESOLVED ?? 0) + (counts.value.CANCELLED ?? 0),
+    },
+  ],
+  // 选中档用列表 total 校准，避免两次请求之间数字与行数打架。
+  { selectedCount: loading.value ? undefined : total.value, selectedValue: status.value },
+))
 const kindOptions = computed(() => ([
   { value: 'ALL', label: t('slhReconciliation.issues.kind.ALL') },
   { value: 'LOADING_ITEM', label: t('slhReconciliation.issues.kind.LOADING_ITEM') },
@@ -65,6 +83,7 @@ async function load(): Promise<void> {
   if (!canRead.value) {
     items.value = []
     total.value = 0
+    counts.value = {}
     return
   }
   const current = new AbortController()
@@ -72,11 +91,13 @@ async function load(): Promise<void> {
   loading.value = true
   error.value = ''
   try {
+    const trimmedKeyword = keyword.value.trim()
     const query: SlhReconciliationIssueListQuery = {
       page: page.value,
       pageSize: pageSize.value,
       ...(status.value === 'ALL' ? {} : { status: status.value }),
       ...(kind.value === 'ALL' ? {} : { kind: kind.value }),
+      ...(trimmedKeyword === '' ? {} : { keyword: trimmedKeyword }),
     }
     const response = await slhReconciliationBatchesApi.issues(query, current.signal)
     if (current.signal.aborted || !canRead.value) {
@@ -84,11 +105,15 @@ async function load(): Promise<void> {
     }
     items.value = response.data.items
     total.value = response.data.total
+    counts.value = Object.fromEntries(
+      response.data.statusCounts.map(entry => [entry.status, entry.count]),
+    )
   }
   catch (failure) {
     if (!current.signal.aborted) {
       items.value = []
       total.value = 0
+      counts.value = {}
       error.value = containerFailure(failure).message
     }
   }
@@ -101,6 +126,11 @@ async function load(): Promise<void> {
 
 function refresh(): void {
   void load()
+}
+
+function search(): void {
+  page.value = 1
+  refresh()
 }
 
 function selectStatus(value: string): void {
@@ -169,13 +199,21 @@ onBeforeUnmount(() => {
         @retry="refresh"
       >
         <template #query-leading>
-          <FaSelect
-            :model-value="kind"
-            :options="kindOptions"
-            :aria-label="t('slhReconciliation.issues.kindFilter')"
-            class="w-44"
-            @update:model-value="selectKind"
-          />
+          <div class="flex flex-col gap-2 sm:flex-row sm:items-center">
+            <QsSearchInput
+              v-model="keyword"
+              class="w-full sm:w-64"
+              :placeholder="t('slhReconciliation.issues.searchPlaceholder')"
+              @search="search"
+            />
+            <FaSelect
+              :model-value="kind"
+              :options="kindOptions"
+              :aria-label="t('slhReconciliation.issues.kindFilter')"
+              class="w-44"
+              @update:model-value="selectKind"
+            />
+          </div>
         </template>
         <template #cell-createdAt="{ row }">
           <span class="qs-type-data whitespace-nowrap">

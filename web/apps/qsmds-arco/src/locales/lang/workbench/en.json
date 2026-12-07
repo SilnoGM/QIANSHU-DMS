@@ -345,6 +345,7 @@
       "intro": "Track held reconciliation differences across batches; resolved records stay for audit.",
       "statusFilterLabel": "Held issue status filter",
       "kindFilter": "Difference owner",
+      "searchPlaceholder": "Search batch, bill, sales order or note",
       "status": {
         "ALL": "All",
         "OPEN": "Open",

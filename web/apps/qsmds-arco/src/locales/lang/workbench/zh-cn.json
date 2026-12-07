@@ -361,6 +361,7 @@
       "intro": "查看对账过程中挂起的差异单；已解决的记录保留用于追溯。",
       "statusFilterLabel": "挂起单状态筛选",
       "kindFilter": "差异归属",
+      "searchPlaceholder": "搜索批次号、账单号、销售单号或差异说明",
       "status": {
         "ALL": "全部",
         "OPEN": "待处理",
