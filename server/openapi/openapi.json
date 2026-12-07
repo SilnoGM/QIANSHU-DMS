@@ -109189,6 +109189,16 @@
                 "OTHER"
               ]
             }
+          },
+          {
+            "name": "keyword",
+            "required": false,
+            "in": "query",
+            "description": "Matches issue description, batch number, bill number or sales order number.",
+            "schema": {
+              "maxLength": 128,
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -156031,6 +156041,27 @@
           "createdAt"
         ]
       },
+      "SlhReconciliationIssueStatusCountDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "OPEN",
+              "RESOLVED",
+              "CANCELLED"
+            ]
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "status",
+          "count"
+        ]
+      },
       "SlhReconciliationIssuePageDto": {
         "type": "object",
         "properties": {
@@ -156048,13 +156079,21 @@
           },
           "pageSize": {
             "type": "number"
+          },
+          "statusCounts": {
+            "description": "状态计数与当前关键词、归因筛选同口径，忽略状态筛选。",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SlhReconciliationIssueStatusCountDto"
+            }
           }
         },
         "required": [
           "items",
           "total",
           "page",
-          "pageSize"
+          "pageSize",
+          "statusCounts"
         ]
       },
       "InvoiceRequestListItemDto": {

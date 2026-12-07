@@ -2171,8 +2171,20 @@ describe('slh reconciliation batches with isolated PostgreSQL', () => {
       expect(await h.prisma.salesOrderPayment.count({ where: { salesOrderId: prepared.salesOrderId, origin: 'COD_SETTLEMENT' } })).toBe(0)
 
       const openList = (await browser.get('/api/slh-reconciliation-issues').query({ status: 'OPEN', pageSize: 100 }).expect(200))
-        .body as { items: Array<{ id: string, batchNo: string, slhBillNo: string }> }
+        .body as { items: Array<{ id: string, batchNo: string, slhBillNo: string }>, total: number }
       expect(openList.items.some(item => item.id === issueId)).toBe(true)
+
+      // 关键词命中的范围：批次号、账单号、销售单号或说明；状态计数与关键词/归因同口径。
+      const byKeyword = (await browser.get('/api/slh-reconciliation-issues').query({ keyword: detail.batchNo, pageSize: 100 }).expect(200))
+        .body as { items: Array<{ id: string, batchNo: string }> }
+      expect(byKeyword.items.some(item => item.id === issueId)).toBe(true)
+      expect(byKeyword.items.every(item => item.batchNo.includes(detail.batchNo))).toBe(true)
+      const counts = (await browser.get('/api/slh-reconciliation-issues').query({ pageSize: 100 }).expect(200))
+        .body as { statusCounts: Array<{ status: string, count: number }>, total: number }
+      const openCount = counts.statusCounts.find(entry => entry.status === 'OPEN')?.count ?? 0
+      expect(openCount).toBeGreaterThanOrEqual(1)
+      expect(openList.total).toBe(openCount)
+      expect(counts.statusCounts.map(entry => entry.status).sort()).toEqual(['CANCELLED', 'OPEN', 'RESOLVED'])
 
       // 账单行仍未对账：可再次发起；新批次核对成功时旧问题单自动解决。
       const next = (await createBatch(prepared.billId, randomUUID()).expect(201)).body as BatchDetail

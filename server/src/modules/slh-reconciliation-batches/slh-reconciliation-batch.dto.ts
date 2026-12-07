@@ -658,6 +658,8 @@ export class SlhReconciliationIssueListQueryDto {
   @ApiPropertyOptional({ default: 20, maximum: 100 }) @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(100) pageSize?: number
   @ApiPropertyOptional({ enum: SlhReconciliationIssueStatusDto }) @IsOptional() @IsIn([SlhReconciliationIssueStatusDto.OPEN, SlhReconciliationIssueStatusDto.RESOLVED, SlhReconciliationIssueStatusDto.CANCELLED]) status?: SlhReconciliationIssueStatusDto
   @ApiPropertyOptional({ enum: SlhReconciliationIssueKindDto }) @IsOptional() @IsIn([SlhReconciliationIssueKindDto.LOADING_ITEM, SlhReconciliationIssueKindDto.SALES_AMOUNT, SlhReconciliationIssueKindDto.MATCHING, SlhReconciliationIssueKindDto.EXPLAINED, SlhReconciliationIssueKindDto.OTHER]) kind?: SlhReconciliationIssueKindDto
+  @ApiPropertyOptional({ maxLength: 128, description: 'Matches issue description, batch number, bill number or sales order number.' })
+  @IsOptional() @IsString() @IsUnicodeCodePointLength(1, 128) keyword?: string
 }
 
 /** 问题单列表行：带批次、账单、行号与订单号，便于跨批次跟踪与通知定位。 */
@@ -677,9 +679,17 @@ export class SlhReconciliationIssueListItemDto {
   @ApiPropertyOptional({ type: 'string', nullable: true }) resolvedAt!: string | null
 }
 
+/** 问题单状态计数：与当前关键词、归因筛选同口径，供状态切换器展示。 */
+export class SlhReconciliationIssueStatusCountDto {
+  @ApiProperty({ enum: SlhReconciliationIssueStatusDto }) status!: SlhReconciliationIssueStatusDto
+  @ApiProperty({ type: 'integer', minimum: 0 }) count!: number
+}
+
 export class SlhReconciliationIssuePageDto {
   @ApiProperty({ type: [SlhReconciliationIssueListItemDto] }) items!: SlhReconciliationIssueListItemDto[]
   @ApiProperty() total!: number
   @ApiProperty() page!: number
   @ApiProperty() pageSize!: number
+  @ApiProperty({ type: [SlhReconciliationIssueStatusCountDto], description: '状态计数与当前关键词、归因筛选同口径，忽略状态筛选。' })
+  statusCounts!: SlhReconciliationIssueStatusCountDto[]
 }

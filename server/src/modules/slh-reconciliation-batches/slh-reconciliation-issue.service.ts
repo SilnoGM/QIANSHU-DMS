@@ -250,11 +250,24 @@ export class SlhReconciliationIssueService {
   async list(query: SlhReconciliationIssueListQueryDto): Promise<SlhReconciliationIssuePageDto> {
     const page = query.page ?? 1
     const pageSize = query.pageSize ?? 20
-    const where: Prisma.SlhReconciliationIssueWhereInput = {
-      ...(query.status === undefined ? {} : { status: query.status }),
+    const keyword = query.keyword?.trim() ?? ''
+    // 状态计数与「关键词 + 归因」同口径，忽略状态筛选；分页只叠加当前状态。
+    const baseWhere: Prisma.SlhReconciliationIssueWhereInput = {
       ...(query.kind === undefined ? {} : { kind: query.kind }),
+      ...(keyword === '' ? {} : {
+        OR: [
+          { description: { contains: keyword, mode: 'insensitive' } },
+          { batch: { is: { batchNo: { contains: keyword, mode: 'insensitive' } } } },
+          { batch: { is: { bill: { is: { slhBillNo: { contains: keyword, mode: 'insensitive' } } } } } },
+          { salesOrder: { is: { orderNo: { contains: keyword, mode: 'insensitive' } } } },
+        ],
+      }),
     }
-    const [total, rows] = await Promise.all([
+    const where: Prisma.SlhReconciliationIssueWhereInput = {
+      ...baseWhere,
+      ...(query.status === undefined ? {} : { status: query.status }),
+    }
+    const [total, rows, grouped] = await Promise.all([
       this.prisma.slhReconciliationIssue.count({ where }),
       this.prisma.slhReconciliationIssue.findMany({
         where,
@@ -271,7 +284,13 @@ export class SlhReconciliationIssueService {
           resolvedBy: { select: { displayName: true } },
         },
       }),
+      this.prisma.slhReconciliationIssue.groupBy({
+        by: ['status'],
+        where: baseWhere,
+        _count: { _all: true },
+      }),
     ])
+    const counts = new Map(grouped.map(row => [row.status, row._count._all]))
     return {
       items: rows.map(row => ({
         id: row.id,
@@ -291,6 +310,11 @@ export class SlhReconciliationIssueService {
       total,
       page,
       pageSize,
+      statusCounts: [
+        SlhReconciliationIssueStatusDto.OPEN,
+        SlhReconciliationIssueStatusDto.RESOLVED,
+        SlhReconciliationIssueStatusDto.CANCELLED,
+      ].map(status => ({ status, count: counts.get(status) ?? 0 })),
     }
   }
 
