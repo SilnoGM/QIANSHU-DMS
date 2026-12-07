@@ -768,6 +768,7 @@
       "groupsTitle": "Order groups",
       "sourceMissing": "Missing sales owner",
       "memberCount": "{count} rows",
+      "shippingMarks": "Shipping marks: {marks}",
       "settlementAmount": "Settlement amount",
       "status": {
         "READY": "Ready",

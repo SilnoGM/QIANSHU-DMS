@@ -2407,6 +2407,7 @@ test('入账已核对项：页头按钮打开预检弹窗，已入账行从切�
   assert.match(modal, /postReconciled\(\s*props\.batchId,\s*\{\s*dryRun: true \}/u)
   assert.match(modal, /postReconciled\(\s*props\.batchId,\s*\{\s*dryRun: false \}/u)
   assert.match(modal, /response\.data\.autoCompleted/u)
+  assert.match(modal, /group\.shippingMarkTexts\.join/u)
   assert.match(modal, /emit\('completed'\)/u)
   assert.doesNotMatch(modal, /\.complete\(|\.settle\(/u)
   for (const message of MESSAGES) {
@@ -2422,6 +2423,7 @@ test('入账已核对项：页头按钮打开预检弹窗，已入账行从切�
       'groupsTitle',
       'sourceMissing',
       'memberCount',
+      'shippingMarks',
       'settlementAmount',
       'empty',
       'executedToast',

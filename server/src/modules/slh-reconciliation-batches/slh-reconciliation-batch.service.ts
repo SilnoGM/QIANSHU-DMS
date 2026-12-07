@@ -85,7 +85,7 @@ const completionBatchSelect = {
     orderBy: [{ line: { lineNumber: 'asc' } }, { id: 'asc' }],
     select: {
       id: true, lineId: true, reconciledAt: true, fundPostedAt: true,
-      line: { select: { lineNumber: true } },
+      line: { select: { lineNumber: true, shippingMarkText: true } },
       matchedLoadingItem: {
         select: {
           shipment: {
@@ -195,6 +195,7 @@ interface PostGroupEvaluation {
   readonly members: readonly CompletionMemberRow[]
   readonly memberIds: readonly string[]
   readonly memberCount: number
+  readonly shippingMarkTexts: readonly string[]
   readonly settlementAmountCny: string
   readonly status: SlhReconciliationPostGroupStatusDto
   readonly reason: SlhReconciliationPostSkipReasonDto | null
@@ -217,6 +218,9 @@ function evaluatePostGroup(
   heldMemberIds: ReadonlySet<string>,
 ): PostGroupEvaluation {
   const memberIds = members.map(member => member.id)
+  const shippingMarkTexts = [...new Set(members
+    .map(member => member.line.shippingMarkText?.trim() ?? '')
+    .filter(mark => mark !== ''))]
   const settlementAmountCny = members
     .flatMap(member => member.settlements)
     .reduce((sum, settlement) => sum.add(settlement.settlementAmountCny ?? 0), new Prisma.Decimal(0))
@@ -227,6 +231,7 @@ function evaluatePostGroup(
     members,
     memberIds,
     memberCount: members.length,
+    shippingMarkTexts,
     settlementAmountCny,
   }
   const skip = (reason: SlhReconciliationPostSkipReasonDto): PostGroupEvaluation => ({
@@ -271,6 +276,7 @@ function buildPostResult(
       salesOrderNo: group.salesOrderNo,
       memberIds: [...group.memberIds],
       memberCount: group.memberCount,
+      shippingMarkTexts: [...group.shippingMarkTexts],
       settlementAmountCny: group.settlementAmountCny,
       status: group.status === SlhReconciliationPostGroupStatusDto.READY
         ? (posted ? SlhReconciliationPostGroupStatusDto.POSTED : SlhReconciliationPostGroupStatusDto.READY)

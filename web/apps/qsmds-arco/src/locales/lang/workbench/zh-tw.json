@@ -768,6 +768,7 @@
       "groupsTitle": "訂單組",
       "sourceMissing": "銷售歸屬缺少",
       "memberCount": "{count} 行",
+      "shippingMarks": "裝櫃嘜頭：{marks}",
       "settlementAmount": "結算金額",
       "status": {
         "READY": "可入帳",

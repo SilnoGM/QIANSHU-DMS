@@ -137,6 +137,7 @@ interface PostReconciledResult {
     salesOrderNo: string | null
     memberIds: string[]
     memberCount: number
+    shippingMarkTexts: string[]
     settlementAmountCny: string
     status: string
     reason: string | null
@@ -2708,7 +2709,7 @@ describe('slh reconciliation batches with isolated PostgreSQL', () => {
 
       const preview = (await postReconciled(prepared.batchId, { dryRun: true }).expect(200)).body as PostReconciledResult
       expect(preview).toMatchObject({ dryRun: true, readyGroupCount: 1, readyMemberCount: 1, postedGroupCount: 0, autoCompleted: false })
-      expect(preview.groups.find(group => group.memberIds.includes(first.id))).toMatchObject({ memberIds: [first.id], status: 'READY', reason: null })
+      expect(preview.groups.find(group => group.memberIds.includes(first.id))).toMatchObject({ memberIds: [first.id], status: 'READY', reason: null, shippingMarkTexts: ['MP-0621-1'] })
       expect(preview.groups.find(group => group.memberIds.includes(second.id))).toMatchObject({ memberIds: [second.id], status: 'SKIPPED', reason: 'NOT_ALL_RECONCILED' })
       const untouched = (await browser.get(`${BASE}/${prepared.batchId}`).expect(200)).body as BatchDetail
       expect(untouched.members.every(member => member.fundPostedAt === null)).toBe(true)

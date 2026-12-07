@@ -738,6 +738,7 @@ export class SlhReconciliationPostGroupDto {
   @ApiPropertyOptional({ type: 'string', nullable: true }) salesOrderNo!: string | null
   @ApiProperty({ type: [String] }) memberIds!: string[]
   @ApiProperty({ type: 'integer', minimum: 0 }) memberCount!: number
+  @ApiProperty({ type: [String], description: '组内成员的装柜唛头，按账单行顺序去重；缺失时不出现。' }) shippingMarkTexts!: string[]
   @ApiProperty({ type: 'string', description: '组内有效结算金额合计（CNY，两位小数）。' }) settlementAmountCny!: string
   @ApiProperty({ enum: SlhReconciliationPostGroupStatusDto }) status!: SlhReconciliationPostGroupStatusDto
   @ApiPropertyOptional({ enum: SlhReconciliationPostSkipReasonDto, nullable: true }) reason!: SlhReconciliationPostSkipReasonDto | null

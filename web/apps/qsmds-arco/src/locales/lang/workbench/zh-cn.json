@@ -784,6 +784,7 @@
       "groupsTitle": "订单组",
       "sourceMissing": "销售归属缺失",
       "memberCount": "{count} 行",
+      "shippingMarks": "装柜唛头：{marks}",
       "settlementAmount": "结算金额",
       "status": {
         "READY": "可入账",
