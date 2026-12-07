@@ -8,6 +8,7 @@ import { getRequestAuthContext } from '../auth/auth-context'
 import { RequirePermissions } from '../auth/decorators/auth.decorators'
 import { SlhBillPageDto } from '../slh-bills/slh-bill.dto'
 import {
+  SlhReconciliationAutoReconcileRequestDto, SlhReconciliationAutoReconcileResultDto,
   SlhReconciliationBatchCandidateQueryDto, SlhReconciliationBatchCreateDto, SlhReconciliationBatchDetailDto,
   SlhReconciliationBatchIdDto, SlhReconciliationBatchListQueryDto, SlhReconciliationBatchPageDto,
   SlhReconciliationBillOptionPageDto, SlhReconciliationBillOptionQueryDto,
@@ -19,6 +20,7 @@ import {
   SlhReconciliationSettlementCreateDto, SlhReconciliationSettlementDto,
   SlhReconciliationSettlementListDto, SlhReconciliationSettlementListQueryDto,
 } from './slh-reconciliation-batch.dto'
+import { SlhReconciliationAutoService } from './slh-reconciliation-auto.service'
 import { SlhReconciliationBatchQueryService } from './slh-reconciliation-batch-query.service'
 import { SlhReconciliationBatchService } from './slh-reconciliation-batch.service'
 import { SlhReconciliationExceptionService } from './slh-reconciliation-exception.service'
@@ -86,6 +88,7 @@ export class SlhReconciliationBatchController {
     private readonly queries: SlhReconciliationBatchQueryService,
     private readonly exceptions: SlhReconciliationExceptionService,
     private readonly issues: SlhReconciliationIssueService,
+    private readonly auto: SlhReconciliationAutoService,
   ) {}
 
   @Get() @RequirePermissions('slh-bills:reconcile') @ApiContractResponse({ status: 200, type: SlhReconciliationBatchPageDto }) @contract('slh_reconciliation_batches_list')
@@ -128,6 +131,17 @@ export class SlhReconciliationBatchController {
     @Req() request: object,
   ) {
     return this.commands.settle(context(request), params.id, input, key)
+  }
+
+  // 自动对账：dryRun 预检不落库；执行按当前销售归属订单整组写结算，只核对不完成批次。
+  @Post(':id/auto-reconcile') @HttpCode(200) @RequirePermissions('slh-bills:reconcile')
+  @ApiContractResponse({ status: 200, type: SlhReconciliationAutoReconcileResultDto }) @contract('slh_reconciliation_auto_reconcile', true, [notFound, ...settlementErrors])
+  autoReconcile(
+    @Param() params: SlhReconciliationBatchIdDto,
+    @Body() input: SlhReconciliationAutoReconcileRequestDto,
+    @Req() request: object,
+  ) {
+    return this.auto.run(context(request), params.id, input)
   }
 
   @Get(':id/settlements') @RequirePermissions('slh-bills:reconcile')

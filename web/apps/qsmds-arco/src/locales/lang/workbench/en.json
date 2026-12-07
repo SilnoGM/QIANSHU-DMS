@@ -700,6 +700,53 @@
       "errorOriginAccountMissing": "The issuer of the original sales order bearing the cost has no fund account.",
       "errorUnknown": "Settlement failed. Try again later."
     },
+    "autoReconcile": {
+      "button": "Auto reconcile",
+      "title": "Auto reconcile",
+      "description": "Groups rows by their current sales order. When every row's loading COD equals its bill COD and the group total equals the expected outstanding after in-flight receipts, the whole group is reconciled and settled together. Reconciliation only; the batch is not completed.",
+      "previewing": "Checking which rows can be auto reconciled…",
+      "previewFailed": "Auto reconcile preview failed. Try again later.",
+      "executeFailed": "Auto reconcile failed. Try again later.",
+      "previewSummary": "{groups} groups / {members} rows can be auto reconciled; {skipped} groups skipped",
+      "resultSummary": "{groups} groups / {members} rows reconciled; {skipped} groups skipped",
+      "rateInfo": "Rate source: {source} · {rate}",
+      "rateSource": {
+        "SYSTEM": "System current rate",
+        "EMBEDDED": "Bill-embedded rate",
+        "MANUAL": "Manual rate"
+      },
+      "manualRateTitle": "System and bill-embedded rates are both unavailable",
+      "manualRateHint": "Enter the TWD/CNY rate for this auto reconcile run. It is used only for this batch and this run.",
+      "manualRatePlaceholder": "e.g. 5.2000",
+      "manualRateInvalid": "Enter a rate greater than 0 with at most 4 decimals.",
+      "groupsTitle": "Order groups",
+      "sourceMissing": "Missing sales owner",
+      "memberCount": "{count} rows",
+      "billCod": "Bill COD",
+      "expectedOutstanding": "Expected outstanding",
+      "settlementCount": "{count} settlement records created",
+      "status": {
+        "READY": "Ready",
+        "SETTLED": "Reconciled",
+        "SKIPPED": "Skipped"
+      },
+      "reason": {
+        "SOURCE_MISSING": "Purchase or sales source is missing",
+        "ALREADY_RECONCILED": "The group already has reconciliation records",
+        "HELD": "The group contains a held issue",
+        "NON_TWD": "The sales order is not in TWD",
+        "ORDER_STATUS_NOT_SETTLEABLE": "The sales order status does not allow reconciliation",
+        "COD_MISSING": "COD amount is missing",
+        "LINE_COD_MISMATCH": "Loading COD and bill COD differ",
+        "AMOUNT_MISMATCH": "Group COD total does not match the expected outstanding",
+        "SETTLEMENT_FAILED": "Settlement creation failed; the whole group was skipped"
+      },
+      "execute": "Confirm auto reconcile",
+      "cancel": "Cancel",
+      "close": "Close",
+      "empty": "No order group can be auto reconciled",
+      "executedToast": "Auto reconcile finished: {groups} groups / {members} rows reconciled, {skipped} groups skipped"
+    },
     "records": {
       "title": "Reconciliation records",
       "description": "History of settlement confirmations for this row, newest first. Records are read-only.",
@@ -714,6 +761,7 @@
       "amountAtThatTime": "Settlement then",
       "rateSourceSystemShort": "system",
       "rateSourceEmbeddedShort": "bill-embedded",
+      "rateSourceManualShort": "manual",
       "expandSnapshot": "Show full snapshot",
       "collapseSnapshot": "Hide snapshot",
       "ordersTitle": "Order info",

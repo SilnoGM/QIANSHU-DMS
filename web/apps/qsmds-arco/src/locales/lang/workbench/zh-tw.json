@@ -700,6 +700,53 @@
       "errorOriginAccountMissing": "承擔費用的原銷售訂單出單人沒有資金帳戶，無法扣費",
       "errorUnknown": "結算失敗，請稍後重試"
     },
+    "autoReconcile": {
+      "button": "自動對帳",
+      "title": "自動對帳",
+      "description": "依目前銷售歸屬訂單分組：組內裝櫃代收與帳單代收逐行相等，且組內合計等於確認在途收款後的預期待收時，整組一起核對並產生結算記錄。只核對，不完成批次。",
+      "previewing": "正在預檢可自動核對的行…",
+      "previewFailed": "自動對帳預檢失敗，請稍後重試",
+      "executeFailed": "自動對帳執行失敗，請稍後重試",
+      "previewSummary": "可自動核對 {groups} 組 / {members} 行，另有 {skipped} 組跳過",
+      "resultSummary": "已核對 {groups} 組 / {members} 行，跳過 {skipped} 組",
+      "rateInfo": "匯率來源：{source} · {rate}",
+      "rateSource": {
+        "SYSTEM": "系統當前匯率",
+        "EMBEDDED": "帳單內嵌匯率",
+        "MANUAL": "手動匯率"
+      },
+      "manualRateTitle": "系統匯率與帳單內嵌匯率都缺少",
+      "manualRateHint": "請輸入本次使用的台幣兌人民幣匯率；僅用於本批次本次自動核對。",
+      "manualRatePlaceholder": "例如 5.2000",
+      "manualRateInvalid": "請輸入大於 0、最多 4 位小數的匯率",
+      "groupsTitle": "訂單組",
+      "sourceMissing": "銷售歸屬缺少",
+      "memberCount": "{count} 行",
+      "billCod": "帳單代收",
+      "expectedOutstanding": "預期待收",
+      "settlementCount": "產生 {count} 條結算記錄",
+      "status": {
+        "READY": "可核對",
+        "SETTLED": "已核對",
+        "SKIPPED": "已跳過"
+      },
+      "reason": {
+        "SOURCE_MISSING": "採購或銷售來源缺少",
+        "ALREADY_RECONCILED": "組內已有核對記錄",
+        "HELD": "組內存在掛起單",
+        "NON_TWD": "銷售訂單不是台幣",
+        "ORDER_STATUS_NOT_SETTLEABLE": "銷售訂單狀態不允許核對",
+        "COD_MISSING": "代收貨款缺少",
+        "LINE_COD_MISMATCH": "裝櫃代收與帳單代收不一致",
+        "AMOUNT_MISMATCH": "組內代收合計與預期待收不一致",
+        "SETTLEMENT_FAILED": "結算產生失敗，整組已跳過"
+      },
+      "execute": "確認自動對帳",
+      "cancel": "取消",
+      "close": "關閉",
+      "empty": "沒有可自動核對的訂單組",
+      "executedToast": "自動對帳完成：{groups} 組 / {members} 行已核對，{skipped} 組跳過"
+    },
     "records": {
       "title": "核對記錄",
       "description": "本行確認結算的歷史留痕，最新在最前；記錄只讀，不可修改或刪除。",
@@ -714,6 +761,7 @@
       "amountAtThatTime": "當時結算金額",
       "rateSourceSystemShort": "系統當前",
       "rateSourceEmbeddedShort": "帳單內嵌",
+      "rateSourceManualShort": "手動",
       "expandSnapshot": "展開完整快照",
       "collapseSnapshot": "收起快照",
       "ordersTitle": "訂單資訊",

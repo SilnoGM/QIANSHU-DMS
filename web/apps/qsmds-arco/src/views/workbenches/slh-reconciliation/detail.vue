@@ -13,6 +13,7 @@ import QsReconciliationLineSwitcher from '@/components/business/QsReconciliation
 import { useCurrencyCatalog } from '@/currency-catalog/use-currency-catalog'
 import { resolveStatusTagToneClass } from '@/utils/status-tag-tone'
 import { containerFailure } from '../containers/use-container-resource'
+import SlhReconciliationAutoReconcileModal from './auto-reconcile-modal.vue'
 import {
   buildSlhReconciliationBillLinePanel,
   buildSlhReconciliationCompleteSteps,
@@ -58,6 +59,9 @@ const batch = shallowRef<SlhReconciliationBatchDetailDto | null>(null)
 const loading = ref(false)
 const loadError = ref('')
 const completeOpen = ref(false)
+/** 自动对账弹窗：打开后先预检，确认才写结算；不自动完成批次。 */
+const autoReconcileOpen = ref(false)
+const canAutoReconcile = computed(() => batch.value?.status === 'IN_PROGRESS')
 /** 完成进行中：既驱动头部按钮的加载态，也用于挡住重入。 */
 const completeLoading = ref(false)
 /** 「对账信息」弹窗：开关与打开时取到的两个汇率（系统当前 / 账单内置）。 */
@@ -429,6 +433,14 @@ onBeforeUnmount(() => {
       <div class="flex flex-col gap-2 w-full sm:flex-row sm:w-auto sm:items-center">
         <FaButton variant="outline" class="w-full sm:w-auto" @click="backToList">
           <FaIcon name="i-lucide:arrow-left" aria-hidden="true" />{{ t('slhReconciliation.backToList') }}
+        </FaButton>
+        <FaButton
+          variant="outline"
+          class="w-full sm:w-auto"
+          :disabled="batch === null || !canAutoReconcile"
+          @click="autoReconcileOpen = true"
+        >
+          <FaIcon name="i-lucide:sparkles" aria-hidden="true" />{{ t('slhReconciliation.autoReconcile.button') }}
         </FaButton>
         <!--
           完成按钮在门禁未过时只做「软禁用」：aria-disabled + 降透明度，但保留点击，
@@ -982,6 +994,12 @@ onBeforeUnmount(() => {
       :bill-rate="settleBillRate"
       :difference-note="settleDifferenceNote"
       @settled="load"
+    />
+
+    <SlhReconciliationAutoReconcileModal
+      v-model="autoReconcileOpen"
+      :batch-id="batchId"
+      @completed="load"
     />
 
     <!-- 差异处置：修正装柜/销售金额、可解释放行或挂起。 -->

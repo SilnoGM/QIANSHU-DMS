@@ -2821,7 +2821,8 @@
       "apps/qsmds-arco/src/views/operations/sales-orders/sales-order-warehouse-receipt-modal.vue",
       "apps/qsmds-arco/src/views/workbenches/invoices/approval/index.vue",
       "apps/qsmds-arco/src/views/workbenches/purchase-reviews/index.vue",
-      "apps/qsmds-arco/src/views/workbenches/sales-receipts/receipt-detail.vue"
+      "apps/qsmds-arco/src/views/workbenches/sales-receipts/receipt-detail.vue",
+      "apps/qsmds-arco/src/views/workbenches/slh-reconciliation/auto-reconcile-modal.vue"
     ]
   },
   {
@@ -3959,7 +3960,9 @@
     "source": "iconify",
     "usages": [
       "apps/qsmds-arco/src/components/AppCheckUpdates/index.vue",
-      "apps/qsmds-arco/src/components/business/QsReleaseNotesContent/index.vue"
+      "apps/qsmds-arco/src/components/business/QsReleaseNotesContent/index.vue",
+      "apps/qsmds-arco/src/views/workbenches/slh-reconciliation/auto-reconcile-modal.vue",
+      "apps/qsmds-arco/src/views/workbenches/slh-reconciliation/detail.vue"
     ]
   },
   {
@@ -4199,7 +4202,8 @@
       "apps/qsmds-arco/src/views/workbenches/slh-bills/slh-bill-comparison.vue",
       "apps/qsmds-arco/src/views/workbenches/slh-bills/slh-bill-conclusion.vue",
       "apps/qsmds-arco/src/views/workbenches/slh-reconciliation/detail.vue",
-      "apps/qsmds-arco/src/views/workbenches/slh-reconciliation/exception-modal.vue"
+      "apps/qsmds-arco/src/views/workbenches/slh-reconciliation/exception-modal.vue",
+      "apps/qsmds-arco/src/views/workbenches/slh-reconciliation/issue-detail-drawer.vue"
     ]
   },
   {

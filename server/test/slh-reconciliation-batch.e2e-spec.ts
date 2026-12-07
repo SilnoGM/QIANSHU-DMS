@@ -104,6 +104,29 @@ interface BatchDetail {
   status: string
 }
 
+interface AutoReconcileResult {
+  batchId: string
+  dryRun: boolean
+  rateSource: string | null
+  rate: string | null
+  rateRequired: boolean
+  groups: Array<{
+    salesOrderId: string | null
+    salesOrderNo: string | null
+    memberIds: string[]
+    memberCount: number
+    billCodAmountTwd: string | null
+    expectedOutstandingAmount: string | null
+    status: string
+    reason: string | null
+    settlementIds: string[]
+  }>
+  settledGroupCount: number
+  settledMemberCount: number
+  skippedGroupCount: number
+  skippedMemberCount: number
+}
+
 /**
  * 对账批次的接口边界。
  *
@@ -1778,6 +1801,32 @@ describe('slh reconciliation batches with isolated PostgreSQL', () => {
         .rejects.toThrow(/fund_posting_batches_slh_bill_settlement_shape_check/u)
       expect(await h.prisma.fundPostingBatch.count({ where: { businessSourceCodeSnapshot: 'SLH_BILL_FINANCE_SETTLEMENT', businessId: base.businessId } })).toBe(0)
     })
+
+    it('自动对账：在途表外收款按确认后预期金额比较', async () => {
+      await setSystemRate('5.2000')
+      const prepared = await preparedBatch('15', { payableAmountCny: '0', codAmountTwd: '129000' })
+      const member = await h.prisma.slhReconciliationBatchLine.findUniqueOrThrow({
+        where: { id: prepared.memberId },
+        select: { matchedLoadingItemId: true },
+      })
+      await h.prisma.containerLoadingItem.update({
+        where: { id: member.matchedLoadingItemId },
+        data: { codAmountTwd: new Prisma.Decimal('129000.00') },
+      })
+      const salesOrderId = await salesOrderIdOfMember(prepared.memberId)
+      await createInFlightReceipt(salesOrderId, '871000.00', 'PENDING_CONFIRM')
+
+      const preview = (await browser.post(`${BASE}/${prepared.batchId}/auto-reconcile`)
+        .set(packagingHeaders).send({ dryRun: true }).expect(200)).body as AutoReconcileResult
+      expect(preview.groups[0]).toMatchObject({
+        status: 'READY',
+        billCodAmountTwd: '129000.00',
+        expectedOutstandingAmount: '129000.00',
+      })
+      const executed = (await browser.post(`${BASE}/${prepared.batchId}/auto-reconcile`)
+        .set(packagingHeaders).send({ dryRun: false }).expect(200)).body as AutoReconcileResult
+      expect(executed.groups[0]?.status).toBe('SETTLED')
+    })
   })
 
   describe('结算分摊：甲（原销售单）/乙（当前销售单）/公司', () => {
@@ -2332,6 +2381,233 @@ describe('slh reconciliation batches with isolated PostgreSQL', () => {
       expect(issue.resolvedSettlementId).not.toBeNull()
       // 可解释备注不占挂起名额：完成批次仍要求该行已核对，且能正常完成。
       expect((await browser.post(`${BASE}/${prepared.batchId}/complete`).set(packagingHeaders).send({}).expect(200)).body).toMatchObject({ status: 'COMPLETED' })
+    })
+  })
+
+  describe('自动对账', () => {
+    const autoReconcile = (batchId: string, body: Record<string, unknown>) => browser
+      .post(`${BASE}/${batchId}/auto-reconcile`).set(packagingHeaders).send(body)
+    const excelSerial = (date: string) => String(Math.round((Date.parse(`${date}T00:00:00.000Z`) - Date.UTC(1899, 11, 30)) / 86_400_000))
+
+    /**
+     * 一张单柜账单 + 同订单装柜行：账单代收与装柜代收逐行相等，订单总额由调用方给定。
+     * 自动对账要求两处代收一致，因此装柜行代收要回写数据库（创建装柜行时没有代收列）。
+     */
+    async function createAutoBatch(options: {
+      suffix: string
+      codAmounts: readonly string[]
+      total?: string
+      embedded?: boolean
+    }): Promise<{ batchId: string, salesOrderId: string, memberIds: string[], billId: string }> {
+      const date = `2026-05-${options.suffix}`
+      const containerBatchName = `05${options.suffix}-01柜`
+      const marks = options.codAmounts.map((_, index) => `MA-05${options.suffix}-${index + 1}`)
+      const total = options.total ?? options.codAmounts.reduce((sum, amount) => sum + Number(amount), 0).toFixed(2)
+      const shipment = await h.shipment({ salesLinked: true, ownerUserId: h.fixture.actor.id })
+      if (shipment.source === null) throw new Error('auto reconcile shipment must create a sales order')
+      await widenSalesTotal(shipment.source.id, total)
+      await createContainer(containerBatchName, date, marks.map(mark => ({ mark, shipmentId: shipment.part.id })))
+      for (const [index, mark] of marks.entries()) {
+        await h.prisma.containerLoadingItem.updateMany({
+          where: { containerBatch: { containerBatchName }, oceanShippingMarkText: mark },
+          data: { codAmountTwd: new Prisma.Decimal(options.codAmounts[index] ?? '0') },
+        })
+      }
+      const bill = await importBill(`自动-${containerBatchName}`, createSlhBillFixture({
+        rows: marks.map((mark, index) => ({
+          B: excelSerial(date),
+          C: containerBatchName,
+          D: '千树贸易',
+          E: `WG-AUTO-${options.suffix}-${index + 1}`,
+          F: mark,
+          G: '自动对账测试货品',
+          H: '1',
+          I: 'CTN',
+          R: '0',
+          U: '0',
+          V: options.codAmounts[index] ?? '0',
+          W: '0',
+          X: '自动对账测试',
+          Y: '测试收货人一',
+        })),
+        subtotal: { payable: '0', cod: total, ntd: '0' },
+        netFormula: options.embedded === true ? '=(V17-W17)/4.8' : null,
+        netValue: options.embedded === true
+          ? new Prisma.Decimal(total).div(4.8).toFixed(2)
+          : total,
+      }))
+      const created = (await createBatch(bill.id, randomUUID()).expect(201)).body as BatchDetail
+      return {
+        batchId: created.id,
+        salesOrderId: shipment.source.id,
+        memberIds: created.members.map(member => member.id),
+        billId: bill.id,
+      }
+    }
+
+    beforeEach(async () => {
+      const twd = await h.prisma.currency.findUniqueOrThrow({ where: { code: 'TWD' }, select: { id: true } })
+      await h.prisma.currency.update({ where: { id: twd.id }, data: { enabled: true } })
+      await setSystemRate('5.2000')
+    })
+
+    const removeSystemRate = async (): Promise<void> => {
+      const twd = await h.prisma.currency.findUniqueOrThrow({ where: { code: 'TWD' }, select: { id: true } })
+      // 停用货币即视为系统汇率不可用；已有账单仍引用汇率行，不能物理删除。
+      await h.prisma.currency.update({ where: { id: twd.id }, data: { enabled: false } })
+    }
+    const restoreSystemRate = async (): Promise<void> => {
+      const twd = await h.prisma.currency.findUniqueOrThrow({ where: { code: 'TWD' }, select: { id: true } })
+      await h.prisma.currency.update({ where: { id: twd.id }, data: { enabled: true } })
+      await setSystemRate('5.2000')
+    }
+
+    it('预检不落库；执行时订单组两行一起标绿并各生成一条结算', async () => {
+      const prepared = await createAutoBatch({ suffix: '01', codAmounts: ['400.00', '600.00'] })
+
+      const preview = (await autoReconcile(prepared.batchId, { dryRun: true }).expect(200)).body as AutoReconcileResult
+      expect(preview).toMatchObject({
+        dryRun: true,
+        rateSource: 'SYSTEM',
+        rate: '5.2000',
+        rateRequired: false,
+        settledGroupCount: 0,
+        settledMemberCount: 0,
+      })
+      expect(preview.groups).toHaveLength(1)
+      expect(preview.groups[0]).toMatchObject({
+        salesOrderId: prepared.salesOrderId,
+        memberIds: prepared.memberIds,
+        memberCount: 2,
+        billCodAmountTwd: '1000.00',
+        expectedOutstandingAmount: '1000.00',
+        status: 'READY',
+        reason: null,
+        settlementIds: [],
+      })
+      expect(await h.prisma.slhReconciliationSettlement.count({ where: { batchId: prepared.batchId } })).toBe(0)
+
+      const executed = (await autoReconcile(prepared.batchId, { dryRun: false }).expect(200)).body as AutoReconcileResult
+      expect(executed).toMatchObject({
+        dryRun: false,
+        settledGroupCount: 1,
+        settledMemberCount: 2,
+        skippedGroupCount: 0,
+        skippedMemberCount: 0,
+      })
+      expect(executed.groups[0]?.status).toBe('SETTLED')
+      expect(executed.groups[0]?.settlementIds).toHaveLength(2)
+
+      const detail = (await browser.get(`${BASE}/${prepared.batchId}`).expect(200)).body as BatchDetail
+      expect(detail.status).toBe('IN_PROGRESS')
+      expect(detail.members.every(member => member.reconciledAt !== null)).toBe(true)
+      const settlements = await h.prisma.slhReconciliationSettlement.findMany({
+        where: { batchId: prepared.batchId, status: 'ACTIVE' },
+        select: { id: true, rateSource: true, foreignUnitsPerCny: true, codAmountTwd: true },
+        orderBy: { createdAt: 'asc' },
+      })
+      expect(settlements).toHaveLength(2)
+      expect(settlements.map(row => row.rateSource)).toEqual(['SYSTEM', 'SYSTEM'])
+      expect(settlements.map(row => row.foreignUnitsPerCny.toFixed(4))).toEqual(['5.2000', '5.2000'])
+      expect(settlements.map(row => row.codAmountTwd?.toFixed(2))).toEqual(['400.00', '600.00'])
+      const audits = await h.prisma.auditEvent.findMany({
+        where: { eventType: 'SLH_BILL_LINES_RECONCILED', targetId: { in: settlements.map(row => row.id) } },
+        select: { metadata: true },
+      })
+      expect(audits).toHaveLength(2)
+      expect(audits.every(row => (row.metadata as { trigger?: string } | null)?.trigger === 'AUTO')).toBe(true)
+
+      // 再次执行：组内已有有效结算，整组跳过，不重复写结算。
+      const replay = (await autoReconcile(prepared.batchId, { dryRun: false }).expect(200)).body as AutoReconcileResult
+      expect(replay.groups[0]).toMatchObject({ status: 'SKIPPED', reason: 'ALREADY_RECONCILED' })
+      expect(await h.prisma.slhReconciliationSettlement.count({ where: { batchId: prepared.batchId } })).toBe(2)
+    })
+
+    it('组内合计与预期待收不等时整组跳过', async () => {
+      const prepared = await createAutoBatch({ suffix: '02', codAmounts: ['400.00', '600.00'], total: '900.00' })
+      const preview = (await autoReconcile(prepared.batchId, { dryRun: true }).expect(200)).body as AutoReconcileResult
+      expect(preview.groups[0]).toMatchObject({
+        status: 'SKIPPED',
+        reason: 'AMOUNT_MISMATCH',
+        billCodAmountTwd: '1000.00',
+        expectedOutstandingAmount: '900.00',
+      })
+      const executed = (await autoReconcile(prepared.batchId, { dryRun: false }).expect(200)).body as AutoReconcileResult
+      expect(executed).toMatchObject({ settledGroupCount: 0, skippedGroupCount: 1, skippedMemberCount: 2 })
+      expect(await h.prisma.slhReconciliationSettlement.count({ where: { batchId: prepared.batchId } })).toBe(0)
+    })
+
+    it('挂起组整组跳过，不自动关闭问题单', async () => {
+      const prepared = await createAutoBatch({ suffix: '03', codAmounts: ['500.00'] })
+      await browser.post(`${BASE}/${prepared.batchId}/lines/${prepared.memberIds[0]}/issues`)
+        .set(packagingHeaders).set('Idempotency-Key', randomUUID())
+        .send({ kind: 'OTHER', description: '自动对账测试挂起' }).expect(201)
+      const preview = (await autoReconcile(prepared.batchId, { dryRun: true }).expect(200)).body as AutoReconcileResult
+      expect(preview.groups[0]).toMatchObject({ status: 'SKIPPED', reason: 'HELD' })
+      const executed = (await autoReconcile(prepared.batchId, { dryRun: false }).expect(200)).body as AutoReconcileResult
+      expect(executed.groups[0]).toMatchObject({ status: 'SKIPPED', reason: 'HELD' })
+      expect(await h.prisma.slhReconciliationSettlement.count({ where: { batchId: prepared.batchId } })).toBe(0)
+      expect(await h.prisma.slhReconciliationIssue.count({ where: { batchId: prepared.batchId, status: 'OPEN' } })).toBe(1)
+    })
+
+    it('零代收行允许自动核对，生成零金额结算并标绿', async () => {
+      const prepared = await createAutoBatch({ suffix: '04', codAmounts: ['0.00'], total: '0.00' })
+      const preview = (await autoReconcile(prepared.batchId, { dryRun: true }).expect(200)).body as AutoReconcileResult
+      expect(preview.groups[0]).toMatchObject({
+        status: 'READY',
+        billCodAmountTwd: '0.00',
+        expectedOutstandingAmount: '0.00',
+      })
+      const executed = (await autoReconcile(prepared.batchId, { dryRun: false }).expect(200)).body as AutoReconcileResult
+      expect(executed.groups[0]?.status).toBe('SETTLED')
+      const settlement = await h.prisma.slhReconciliationSettlement.findFirstOrThrow({
+        where: { batchId: prepared.batchId, status: 'ACTIVE' },
+        select: { codAmountTwd: true },
+      })
+      expect(settlement.codAmountTwd?.toFixed(2)).toBe('0.00')
+    })
+
+    it('系统汇率缺失时回落账单内嵌汇率', async () => {
+      const prepared = await createAutoBatch({ suffix: '05', codAmounts: ['500.00'], embedded: true })
+      await removeSystemRate()
+      try {
+        const preview = (await autoReconcile(prepared.batchId, { dryRun: true }).expect(200)).body as AutoReconcileResult
+        expect(preview).toMatchObject({ rateSource: 'EMBEDDED', rate: '4.8000', rateRequired: false })
+        const executed = (await autoReconcile(prepared.batchId, { dryRun: false }).expect(200)).body as AutoReconcileResult
+        expect(executed.groups[0]?.status).toBe('SETTLED')
+        const settlement = await h.prisma.slhReconciliationSettlement.findFirstOrThrow({
+          where: { batchId: prepared.batchId, status: 'ACTIVE' },
+          select: { rateSource: true, foreignUnitsPerCny: true },
+        })
+        expect(settlement.rateSource).toBe('EMBEDDED')
+        expect(settlement.foreignUnitsPerCny.toFixed(4)).toBe('4.8000')
+      }
+      finally {
+        await restoreSystemRate()
+      }
+    })
+
+    it('系统汇率与内嵌汇率都缺失时提示手动汇率并按 MANUAL 落库', async () => {
+      const prepared = await createAutoBatch({ suffix: '06', codAmounts: ['500.00'] })
+      await removeSystemRate()
+      try {
+        const preview = (await autoReconcile(prepared.batchId, { dryRun: true }).expect(200)).body as AutoReconcileResult
+        expect(preview).toMatchObject({ rateSource: null, rate: null, rateRequired: true })
+        expect(errorCode(await autoReconcile(prepared.batchId, { dryRun: false }).expect(409))).toBe('SLH_RECON_SETTLEMENT_RATE_UNAVAILABLE')
+
+        const executed = (await autoReconcile(prepared.batchId, { dryRun: false, manualRate: '5.0000' }).expect(200)).body as AutoReconcileResult
+        expect(executed).toMatchObject({ rateSource: 'MANUAL', rate: '5.0000' })
+        expect(executed.groups[0]?.status).toBe('SETTLED')
+        const settlement = await h.prisma.slhReconciliationSettlement.findFirstOrThrow({
+          where: { batchId: prepared.batchId, status: 'ACTIVE' },
+          select: { rateSource: true, foreignUnitsPerCny: true },
+        })
+        expect(settlement.rateSource).toBe('MANUAL')
+        expect(settlement.foreignUnitsPerCny.toFixed(4)).toBe('5.0000')
+      }
+      finally {
+        await restoreSystemRate()
+      }
     })
   })
 })

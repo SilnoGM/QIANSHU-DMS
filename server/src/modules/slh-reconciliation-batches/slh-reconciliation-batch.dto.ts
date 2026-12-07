@@ -1,6 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 import { Type } from 'class-transformer'
-import { ArrayMaxSize, ArrayNotEmpty, IsArray, IsIn, IsInt, IsOptional, IsString, IsUUID, Matches, Max, Min, ValidateNested } from 'class-validator'
+import { ArrayMaxSize, ArrayNotEmpty, IsArray, IsBoolean, IsIn, IsInt, IsOptional, IsString, IsUUID, Matches, Max, Min, ValidateNested } from 'class-validator'
 import {
   PurchaseOrderFulfillmentStatus, PurchaseOrderPaymentStatus, PurchaseOrderStatus,
   SalesOrderFulfillmentStatus, SalesOrderPaymentStatus, SalesOrderStatus,
@@ -455,12 +455,14 @@ export class SlhReconciliationSettlementAllocationPartyDto {
 export enum SlhReconciliationSettlementStatusDto { ACTIVE = 'ACTIVE', SUPERSEDED = 'SUPERSEDED' }
 
 /**
- * 结算汇率来源：弹窗只提供「系统当前汇率」与「账单内置汇率」两种基准。
- * 库侧复用账单域的 `slh_bill_rate_source` 枚举，但 `MANUAL` 不作为可选来源。
+ * 结算汇率来源：弹窗只提供「系统当前汇率」与「账单内置汇率」两种基准；
+ * 自动对账在两者都缺失时允许用户手动填写，按 MANUAL 落库。
+ * 库侧复用账单域的 `slh_bill_rate_source` 枚举，三种取值均已在数据库中存在。
  */
 export enum SlhReconciliationSettlementRateSourceDto {
   EMBEDDED = 'EMBEDDED',
   SYSTEM = 'SYSTEM',
+  MANUAL = 'MANUAL',
 }
 
 /** 结算金额以十进制字符串传输：允许负号（结算金额可为负），最多 2 位小数。 */
@@ -697,4 +699,73 @@ export class SlhReconciliationIssuePageDto {
   @ApiProperty() pageSize!: number
   @ApiProperty({ type: [SlhReconciliationIssueStatusCountDto], description: '状态计数与当前关键词、归因筛选同口径，忽略状态筛选。' })
   statusCounts!: SlhReconciliationIssueStatusCountDto[]
+}
+
+/** 自动对账的订单组状态：预检只有 READY/SKIPPED，执行后 READY 变为 SETTLED。 */
+export enum SlhReconciliationAutoGroupStatusDto {
+  READY = 'READY',
+  SETTLED = 'SETTLED',
+  SKIPPED = 'SKIPPED',
+}
+
+/** 订单组跳过原因；前端按码翻译，不解析服务端文案。 */
+export enum SlhReconciliationAutoSkipReasonDto {
+  /** 当前销售归属、采购或销售来源缺失。 */
+  SOURCE_MISSING = 'SOURCE_MISSING',
+  /** 组内已有核对留痕或有效结算。 */
+  ALREADY_RECONCILED = 'ALREADY_RECONCILED',
+  /** 组内存在 OPEN 问题单。 */
+  HELD = 'HELD',
+  /** 销售订单不是台币。 */
+  NON_TWD = 'NON_TWD',
+  /** 销售订单状态不允许继续核对（草稿/已完成/取消/终止）。 */
+  ORDER_STATUS_NOT_SETTLEABLE = 'ORDER_STATUS_NOT_SETTLEABLE',
+  /** 账单代收或装柜代收缺失。 */
+  COD_MISSING = 'COD_MISSING',
+  /** 组内某行装柜代收与账单代收不相等。 */
+  LINE_COD_MISMATCH = 'LINE_COD_MISMATCH',
+  /** 组内账单代收合计与「实际待收 − 在途表外收款」不相等。 */
+  AMOUNT_MISMATCH = 'AMOUNT_MISMATCH',
+  /** 汇率或结算分摊计算失败。 */
+  SETTLEMENT_FAILED = 'SETTLEMENT_FAILED',
+}
+
+/**
+ * 自动对账请求：dryRun 只预检不落库；系统汇率与账单内置汇率都缺失时，
+ * 前端在预检后收集 manualRate 再提交执行，服务端按 MANUAL 冻结到结算记录。
+ */
+export class SlhReconciliationAutoReconcileRequestDto {
+  @ApiPropertyOptional({ default: true, description: 'true 时只返回预检结果，不写结算记录；省略时按 true 处理。' })
+  @IsOptional() @IsBoolean() dryRun?: boolean
+
+  @ApiPropertyOptional({ type: 'string', nullable: true, pattern: SETTLEMENT_RATE_PATTERN.source, description: '系统汇率与账单内置汇率都缺失时的手动汇率，最多四位小数。' })
+  @IsOptional() @IsString() @Matches(SETTLEMENT_RATE_PATTERN) manualRate?: string | null
+}
+
+/** 一个当前销售归属订单的自动核对结果。 */
+export class SlhReconciliationAutoGroupDto {
+  @ApiPropertyOptional({ type: 'string', format: 'uuid', nullable: true, description: '当前销售归属订单；来源缺失时为 null。' }) salesOrderId!: string | null
+  @ApiPropertyOptional({ type: 'string', nullable: true }) salesOrderNo!: string | null
+  @ApiProperty({ type: [String], description: '组内批次成员行 id，按批次行号顺序。' }) memberIds!: string[]
+  @ApiProperty({ type: 'integer', minimum: 0 }) memberCount!: number
+  @ApiPropertyOptional({ type: 'string', nullable: true, description: '组内账单代收合计（TWD，两位小数）；无法计算时为 null。' }) billCodAmountTwd!: string | null
+  @ApiPropertyOptional({ type: 'string', nullable: true, description: '预期待收＝实际待收 − 在途表外收款（TWD，两位小数）；无法计算时为 null。' }) expectedOutstandingAmount!: string | null
+  @ApiProperty({ enum: SlhReconciliationAutoGroupStatusDto }) status!: SlhReconciliationAutoGroupStatusDto
+  @ApiPropertyOptional({ enum: SlhReconciliationAutoSkipReasonDto, nullable: true }) reason!: SlhReconciliationAutoSkipReasonDto | null
+  @ApiProperty({ type: [String], description: '执行时写入的结算记录 id；预检与跳过的组为空数组。' }) settlementIds!: string[]
+}
+
+/** 自动对账结果：预检返回 READY/SKIPPED，执行返回 SETTLED/SKIPPED。 */
+export class SlhReconciliationAutoReconcileResultDto {
+  @ApiProperty({ format: 'uuid' }) batchId!: string
+  @ApiProperty({ description: '本次请求是否为预检。' }) dryRun!: boolean
+  @ApiPropertyOptional({ enum: SlhReconciliationSettlementRateSourceDto, nullable: true, description: '本批次采用的汇率来源；需要手动汇率且未提供时为 null。' })
+  rateSource!: SlhReconciliationSettlementRateSourceDto | null
+  @ApiPropertyOptional({ type: 'string', nullable: true, description: '本批次采用的汇率（四位小数）；未确定时为 null。' }) rate!: string | null
+  @ApiProperty({ description: '系统汇率与账单内置汇率都缺失；需要前端收集 manualRate 后才能执行。' }) rateRequired!: boolean
+  @ApiProperty({ type: [SlhReconciliationAutoGroupDto] }) groups!: SlhReconciliationAutoGroupDto[]
+  @ApiProperty({ type: 'integer', minimum: 0 }) settledGroupCount!: number
+  @ApiProperty({ type: 'integer', minimum: 0 }) settledMemberCount!: number
+  @ApiProperty({ type: 'integer', minimum: 0 }) skippedGroupCount!: number
+  @ApiProperty({ type: 'integer', minimum: 0 }) skippedMemberCount!: number
 }

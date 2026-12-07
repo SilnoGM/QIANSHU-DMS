@@ -5,6 +5,7 @@ import { DictionaryModule } from '../dictionaries/dictionary.module'
 import { FundAccountsModule } from '../fund-accounts/fund-accounts.module'
 import { NumberingModule } from '../numbering/numbering.module'
 import { SalesOrdersModule } from '../sales-orders/sales-orders.module'
+import { SlhReconciliationAutoService } from './slh-reconciliation-auto.service'
 import { SlhReconciliationBatchController } from './slh-reconciliation-batch.controller'
 import { SlhReconciliationBatchQueryService } from './slh-reconciliation-batch-query.service'
 import { SlhReconciliationBatchService } from './slh-reconciliation-batch.service'
@@ -24,6 +25,7 @@ import { SlhReconciliationIssueService } from './slh-reconciliation-issue.servic
   imports: [PrismaModule, AuthModule, DictionaryModule, NumberingModule, FundAccountsModule, SalesOrdersModule],
   controllers: [SlhReconciliationBatchController, SlhReconciliationIssueController],
   providers: [
+    SlhReconciliationAutoService,
     SlhReconciliationBatchService,
     SlhReconciliationBatchQueryService,
     SlhReconciliationIssueService,

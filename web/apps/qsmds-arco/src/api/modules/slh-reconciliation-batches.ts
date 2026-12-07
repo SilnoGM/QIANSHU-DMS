@@ -1,6 +1,8 @@
 import type { AxiosInstance } from 'axios'
 import type {
   SlhBillPageDto,
+  SlhReconciliationAutoReconcileRequestDto,
+  SlhReconciliationAutoReconcileResultDto,
   SlhReconciliationBatchCandidatesData,
   SlhReconciliationBatchCreateDto,
   SlhReconciliationBatchDetailDto,
@@ -50,6 +52,8 @@ export function createSlhReconciliationBatchesApi(client: AxiosInstance) {
     complete: (id: string, signal: AbortSignal) => client.post<SlhReconciliationBatchDetailDto>(`${path(id)}/complete`, {}, write(signal)),
     // 确认结算：同样携带幂等键，双击或网络重试只会恢复同一条结算记录。
     settle: (id: string, data: SlhReconciliationSettlementCreateDto, key: string, signal: AbortSignal) => client.post<SlhReconciliationSettlementDto>(`${path(id)}/settlements`, data, { ...write(signal), headers: { 'Idempotency-Key': key } }),
+    // 自动对账：dryRun 预检；执行按订单组整组写结算，只核对不完成批次。
+    autoReconcile: (id: string, data: SlhReconciliationAutoReconcileRequestDto, signal: AbortSignal) => client.post<SlhReconciliationAutoReconcileResultDto>(`${path(id)}/auto-reconcile`, data, write(signal)),
     // 核对记录：按批次成员行取历史（同一行最多一条有效），最新的在最前。
     settlements: (id: string, batchLineId: string, signal: AbortSignal) => client.get<SlhReconciliationSettlementListDto>(`${path(id)}/settlements`, { ...read(signal), params: { batchLineId } }),
     // 撤销本行核对：作废有效结算并清批次行/账单行留痕。

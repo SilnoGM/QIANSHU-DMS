@@ -716,6 +716,53 @@
       "errorOriginAccountMissing": "承担费用的原销售订单出单人没有资金账户，无法扣费",
       "errorUnknown": "结算失败，请稍后重试"
     },
+    "autoReconcile": {
+      "button": "自动对账",
+      "title": "自动对账",
+      "description": "按当前销售归属订单分组：组内装柜代收与账单代收逐行相等，且组内合计等于确认在途收款后的预期待收时，整组一起核对并生成结算记录。只核对，不完成批次。",
+      "previewing": "正在预检可自动核对的行…",
+      "previewFailed": "自动对账预检失败，请稍后重试",
+      "executeFailed": "自动对账执行失败，请稍后重试",
+      "previewSummary": "可自动核对 {groups} 组 / {members} 行，另有 {skipped} 组跳过",
+      "resultSummary": "已核对 {groups} 组 / {members} 行，跳过 {skipped} 组",
+      "rateInfo": "汇率来源：{source} · {rate}",
+      "rateSource": {
+        "SYSTEM": "系统当前汇率",
+        "EMBEDDED": "账单内嵌汇率",
+        "MANUAL": "手动汇率"
+      },
+      "manualRateTitle": "系统汇率与账单内嵌汇率都缺失",
+      "manualRateHint": "请输入本次使用的台币兑人民币汇率；仅用于本批次本次自动核对。",
+      "manualRatePlaceholder": "例如 5.2000",
+      "manualRateInvalid": "请输入大于 0、最多 4 位小数的汇率",
+      "groupsTitle": "订单组",
+      "sourceMissing": "销售归属缺失",
+      "memberCount": "{count} 行",
+      "billCod": "账单代收",
+      "expectedOutstanding": "预期待收",
+      "settlementCount": "生成 {count} 条结算记录",
+      "status": {
+        "READY": "可核对",
+        "SETTLED": "已核对",
+        "SKIPPED": "已跳过"
+      },
+      "reason": {
+        "SOURCE_MISSING": "采购或销售来源缺失",
+        "ALREADY_RECONCILED": "组内已有核对记录",
+        "HELD": "组内存在挂起单",
+        "NON_TWD": "销售订单不是台币",
+        "ORDER_STATUS_NOT_SETTLEABLE": "销售订单状态不允许核对",
+        "COD_MISSING": "代收货款缺失",
+        "LINE_COD_MISMATCH": "装柜代收与账单代收不一致",
+        "AMOUNT_MISMATCH": "组内代收合计与预期待收不一致",
+        "SETTLEMENT_FAILED": "结算生成失败，整组已跳过"
+      },
+      "execute": "确认自动对账",
+      "cancel": "取消",
+      "close": "关闭",
+      "empty": "没有可自动核对的订单组",
+      "executedToast": "自动对账完成：{groups} 组 / {members} 行已核对，{skipped} 组跳过"
+    },
     "records": {
       "title": "核对记录",
       "description": "本行确认结算的历史留痕，最新在最前；记录只读，不可修改或删除。",
@@ -730,6 +777,7 @@
       "amountAtThatTime": "当时结算金额",
       "rateSourceSystemShort": "系统当前",
       "rateSourceEmbeddedShort": "账单内嵌",
+      "rateSourceManualShort": "手动",
       "expandSnapshot": "展开完整快照",
       "collapseSnapshot": "收起快照",
       "ordersTitle": "订单信息",

@@ -2332,3 +2332,52 @@ test('挂起单页：差异归属不固定，固定操作列打开只读详情�
     assertTranslated(message.slhReconciliation.issues.detail, ['problem', 'source', 'resolutionInfo', 'resolution'])
   }
 })
+
+test('自动对账：详情页按钮打开预检弹窗，确认后只结算不完成批次', async () => {
+  const detail = await readPageSource('detail.vue')
+  const modal = await readPageSource('auto-reconcile-modal.vue')
+
+  // 详情页只在批次进行中提供入口；弹窗完成后重新读取批次，让切换器与完成门禁反映最新状态。
+  assert.match(detail, /const canAutoReconcile = computed\(\(\) => batch\.value\?\.status === 'IN_PROGRESS'\)/u)
+  assert.match(detail, /:disabled="batch === null \|\| !canAutoReconcile"/u)
+  assert.match(detail, /<SlhReconciliationAutoReconcileModal[\s\S]{0,200}v-model="autoReconcileOpen"[\s\S]{0,200}@completed="load"/u)
+  // 打开即 dryRun 预检；执行显式关闭 dryRun；两者共用同一个自动对账接口。
+  assert.match(modal, /autoReconcile\(\s*props\.batchId,\s*\{\s*dryRun: true \}/u)
+  assert.match(modal, /autoReconcile\(\s*props\.batchId,\s*\{\s*dryRun: false/u)
+  assert.match(modal, /manualRate/)
+  assert.match(modal, /emit\('completed'\)/)
+  // 只核对：不调完成接口、不写资金。
+  assert.doesNotMatch(modal, /\.complete\(|fund|posting/iu)
+  for (const message of MESSAGES) {
+    assertTranslated(message.slhReconciliation.autoReconcile, [
+      'button',
+      'title',
+      'execute',
+      'previewFailed',
+      'executeFailed',
+      'previewSummary',
+      'resultSummary',
+      'rateInfo',
+      'manualRateTitle',
+      'manualRateInvalid',
+      'groupsTitle',
+      'billCod',
+      'expectedOutstanding',
+      'executedToast',
+    ])
+    assertTranslated(message.slhReconciliation.autoReconcile.status, ['READY', 'SETTLED', 'SKIPPED'])
+    assertTranslated(message.slhReconciliation.autoReconcile.reason, [
+      'SOURCE_MISSING',
+      'ALREADY_RECONCILED',
+      'HELD',
+      'NON_TWD',
+      'ORDER_STATUS_NOT_SETTLEABLE',
+      'COD_MISSING',
+      'LINE_COD_MISMATCH',
+      'AMOUNT_MISMATCH',
+      'SETTLEMENT_FAILED',
+    ])
+    assertTranslated(message.slhReconciliation.autoReconcile.rateSource, ['SYSTEM', 'EMBEDDED', 'MANUAL'])
+    assertTranslated(message.slhReconciliation.records, ['rateSourceManualShort'])
+  }
+})
