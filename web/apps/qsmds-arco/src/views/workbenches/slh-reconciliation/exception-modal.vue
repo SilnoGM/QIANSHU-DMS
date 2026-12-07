@@ -68,18 +68,18 @@ const salesPreview = computed(() => (
 const issue = computed(() => props.member?.issue ?? null)
 const modes = computed(() => [
   {
-    value: 'LOADING' as const,
-    icon: 'i-lucide:ship',
-    labelKey: 'slhReconciliation.exception.modeLoading',
-    hintKey: 'slhReconciliation.exception.modeLoadingHint',
-    enabled: props.canFixLoading,
-  },
-  {
     value: 'SALES' as const,
     icon: 'i-lucide:calculator',
     labelKey: 'slhReconciliation.exception.modeSales',
     hintKey: 'slhReconciliation.exception.modeSalesHint',
     enabled: props.canAdjustSales,
+  },
+  {
+    value: 'LOADING' as const,
+    icon: 'i-lucide:ship',
+    labelKey: 'slhReconciliation.exception.modeLoading',
+    hintKey: 'slhReconciliation.exception.modeLoadingHint',
+    enabled: props.canFixLoading,
   },
   {
     value: 'EXPLAINED' as const,
@@ -146,7 +146,7 @@ function reset(): void {
   salesReason.value = ''
   explainedNote.value = ''
   initializeSalesDraft()
-  selectedMode.value = props.canFixLoading ? 'LOADING' : props.canAdjustSales ? 'SALES' : 'HOLD'
+  selectedMode.value = modes.value.find(mode => mode.enabled)?.value ?? 'HOLD'
 }
 
 /** 自动分配：优先用自动建议值，没有建议时回到当前单价，由财务手动改。 */
