@@ -141,19 +141,14 @@ onBeforeUnmount(() => {
       <FaEmpty icon="i-lucide:shield-alert" :title="t('slhBill.noPermission')" class="py-12" />
     </FaPageMain>
     <FaPageMain v-else class="min-w-0">
-      <div class="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center">
+      <div class="mb-4">
         <QsStatusSwitchToolbar
           :model-value="status"
           :items="statusItems"
           :aria-label="t('slhReconciliation.issues.statusFilterLabel')"
           stretch
-          class="sm:flex-1"
           @update:model-value="selectStatus"
         />
-        <div class="flex gap-2 items-center sm:w-56">
-          <span class="qs-type-compact-label text-muted-foreground shrink-0">{{ t('slhReconciliation.issues.kindFilter') }}</span>
-          <FaSelect :model-value="kind" :options="kindOptions" class="w-full" @update:model-value="selectKind" />
-        </div>
       </div>
       <QsGenericTable
         v-model:page="page"
@@ -173,6 +168,15 @@ onBeforeUnmount(() => {
         @pagination-change="load"
         @retry="refresh"
       >
+        <template #query-leading>
+          <FaSelect
+            :model-value="kind"
+            :options="kindOptions"
+            :aria-label="t('slhReconciliation.issues.kindFilter')"
+            class="w-44"
+            @update:model-value="selectKind"
+          />
+        </template>
         <template #cell-createdAt="{ row }">
           <span class="qs-type-data whitespace-nowrap">
             <DateTimeDisplay :value="row.original.createdAt" />
