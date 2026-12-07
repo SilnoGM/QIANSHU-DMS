@@ -653,7 +653,7 @@
       },
       "previous": "上一步",
       "next": "下一步",
-      "confirm": "确定结算",
+      "confirm": "确认核对",
       "cancel": "取消",
       "savedToast": "结算结果已记录",
       "errorUnchanged": "已有相同的结算结果，未重复记录",

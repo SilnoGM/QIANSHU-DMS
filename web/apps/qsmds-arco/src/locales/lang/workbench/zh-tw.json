@@ -637,7 +637,7 @@
       },
       "previous": "上一步",
       "next": "下一步",
-      "confirm": "確定結算",
+      "confirm": "確認核對",
       "cancel": "取消",
       "savedToast": "結算結果已記錄",
       "errorUnchanged": "已有相同的結算結果，未重複記錄",

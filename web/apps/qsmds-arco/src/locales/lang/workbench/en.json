@@ -637,7 +637,7 @@
       },
       "previous": "Previous",
       "next": "Next",
-      "confirm": "Confirm settlement",
+      "confirm": "Confirm reconciliation",
       "cancel": "Cancel",
       "savedToast": "Settlement saved.",
       "errorUnchanged": "The same settlement result already exists; nothing was recorded.",
