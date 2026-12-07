@@ -667,7 +667,7 @@ test('详情页成员区：切换器独立成面板，核对焦点在下、三�
   assert.doesNotMatch(page, /membersTitle|membersCopy|copyMembers|clipboard\.writeText/u)
   // 批次没有冻结行时只给一句批次级说明，不让切换器空转。
   assert.match(page, /v-if="members\.length > 0"/u)
-  assert.match(page, /t\('slhReconciliation\.detail\.membersEmpty'\)/u)
+  assert.match(page, /t\(membersEmptyMessageKey\)/u)
   assert.doesNotMatch(page, /v-for="member in members"/u)
 })
 
@@ -2388,5 +2388,53 @@ test('自动对账：详情页按钮打开预检弹窗，确认后只结算不�
     assertTranslated(message.slhReconciliation.autoReconcile.rateSource, ['SYSTEM', 'EMBEDDED', 'MANUAL'])
     assertTranslated(message.slhReconciliation.detail.lineStatus, ['AUTO_RECONCILED', 'MANUAL_RECONCILED', 'HELD', 'PENDING'])
     assertTranslated(message.slhReconciliation.records, ['rateSourceManualShort'])
+  }
+})
+
+test('入账已核对项：页头按钮打开预检弹窗，已入账行从切换器隐藏，全入账自动完成', async () => {
+  const detail = await readPageSource('detail.vue')
+  const modal = await readPageSource('post-reconciled-modal.vue')
+
+  // 页头入口仅在批次进行中且存在「已核对未入账」行时可用。
+  assert.match(detail, /const canPostReconciled = computed\(\(\) => \(/u)
+  assert.match(detail, /member\.reconciledAt !== null && member\.fundPostedAt === null/u)
+  assert.match(detail, /<SlhReconciliationPostReconciledModal[\s\S]{0,160}v-model="postReconciledOpen"[\s\S]{0,160}@completed="load"/u)
+  // 已入账行从切换器/详情筛选掉；完成预检也只按未入账行计算。
+  assert.match(detail, /allMembers\.value\.filter\(member => member\.fundPostedAt === null\)/u)
+  assert.match(detail, /buildSlhReconciliationCompletionPreview\(members\.value\)/u)
+  assert.match(detail, /membersAllPostedCompleted/u)
+  // 弹窗打开即 dryRun 预检，执行显式关闭；全入账时提示自动完成。
+  assert.match(modal, /postReconciled\(\s*props\.batchId,\s*\{\s*dryRun: true \}/u)
+  assert.match(modal, /postReconciled\(\s*props\.batchId,\s*\{\s*dryRun: false \}/u)
+  assert.match(modal, /response\.data\.autoCompleted/u)
+  assert.match(modal, /emit\('completed'\)/u)
+  assert.doesNotMatch(modal, /\.complete\(|\.settle\(/u)
+  for (const message of MESSAGES) {
+    assertTranslated(message.slhReconciliation.postReconciled, [
+      'button',
+      'title',
+      'execute',
+      'previewFailed',
+      'executeFailed',
+      'previewSummary',
+      'resultSummary',
+      'autoCompletedHint',
+      'groupsTitle',
+      'sourceMissing',
+      'memberCount',
+      'settlementAmount',
+      'empty',
+      'executedToast',
+      'autoCompletedToast',
+    ])
+    assertTranslated(message.slhReconciliation.postReconciled.status, ['READY', 'POSTED', 'SKIPPED'])
+    assertTranslated(message.slhReconciliation.postReconciled.reason, [
+      'SOURCE_MISSING',
+      'NOT_ALL_RECONCILED',
+      'HELD',
+      'ALREADY_POSTED',
+      'ORDER_NOT_POSTABLE',
+    ])
+    assertTranslated(message.slhReconciliation.detail, ['membersAllPostedCompleted', 'membersAllPosted'])
   }
 })

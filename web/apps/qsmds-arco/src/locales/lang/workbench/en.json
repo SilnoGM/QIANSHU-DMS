@@ -506,6 +506,8 @@
         "posting": "Posting the funds"
       },
       "membersEmpty": "This batch froze no lines.",
+      "membersAllPostedCompleted": "All rows are posted; the batch is complete.",
+      "membersAllPosted": "All rows are posted.",
       "lineSwitcherLabel": "Frozen line switcher",
       "loadingItemTitle": "Container loading row",
       "billLineTitle": "Bill line",
@@ -752,6 +754,39 @@
       "close": "Close",
       "empty": "No order group can be auto reconciled",
       "executedToast": "Auto reconcile finished: {groups} groups / {members} rows reconciled, {skipped} groups skipped"
+    },
+    "postReconciled": {
+      "button": "Post checked rows",
+      "title": "Post checked rows",
+      "description": "Groups rows by current sales order. When every row in a group is checked and unposted, the group is funded early and its COD is backfilled. Posted rows disappear from the line switcher and are not posted again when the batch completes.",
+      "previewing": "Checking order groups that can be posted…",
+      "previewFailed": "Posting preview failed. Try again later.",
+      "executeFailed": "Posting failed. Try again later.",
+      "previewSummary": "{groups} groups / {members} rows can be posted; {skipped} groups skipped",
+      "resultSummary": "{groups} groups / {members} rows posted; {skipped} groups skipped",
+      "autoCompletedHint": "All rows are posted, so the batch was completed automatically.",
+      "groupsTitle": "Order groups",
+      "sourceMissing": "Missing sales owner",
+      "memberCount": "{count} rows",
+      "settlementAmount": "Settlement amount",
+      "status": {
+        "READY": "Ready",
+        "POSTED": "Posted",
+        "SKIPPED": "Skipped"
+      },
+      "reason": {
+        "SOURCE_MISSING": "Sales owner or order is missing",
+        "NOT_ALL_RECONCILED": "The group still has unchecked rows",
+        "HELD": "The group contains a held issue",
+        "ALREADY_POSTED": "The group already has posted rows",
+        "ORDER_NOT_POSTABLE": "The sales order status or currency does not allow posting"
+      },
+      "execute": "Confirm posting",
+      "cancel": "Cancel",
+      "close": "Close",
+      "empty": "No order group can be posted",
+      "executedToast": "Posted {groups} groups / {members} rows; {skipped} groups skipped",
+      "autoCompletedToast": "All rows are posted; the batch was completed automatically"
     },
     "records": {
       "title": "Reconciliation records",

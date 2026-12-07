@@ -17,6 +17,8 @@ import type {
   SlhReconciliationIssueSummaryDto,
   SlhReconciliationLoadingItemFixDto,
   SlhReconciliationLoadingItemFixResultDto,
+  SlhReconciliationPostReconciledRequestDto,
+  SlhReconciliationPostReconciledResultDto,
   SlhReconciliationReconcilableCountsDto,
   SlhReconciliationReconcilableCountsRequestDto,
   SlhReconciliationRevertResultDto,
@@ -54,6 +56,8 @@ export function createSlhReconciliationBatchesApi(client: AxiosInstance) {
     settle: (id: string, data: SlhReconciliationSettlementCreateDto, key: string, signal: AbortSignal) => client.post<SlhReconciliationSettlementDto>(`${path(id)}/settlements`, data, { ...write(signal), headers: { 'Idempotency-Key': key } }),
     // 自动对账：dryRun 预检；执行按订单组整组写结算，只核对不完成批次。
     autoReconcile: (id: string, data: SlhReconciliationAutoReconcileRequestDto, signal: AbortSignal) => client.post<SlhReconciliationAutoReconcileResultDto>(`${path(id)}/auto-reconcile`, data, write(signal)),
+    // 入账已核对项：按订单组提前入账并回填 COD；全入账时自动完成批次。
+    postReconciled: (id: string, data: SlhReconciliationPostReconciledRequestDto, signal: AbortSignal) => client.post<SlhReconciliationPostReconciledResultDto>(`${path(id)}/post-reconciled`, data, write(signal)),
     // 核对记录：按批次成员行取历史（同一行最多一条有效），最新的在最前。
     settlements: (id: string, batchLineId: string, signal: AbortSignal) => client.get<SlhReconciliationSettlementListDto>(`${path(id)}/settlements`, { ...read(signal), params: { batchLineId } }),
     // 撤销本行核对：作废有效结算并清批次行/账单行留痕。

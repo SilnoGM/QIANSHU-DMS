@@ -29,6 +29,7 @@ import {
 } from './detail.logic'
 import SlhReconciliationExceptionModal from './exception-modal.vue'
 import SlhReconciliationOverflowText from './overflow-text.vue'
+import SlhReconciliationPostReconciledModal from './post-reconciled-modal.vue'
 import SlhReconciliationRecordsModal from './records-modal.vue'
 import SlhReconciliationSettleModal from './settle-modal.vue'
 import SlhOrderFlipCard from './slh-order-flip-card.vue'
@@ -62,6 +63,12 @@ const completeOpen = ref(false)
 /** 自动对账弹窗：打开后先预检，确认才写结算；不自动完成批次。 */
 const autoReconcileOpen = ref(false)
 const canAutoReconcile = computed(() => batch.value?.status === 'IN_PROGRESS')
+/** 入账已核对项：把已核对且未入账的订单组提前入账，并同步刷新详情。 */
+const postReconciledOpen = ref(false)
+const canPostReconciled = computed(() => (
+  batch.value?.status === 'IN_PROGRESS'
+  && (batch.value?.members ?? []).some(member => member.reconciledAt !== null && member.fundPostedAt === null)
+))
 /** 完成进行中：既驱动头部按钮的加载态，也用于挡住重入。 */
 const completeLoading = ref(false)
 /** 「对账信息」弹窗：开关与打开时取到的两个汇率（系统当前 / 账单内置）。 */
@@ -93,11 +100,21 @@ const completeBlockReason = computed(() => (
   batch.value === null ? null : resolveSlhReconciliationCompleteBlockReason(batch.value)
 ))
 const canComplete = computed(() => batch.value !== null && completeBlockReason.value === null)
-/** 完成前的只读金额预检：按订单汇总三分量与完成后预计待收，不参与门禁。 */
+const allMembers = computed(() => batch.value?.members ?? [])
+/** 已通过「入账已核对项」入账的行从切换器与详情面板隐藏，只保留未入账行继续核对。 */
+const members = computed(() => allMembers.value.filter(member => member.fundPostedAt === null))
+/** 完成前的只读金额预检：按订单汇总三分量与完成后预计待收，不参与门禁；已入账行不再重复计入。 */
 const completionPreview = computed(() => (
-  batch.value === null ? null : buildSlhReconciliationCompletionPreview(batch.value.members)
+  batch.value === null ? null : buildSlhReconciliationCompletionPreview(members.value)
 ))
-const members = computed(() => batch.value?.members ?? [])
+const membersEmptyMessageKey = computed(() => {
+  if (allMembers.value.length === 0) {
+    return 'slhReconciliation.detail.membersEmpty'
+  }
+  return batch.value?.status === 'COMPLETED'
+    ? 'slhReconciliation.detail.membersAllPostedCompleted'
+    : 'slhReconciliation.detail.membersAllPosted'
+})
 const lineSwitcherItems = computed(() => buildSlhReconciliationLineItems(members.value, translate))
 const selectedMember = computed(() => resolveSlhReconciliationSelectedMember(members.value, selectedLineId.value))
 /** 核对焦点与三块面板的字段清单都跟着选中行走；均为纯函数结果，不额外请求数据。 */
@@ -441,6 +458,14 @@ onBeforeUnmount(() => {
           @click="autoReconcileOpen = true"
         >
           <FaIcon name="i-lucide:sparkles" aria-hidden="true" />{{ t('slhReconciliation.autoReconcile.button') }}
+        </FaButton>
+        <FaButton
+          variant="outline"
+          class="w-full sm:w-auto"
+          :disabled="batch === null || !canPostReconciled"
+          @click="postReconciledOpen = true"
+        >
+          <FaIcon name="i-lucide:landmark" aria-hidden="true" />{{ t('slhReconciliation.postReconciled.button') }}
         </FaButton>
         <!--
           完成按钮在门禁未过时只做「软禁用」：aria-disabled + 降透明度，但保留点击，
@@ -861,7 +886,7 @@ onBeforeUnmount(() => {
       <!-- 没有冻结行时只给一句批次级说明，不让切换器空转。 -->
       <FaPageMain v-else class="min-w-0">
         <p class="qs-type-description text-muted-foreground m-0">
-          {{ t('slhReconciliation.detail.membersEmpty') }}
+          {{ t(membersEmptyMessageKey) }}
         </p>
       </FaPageMain>
     </template>
@@ -998,6 +1023,12 @@ onBeforeUnmount(() => {
 
     <SlhReconciliationAutoReconcileModal
       v-model="autoReconcileOpen"
+      :batch-id="batchId"
+      @completed="load"
+    />
+
+    <SlhReconciliationPostReconciledModal
+      v-model="postReconciledOpen"
       :batch-id="batchId"
       @completed="load"
     />

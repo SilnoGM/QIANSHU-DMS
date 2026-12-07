@@ -506,6 +506,8 @@
         "posting": "執行資金入帳"
       },
       "membersEmpty": "本批次沒有凍結任何明細行。",
+      "membersAllPostedCompleted": "所有明細行均已入帳，批次已完成。",
+      "membersAllPosted": "所有明細行均已入帳。",
       "lineSwitcherLabel": "本批次凍結的明細行切換",
       "loadingItemTitle": "裝櫃明細行資訊",
       "billLineTitle": "帳單明細行資訊",
@@ -752,6 +754,39 @@
       "close": "關閉",
       "empty": "沒有可自動核對的訂單組",
       "executedToast": "自動對帳完成：{groups} 組 / {members} 行已核對，{skipped} 組跳過"
+    },
+    "postReconciled": {
+      "button": "入帳已核對項",
+      "title": "入帳已核對項",
+      "description": "依目前銷售歸屬訂單分組：組內全部已核對且未入帳時，整組提前入帳並回填代收貨款；已入帳行會從明細切換器隱藏，完成批次時不再重複入帳。",
+      "previewing": "正在預檢可入帳的訂單組…",
+      "previewFailed": "入帳預檢失敗，請稍後重試",
+      "executeFailed": "入帳失敗，請稍後重試",
+      "previewSummary": "可入帳 {groups} 組 / {members} 行，另有 {skipped} 組跳過",
+      "resultSummary": "已入帳 {groups} 組 / {members} 行，跳過 {skipped} 組",
+      "autoCompletedHint": "所有明細行均已入帳，批次已自動完成。",
+      "groupsTitle": "訂單組",
+      "sourceMissing": "銷售歸屬缺少",
+      "memberCount": "{count} 行",
+      "settlementAmount": "結算金額",
+      "status": {
+        "READY": "可入帳",
+        "POSTED": "已入帳",
+        "SKIPPED": "已跳過"
+      },
+      "reason": {
+        "SOURCE_MISSING": "銷售歸屬或訂單缺少",
+        "NOT_ALL_RECONCILED": "組內仍有未核對行",
+        "HELD": "組內存在掛起單",
+        "ALREADY_POSTED": "組內已有入帳行",
+        "ORDER_NOT_POSTABLE": "銷售訂單狀態或幣種不允許入帳"
+      },
+      "execute": "確認入帳",
+      "cancel": "取消",
+      "close": "關閉",
+      "empty": "沒有可入帳的訂單組",
+      "executedToast": "已入帳 {groups} 組 / {members} 行，跳過 {skipped} 組",
+      "autoCompletedToast": "所有明細行已入帳，批次已自動完成"
     },
     "records": {
       "title": "核對記錄",

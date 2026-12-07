@@ -2708,6 +2708,8 @@
       "apps/qsmds-arco/src/views/admin/supplier-payment-profiles/packaging-payment-profile.vue",
       "apps/qsmds-arco/src/views/operations/purchase-orders/purchase-order-payment-recipients.vue",
       "apps/qsmds-arco/src/views/workbenches/invoices/invoice-request-detail-drawer.vue",
+      "apps/qsmds-arco/src/views/workbenches/slh-reconciliation/detail.vue",
+      "apps/qsmds-arco/src/views/workbenches/slh-reconciliation/post-reconciled-modal.vue",
       "apps/qsmds-arco/src/views/workbenches/slh-reconciliation/settle-modal.logic.ts"
     ]
   },

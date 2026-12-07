@@ -522,6 +522,8 @@
         "posting": "执行资金入账"
       },
       "membersEmpty": "本批次没有冻结任何明细行。",
+      "membersAllPostedCompleted": "所有明细行均已入账，批次已完成。",
+      "membersAllPosted": "所有明细行均已入账。",
       "lineSwitcherLabel": "本批次冻结的明细行切换",
       "loadingItemTitle": "装柜明细行信息",
       "billLineTitle": "账单明细行信息",
@@ -768,6 +770,39 @@
       "close": "关闭",
       "empty": "没有可自动核对的订单组",
       "executedToast": "自动对账完成：{groups} 组 / {members} 行已核对，{skipped} 组跳过"
+    },
+    "postReconciled": {
+      "button": "入账已核对项",
+      "title": "入账已核对项",
+      "description": "按当前销售归属订单分组：组内全部已核对且未入账时，整组提前入账并回填代收货款；已入账行会从明细切换器隐藏，完成批次时不再重复入账。",
+      "previewing": "正在预检可入账的订单组…",
+      "previewFailed": "入账预检失败，请稍后重试",
+      "executeFailed": "入账失败，请稍后重试",
+      "previewSummary": "可入账 {groups} 组 / {members} 行，另有 {skipped} 组跳过",
+      "resultSummary": "已入账 {groups} 组 / {members} 行，跳过 {skipped} 组",
+      "autoCompletedHint": "所有明细行均已入账，批次已自动完成。",
+      "groupsTitle": "订单组",
+      "sourceMissing": "销售归属缺失",
+      "memberCount": "{count} 行",
+      "settlementAmount": "结算金额",
+      "status": {
+        "READY": "可入账",
+        "POSTED": "已入账",
+        "SKIPPED": "已跳过"
+      },
+      "reason": {
+        "SOURCE_MISSING": "销售归属或订单缺失",
+        "NOT_ALL_RECONCILED": "组内仍有未核对行",
+        "HELD": "组内存在挂起单",
+        "ALREADY_POSTED": "组内已有入账行",
+        "ORDER_NOT_POSTABLE": "销售订单状态或币种不允许入账"
+      },
+      "execute": "确认入账",
+      "cancel": "取消",
+      "close": "关闭",
+      "empty": "没有可入账的订单组",
+      "executedToast": "已入账 {groups} 组 / {members} 行，跳过 {skipped} 组",
+      "autoCompletedToast": "所有明细行已入账，批次已自动完成"
     },
     "records": {
       "title": "核对记录",
