@@ -71,6 +71,8 @@ export interface SlhReconciliationCommandMember {
   readonly lineId: string
   readonly matchedLoadingItemId: string
   readonly reconciledAt: Date | null
+  /** 已通过「入账已核对项」提前入账；非空时禁止撤销/修正/重新结算。 */
+  readonly fundPostedAt: Date | null
   readonly line: { readonly lineNumber: number }
   readonly matchedLoadingItem: {
     readonly version: number
@@ -97,7 +99,7 @@ export async function loadSlhReconciliationMember(
   const member = await tx.slhReconciliationBatchLine.findFirst({
     where: { id: batchLineId, batchId },
     select: {
-      id: true, lineId: true, matchedLoadingItemId: true, reconciledAt: true,
+      id: true, lineId: true, matchedLoadingItemId: true, reconciledAt: true, fundPostedAt: true,
       line: { select: { lineNumber: true } },
       matchedLoadingItem: {
         select: {
@@ -121,6 +123,18 @@ export async function loadSlhReconciliationMember(
     return slhReconciliationBatchFailure('SLH_RECON_BATCH_LINE_NOT_FOUND', '批次成员行不存在', 404)
   }
   return member
+}
+
+/**
+ * 已入账行不可再撤销核对、修正装柜/销售金额、挂起或重新结算：
+ * 资金与 COD 已落账，任何作废结算的动作都会制造不可逆的账实不一致。
+ */
+export function assertSlhReconciliationMemberNotFundPosted(
+  member: Pick<SlhReconciliationCommandMember, 'fundPostedAt'>,
+): void {
+  if (member.fundPostedAt !== null) {
+    return slhReconciliationBatchFailure('SLH_RECON_BATCH_ALREADY_POSTED', '该行已入账，不能再撤销核对或修正', 409)
+  }
 }
 
 /**

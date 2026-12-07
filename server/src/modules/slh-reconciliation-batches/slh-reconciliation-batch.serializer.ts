@@ -136,6 +136,7 @@ export const slhReconciliationBatchDetailInclude = {
         },
       },
       reconciledBy: { select: { displayName: true, profile: { select: { avatarUrl: true } } } },
+      fundPostedBy: { select: { displayName: true } },
       issues: {
         where: { status: 'OPEN' },
         orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
@@ -341,6 +342,8 @@ function serializeBatchMember(
     settlementOrigin: row.reconciledAt === null
       ? null
       : (row.settlements[0]?.origin as SlhReconciliationSettlementOriginDto | undefined) ?? null,
+    fundPostedAt: row.fundPostedAt === null ? null : iso(row.fundPostedAt),
+    fundPostedByDisplayName: row.fundPostedBy?.displayName ?? null,
     issue: row.issues[0] === undefined
       ? null
       : {
@@ -367,6 +370,7 @@ export function serializeSlhReconciliationBatchDetail(
     ...serializeBatchHeader(row),
     findings: serializeStoredFindings(row.bill.importFindings),
     heldMemberCount: row.members.filter(member => member.reconciledAt === null && member.issues.length > 0).length,
+    postedMemberCount: row.members.filter(member => member.fundPostedAt !== null).length,
     members: row.members.map(member => serializeBatchMember(
       member,
       supplierResolutions,

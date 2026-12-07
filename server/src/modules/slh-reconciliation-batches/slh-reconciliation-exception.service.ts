@@ -16,6 +16,7 @@ import {
 } from './slh-reconciliation-batch.errors'
 import { slhReconciliationBatchUuid } from './slh-reconciliation-batch.normalizer'
 import {
+  assertSlhReconciliationMemberNotFundPosted,
   authorizeSlhReconciliation,
   lockSlhReconciliationBatch,
   loadSlhReconciliationMember,
@@ -79,6 +80,7 @@ export class SlhReconciliationExceptionService {
         const batch = await lockSlhReconciliationBatch(tx, this.access, context.actorUserId, batchId)
         await authorizeSlhReconciliation(tx, this.access, context.actorUserId, ['slh-bills:reconcile', FIX_LOADING_ITEM_PERMISSION])
         const member = await loadSlhReconciliationMember(tx, batchId, batchLineId)
+        assertSlhReconciliationMemberNotFundPosted(member)
         if (member.matchedLoadingItem.version !== input.expectedVersion) {
           return slhReconciliationBatchFailure('SLH_RECON_LOADING_ITEM_STATE_CHANGED', '装柜行已更新，请刷新后重新核对修改内容', 409)
         }
@@ -145,11 +147,19 @@ export class SlhReconciliationExceptionService {
         const batch = await lockSlhReconciliationBatch(tx, this.access, context.actorUserId, batchId)
         await authorizeSlhReconciliation(tx, this.access, context.actorUserId, ['slh-bills:reconcile', ADJUST_SALES_AMOUNT_PERMISSION])
         const member = await loadSlhReconciliationMember(tx, batchId, batchLineId)
+        assertSlhReconciliationMemberNotFundPosted(member)
         const ownership = member.matchedLoadingItem.shipment?.ownershipCurrent ?? null
         if (ownership?.ownerType !== 'SALES_ORDER' || ownership.ownerSalesOrder === null) {
           return slhReconciliationBatchFailure('SLH_RECON_SETTLEMENT_SOURCE_MISSING', '这一行没有当前销售归属，不能修正销售金额', 409)
         }
         const salesOrderId = ownership.ownerSalesOrder.id
+        const posted = await tx.slhReconciliationSettlement.findFirst({
+          where: { salesOrderId, batchLine: { is: { fundPostedAt: { not: null } } } },
+          select: { id: true },
+        })
+        if (posted !== null) {
+          return slhReconciliationBatchFailure('SLH_RECON_BATCH_ALREADY_POSTED', '该销售订单已有入账行，不能修正销售金额', 409)
+        }
         await tx.$queryRaw(Prisma.sql`SELECT "id" FROM "sales_orders" WHERE "id" = ${salesOrderId}::uuid FOR UPDATE`)
         const order = await tx.salesOrder.findUnique({
           where: { id: salesOrderId },

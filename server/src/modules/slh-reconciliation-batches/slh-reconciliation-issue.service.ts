@@ -18,6 +18,7 @@ import {
 } from './slh-reconciliation-batch.errors'
 import { slhReconciliationBatchUuid } from './slh-reconciliation-batch.normalizer'
 import {
+  assertSlhReconciliationMemberNotFundPosted,
   lockSlhReconciliationBatch,
   loadSlhReconciliationMember,
   revertSlhReconciliationMember,
@@ -75,6 +76,7 @@ export class SlhReconciliationIssueService {
         await applyTransactionTimeouts(tx)
         await lockSlhReconciliationBatch(tx, this.access, context.actorUserId, batchId)
         const member = await loadSlhReconciliationMember(tx, batchId, batchLineId)
+        assertSlhReconciliationMemberNotFundPosted(member)
         const reverted = await revertSlhReconciliationMember(tx, member)
         if (reverted) {
           await this.audit.record(tx, {
@@ -137,6 +139,7 @@ export class SlhReconciliationIssueService {
         if (open !== null) {
           return slhReconciliationBatchFailure('SLH_RECON_ISSUE_ALREADY_OPEN', '这一行已经挂起，请先处理或取消原问题单', 409)
         }
+        assertSlhReconciliationMemberNotFundPosted(member)
         await revertSlhReconciliationMember(tx, member)
         const ownership = member.matchedLoadingItem.shipment?.ownershipCurrent ?? null
         const salesOrder = ownership?.ownerType === 'SALES_ORDER' ? ownership.ownerSalesOrder : null

@@ -99,6 +99,7 @@ interface BatchDetail {
     } | null
     reconciledAt: string | null
     settlementOrigin?: string | null
+    fundPostedAt?: string | null
   }>
   reconciledMemberCount: number
   heldMemberCount: number
@@ -126,6 +127,27 @@ interface AutoReconcileResult {
   settledMemberCount: number
   skippedGroupCount: number
   skippedMemberCount: number
+}
+
+interface PostReconciledResult {
+  batchId: string
+  dryRun: boolean
+  groups: Array<{
+    salesOrderId: string | null
+    salesOrderNo: string | null
+    memberIds: string[]
+    memberCount: number
+    settlementAmountCny: string
+    status: string
+    reason: string | null
+  }>
+  readyGroupCount: number
+  readyMemberCount: number
+  postedGroupCount: number
+  postedMemberCount: number
+  skippedGroupCount: number
+  skippedMemberCount: number
+  autoCompleted: boolean
 }
 
 /**
@@ -226,7 +248,11 @@ describe('slh reconciliation batches with isolated PostgreSQL', () => {
   }
 
   /** 按成员行的账单金额回表重算六个金额并提交结算（与结算服务的重算口径一致）。 */
-  async function settleMemberFromBillLine(batchId: string, member: BatchDetail['members'][number]): Promise<void> {
+  async function settleMemberFromBillLine(
+    batchId: string,
+    member: BatchDetail['members'][number],
+    salesAmount = WIDE_SALES_TOTAL,
+  ): Promise<void> {
     const line = await h.prisma.slhBillLine.findUniqueOrThrow({
       where: { id: member.lineId },
       select: { codAmountTwd: true, ntdSurchargeAmountTwd: true, payableAmountCny: true },
@@ -235,7 +261,7 @@ describe('slh reconciliation batches with isolated PostgreSQL', () => {
       codAmountTwd: line.codAmountTwd?.toFixed(2) ?? null,
       ntdSurchargeAmountTwd: line.ntdSurchargeAmountTwd?.toFixed(2) ?? null,
       payableAmountCny: line.payableAmountCny?.toFixed(2) ?? null,
-      salesAmount: WIDE_SALES_TOTAL, rate: '5.2000', paymentFeeRate: PAYMENT_FEE_RATE,
+      salesAmount, rate: '5.2000', paymentFeeRate: PAYMENT_FEE_RATE,
     })
     await browser.post(`${BASE}/${batchId}/settlements`).set(packagingHeaders).set('Idempotency-Key', randomUUID())
       .send({ batchLineId: member.id, rateSource: 'SYSTEM', rate: '5.2000', amounts }).expect(201)
@@ -2388,6 +2414,8 @@ describe('slh reconciliation batches with isolated PostgreSQL', () => {
   describe('自动对账', () => {
     const autoReconcile = (batchId: string, body: Record<string, unknown>) => browser
       .post(`${BASE}/${batchId}/auto-reconcile`).set(packagingHeaders).send(body)
+    const postReconciled = (batchId: string, body: Record<string, unknown>) => browser
+      .post(`${BASE}/${batchId}/post-reconciled`).set(packagingHeaders).send(body)
     const excelSerial = (date: string) => String(Math.round((Date.parse(`${date}T00:00:00.000Z`) - Date.UTC(1899, 11, 30)) / 86_400_000))
 
     /**
@@ -2451,6 +2479,64 @@ describe('slh reconciliation batches with isolated PostgreSQL', () => {
       await h.prisma.currency.update({ where: { id: twd.id }, data: { enabled: true } })
       await setSystemRate('5.2000')
     })
+
+    /** 一张账单两个不同销售订单：用于验证按订单组部分入账与完成跳过已入账。 */
+    async function createTwoOrderBatch(suffix: string, secondOrderTotal = WIDE_SALES_TOTAL): Promise<{
+      batchId: string
+      memberIds: string[]
+      salesOrderIds: string[]
+    }> {
+      const date = `2026-06-${suffix}`
+      const containerBatchName = `06${suffix}-01柜`
+      const marks = [`MP-06${suffix}-1`, `MP-06${suffix}-2`]
+      const shipments: Array<Awaited<ReturnType<typeof h.shipment>>> = []
+      for (let index = 0; index < 2; index += 1) {
+        shipments.push(await h.shipment({ salesLinked: true, ownerUserId: h.fixture.actor.id }))
+      }
+      const orderIds: string[] = []
+      for (const [index, shipment] of shipments.entries()) {
+        if (shipment.source === null) throw new Error('posting shipment must create a sales order')
+        orderIds.push(shipment.source.id)
+        await widenSalesTotal(shipment.source.id, index === 1 ? secondOrderTotal : WIDE_SALES_TOTAL)
+      }
+      await createContainer(containerBatchName, date, shipments.map((shipment, index) => ({
+        mark: marks[index] ?? null,
+        shipmentId: shipment.part.id,
+      })))
+      for (const mark of marks) {
+        await h.prisma.containerLoadingItem.updateMany({
+          where: { containerBatch: { containerBatchName }, oceanShippingMarkText: mark },
+          data: { codAmountTwd: new Prisma.Decimal('500.00') },
+        })
+      }
+      const bill = await importBill(`部分入账-${containerBatchName}`, createSlhBillFixture({
+        rows: marks.map((mark, index) => ({
+          B: excelSerial(date),
+          C: containerBatchName,
+          D: '千树贸易',
+          E: `WG-POST-${suffix}-${index + 1}`,
+          F: mark,
+          G: '部分入账测试货品',
+          H: '1',
+          I: 'CTN',
+          R: '0',
+          U: '0',
+          V: '500.00',
+          W: '0',
+          X: '部分入账测试',
+          Y: '测试收货人一',
+        })),
+        subtotal: { payable: '0', cod: '1000.00', ntd: '0' },
+        netFormula: null,
+        netValue: '1000.00',
+      }))
+      const created = (await createBatch(bill.id, randomUUID()).expect(201)).body as BatchDetail
+      return {
+        batchId: created.id,
+        memberIds: created.members.map(member => member.id),
+        salesOrderIds: orderIds,
+      }
+    }
 
     const removeSystemRate = async (): Promise<void> => {
       const twd = await h.prisma.currency.findUniqueOrThrow({ where: { code: 'TWD' }, select: { id: true } })
@@ -2610,6 +2696,114 @@ describe('slh reconciliation batches with isolated PostgreSQL', () => {
       finally {
         await restoreSystemRate()
       }
+    })
+
+    it('部分入账：只处理已核对订单组，已入账行禁止撤销/重结/挂起，全入账后自动完成', async () => {
+      const prepared = await createTwoOrderBatch('21')
+      const before = (await browser.get(`${BASE}/${prepared.batchId}`).expect(200)).body as BatchDetail
+      const first = before.members.find(member => member.id === prepared.memberIds[0])
+      const second = before.members.find(member => member.id === prepared.memberIds[1])
+      if (first === undefined || second === undefined) throw new Error('two-order batch members missing')
+      await settleMemberFromBillLine(prepared.batchId, first)
+
+      const preview = (await postReconciled(prepared.batchId, { dryRun: true }).expect(200)).body as PostReconciledResult
+      expect(preview).toMatchObject({ dryRun: true, readyGroupCount: 1, readyMemberCount: 1, postedGroupCount: 0, autoCompleted: false })
+      expect(preview.groups.find(group => group.memberIds.includes(first.id))).toMatchObject({ memberIds: [first.id], status: 'READY', reason: null })
+      expect(preview.groups.find(group => group.memberIds.includes(second.id))).toMatchObject({ memberIds: [second.id], status: 'SKIPPED', reason: 'NOT_ALL_RECONCILED' })
+      const untouched = (await browser.get(`${BASE}/${prepared.batchId}`).expect(200)).body as BatchDetail
+      expect(untouched.members.every(member => member.fundPostedAt === null)).toBe(true)
+
+      const executed = (await postReconciled(prepared.batchId, { dryRun: false }).expect(200)).body as PostReconciledResult
+      expect(executed).toMatchObject({ postedGroupCount: 1, postedMemberCount: 1, autoCompleted: false })
+      expect(executed.groups.find(group => group.memberIds.includes(first.id))).toMatchObject({ memberIds: [first.id], status: 'POSTED' })
+      const afterPost = (await browser.get(`${BASE}/${prepared.batchId}`).expect(200)).body as BatchDetail
+      expect(afterPost.status).toBe('IN_PROGRESS')
+      expect(afterPost.members.find(member => member.id === first.id)?.fundPostedAt).not.toBeNull()
+      expect(afterPost.members.find(member => member.id === second.id)?.fundPostedAt).toBeNull()
+
+      // 已入账行：撤销、重新结算、挂起都必须拒绝。
+      expect(errorCode(await browser.post(`${BASE}/${prepared.batchId}/lines/${first.id}/revert`)
+        .set(packagingHeaders).send({}).expect(409))).toBe('SLH_RECON_BATCH_ALREADY_POSTED')
+      expect(errorCode(await browser.post(`${BASE}/${prepared.batchId}/lines/${first.id}/fix-loading-item`)
+        .set(packagingHeaders).send({ expectedVersion: first.matchedLoadingItem.version, codAmountTwd: '500.00', reason: '已入账行修正测试' }).expect(409)))
+        .toBe('SLH_RECON_BATCH_ALREADY_POSTED')
+      const salesLine = first.salesOrder?.lines[0]
+      if (first.salesOrder == null || salesLine === undefined) throw new Error('posted member sales order missing')
+      expect(errorCode(await browser.post(`${BASE}/${prepared.batchId}/lines/${first.id}/adjust-sales-amount`)
+        .set(packagingHeaders).send({
+          salesOrderExpectedVersion: first.salesOrder.version,
+          targetLineAdjustments: [{ lineId: salesLine.id, targetUnitPriceAmount: salesLine.unitPriceAmount }],
+          depositDueAmount: first.salesOrder.depositDueAmount,
+          balanceDueAmount: first.salesOrder.balanceDueAmount,
+          reason: '已入账行金额修正测试',
+        }).expect(409))).toBe('SLH_RECON_BATCH_ALREADY_POSTED')
+      const line = await h.prisma.slhBillLine.findUniqueOrThrow({
+        where: { id: first.lineId },
+        select: { codAmountTwd: true, ntdSurchargeAmountTwd: true, payableAmountCny: true },
+      })
+      const amounts = resolveSettlementAmounts({
+        codAmountTwd: line.codAmountTwd?.toFixed(2) ?? null,
+        ntdSurchargeAmountTwd: line.ntdSurchargeAmountTwd?.toFixed(2) ?? null,
+        payableAmountCny: line.payableAmountCny?.toFixed(2) ?? null,
+        salesAmount: WIDE_SALES_TOTAL, rate: '5.2000', paymentFeeRate: PAYMENT_FEE_RATE,
+      })
+      expect(errorCode(await browser.post(`${BASE}/${prepared.batchId}/settlements`)
+        .set(packagingHeaders).set('Idempotency-Key', randomUUID())
+        .send({ batchLineId: first.id, rateSource: 'SYSTEM', rate: '5.2000', amounts }).expect(409))).toBe('SLH_RECON_BATCH_ALREADY_POSTED')
+      expect(errorCode(await browser.post(`${BASE}/${prepared.batchId}/lines/${first.id}/issues`)
+        .set(packagingHeaders).set('Idempotency-Key', randomUUID())
+        .send({ kind: 'OTHER', description: '已入账行挂起测试' }).expect(409))).toBe('SLH_RECON_BATCH_ALREADY_POSTED')
+
+      await settleMemberFromBillLine(prepared.batchId, second)
+      const completed = (await postReconciled(prepared.batchId, { dryRun: false }).expect(200)).body as PostReconciledResult
+      expect(completed).toMatchObject({ postedGroupCount: 1, postedMemberCount: 1, autoCompleted: true })
+      const detail = (await browser.get(`${BASE}/${prepared.batchId}`).expect(200)).body as BatchDetail
+      expect(detail.status).toBe('COMPLETED')
+      expect(detail.members.every(member => member.fundPostedAt !== null)).toBe(true)
+      // 两个订单各回填一笔 COD，已入账的第一组没有被重复回填。
+      expect(await h.prisma.salesOrderPayment.count({
+        where: { salesOrderId: { in: prepared.salesOrderIds }, paymentMethod: 'BILL_COD_SETTLEMENT' },
+      })).toBe(2)
+    })
+
+    it('完成批次跳过已入账组，只回填未入账行且不重复收款', async () => {
+      const prepared = await createTwoOrderBatch('22')
+      const before = (await browser.get(`${BASE}/${prepared.batchId}`).expect(200)).body as BatchDetail
+      const first = before.members.find(member => member.id === prepared.memberIds[0])
+      const second = before.members.find(member => member.id === prepared.memberIds[1])
+      if (first === undefined || second === undefined) throw new Error('two-order batch members missing')
+      await settleMemberFromBillLine(prepared.batchId, first)
+      await postReconciled(prepared.batchId, { dryRun: false }).expect(200)
+
+      await settleMemberFromBillLine(prepared.batchId, second)
+      const completed = (await browser.post(`${BASE}/${prepared.batchId}/complete`)
+        .set(packagingHeaders).send({}).expect(200)).body as BatchDetail
+      expect(completed.status).toBe('COMPLETED')
+      expect(await h.prisma.salesOrderPayment.count({
+        where: { salesOrderId: prepared.salesOrderIds[0], paymentMethod: 'BILL_COD_SETTLEMENT' },
+      })).toBe(1)
+      expect(await h.prisma.salesOrderPayment.count({
+        where: { salesOrderId: prepared.salesOrderIds[1], paymentMethod: 'BILL_COD_SETTLEMENT' },
+      })).toBe(1)
+    })
+
+    it('任一订单组入账失败时整次回滚，另一组也不落资金与 COD', async () => {
+      const prepared = await createTwoOrderBatch('23', '100.00')
+      const before = (await browser.get(`${BASE}/${prepared.batchId}`).expect(200)).body as BatchDetail
+      const first = before.members.find(member => member.id === prepared.memberIds[0])
+      const second = before.members.find(member => member.id === prepared.memberIds[1])
+      if (first === undefined || second === undefined) throw new Error('two-order batch members missing')
+      await settleMemberFromBillLine(prepared.batchId, first)
+      await settleMemberFromBillLine(prepared.batchId, second, '100.00')
+
+      const failed = await postReconciled(prepared.batchId, { dryRun: false }).expect(409)
+      expect(errorCode(failed)).toBe('SLH_RECON_SETTLEMENT_COD_OVERCOLLECTED')
+      const detail = (await browser.get(`${BASE}/${prepared.batchId}`).expect(200)).body as BatchDetail
+      expect(detail.status).toBe('IN_PROGRESS')
+      expect(detail.members.every(member => member.fundPostedAt === null)).toBe(true)
+      expect(await h.prisma.salesOrderPayment.count({
+        where: { salesOrderId: { in: prepared.salesOrderIds }, paymentMethod: 'BILL_COD_SETTLEMENT' },
+      })).toBe(0)
     })
   })
 })

@@ -106934,6 +106934,7 @@
             {
               "status": 409,
               "codes": [
+                "SLH_RECON_BATCH_ALREADY_POSTED",
                 "SLH_RECON_BATCH_CONFLICT",
                 "SLH_RECON_BATCH_IDEMPOTENCY_CONFLICT",
                 "SLH_RECON_BATCH_LINES_NOT_ELIGIBLE",
@@ -106945,7 +106946,8 @@
                 "SLH_RECON_BATCH_STATE_CHANGED",
                 "SLH_RECON_BATCH_UNRECONCILED_MEMBERS",
                 "SLH_RECON_SALES_CURRENCY_UNSUPPORTED",
-                "SLH_RECON_SETTLEMENT_COD_OVERCOLLECTED"
+                "SLH_RECON_SETTLEMENT_COD_OVERCOLLECTED",
+                "SLH_RECON_SETTLEMENT_ORIGIN_ACCOUNT_MISSING"
               ]
             },
             {
@@ -107250,6 +107252,7 @@
             {
               "status": 409,
               "codes": [
+                "SLH_RECON_BATCH_ALREADY_POSTED",
                 "SLH_RECON_BATCH_IDEMPOTENCY_CONFLICT",
                 "SLH_RECON_BATCH_NOT_IN_PROGRESS",
                 "SLH_RECON_BATCH_STATE_CHANGED",
@@ -107805,12 +107808,323 @@
             {
               "status": 409,
               "codes": [
+                "SLH_RECON_BATCH_ALREADY_POSTED",
                 "SLH_RECON_BATCH_IDEMPOTENCY_CONFLICT",
                 "SLH_RECON_BATCH_NOT_IN_PROGRESS",
                 "SLH_RECON_BATCH_STATE_CHANGED",
                 "SLH_RECON_SALES_CURRENCY_UNSUPPORTED",
                 "SLH_RECON_SETTLEMENT_KEY_REUSED",
                 "SLH_RECON_SETTLEMENT_MISMATCH",
+                "SLH_RECON_SETTLEMENT_RATE_CHANGED",
+                "SLH_RECON_SETTLEMENT_RATE_UNAVAILABLE",
+                "SLH_RECON_SETTLEMENT_SOURCE_MISSING",
+                "SLH_RECON_SETTLEMENT_UNCHANGED"
+              ]
+            },
+            {
+              "status": 422,
+              "codes": [
+                "VALIDATION_FAILED"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "/api/slh-reconciliation-batches/{id}/post-reconciled": {
+      "post": {
+        "operationId": "slh_reconciliation_post_reconciled",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Qianshu-CSRF",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SlhReconciliationPostReconciledRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SlhReconciliationPostReconciledResultDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "slh-reconciliation-batches"
+        ],
+        "x-qianshu-contract": {
+          "kind": "application",
+          "authentication": true,
+          "authorization": true,
+          "resourceLocator": false,
+          "conflict": false,
+          "validation": true,
+          "session": "required",
+          "csrf": true,
+          "privateNoStore": true,
+          "errors": [
+            {
+              "status": 403,
+              "codes": [
+                "CSRF_REJECTED",
+                "FORBIDDEN",
+                "PASSWORD_CHANGE_REQUIRED"
+              ]
+            },
+            {
+              "status": 404,
+              "codes": [
+                "SLH_BILL_NOT_FOUND",
+                "SLH_RECON_BATCH_NOT_FOUND"
+              ]
+            },
+            {
+              "status": 409,
+              "codes": [
+                "SLH_RECON_BATCH_ALREADY_POSTED",
+                "SLH_RECON_BATCH_IDEMPOTENCY_CONFLICT",
+                "SLH_RECON_BATCH_NOT_IN_PROGRESS",
+                "SLH_RECON_BATCH_PENDING_RECEIPTS",
+                "SLH_RECON_BATCH_STATE_CHANGED",
+                "SLH_RECON_BATCH_UNRECONCILED_MEMBERS",
+                "SLH_RECON_SALES_CURRENCY_UNSUPPORTED",
+                "SLH_RECON_SETTLEMENT_COD_OVERCOLLECTED",
+                "SLH_RECON_SETTLEMENT_KEY_REUSED",
+                "SLH_RECON_SETTLEMENT_MISMATCH",
+                "SLH_RECON_SETTLEMENT_ORIGIN_ACCOUNT_MISSING",
                 "SLH_RECON_SETTLEMENT_RATE_CHANGED",
                 "SLH_RECON_SETTLEMENT_RATE_UNAVAILABLE",
                 "SLH_RECON_SETTLEMENT_SOURCE_MISSING",
@@ -108107,6 +108421,7 @@
             {
               "status": 409,
               "codes": [
+                "SLH_RECON_BATCH_ALREADY_POSTED",
                 "SLH_RECON_BATCH_IDEMPOTENCY_CONFLICT",
                 "SLH_RECON_BATCH_LINE_NOT_FOUND",
                 "SLH_RECON_BATCH_NOT_IN_PROGRESS",
@@ -108429,6 +108744,7 @@
             {
               "status": 409,
               "codes": [
+                "SLH_RECON_BATCH_ALREADY_POSTED",
                 "SLH_RECON_BATCH_IDEMPOTENCY_CONFLICT",
                 "SLH_RECON_BATCH_LINE_NOT_FOUND",
                 "SLH_RECON_BATCH_NOT_IN_PROGRESS",
@@ -108751,6 +109067,7 @@
             {
               "status": 409,
               "codes": [
+                "SLH_RECON_BATCH_ALREADY_POSTED",
                 "SLH_RECON_BATCH_IDEMPOTENCY_CONFLICT",
                 "SLH_RECON_BATCH_LINE_NOT_FOUND",
                 "SLH_RECON_BATCH_NOT_IN_PROGRESS",
@@ -109082,6 +109399,7 @@
             {
               "status": 409,
               "codes": [
+                "SLH_RECON_BATCH_ALREADY_POSTED",
                 "SLH_RECON_BATCH_IDEMPOTENCY_CONFLICT",
                 "SLH_RECON_BATCH_LINE_NOT_FOUND",
                 "SLH_RECON_BATCH_NOT_IN_PROGRESS",
@@ -109412,6 +109730,7 @@
             {
               "status": 409,
               "codes": [
+                "SLH_RECON_BATCH_ALREADY_POSTED",
                 "SLH_RECON_BATCH_IDEMPOTENCY_CONFLICT",
                 "SLH_RECON_BATCH_LINE_NOT_FOUND",
                 "SLH_RECON_BATCH_NOT_IN_PROGRESS",
@@ -155450,6 +155769,14 @@
             ],
             "nullable": true
           },
+          "fundPostedAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "fundPostedByDisplayName": {
+            "type": "string",
+            "nullable": true
+          },
           "issue": {
             "nullable": true,
             "type": "object",
@@ -155545,6 +155872,10 @@
             "type": "number",
             "description": "Members held by an open issue; they are allowed to skip the completion gate."
           },
+          "postedMemberCount": {
+            "type": "number",
+            "description": "Members already funded by the partial posting action; the detail switcher hides them."
+          },
           "findings": {
             "description": "Import-time findings snapshot of the whole bill; the page keeps the ones belonging to this batch but still reports the bill-wide count.",
             "type": "array",
@@ -155564,6 +155895,7 @@
           "createdAt",
           "members",
           "heldMemberCount",
+          "postedMemberCount",
           "findings"
         ]
       },
@@ -156034,6 +156366,127 @@
           "settledMemberCount",
           "skippedGroupCount",
           "skippedMemberCount"
+        ]
+      },
+      "SlhReconciliationPostReconciledRequestDto": {
+        "type": "object",
+        "properties": {
+          "dryRun": {
+            "type": "boolean",
+            "default": true,
+            "description": "true 时只返回预检结果，不写资金/收款；省略时按 true 处理。"
+          }
+        }
+      },
+      "SlhReconciliationPostGroupDto": {
+        "type": "object",
+        "properties": {
+          "salesOrderId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "salesOrderNo": {
+            "type": "string",
+            "nullable": true
+          },
+          "memberIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "memberCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "settlementAmountCny": {
+            "type": "string",
+            "description": "组内有效结算金额合计（CNY，两位小数）。"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "READY",
+              "POSTED",
+              "SKIPPED"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "SOURCE_MISSING",
+              "NOT_ALL_RECONCILED",
+              "HELD",
+              "ALREADY_POSTED",
+              "ORDER_NOT_POSTABLE"
+            ],
+            "nullable": true
+          }
+        },
+        "required": [
+          "memberIds",
+          "memberCount",
+          "settlementAmountCny",
+          "status"
+        ]
+      },
+      "SlhReconciliationPostReconciledResultDto": {
+        "type": "object",
+        "properties": {
+          "batchId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "dryRun": {
+            "type": "boolean"
+          },
+          "groups": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SlhReconciliationPostGroupDto"
+            }
+          },
+          "readyGroupCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "readyMemberCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "postedGroupCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "postedMemberCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "skippedGroupCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "skippedMemberCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "autoCompleted": {
+            "type": "boolean",
+            "description": "本次执行后所有成员均已入账，并已自动完成批次。"
+          }
+        },
+        "required": [
+          "batchId",
+          "dryRun",
+          "groups",
+          "readyGroupCount",
+          "readyMemberCount",
+          "postedGroupCount",
+          "postedMemberCount",
+          "skippedGroupCount",
+          "skippedMemberCount",
+          "autoCompleted"
         ]
       },
       "SlhReconciliationSettlementRecordDto": {

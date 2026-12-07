@@ -14,6 +14,7 @@ import {
   SlhReconciliationBillOptionPageDto, SlhReconciliationBillOptionQueryDto,
   SlhReconciliationIssueCancelDto, SlhReconciliationIssueCreateDto, SlhReconciliationIssueSummaryDto,
   SlhReconciliationLoadingItemFixDto, SlhReconciliationLoadingItemFixResultDto,
+  SlhReconciliationPostReconciledRequestDto, SlhReconciliationPostReconciledResultDto,
   SlhReconciliationReconcilableCountsDto, SlhReconciliationReconcilableCountsRequestDto,
   SlhReconciliationRevertResultDto,
   SlhReconciliationSalesAmountAdjustDto, SlhReconciliationSalesAmountResultDto,
@@ -44,6 +45,7 @@ const settlementErrors: ApiContractErrorOptions[] = [
     'SLH_RECON_BATCH_NOT_IN_PROGRESS', 'SLH_RECON_BATCH_STATE_CHANGED', 'SLH_RECON_BATCH_IDEMPOTENCY_CONFLICT',
     'SLH_RECON_SETTLEMENT_SOURCE_MISSING', 'SLH_RECON_SETTLEMENT_RATE_UNAVAILABLE', 'SLH_RECON_SETTLEMENT_RATE_CHANGED',
     'SLH_RECON_SETTLEMENT_MISMATCH', 'SLH_RECON_SETTLEMENT_UNCHANGED', 'SLH_RECON_SETTLEMENT_KEY_REUSED',
+    'SLH_RECON_BATCH_ALREADY_POSTED',
     'SLH_RECON_SALES_CURRENCY_UNSUPPORTED',
   ] },
 ]
@@ -59,6 +61,7 @@ const completeErrors: ApiContractErrorOptions[] = [
   { status: 409, codes: [
     'SLH_RECON_BATCH_UNRECONCILED_MEMBERS', 'SLH_RECON_BATCH_PENDING_RECEIPTS',
     'SLH_RECON_SETTLEMENT_COD_OVERCOLLECTED', 'SLH_RECON_SALES_CURRENCY_UNSUPPORTED',
+    'SLH_RECON_BATCH_ALREADY_POSTED', 'SLH_RECON_SETTLEMENT_ORIGIN_ACCOUNT_MISSING',
   ] },
 ]
 /** 差异处置的新增失败出口：撤销核对、修正装柜/销售金额、挂起与取消问题单。 */
@@ -71,6 +74,7 @@ const exceptionErrors: ApiContractErrorOptions[] = [
     'SLH_RECON_SALES_PAYMENT_TERMS_MISMATCH', 'SLH_RECON_SALES_LINE_NOT_FOUND', 'SLH_RECON_SALES_LINE_DUPLICATED',
     'SLH_RECON_SALES_ORDER_STATE_CHANGED', 'SLH_RECON_SALES_ORDER_NOT_EDITABLE', 'SLH_RECON_SALES_AMOUNT_UNCHANGED',
     'SLH_RECON_SETTLEMENT_SOURCE_MISSING', 'SLH_RECON_SALES_CURRENCY_UNSUPPORTED',
+    'SLH_RECON_BATCH_ALREADY_POSTED',
   ] },
   { status: 422, codes: ['SLH_RECON_LOADING_ITEM_INVALID'] },
 ]
@@ -142,6 +146,17 @@ export class SlhReconciliationBatchController {
     @Req() request: object,
   ) {
     return this.auto.run(context(request), params.id, input)
+  }
+
+  // 入账已核对项：按订单组提前入账并回填 COD；全入账时同事务自动完成批次。
+  @Post(':id/post-reconciled') @HttpCode(200) @RequirePermissions('slh-bills:reconcile')
+  @ApiContractResponse({ status: 200, type: SlhReconciliationPostReconciledResultDto }) @contract('slh_reconciliation_post_reconciled', true, [notFound, ...settlementErrors, ...completeErrors])
+  postReconciled(
+    @Param() params: SlhReconciliationBatchIdDto,
+    @Body() input: SlhReconciliationPostReconciledRequestDto,
+    @Req() request: object,
+  ) {
+    return this.commands.postReconciled(context(request), params.id, input)
   }
 
   @Get(':id/settlements') @RequirePermissions('slh-bills:reconcile')

@@ -50,10 +50,11 @@ import {
 } from './slh-reconciliation-allocation.logic'
 import { SlhReconciliationBatchQueryService } from './slh-reconciliation-batch-query.service'
 import { SlhReconciliationIssueService } from './slh-reconciliation-issue.service'
-import { SlhReconciliationSettlementRateSourceDto } from './slh-reconciliation-batch.dto'
+import { SlhReconciliationPostGroupStatusDto, SlhReconciliationPostSkipReasonDto, SlhReconciliationSettlementRateSourceDto } from './slh-reconciliation-batch.dto'
 import { loadSettlementAllocationPartyIssuers, withSettlementAllocationPartyIssuers } from './slh-reconciliation-settlement-party-issuer'
 import type {
   SlhReconciliationBatchCreateDto, SlhReconciliationBatchDetailDto,
+  SlhReconciliationPostGroupDto, SlhReconciliationPostReconciledRequestDto, SlhReconciliationPostReconciledResultDto,
   SlhReconciliationSettlementAllocationDto,
   SlhReconciliationSettlementCreateDto, SlhReconciliationSettlementDto,
 } from './slh-reconciliation-batch.dto'
@@ -73,6 +74,47 @@ const COMPLETION_FEE_SUMMARY = '顺联航账单全流程金流费用'
 const COD_SETTLEMENT_PAYMENT_METHOD = 'BILL_COD_SETTLEMENT'
 /** 代收回填收款的固定备注。 */
 const COD_SETTLEMENT_PAYMENT_REMARK = 'COD代收货款顺联航账单结算'
+
+/** 完成/部分入账共用的批次读取形状：成员、有效结算与当前销售归属。 */
+const completionBatchSelect = {
+  id: true, batchNo: true, completedAt: true,
+  bill: { select: { slhBillNo: true } },
+  members: {
+    // 成员按账单行号排序：同一事务写入的成员行 created_at 完全相同，只用主键兜底
+    // 会让「费用归属哪一行」随随机 uuid 漂移；账单行号是用户可见的稳定顺序。
+    orderBy: [{ line: { lineNumber: 'asc' } }, { id: 'asc' }],
+    select: {
+      id: true, lineId: true, reconciledAt: true, fundPostedAt: true,
+      line: { select: { lineNumber: true } },
+      matchedLoadingItem: {
+        select: {
+          shipment: {
+            select: {
+              ownershipCurrent: { select: { ownerType: true, ownerSalesOrderId: true } },
+            },
+          },
+        },
+      },
+      settlements: {
+        where: { status: 'ACTIVE' },
+        orderBy: { createdAt: 'asc' },
+        select: {
+          id: true, salesOrderId: true, settlementAmountCny: true, paymentFeeAmountCny: true,
+          codAmountTwd: true, createdAt: true,
+          rateSource: true, foreignUnitsPerCny: true,
+          // 来源说明需要结算行上已冻结的账单/柜次/唛头，避免回查账单表。
+          slhBillNo: true, containerBatchNo: true, shipmentNo: true,
+          salesOrderNo: true, purchaseOrderNo: true, shippingMarkText: true,
+          allocationSnapshot: true,
+        },
+      },
+    },
+  },
+} satisfies Prisma.SlhReconciliationBatchSelect
+
+type CompletionBatchRow = Prisma.SlhReconciliationBatchGetPayload<{ select: typeof completionBatchSelect }>
+type CompletionMemberRow = CompletionBatchRow['members'][number]
+type CompletionSettlementEntry = { readonly member: CompletionMemberRow, readonly settlement: CompletionMemberRow['settlements'][number] }
 
 /**
  * 顺联航来源说明的公共部分：结算行已冻结账单号、柜次、货件与唛头，
@@ -145,6 +187,112 @@ interface CompletedBatchMemberRecord {
 type ReconciledMemberSettlement = {
   readonly member: CompletedBatchMemberRecord
   readonly settlement: CompletedBatchMemberRecord['settlements'][number]
+}
+
+interface PostGroupEvaluation {
+  readonly salesOrderId: string | null
+  readonly salesOrderNo: string | null
+  readonly members: readonly CompletionMemberRow[]
+  readonly memberIds: readonly string[]
+  readonly memberCount: number
+  readonly settlementAmountCny: string
+  readonly status: SlhReconciliationPostGroupStatusDto
+  readonly reason: SlhReconciliationPostSkipReasonDto | null
+}
+
+function currentOrderIdOf(member: CompletionMemberRow): string | null {
+  const current = member.matchedLoadingItem.shipment?.ownershipCurrent
+  return current?.ownerType === 'SALES_ORDER' ? current.ownerSalesOrderId : null
+}
+
+/** 入账分组以有效结算冻结的销售订单为准；未核对行才回落到当前归属。 */
+function postingOrderIdOf(member: CompletionMemberRow): string | null {
+  return member.settlements[0]?.salesOrderId ?? currentOrderIdOf(member)
+}
+
+function evaluatePostGroup(
+  salesOrderId: string | null,
+  members: readonly CompletionMemberRow[],
+  orderById: ReadonlyMap<string, { readonly orderNo: string, readonly currencyCode: string, readonly orderStatus: string }>,
+  heldMemberIds: ReadonlySet<string>,
+): PostGroupEvaluation {
+  const memberIds = members.map(member => member.id)
+  const settlementAmountCny = members
+    .flatMap(member => member.settlements)
+    .reduce((sum, settlement) => sum.add(settlement.settlementAmountCny ?? 0), new Prisma.Decimal(0))
+    .toFixed(2)
+  const base = {
+    salesOrderId,
+    salesOrderNo: salesOrderId === null ? null : orderById.get(salesOrderId)?.orderNo ?? null,
+    members,
+    memberIds,
+    memberCount: members.length,
+    settlementAmountCny,
+  }
+  const skip = (reason: SlhReconciliationPostSkipReasonDto): PostGroupEvaluation => ({
+    ...base,
+    status: SlhReconciliationPostGroupStatusDto.SKIPPED,
+    reason,
+  })
+  if (members.some(member => member.fundPostedAt !== null)) {
+    return skip(SlhReconciliationPostSkipReasonDto.ALREADY_POSTED)
+  }
+  if (members.some(member => heldMemberIds.has(member.id))) {
+    return skip(SlhReconciliationPostSkipReasonDto.HELD)
+  }
+  if (members.some(member => member.reconciledAt === null || member.settlements.length === 0)) {
+    return skip(SlhReconciliationPostSkipReasonDto.NOT_ALL_RECONCILED)
+  }
+  const order = salesOrderId === null ? undefined : orderById.get(salesOrderId)
+  if (order === undefined) {
+    return skip(SlhReconciliationPostSkipReasonDto.SOURCE_MISSING)
+  }
+  if (order.currencyCode !== 'TWD' || order.orderStatus === 'CANCELLED') {
+    return skip(SlhReconciliationPostSkipReasonDto.ORDER_NOT_POSTABLE)
+  }
+  return {
+    ...base,
+    status: SlhReconciliationPostGroupStatusDto.READY,
+    reason: null,
+  }
+}
+
+function buildPostResult(
+  batchId: string,
+  dryRun: boolean,
+  evaluations: readonly PostGroupEvaluation[],
+  postedMemberIds: ReadonlySet<string>,
+  autoCompleted: boolean,
+): SlhReconciliationPostReconciledResultDto {
+  const groups: SlhReconciliationPostGroupDto[] = evaluations.map((group) => {
+    const posted = group.memberIds.length > 0 && group.memberIds.every(id => postedMemberIds.has(id))
+    return {
+      salesOrderId: group.salesOrderId,
+      salesOrderNo: group.salesOrderNo,
+      memberIds: [...group.memberIds],
+      memberCount: group.memberCount,
+      settlementAmountCny: group.settlementAmountCny,
+      status: group.status === SlhReconciliationPostGroupStatusDto.READY
+        ? (posted ? SlhReconciliationPostGroupStatusDto.POSTED : SlhReconciliationPostGroupStatusDto.READY)
+        : SlhReconciliationPostGroupStatusDto.SKIPPED,
+      reason: group.reason,
+    }
+  })
+  const readyGroups = evaluations.filter(group => group.status === SlhReconciliationPostGroupStatusDto.READY)
+  const postedGroups = groups.filter(group => group.status === SlhReconciliationPostGroupStatusDto.POSTED)
+  const skippedGroups = groups.filter(group => group.status === SlhReconciliationPostGroupStatusDto.SKIPPED)
+  return {
+    batchId,
+    dryRun,
+    groups,
+    readyGroupCount: readyGroups.length,
+    readyMemberCount: readyGroups.reduce((sum, group) => sum + group.memberCount, 0),
+    postedGroupCount: postedGroups.length,
+    postedMemberCount: postedGroups.reduce((sum, group) => sum + group.memberCount, 0),
+    skippedGroupCount: skippedGroups.length,
+    skippedMemberCount: skippedGroups.reduce((sum, group) => sum + group.memberCount, 0),
+    autoCompleted,
+  }
 }
 
 const hash = (input: unknown) => createHash('sha256').update(JSON.stringify(input)).digest('hex')
@@ -321,32 +469,7 @@ export class SlhReconciliationBatchService {
         }
         const batch = await tx.slhReconciliationBatch.findUnique({
           where: { id: batchId },
-          select: {
-            id: true, batchNo: true, completedAt: true,
-            bill: { select: { slhBillNo: true } },
-            members: {
-              // 成员按账单行号排序：同一事务写入的成员行 created_at 完全相同，只用主键兜底
-              // 会让「费用归属哪一行」随随机 uuid 漂移；账单行号是用户可见的稳定顺序。
-              orderBy: [{ line: { lineNumber: 'asc' } }, { id: 'asc' }],
-              select: {
-                id: true, lineId: true, reconciledAt: true,
-                line: { select: { lineNumber: true } },
-                settlements: {
-                  where: { status: 'ACTIVE' },
-                  orderBy: { createdAt: 'asc' },
-                  select: {
-                    id: true, salesOrderId: true, settlementAmountCny: true, paymentFeeAmountCny: true,
-                    codAmountTwd: true, createdAt: true,
-                    rateSource: true, foreignUnitsPerCny: true,
-                    // 来源说明需要结算行上已冻结的账单/柜次/唛头，避免回查账单表。
-                    slhBillNo: true, containerBatchNo: true, shipmentNo: true,
-                    salesOrderNo: true, purchaseOrderNo: true, shippingMarkText: true,
-                    allocationSnapshot: true,
-                  },
-                },
-              },
-            },
-          },
+          select: completionBatchSelect,
         })
         if (!batch) {
           return slhReconciliationBatchFailure('SLH_RECON_BATCH_NOT_FOUND', '对账批次不存在', 404)
@@ -366,70 +489,30 @@ export class SlhReconciliationBatchService {
         if (reconciled.length !== reconciledMembers.length) {
           return slhReconciliationBatchFailure('SLH_RECON_BATCH_STATE_CHANGED', '批次核对留痕不完整，请刷新后重试', 409)
         }
+        // 已通过「入账已核对项」提前入账的行不再重复入账/回填；只有未入账行走原有完成回填。
+        const posted = reconciled.filter(entry => entry.member.fundPostedAt !== null)
+        const unposted = reconciled.filter(entry => entry.member.fundPostedAt === null)
+        const postedOrderIds = new Set(posted.map(entry => entry.settlement.salesOrderId))
+        if (unposted.some(entry => postedOrderIds.has(entry.settlement.salesOrderId))) {
+          return slhReconciliationBatchFailure('SLH_RECON_BATCH_STATE_CHANGED', '同一销售订单同时存在已入账与未入账行，请刷新后重试', 409)
+        }
         let postingBatchIds: readonly string[] = []
         let backfilledPaymentCount = 0
-        if (reconciled.length > 0) {
-          const writeBack = await this.postCompletionSettlement(tx, context, batch, reconciled)
+        if (unposted.length > 0) {
+          const writeBack = await this.postCompletionSettlement(tx, context, batch, unposted)
           if (writeBack.kind === 'REJECTED') {
             return writeBack
           }
           postingBatchIds = writeBack.postingBatchIds
           backfilledPaymentCount = writeBack.backfilledPaymentCount
         }
-        const completedAt = new Date()
-        await tx.slhReconciliationBatch.update({
-          where: { id: batchId },
-          data: {
-            completedAt, completedById: context.actorUserId,
-            updatedById: context.actorUserId, version: { increment: 1 },
-          },
+        await this.finalizeBatchCompletion(tx, context, batch, {
+          reconciled,
+          heldMemberCount,
+          postingBatchIds,
+          backfilledPaymentCount,
+          previouslyPostedMemberCount: posted.length,
         })
-        // 订单状态收敛必须放在批次标记完成之后：完成判定要求「该订单的所有批次都已结束」，
-        // 本批次刚结束的事实要先在同一事务里落库，再按订单重评（判决读的是事务内的先后状态）。
-        // 已在待对账且对账已完结（口径 R3）的订单会在此自动完成；其余停在待对账等下一次事件。
-        let autoCompletedOrderCount = 0
-        for (const orderId of [...new Set(reconciled.map(entry => entry.settlement.salesOrderId))].sort()) {
-          if (await this.salesOrderStates.advanceWhenEligible(tx, context, orderId, 'RECONCILIATION') === 'COMPLETED') {
-            autoCompletedOrderCount += 1
-          }
-        }
-        const settlementTotalCny = reconciled
-          .reduce((sum, entry) => sum.add(entry.settlement.settlementAmountCny ?? 0), new Prisma.Decimal(0))
-          .toFixed(2)
-        await this.audit.record(tx, {
-          eventType: 'SLH_RECONCILIATION_BATCH_COMPLETED', outcome: 'SUCCESS', actorType: 'USER',
-          actorUserId: context.actorUserId, requestId: context.requestId,
-          targetType: 'SLH_RECONCILIATION_BATCH', targetId: batchId,
-          metadata: {
-            batchNo: batch.batchNo, slhBillNo: batch.bill.slhBillNo,
-            memberCount: batch.members.length,
-            reconciledMemberCount: batch.members.filter(member => member.reconciledAt !== null).length,
-            heldMemberCount,
-            // 审计 metadata 只收标量：单笔入账直接记批次 id，多笔只记数量。
-            // 逐笔关联在资金侧可回查（资金批次的 business_id = 结算记录 id）。
-            fundPostingCount: postingBatchIds.length,
-            fundPostingBatchId: postingBatchIds.length === 1 ? postingBatchIds[0] ?? null : null,
-            backfilledPaymentCount,
-            autoCompletedOrderCount,
-          },
-        })
-        await this.notifications.publish({
-          eventType: 'SLH_RECONCILIATION_COMPLETED',
-          source: { type: 'SLH_RECONCILIATION_BATCH', id: batchId },
-          target: { kind: 'PERMISSION', permissionCode: 'slh-bills:reconcile' },
-          variables: {
-            batchNo: batch.batchNo,
-            completedAt: formatNotificationDateTime(completedAt),
-            fundPostingCount: postingBatchIds.length,
-            memberCount: batch.members.length,
-            reconciledMemberCount: batch.members.filter(member => member.reconciledAt !== null).length,
-            settlementTotalCny,
-            slhBillNo: batch.bill.slhBillNo,
-          },
-          dedupeKey: `slh-reconciliation-completed:${batchId}`,
-          priority: 'NORMAL',
-          requestedByUserId: context.actorUserId,
-        }, { transaction: tx })
         return null
       }, { timeout: 60_000 })
       if (rejection !== null) {
@@ -438,6 +521,192 @@ export class SlhReconciliationBatchService {
       return await this.queries.detail(batchId)
     }
     catch (error) { return mapSlhReconciliationBatchError(error) }
+  }
+
+  /**
+   * 入账已核对项：按订单组把已核对且未入账的行提前入账并回填 COD，不完成批次。
+   * 整次请求一个事务：任一订单组入账失败则全部回滚；执行后若所有成员均已入账则同事务收尾完成批次。
+   */
+  async postReconciled(
+    context: SlhReconciliationBatchCommandContext,
+    id: string,
+    input: SlhReconciliationPostReconciledRequestDto,
+  ): Promise<SlhReconciliationPostReconciledResultDto> {
+    const batchId = slhReconciliationBatchUuid(id)
+    const dryRun = input.dryRun !== false
+    try {
+      return await this.prisma.$transaction(async (tx) => {
+        await applyTransactionTimeouts(tx)
+        await this.authorize(tx, context.actorUserId, PERMISSION)
+        const lockedBatch = await tx.$queryRaw<Array<{ id: string, completed_at: Date | null }>>(Prisma.sql`
+          SELECT "id", "completed_at"
+          FROM "slh_reconciliation_batches"
+          WHERE "id" = ${batchId}::uuid
+          FOR UPDATE
+        `)
+        const batchRow = lockedBatch[0]
+        if (batchRow === undefined) {
+          return slhReconciliationBatchFailure('SLH_RECON_BATCH_NOT_FOUND', '对账批次不存在', 404)
+        }
+        if (batchRow.completed_at !== null) {
+          return slhReconciliationBatchFailure('SLH_RECON_BATCH_NOT_IN_PROGRESS', '该批次已经结束', 409)
+        }
+        const batch = await tx.slhReconciliationBatch.findUnique({
+          where: { id: batchId },
+          select: completionBatchSelect,
+        })
+        if (batch === null) {
+          return slhReconciliationBatchFailure('SLH_RECON_BATCH_NOT_FOUND', '对账批次不存在', 404)
+        }
+        const openIssues = await tx.slhReconciliationIssue.findMany({
+          where: { batchId, status: 'OPEN' },
+          select: { batchLineId: true },
+        })
+        const heldMemberIds = new Set(openIssues.map(issue => issue.batchLineId))
+        const orderIds = [...new Set(batch.members
+          .map(member => postingOrderIdOf(member))
+          .filter((value): value is string => value !== null))]
+        const orders = await tx.salesOrder.findMany({
+          where: { id: { in: orderIds } },
+          select: { id: true, orderNo: true, currencyCode: true, orderStatus: true },
+        })
+        const orderById = new Map(orders.map(order => [order.id, order]))
+        const grouped = new Map<string, CompletionMemberRow[]>()
+        for (const member of batch.members) {
+          const orderId = postingOrderIdOf(member)
+          const key = orderId ?? '__missing__'
+          const existing = grouped.get(key)
+          if (existing === undefined) {
+            grouped.set(key, [member])
+          }
+          else {
+            existing.push(member)
+          }
+        }
+        const evaluations = [...grouped.entries()]
+          .map(([orderId, members]) => evaluatePostGroup(orderId === '__missing__' ? null : orderId, members, orderById, heldMemberIds))
+          .sort((left, right) => (left.salesOrderNo ?? '~') < (right.salesOrderNo ?? '~') ? -1 : 1)
+        const ready = evaluations.filter(group => group.status === SlhReconciliationPostGroupStatusDto.READY)
+        if (dryRun) {
+          return buildPostResult(batchId, true, evaluations, new Set(), false)
+        }
+        const postedMemberIds = new Set<string>()
+        let postingBatchIds: readonly string[] = []
+        let backfilledPaymentCount = 0
+        let autoCompleted = false
+        const previouslyPostedMemberCount = batch.members.filter(member => member.fundPostedAt !== null).length
+        if (ready.length > 0) {
+          const entries = ready.flatMap(group => group.members.flatMap(member => (
+            member.settlements.map(settlement => ({ member, settlement }))
+          )))
+          const writeBack = await this.postCompletionSettlement(tx, context, batch, entries)
+          if (writeBack.kind === 'REJECTED') {
+            return slhReconciliationBatchFailure(writeBack.code, writeBack.message, 409)
+          }
+          postingBatchIds = writeBack.postingBatchIds
+          backfilledPaymentCount = writeBack.backfilledPaymentCount
+          const postedAt = new Date()
+          const memberIds = ready.flatMap(group => group.members.map(member => member.id))
+          await tx.slhReconciliationBatchLine.updateMany({
+            where: { id: { in: memberIds }, fundPostedAt: null },
+            data: { fundPostedAt: postedAt, fundPostedById: context.actorUserId },
+          })
+          for (const memberId of memberIds) {
+            postedMemberIds.add(memberId)
+          }
+        }
+        // 所有成员都已入账（没有挂起/未核对）时同事务收尾：不再做任何资金动作，只标记完成。
+        if (batch.members.every(member => member.fundPostedAt !== null || postedMemberIds.has(member.id))) {
+          const reconciled = batch.members.flatMap(member => (
+            member.settlements.map(settlement => ({ member, settlement }))
+          ))
+          if (reconciled.length !== batch.members.length) {
+            return slhReconciliationBatchFailure('SLH_RECON_BATCH_STATE_CHANGED', '批次核对留痕不完整，请刷新后重试', 409)
+          }
+          await this.finalizeBatchCompletion(tx, context, batch, {
+            reconciled,
+            heldMemberCount: 0,
+            postingBatchIds,
+            backfilledPaymentCount,
+            previouslyPostedMemberCount,
+          })
+          autoCompleted = true
+        }
+        return buildPostResult(batchId, false, evaluations, postedMemberIds, autoCompleted)
+      }, { timeout: 60_000 })
+    }
+    catch (error) { return mapSlhReconciliationBatchError(error) }
+  }
+
+  /** 收尾完成：只标记批次完成、推进订单状态、写完成审计与通知；不碰资金与收款。 */
+  private async finalizeBatchCompletion(
+    tx: Prisma.TransactionClient,
+    context: SlhReconciliationBatchCommandContext,
+    batch: CompletionBatchRow,
+    input: {
+      readonly reconciled: readonly CompletionSettlementEntry[]
+      readonly heldMemberCount: number
+      readonly postingBatchIds: readonly string[]
+      readonly backfilledPaymentCount: number
+      readonly previouslyPostedMemberCount: number
+    },
+  ): Promise<void> {
+    const completedAt = new Date()
+    await tx.slhReconciliationBatch.update({
+      where: { id: batch.id },
+      data: {
+        completedAt, completedById: context.actorUserId,
+        updatedById: context.actorUserId, version: { increment: 1 },
+      },
+    })
+    // 订单状态收敛必须放在批次标记完成之后：完成判定要求「该订单的所有批次都已结束」，
+    // 本批次刚结束的事实要先在同一事务里落库，再按订单重评（判决读的是事务内的先后状态）。
+    // 已在待对账且对账已完结（口径 R3）的订单会在此自动完成；其余停在待对账等下一次事件。
+    let autoCompletedOrderCount = 0
+    for (const orderId of [...new Set(input.reconciled.map(entry => entry.settlement.salesOrderId))].sort()) {
+      if (await this.salesOrderStates.advanceWhenEligible(tx, context, orderId, 'RECONCILIATION') === 'COMPLETED') {
+        autoCompletedOrderCount += 1
+      }
+    }
+    const settlementTotalCny = input.reconciled
+      .reduce((sum, entry) => sum.add(entry.settlement.settlementAmountCny ?? 0), new Prisma.Decimal(0))
+      .toFixed(2)
+    const reconciledMemberCount = batch.members.filter(member => member.reconciledAt !== null).length
+    await this.audit.record(tx, {
+      eventType: 'SLH_RECONCILIATION_BATCH_COMPLETED', outcome: 'SUCCESS', actorType: 'USER',
+      actorUserId: context.actorUserId, requestId: context.requestId,
+      targetType: 'SLH_RECONCILIATION_BATCH', targetId: batch.id,
+      metadata: {
+        batchNo: batch.batchNo, slhBillNo: batch.bill.slhBillNo,
+        memberCount: batch.members.length,
+        reconciledMemberCount,
+        heldMemberCount: input.heldMemberCount,
+        // 审计 metadata 只收标量：单笔入账直接记批次 id，多笔只记数量。
+        // 逐笔关联在资金侧可回查（资金批次的 business_id = 结算记录 id）。
+        fundPostingCount: input.postingBatchIds.length,
+        fundPostingBatchId: input.postingBatchIds.length === 1 ? input.postingBatchIds[0] ?? null : null,
+        backfilledPaymentCount: input.backfilledPaymentCount,
+        previouslyPostedMemberCount: input.previouslyPostedMemberCount,
+        autoCompletedOrderCount,
+      },
+    })
+    await this.notifications.publish({
+      eventType: 'SLH_RECONCILIATION_COMPLETED',
+      source: { type: 'SLH_RECONCILIATION_BATCH', id: batch.id },
+      target: { kind: 'PERMISSION', permissionCode: 'slh-bills:reconcile' },
+      variables: {
+        batchNo: batch.batchNo,
+        completedAt: formatNotificationDateTime(completedAt),
+        fundPostingCount: input.postingBatchIds.length,
+        memberCount: batch.members.length,
+        reconciledMemberCount,
+        settlementTotalCny,
+        slhBillNo: batch.bill.slhBillNo,
+      },
+      dedupeKey: `slh-reconciliation-completed:${batch.id}`,
+      priority: 'NORMAL',
+      requestedByUserId: context.actorUserId,
+    }, { transaction: tx })
   }
 
   /**
@@ -1002,7 +1271,7 @@ export class SlhReconciliationBatchService {
             members: {
               where: { id: batchLineId },
               select: {
-                id: true, lineId: true, reconciledAt: true,
+                id: true, lineId: true, reconciledAt: true, fundPostedAt: true,
                 line: {
                   select: {
                     reconciledAt: true, codAmountTwd: true, ntdSurchargeAmountTwd: true,
@@ -1047,6 +1316,9 @@ export class SlhReconciliationBatchService {
         const member = batch?.members[0]
         if (batch === null || member === undefined) {
           return slhReconciliationBatchFailure('SLH_RECON_BATCH_NOT_FOUND', '批次成员行不存在', 404)
+        }
+        if (member.fundPostedAt !== null) {
+          return slhReconciliationBatchFailure('SLH_RECON_BATCH_ALREADY_POSTED', '该行已入账，不能再重新结算', 409)
         }
         const purchaseOrder = member.matchedLoadingItem.shipment?.purchaseOrder ?? null
         const salesOrder = purchaseOrder?.salesOrder ?? null

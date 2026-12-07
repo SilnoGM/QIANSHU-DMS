@@ -386,6 +386,9 @@ export class SlhReconciliationBatchMemberDto extends SlhBillLineDto {
   /** 已核对行的有效结算来源：MANUAL 手动确认，AUTO 自动对账；未核对为 null。 */
   @ApiPropertyOptional({ enum: SlhReconciliationSettlementOriginDto, nullable: true })
   settlementOrigin?: SlhReconciliationSettlementOriginDto | null
+  /** 已通过「入账已核对项」完成资金入账与 COD 回填的时刻；未入账为 null。 */
+  @ApiPropertyOptional({ type: 'string', nullable: true }) fundPostedAt?: string | null
+  @ApiPropertyOptional({ type: 'string', nullable: true }) fundPostedByDisplayName?: string | null
   /** 当前 OPEN 问题单摘要；存在即为「已挂起」，完成批次时允许跳过这一行。 */
   @ApiPropertyOptional({ type: () => SlhReconciliationIssueSummaryDto, nullable: true }) issue?: SlhReconciliationIssueSummaryDto | null
 }
@@ -403,6 +406,7 @@ export class SlhReconciliationIssueSummaryDto {
 export class SlhReconciliationBatchDetailDto extends SlhReconciliationBatchListItemDto {
   @ApiProperty({ type: [SlhReconciliationBatchMemberDto], description: 'Only the lines matched at creation time; other bill lines never appear here.' }) members!: SlhReconciliationBatchMemberDto[]
   @ApiProperty({ description: 'Members held by an open issue; they are allowed to skip the completion gate.' }) heldMemberCount!: number
+  @ApiProperty({ description: 'Members already funded by the partial posting action; the detail switcher hides them.' }) postedMemberCount!: number
   @ApiProperty({ type: [SlhBillFindingDto], description: 'Import-time findings snapshot of the whole bill; the page keeps the ones belonging to this batch but still reports the bill-wide count.' }) findings!: SlhBillFindingDto[]
 }
 
@@ -704,6 +708,53 @@ export class SlhReconciliationIssuePageDto {
   @ApiProperty() pageSize!: number
   @ApiProperty({ type: [SlhReconciliationIssueStatusCountDto], description: '状态计数与当前关键词、归因筛选同口径，忽略状态筛选。' })
   statusCounts!: SlhReconciliationIssueStatusCountDto[]
+}
+
+/** 部分入账的订单组状态：预检只有 READY/SKIPPED，执行后 READY 变为 POSTED。 */
+export enum SlhReconciliationPostGroupStatusDto {
+  READY = 'READY',
+  POSTED = 'POSTED',
+  SKIPPED = 'SKIPPED',
+}
+
+/** 订单组不能先入账的原因；前端按码翻译。 */
+export enum SlhReconciliationPostSkipReasonDto {
+  SOURCE_MISSING = 'SOURCE_MISSING',
+  NOT_ALL_RECONCILED = 'NOT_ALL_RECONCILED',
+  HELD = 'HELD',
+  ALREADY_POSTED = 'ALREADY_POSTED',
+  ORDER_NOT_POSTABLE = 'ORDER_NOT_POSTABLE',
+}
+
+/** 部分入账请求：dryRun 默认 true，只预检不写资金与 COD；执行显式传 false。 */
+export class SlhReconciliationPostReconciledRequestDto {
+  @ApiPropertyOptional({ default: true, description: 'true 时只返回预检结果，不写资金/收款；省略时按 true 处理。' })
+  @IsOptional() @IsBoolean() dryRun?: boolean
+}
+
+/** 一个当前销售归属订单的部分入账结果。 */
+export class SlhReconciliationPostGroupDto {
+  @ApiPropertyOptional({ type: 'string', format: 'uuid', nullable: true }) salesOrderId!: string | null
+  @ApiPropertyOptional({ type: 'string', nullable: true }) salesOrderNo!: string | null
+  @ApiProperty({ type: [String] }) memberIds!: string[]
+  @ApiProperty({ type: 'integer', minimum: 0 }) memberCount!: number
+  @ApiProperty({ type: 'string', description: '组内有效结算金额合计（CNY，两位小数）。' }) settlementAmountCny!: string
+  @ApiProperty({ enum: SlhReconciliationPostGroupStatusDto }) status!: SlhReconciliationPostGroupStatusDto
+  @ApiPropertyOptional({ enum: SlhReconciliationPostSkipReasonDto, nullable: true }) reason!: SlhReconciliationPostSkipReasonDto | null
+}
+
+/** 部分入账结果：执行时若所有成员都已入账，autoCompleted 为 true 并同步完成批次。 */
+export class SlhReconciliationPostReconciledResultDto {
+  @ApiProperty({ format: 'uuid' }) batchId!: string
+  @ApiProperty() dryRun!: boolean
+  @ApiProperty({ type: [SlhReconciliationPostGroupDto] }) groups!: SlhReconciliationPostGroupDto[]
+  @ApiProperty({ type: 'integer', minimum: 0 }) readyGroupCount!: number
+  @ApiProperty({ type: 'integer', minimum: 0 }) readyMemberCount!: number
+  @ApiProperty({ type: 'integer', minimum: 0 }) postedGroupCount!: number
+  @ApiProperty({ type: 'integer', minimum: 0 }) postedMemberCount!: number
+  @ApiProperty({ type: 'integer', minimum: 0 }) skippedGroupCount!: number
+  @ApiProperty({ type: 'integer', minimum: 0 }) skippedMemberCount!: number
+  @ApiProperty({ description: '本次执行后所有成员均已入账，并已自动完成批次。' }) autoCompleted!: boolean
 }
 
 /** 自动对账的订单组状态：预检只有 READY/SKIPPED，执行后 READY 变为 SETTLED。 */

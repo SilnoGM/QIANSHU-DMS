@@ -877,6 +877,7 @@ model User {
   reconciliationBatchesUpdated SlhReconciliationBatch[] @relation("SlhReconciliationBatchUpdatedBy")
   reconciliationBatchesCompleted SlhReconciliationBatch[] @relation("SlhReconciliationBatchCompletedBy")
   reconciliationBatchLinesReconciled SlhReconciliationBatchLine[] @relation("SlhReconciliationBatchLineReconciledBy")
+  reconciliationBatchLinesFundPosted SlhReconciliationBatchLine[] @relation("SlhReconciliationBatchLineFundPostedBy")
   reconciliationSettlementsCreated SlhReconciliationSettlement[] @relation("SlhReconciliationSettlementCreatedBy")
   reconciliationIssuesCreated SlhReconciliationIssue[] @relation("SlhReconciliationIssueCreatedBy")
   reconciliationIssuesResolved SlhReconciliationIssue[] @relation("SlhReconciliationIssueResolvedBy")
@@ -3422,17 +3423,22 @@ model SlhReconciliationBatchLine {
   matchSource SlhBillLineMatchSource @map("match_source")
   reconciledAt DateTime? @map("reconciled_at") @db.Timestamptz(6)
   reconciledById String? @map("reconciled_by_id") @db.Uuid
+  /// 已通过「入账已核对项」完成资金入账与 COD 回填的时刻；入账后该行不可再撤销或修正。
+  fundPostedAt DateTime? @map("fund_posted_at") @db.Timestamptz(6)
+  fundPostedById String? @map("fund_posted_by_id") @db.Uuid
   createdAt DateTime @map("created_at") @default(now()) @db.Timestamptz(6)
 
   batch SlhReconciliationBatch @relation(fields: [batchId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   line SlhBillLine @relation(fields: [lineId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   matchedLoadingItem ContainerLoadingItem @relation(fields: [matchedLoadingItemId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   reconciledBy User? @relation("SlhReconciliationBatchLineReconciledBy", fields: [reconciledById], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  fundPostedBy User? @relation("SlhReconciliationBatchLineFundPostedBy", fields: [fundPostedById], references: [id], onDelete: Restrict, onUpdate: Restrict)
 
   @@unique([batchId, lineId], map: "slh_reconciliation_batch_lines_batch_line_key")
   @@index([lineId], map: "slh_reconciliation_batch_lines_line_idx")
   @@index([matchedLoadingItemId], map: "slh_reconciliation_batch_lines_loading_item_idx")
   @@index([batchId, reconciledAt], map: "slh_reconciliation_batch_lines_batch_reconciled_idx")
+  @@index([batchId, fundPostedAt], map: "slh_reconciliation_batch_lines_batch_fund_posted_idx")
   settlements SlhReconciliationSettlement[]
   issues SlhReconciliationIssue[]
   @@map("slh_reconciliation_batch_lines")
