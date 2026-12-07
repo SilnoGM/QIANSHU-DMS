@@ -188,10 +188,8 @@ onDeactivated(() => {
             {{ t('containerPage.retry') }}
           </FaButton>
         </div>
-        <div class="mb-4 flex flex-wrap gap-3 items-center">
-          <QsStatusSwitchToolbar :model-value="statusFilter" :items="statusTabs" :aria-label="t('containerPage.statusFilterLabel')" @update:model-value="selectStatus" />
-          <!-- 口径说明：柜次页只在批次完成后才算已对账，避免与账单管理页「核对即已对账」混淆。 -->
-          <span class="qs-type-meta text-muted-foreground hidden md:inline">{{ t('containerPage.reconciliationHint') }}</span>
+        <div class="mb-4">
+          <QsStatusSwitchToolbar :model-value="statusFilter" :items="statusTabs" :aria-label="t('containerPage.statusFilterLabel')" stretch @update:model-value="selectStatus" />
         </div>
         <QsGenericTable
           v-model:page="page" v-model:page-size="pageSize" v-model:search="search" v-model:filters="filters"
