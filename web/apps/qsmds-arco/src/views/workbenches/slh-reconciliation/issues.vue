@@ -271,7 +271,7 @@ onBeforeUnmount(() => {
               <QsPersonDisplay
                 :display-name="row.original.createdByDisplayName"
                 :avatar-url="row.original.createdByAvatarUrl"
-                size="md"
+                size="sm"
               />
             </QsTableStackedLine>
             <QsTableStackedLine content-class="qs-type-meta text-muted-foreground">
@@ -287,7 +287,7 @@ onBeforeUnmount(() => {
                 v-if="row.original.resolvedByDisplayName"
                 :display-name="row.original.resolvedByDisplayName"
                 :avatar-url="row.original.resolvedByAvatarUrl"
-                size="md"
+                size="sm"
               />
               <span v-else class="text-muted-foreground">{{ t('slhBill.valueMissing') }}</span>
             </QsTableStackedLine>

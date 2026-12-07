@@ -80,7 +80,7 @@ function statusTone(status: SlhReconciliationIssueListItemDto['status']): QsStat
               <QsPersonDisplay
                 :display-name="issue.createdByDisplayName"
                 :avatar-url="issue.createdByAvatarUrl"
-                size="md"
+                size="sm"
               />
             </dd>
           </div>
@@ -161,7 +161,7 @@ function statusTone(status: SlhReconciliationIssueListItemDto['status']): QsStat
                 v-if="issue.resolvedByDisplayName"
                 :display-name="issue.resolvedByDisplayName"
                 :avatar-url="issue.resolvedByAvatarUrl"
-                size="md"
+                size="sm"
               />
               <span v-else class="text-muted-foreground">{{ t('slhBill.valueMissing') }}</span>
             </dd>

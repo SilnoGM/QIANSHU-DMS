@@ -46,7 +46,7 @@ test('财务和采运工作台需要准入码，组内入口再按业务权限�
   assert.deepEqual(visiblePaths([FINANCE_WORKBENCH_PERMISSION, 'packaging-costs:read']), ['/qs-finance/realtime-payments/packaging-payments'])
   assert.deepEqual(visiblePaths([FINANCE_WORKBENCH_PERMISSION, 'purchase-orders:payment']), ['/qs-finance/realtime-payments/purchase-payments'])
   assert.deepEqual(visiblePaths([FINANCE_WORKBENCH_PERMISSION, 'slh-bills:read']), ['/qs-finance/bill-reconciliation/slh-bill-management'])
-  assert.deepEqual(visiblePaths([FINANCE_WORKBENCH_PERMISSION, 'slh-bills:reconcile']), ['/qs-finance/bill-reconciliation/slh-bill-reconciliation'])
+  assert.deepEqual(visiblePaths([FINANCE_WORKBENCH_PERMISSION, 'slh-bills:reconcile']), ['/qs-finance/bill-reconciliation/slh-bill-reconciliation', '/qs-finance/bill-reconciliation/slh-reconciliation-issues'])
   // 发票管理：菜单只看审批那一个叶子，只读码放行不了菜单；运营侧的提交码更不该放行财务入口。
   assert.deepEqual(visiblePaths([FINANCE_WORKBENCH_PERMISSION, 'invoice-requests:review']), ['/qs-finance/invoices/approval'])
   assert.deepEqual(visiblePaths([FINANCE_WORKBENCH_PERMISSION, 'invoice-requests:read']), [])
@@ -78,6 +78,7 @@ test('海运对账入口排在财务菜单最后，管理页与对账页各用�
   assert.deepEqual(leaves.filter(leaf => leaf.meta?.menu !== false).map(leaf => [leaf.path, leaf.name, leaf.meta?.title, leaf.meta?.icon, leaf.meta?.auth]), [
     ['slh-bill-management', 'qsFinanceBillReconciliationSlhBillManagement', 'workbench.slhBillManagement', 'qs-bill-management', 'slh-bills:read'],
     ['slh-bill-reconciliation', 'qsFinanceBillReconciliationSlhBillReconciliation', 'workbench.slhBillReconciliation', 'qs-bill-reconciliation-check', 'slh-bills:reconcile'],
+    ['slh-reconciliation-issues', 'qsFinanceBillReconciliationSlhReconciliationIssues', 'workbench.slhReconciliationIssues', 'qs-bill-reconciliation-x', 'slh-bills:reconcile'],
   ])
   for (const leaf of leaves) {
     // 对账仍沿用占位页；账单管理已替换为真实页面，两者都保持叶子形状。
@@ -180,11 +181,11 @@ test('采运柜次按渠道分为顺联航与优集两组，组内页面继续�
 test('财务分为实时收付、发票管理、账户管理、海快对账与海运对账，叶子路由保留独立权限', () => {
   assert.deepEqual(financeWorkbench.children.map(route => route.path), ['/qs-finance/realtime-payments', '/qs-finance/invoices', '/qs-finance/fund-accounts', '/qs-finance/sea-express', '/qs-finance/bill-reconciliation'])
   const routes = financeWorkbench.children.flatMap(route => route.children ?? [])
-  // 海运对账分组新增导入与详情两个隐藏叶子；组内对账新增对账详情一个隐藏叶子；
+  // 海运对账分组新增挂起单可见叶子与导入/详情隐藏叶子；组内对账新增对账详情一个隐藏叶子；
   // 发票管理分组只有一个可见叶子：只读详情并入了共用抽屉，不占独立路由；
   // 账户管理分组新增账户提款审批可见叶子与审批详情隐藏叶子；采购付款新增记录页隐藏叶子；
   // 实收实付新增广告充值列表与隐藏详情两个叶子。
-  assert.equal(new Set(routes.map(route => route.name)).size, 22)
+  assert.equal(new Set(routes.map(route => route.name)).size, 23)
   const advertisingRecharges = routes.find(route => route.name === 'qsFinanceRealtimeAdvertisingRecharges')
   assert.equal(advertisingRecharges?.path, 'advertising-recharges')
   assert.equal(advertisingRecharges?.meta?.auth, 'advertising-recharges:read')
