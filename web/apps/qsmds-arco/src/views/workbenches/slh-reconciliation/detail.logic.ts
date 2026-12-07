@@ -19,13 +19,15 @@ import {
 export type SlhReconciliationTranslate = (key: string, params?: Record<string, unknown>) => string
 
 /**
- * 明细行三态 → 切换器语义色：未对账红、已对账绿、已挂起橙。
- * 挂起由成员行上的 OPEN 问题单派生，不改变账单三态（挂起仍是未对账）。
+ * 明细行四态 → 切换器语义色：等待核对琥珀、挂起红、自动/手动核对均绿。
+ * 挂起由成员行上的 OPEN 问题单派生，不改变账单三态（挂起仍是未对账）；
+ * 已核对再按有效结算的 origin 区分自动与手动。
  */
 export const SLH_RECONCILIATION_LINE_TONES: Readonly<Record<string, QsReconciliationLineSwitcherTone>> = {
-  PENDING: 'danger',
-  RECONCILED: 'success',
-  HELD: 'warning',
+  PENDING: 'warning',
+  HELD: 'danger',
+  AUTO_RECONCILED: 'success',
+  MANUAL_RECONCILED: 'success',
 }
 
 /** 这一行是否已挂起：存在 OPEN 问题单即视为挂起，允许完成批次时跳过。 */
@@ -47,6 +49,12 @@ export function buildSlhReconciliationLineItems(
   const missing = translate('slhBill.valueMissing')
   return members.map((member) => {
     const held = isSlhReconciliationMemberHeld(member)
+    const reconciled = isSlhReconciliationMemberReconciled(member)
+    const status = held
+      ? 'HELD'
+      : reconciled
+        ? (member.settlementOrigin === 'AUTO' ? 'AUTO_RECONCILED' : 'MANUAL_RECONCILED')
+        : 'PENDING'
     return {
       value: member.lineId,
       label: member.shippingMarkText === null
@@ -54,10 +62,8 @@ export function buildSlhReconciliationLineItems(
         || member.shippingMarkText.trim() === ''
         ? missing
         : member.shippingMarkText,
-      status: held ? 'HELD' : member.reconciliationStatus,
-      statusLabel: translate(held
-        ? 'slhReconciliation.detail.issueHeld'
-        : `slhBill.reconciliationStatus.${member.reconciliationStatus}`),
+      status,
+      statusLabel: translate(`slhReconciliation.detail.lineStatus.${status}`),
     }
   })
 }

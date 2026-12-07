@@ -542,6 +542,12 @@
       "recheckTitle": "該明細已核對過，是否需要重新核對？",
       "recheckHint": "重新核對會寫入一條新的結算記錄，並把上一條置為「已被取代」。",
       "recheckConfirm": "重新核對",
+      "lineStatus": {
+        "AUTO_RECONCILED": "自動",
+        "MANUAL_RECONCILED": "手動",
+        "HELD": "掛起",
+        "PENDING": "等待"
+      },
       "issueHeld": "已掛起"
     },
     "exception": {

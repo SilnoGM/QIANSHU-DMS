@@ -1419,19 +1419,27 @@ test('切换器项：value 用明细行 id、label 用唛头、挂起优先于�
         createdAt: '2026-04-01T00:00:00.000Z',
       },
     }),
+    memberFixture({ lineId: 'line-5', reconciliationStatus: 'RECONCILED', settlementOrigin: 'AUTO' }),
   ], echoKey)
 
   assert.deepEqual(items, [
-    { value: 'line-1', label: 'J-070924', status: 'PENDING', statusLabel: '[slhBill.reconciliationStatus.PENDING]' },
-    // 缺唛头与账单明细列同一口径：显示占位符而不是空标签。
-    { value: 'line-2', label: '[slhBill.valueMissing]', status: 'RECONCILED', statusLabel: '[slhBill.reconciliationStatus.RECONCILED]' },
-    { value: 'line-3', label: '[slhBill.valueMissing]', status: 'PENDING', statusLabel: '[slhBill.reconciliationStatus.PENDING]' },
-    // 挂起优先：即使未核对，切换器也显示橙色「已挂起」。
-    { value: 'line-4', label: 'J-070924', status: 'HELD', statusLabel: '[slhReconciliation.detail.issueHeld]' },
+    { value: 'line-1', label: 'J-070924', status: 'PENDING', statusLabel: '[slhReconciliation.detail.lineStatus.PENDING]' },
+    // 缺唛头与账单明细列同一口径：显示占位符而不是空标签；旧记录没有 origin 时按手动处理。
+    { value: 'line-2', label: '[slhBill.valueMissing]', status: 'MANUAL_RECONCILED', statusLabel: '[slhReconciliation.detail.lineStatus.MANUAL_RECONCILED]' },
+    { value: 'line-3', label: '[slhBill.valueMissing]', status: 'PENDING', statusLabel: '[slhReconciliation.detail.lineStatus.PENDING]' },
+    // 挂起优先：即使未核对，切换器也显示红色「挂起」。
+    { value: 'line-4', label: 'J-070924', status: 'HELD', statusLabel: '[slhReconciliation.detail.lineStatus.HELD]' },
+    // 已核对按有效结算来源区分自动与手动，两者都是绿色。
+    { value: 'line-5', label: 'J-070924', status: 'AUTO_RECONCILED', statusLabel: '[slhReconciliation.detail.lineStatus.AUTO_RECONCILED]' },
   ])
   assert.deepEqual(buildSlhReconciliationLineItems([], echoKey), [])
-  // 状态色登记三种取值；新增状态必须同时给出语义色，否则会静默变灰。
-  assert.deepEqual(SLH_RECONCILIATION_LINE_TONES, { PENDING: 'danger', RECONCILED: 'success', HELD: 'warning' })
+  // 状态色登记四类取值；新增状态必须同时给出语义色，否则会静默变灰。
+  assert.deepEqual(SLH_RECONCILIATION_LINE_TONES, {
+    PENDING: 'warning',
+    HELD: 'danger',
+    AUTO_RECONCILED: 'success',
+    MANUAL_RECONCILED: 'success',
+  })
 })
 
 test('选中行解析：命中返回成员，找不到、未选中或空批次都返回 null', () => {
@@ -2378,6 +2386,7 @@ test('自动对账：详情页按钮打开预检弹窗，确认后只结算不�
       'SETTLEMENT_FAILED',
     ])
     assertTranslated(message.slhReconciliation.autoReconcile.rateSource, ['SYSTEM', 'EMBEDDED', 'MANUAL'])
+    assertTranslated(message.slhReconciliation.detail.lineStatus, ['AUTO_RECONCILED', 'MANUAL_RECONCILED', 'HELD', 'PENDING'])
     assertTranslated(message.slhReconciliation.records, ['rateSourceManualShort'])
   }
 })

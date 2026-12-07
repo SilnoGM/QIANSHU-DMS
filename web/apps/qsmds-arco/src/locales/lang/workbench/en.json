@@ -542,6 +542,12 @@
       "recheckTitle": "This row was already reconciled. Reconcile it again?",
       "recheckHint": "Reconciling again records a new settlement and marks the previous one as superseded.",
       "recheckConfirm": "Reconcile again",
+      "lineStatus": {
+        "AUTO_RECONCILED": "Auto",
+        "MANUAL_RECONCILED": "Manual",
+        "HELD": "Held",
+        "PENDING": "Waiting"
+      },
       "issueHeld": "Held"
     },
     "exception": {
