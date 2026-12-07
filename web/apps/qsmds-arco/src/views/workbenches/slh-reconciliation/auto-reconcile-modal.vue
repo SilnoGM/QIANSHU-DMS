@@ -262,6 +262,13 @@ onBeforeUnmount(() => {
               </span>
             </div>
             <div class="qs-type-meta text-muted-foreground mt-2 flex flex-wrap gap-x-4 gap-y-1 items-center">
+              <span>
+                {{ t('slhReconciliation.autoReconcile.shippingMarks', {
+                  marks: group.shippingMarkTexts.length > 0
+                    ? group.shippingMarkTexts.join('、')
+                    : t('slhBill.valueMissing'),
+                }) }}
+              </span>
               <span class="inline-flex gap-1 items-center">
                 {{ t('slhReconciliation.autoReconcile.billCod') }}
                 <AmountDisplay

@@ -16,6 +16,7 @@ function member(overrides: Partial<SlhAutoReconcileMemberSnapshot> = {}): SlhAut
     id: 'member-1',
     billCodAmountTwd: '1000.00',
     loadingCodAmountTwd: '1000.00',
+    shippingMarkText: 'J-TEST-1',
     reconciledAt: null,
     hasOpenIssue: false,
     hasActiveSettlement: false,
@@ -30,7 +31,7 @@ describe('evaluateSlhAutoReconcileGroups', () => {
   it('groups rows by current sales order and marks a matching group ready', () => {
     const groups = evaluateSlhAutoReconcileGroups([
       member({ id: 'member-1', billCodAmountTwd: '400.00', loadingCodAmountTwd: '400.00' }),
-      member({ id: 'member-2', billCodAmountTwd: '600.00', loadingCodAmountTwd: '600.00' }),
+      member({ id: 'member-2', billCodAmountTwd: '600.00', loadingCodAmountTwd: '600.00', shippingMarkText: 'J-TEST-2' }),
     ])
 
     expect(groups).toHaveLength(1)
@@ -39,6 +40,7 @@ describe('evaluateSlhAutoReconcileGroups', () => {
       salesOrderNo: 'SO-001',
       memberIds: ['member-1', 'member-2'],
       memberCount: 2,
+      shippingMarkTexts: ['J-TEST-1', 'J-TEST-2'],
       billCodAmountTwd: '1000.00',
       expectedOutstandingAmount: '1000.00',
       status: 'READY',

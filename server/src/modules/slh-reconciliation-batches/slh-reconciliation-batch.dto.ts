@@ -805,6 +805,7 @@ export class SlhReconciliationAutoGroupDto {
   @ApiPropertyOptional({ type: 'string', nullable: true }) salesOrderNo!: string | null
   @ApiProperty({ type: [String], description: '组内批次成员行 id，按批次行号顺序。' }) memberIds!: string[]
   @ApiProperty({ type: 'integer', minimum: 0 }) memberCount!: number
+  @ApiProperty({ type: [String], description: '组内成员的装柜唛头，按账单行顺序去重；缺失时不出现。' }) shippingMarkTexts!: string[]
   @ApiPropertyOptional({ type: 'string', nullable: true, description: '组内账单代收合计（TWD，两位小数）；无法计算时为 null。' }) billCodAmountTwd!: string | null
   @ApiPropertyOptional({ type: 'string', nullable: true, description: '预期待收＝实际待收 − 在途表外收款（TWD，两位小数）；无法计算时为 null。' }) expectedOutstandingAmount!: string | null
   @ApiProperty({ enum: SlhReconciliationAutoGroupStatusDto }) status!: SlhReconciliationAutoGroupStatusDto

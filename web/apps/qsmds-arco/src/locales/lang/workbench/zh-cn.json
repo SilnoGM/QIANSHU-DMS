@@ -746,6 +746,7 @@
       "groupsTitle": "订单组",
       "sourceMissing": "销售归属缺失",
       "memberCount": "{count} 行",
+      "shippingMarks": "装柜唛头：{marks}",
       "billCod": "账单代收",
       "expectedOutstanding": "预期待收",
       "settlementCount": "生成 {count} 条结算记录",

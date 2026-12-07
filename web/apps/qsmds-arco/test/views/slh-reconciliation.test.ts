@@ -2353,6 +2353,7 @@ test('自动对账：详情页按钮打开预检弹窗，确认后只结算不�
   assert.match(modal, /autoReconcile\(\s*props\.batchId,\s*\{\s*dryRun: true \}/u)
   assert.match(modal, /autoReconcile\(\s*props\.batchId,\s*\{\s*dryRun: false/u)
   assert.match(modal, /manualRate/)
+  assert.match(modal, /group\.shippingMarkTexts\.join/u)
   assert.match(modal, /emit\('completed'\)/)
   // 只核对：不调完成接口、不写资金。
   assert.doesNotMatch(modal, /\.complete\(|fund|posting/iu)
@@ -2369,6 +2370,7 @@ test('自动对账：详情页按钮打开预检弹窗，确认后只结算不�
       'manualRateTitle',
       'manualRateInvalid',
       'groupsTitle',
+      'shippingMarks',
       'billCod',
       'expectedOutstanding',
       'executedToast',

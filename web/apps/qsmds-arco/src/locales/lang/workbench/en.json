@@ -730,6 +730,7 @@
       "groupsTitle": "Order groups",
       "sourceMissing": "Missing sales owner",
       "memberCount": "{count} rows",
+      "shippingMarks": "Shipping marks: {marks}",
       "billCod": "Bill COD",
       "expectedOutstanding": "Expected outstanding",
       "settlementCount": "{count} settlement records created",

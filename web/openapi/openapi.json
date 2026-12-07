@@ -156256,6 +156256,13 @@
             "type": "integer",
             "minimum": 0
           },
+          "shippingMarkTexts": {
+            "description": "组内成员的装柜唛头，按账单行顺序去重；缺失时不出现。",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
           "billCodAmountTwd": {
             "type": "string",
             "nullable": true,
@@ -156300,6 +156307,7 @@
         "required": [
           "memberIds",
           "memberCount",
+          "shippingMarkTexts",
           "status",
           "settlementIds"
         ]

@@ -450,6 +450,7 @@ export class SlhReconciliationAutoService {
         id: member.id,
         billCodAmountTwd: member.line.codAmountTwd?.toFixed(2) ?? null,
         loadingCodAmountTwd: member.matchedLoadingItem.codAmountTwd?.toFixed(2) ?? null,
+        shippingMarkText: member.line.shippingMarkText,
         reconciledAt: member.reconciledAt,
         hasOpenIssue: openBillLineIds.has(member.lineId) || member.issues.length > 0,
         hasActiveSettlement: member.settlements.length > 0,
@@ -519,6 +520,7 @@ export class SlhReconciliationAutoService {
       salesOrderNo: group.salesOrderNo,
       memberIds: [...group.memberIds],
       memberCount: group.memberCount,
+      shippingMarkTexts: [...group.shippingMarkTexts],
       billCodAmountTwd: group.billCodAmountTwd,
       expectedOutstandingAmount: group.expectedOutstandingAmount,
       status: group.status === 'READY'

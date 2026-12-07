@@ -730,6 +730,7 @@
       "groupsTitle": "訂單組",
       "sourceMissing": "銷售歸屬缺少",
       "memberCount": "{count} 行",
+      "shippingMarks": "裝櫃嘜頭：{marks}",
       "billCod": "帳單代收",
       "expectedOutstanding": "預期待收",
       "settlementCount": "產生 {count} 條結算記錄",

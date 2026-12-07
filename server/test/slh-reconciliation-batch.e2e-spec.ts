@@ -117,6 +117,7 @@ interface AutoReconcileResult {
     salesOrderNo: string | null
     memberIds: string[]
     memberCount: number
+    shippingMarkTexts: string[]
     billCodAmountTwd: string | null
     expectedOutstandingAmount: string | null
     status: string
@@ -2567,6 +2568,7 @@ describe('slh reconciliation batches with isolated PostgreSQL', () => {
         salesOrderId: prepared.salesOrderId,
         memberIds: prepared.memberIds,
         memberCount: 2,
+        shippingMarkTexts: ['MA-0501-1', 'MA-0501-2'],
         billCodAmountTwd: '1000.00',
         expectedOutstandingAmount: '1000.00',
         status: 'READY',

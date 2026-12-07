@@ -25,6 +25,8 @@ export interface SlhAutoReconcileMemberSnapshot {
   readonly billCodAmountTwd: string | null
   /** 装柜明细行代收，两位小数；本行不涉及时为 null。 */
   readonly loadingCodAmountTwd: string | null
+  /** 装柜唛头；用于预检列表定位订单组。 */
+  readonly shippingMarkText: string | null
   readonly reconciledAt: Date | string | null
   /** 该账单行是否存在 OPEN 问题单（按 billLineId 跨批次判断）。 */
   readonly hasOpenIssue: boolean
@@ -43,6 +45,7 @@ export interface SlhAutoReconcileGroupEvaluation {
   readonly salesOrderNo: string | null
   readonly memberIds: readonly string[]
   readonly memberCount: number
+  readonly shippingMarkTexts: readonly string[]
   readonly billCodAmountTwd: string | null
   readonly expectedOutstandingAmount: string | null
   readonly status: SlhAutoReconcileGroupStatus
@@ -102,11 +105,15 @@ function compareGroupOrder(left: PendingGroup, right: PendingGroup): number {
 
 function evaluateGroup(group: PendingGroup): SlhAutoReconcileGroupEvaluation {
   const memberIds = group.members.map(member => member.id)
+  const shippingMarkTexts = [...new Set(group.members
+    .map(member => member.shippingMarkText?.trim() ?? '')
+    .filter(mark => mark !== ''))]
   const base = {
     salesOrderId: group.salesOrderId,
     salesOrderNo: group.salesOrderNo,
     memberIds,
     memberCount: group.members.length,
+    shippingMarkTexts,
   }
   const skip = (reason: SlhReconciliationAutoSkipReasonDto, sums?: {
     readonly billCodAmountTwd: string | null
