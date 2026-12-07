@@ -10,6 +10,16 @@ import { IsUnicodeCodePointLength } from '../auth/dto/unicode-code-point-length.
 export enum ContainerBindingFilterDto { ALL = 'ALL', FULL = 'FULL', PARTIAL = 'PARTIAL', NONE = 'NONE' }
 const CONTAINER_BINDING_FILTER_VALUES = [ContainerBindingFilterDto.ALL, ContainerBindingFilterDto.FULL, ContainerBindingFilterDto.PARTIAL, ContainerBindingFilterDto.NONE] as const
 
+/**
+ * 柜次列表的对账状态筛选取值：由装柜明细行汇总派生，口径为「批次完成才算已对账」。
+ * `ALL` 是「全部柜次」，不要与前端展示态 `ALL`（全部对账）混用。
+ */
+export enum ContainerReconciliationFilterDto { ALL = 'ALL', FULL = 'FULL', PARTIAL = 'PARTIAL', NONE = 'NONE' }
+const CONTAINER_RECONCILIATION_FILTER_VALUES = [ContainerReconciliationFilterDto.ALL, ContainerReconciliationFilterDto.FULL, ContainerReconciliationFilterDto.PARTIAL, ContainerReconciliationFilterDto.NONE] as const
+
+/** 装柜明细行的对账状态：二态；`null` 表示响应未加载对账关系（创建/更新返回）。 */
+export enum ContainerLoadingItemReconciliationStatusDto { PENDING = 'PENDING', RECONCILED = 'RECONCILED' }
+
 export class ContainerBatchIdDto {
   @ApiProperty({ format: 'uuid' }) @IsUUID('4') id!: string
 }
@@ -22,10 +32,13 @@ export class ContainerBatchListQueryDto {
   @ApiPropertyOptional({ type: Number, default: 1, minimum: 1, maximum: 1_000_000 }) @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(1_000_000) page = 1
   @ApiPropertyOptional({ type: Number, default: 20, minimum: 1, maximum: 100 }) @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(100) pageSize = 20
 }
-/** 柜次列表额外支持按绑定状态筛选；单柜明细列表没有这一维度，因此不放进基础查询 DTO。 */
+/** 柜次列表额外支持按绑定状态与对账状态筛选；单柜明细列表没有这两个维度，因此不放进基础查询 DTO。 */
 export class ContainerBatchPageQueryDto extends ContainerBatchListQueryDto {
   @ApiPropertyOptional({ enum: ContainerBindingFilterDto, default: ContainerBindingFilterDto.ALL, description: 'Binding state derived from loading lines. FULL requires at least one line and no unbound line; PARTIAL requires both; NONE covers every batch without a bound line, including empty batches.' })
   @IsOptional() @IsIn(CONTAINER_BINDING_FILTER_VALUES) bindingState?: ContainerBindingFilterDto
+
+  @ApiPropertyOptional({ enum: ContainerReconciliationFilterDto, default: ContainerReconciliationFilterDto.ALL, description: 'Reconciliation state derived from loading lines. A line counts as reconciled only when it is a member of a completed reconciliation batch. FULL requires at least one line and no unreconciled line; PARTIAL requires both; NONE covers every batch without a reconciled line, including empty batches.' })
+  @IsOptional() @IsIn(CONTAINER_RECONCILIATION_FILTER_VALUES) reconciliationState?: ContainerReconciliationFilterDto
 }
 class ContainerBatchFieldsDto {
   @ApiProperty({ maxLength: 32, example: '0917柜' }) @IsString() @IsUnicodeCodePointLength(1, 32) containerBatchName!: string
@@ -64,6 +77,7 @@ export class ContainerLoadingItemUpdateDto extends ContainerLoadingItemCreateDto
 export class ContainerBatchDto {
   @ApiProperty() itemCount!: number
   @ApiProperty({ description: 'Loading lines already bound to a shipment; unbound lines stay at 0 and are counted in itemCount.' }) boundItemCount!: number
+  @ApiProperty({ description: 'Loading lines reconciled by a completed reconciliation batch; the source of the container-level reconciliation state.' }) reconciledItemCount!: number
   @ApiProperty() shipmentCount!: number
   @ApiProperty() packageCountTotal!: number
   @ApiProperty({ type: String, nullable: true }) grossWeightKgTotal!: string | null
@@ -86,10 +100,15 @@ export class ContainerBindingCountDto {
   @ApiProperty({ enum: ContainerBindingFilterDto }) value!: ContainerBindingFilterDto
   @ApiProperty({ minimum: 0 }) count!: number
 }
+export class ContainerReconciliationCountDto {
+  @ApiProperty({ enum: ContainerReconciliationFilterDto }) value!: ContainerReconciliationFilterDto
+  @ApiProperty({ minimum: 0 }) count!: number
+}
 export class ContainerBatchPageDto {
   @ApiProperty({ type: [ContainerBatchDto] }) items!: ContainerBatchDto[]
   @ApiProperty() total!: number
-  @ApiProperty({ type: [ContainerBindingCountDto], description: 'Counts per binding tab under the current search and warehouse filters; the binding filter itself is ignored.' }) bindingCounts!: ContainerBindingCountDto[]
+  @ApiProperty({ type: [ContainerBindingCountDto], description: 'Counts per binding tab under the current search, warehouse and reconciliation filters; the binding filter itself is ignored.' }) bindingCounts!: ContainerBindingCountDto[]
+  @ApiProperty({ type: [ContainerReconciliationCountDto], description: 'Counts per reconciliation tab under the current search, warehouse and binding filters; the reconciliation filter itself is ignored.' }) reconciliationCounts!: ContainerReconciliationCountDto[]
 }
 export class ContainerLoadingItemDto {
   @ApiProperty({ type: String, nullable: true }) shipmentNo!: string | null
@@ -124,6 +143,7 @@ export class ContainerLoadingItemDto {
   @ApiProperty({ type: Number, nullable: true, minimum: 0.5, maximum: 2_147_483_647, description: 'Exact row volume rounded up to the next 0.5 cai, used as the billable quantity when pricing by volume.' }) chargeableVolumeCai!: number | null
   @ApiProperty({ type: String, nullable: true }) reportedVolumeCai!: string | null
   @ApiProperty({ type: String, nullable: true, description: 'Calculated row volume minus reported source volume; null when either is missing.' }) volumeDifferenceCai!: string | null
+  @ApiProperty({ enum: ContainerLoadingItemReconciliationStatusDto, nullable: true, description: 'Reconciliation state of this line; RECONCILED only when a completed reconciliation batch covers it. Null when the response path does not load reconciliation members (create/update).' }) reconciliationStatus!: ContainerLoadingItemReconciliationStatusDto | null
 }
 export class ContainerLoadingItemPageDto {
   @ApiProperty({ type: [ContainerLoadingItemDto] }) items!: ContainerLoadingItemDto[]

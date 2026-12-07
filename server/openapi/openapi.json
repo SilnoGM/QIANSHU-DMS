@@ -92890,6 +92890,22 @@
                 "NONE"
               ]
             }
+          },
+          {
+            "name": "reconciliationState",
+            "required": false,
+            "in": "query",
+            "description": "Reconciliation state derived from loading lines. A line counts as reconciled only when it is a member of a completed reconciliation batch. FULL requires at least one line and no unreconciled line; PARTIAL requires both; NONE covers every batch without a reconciled line, including empty batches.",
+            "schema": {
+              "default": "ALL",
+              "type": "string",
+              "enum": [
+                "ALL",
+                "FULL",
+                "PARTIAL",
+                "NONE"
+              ]
+            }
           }
         ],
         "responses": {
@@ -148128,6 +148144,10 @@
             "type": "number",
             "description": "Loading lines already bound to a shipment; unbound lines stay at 0 and are counted in itemCount."
           },
+          "reconciledItemCount": {
+            "type": "number",
+            "description": "Loading lines reconciled by a completed reconciliation batch; the source of the container-level reconciliation state."
+          },
           "shipmentCount": {
             "type": "number"
           },
@@ -148196,6 +148216,7 @@
         "required": [
           "itemCount",
           "boundItemCount",
+          "reconciledItemCount",
           "shipmentCount",
           "packageCountTotal",
           "grossWeightKgTotal",
@@ -148237,6 +148258,28 @@
           "count"
         ]
       },
+      "ContainerReconciliationCountDto": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "string",
+            "enum": [
+              "ALL",
+              "FULL",
+              "PARTIAL",
+              "NONE"
+            ]
+          },
+          "count": {
+            "type": "number",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "value",
+          "count"
+        ]
+      },
       "ContainerBatchPageDto": {
         "type": "object",
         "properties": {
@@ -148250,17 +148293,25 @@
             "type": "number"
           },
           "bindingCounts": {
-            "description": "Counts per binding tab under the current search and warehouse filters; the binding filter itself is ignored.",
+            "description": "Counts per binding tab under the current search, warehouse and reconciliation filters; the binding filter itself is ignored.",
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/ContainerBindingCountDto"
+            }
+          },
+          "reconciliationCounts": {
+            "description": "Counts per reconciliation tab under the current search, warehouse and binding filters; the reconciliation filter itself is ignored.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ContainerReconciliationCountDto"
             }
           }
         },
         "required": [
           "items",
           "total",
-          "bindingCounts"
+          "bindingCounts",
+          "reconciliationCounts"
         ]
       },
       "ContainerBatchCreateDto": {
@@ -148744,6 +148795,15 @@
             "type": "string",
             "nullable": true,
             "description": "Calculated row volume minus reported source volume; null when either is missing."
+          },
+          "reconciliationStatus": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "RECONCILED"
+            ],
+            "nullable": true,
+            "description": "Reconciliation state of this line; RECONCILED only when a completed reconciliation batch covers it. Null when the response path does not load reconciliation members (create/update)."
           }
         },
         "required": [
@@ -148778,7 +148838,8 @@
           "volumeCai",
           "chargeableVolumeCai",
           "reportedVolumeCai",
-          "volumeDifferenceCai"
+          "volumeDifferenceCai",
+          "reconciliationStatus"
         ]
       },
       "ContainerLoadingItemPageDto": {
