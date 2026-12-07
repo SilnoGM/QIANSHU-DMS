@@ -362,6 +362,8 @@
       "statusFilterLabel": "挂起单状态筛选",
       "kindFilter": "差异归属",
       "searchPlaceholder": "搜索批次号、账单号、销售单号或差异说明",
+      "actionDetail": "查看详情",
+      "detailTitle": "挂起单详情",
       "status": {
         "ALL": "全部",
         "OPEN": "待处理",
@@ -377,6 +379,7 @@
         "OTHER": "其他差异"
       },
       "column": {
+        "actions": "操作",
         "createdAt": "挂起时间",
         "containerBatch": "所属柜次",
         "bill": "所属账单",
@@ -388,6 +391,12 @@
         "createdBy": "挂起人",
         "resolvedBy": "解决人",
         "resolvedAt": "解决时间"
+      },
+      "detail": {
+        "problem": "问题信息",
+        "source": "来源信息",
+        "resolutionInfo": "处理结果",
+        "resolution": "解决说明"
       },
       "empty": "暂无挂起单",
       "emptyDescription": "对账详情页挂起的差异会出现在这里。"

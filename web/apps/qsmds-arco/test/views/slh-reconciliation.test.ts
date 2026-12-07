@@ -2311,3 +2311,24 @@ test('完成预检：按订单汇总三分量与完成后预计待收，超收�
   // 合计只算台币订单：500 + (−100) = 400。
   assert.equal(preview.expectedOutstandingTotalTwd, '400.00')
 })
+
+test('挂起单页：差异归属不固定，固定操作列打开只读详情抽屉', async () => {
+  const page = await readPageSource('issues.vue')
+  const drawer = await readPageSource('issue-detail-drawer.vue')
+
+  // 差异归属是普通列；固定侧只留批次编号与操作列。
+  assert.match(page, /\{ id: 'kind', title: [^\n]*width: 140, minWidth: 140 \}/u)
+  assert.doesNotMatch(page, /id: 'kind'[^\n]*fixed: 'right'/u)
+  assert.match(page, /:action-column="\{ width: 96, minWidth: 96, fixed: 'right'/u)
+  // 行内只有查看详情一个动作；actions 插槽的 row 是数据本身，不是 TanStack 包装层。
+  assert.match(page, /@click="openDetail\(row\)"/u)
+  assert.match(page, /<IssueDetailDrawer v-model="detailOpen" :issue="detailIssue" \/>/u)
+  // 抽屉只读：三个区块按状态出现，没有写操作按钮。
+  assert.match(drawer, /import QsGenericDrawer from '@\/components\/business\/QsGenericDrawer\/index\.vue'/u)
+  assert.match(drawer, /v-if="issue\.status !== 'OPEN'"/u)
+  assert.doesNotMatch(drawer, /@click=|@submit=|\.(hold|cancel|resolve)\(/u)
+  for (const message of MESSAGES) {
+    assertTranslated(message.slhReconciliation.issues, ['actionDetail', 'detailTitle'])
+    assertTranslated(message.slhReconciliation.issues.detail, ['problem', 'source', 'resolutionInfo', 'resolution'])
+  }
+})

@@ -346,6 +346,8 @@
       "statusFilterLabel": "Held issue status filter",
       "kindFilter": "Difference owner",
       "searchPlaceholder": "Search batch, bill, sales order or note",
+      "actionDetail": "View details",
+      "detailTitle": "Held issue details",
       "status": {
         "ALL": "All",
         "OPEN": "Open",
@@ -361,6 +363,7 @@
         "OTHER": "Other difference"
       },
       "column": {
+        "actions": "Actions",
         "createdAt": "Held at",
         "containerBatch": "Container",
         "bill": "Bill",
@@ -372,6 +375,12 @@
         "createdBy": "Held by",
         "resolvedBy": "Resolved by",
         "resolvedAt": "Resolved at"
+      },
+      "detail": {
+        "problem": "Issue",
+        "source": "Source",
+        "resolutionInfo": "Resolution",
+        "resolution": "Resolution note"
       },
       "empty": "No held issues",
       "emptyDescription": "Differences held on the reconciliation detail page appear here."

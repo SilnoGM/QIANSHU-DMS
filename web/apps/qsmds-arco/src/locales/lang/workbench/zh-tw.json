@@ -346,6 +346,8 @@
       "statusFilterLabel": "掛起單狀態篩選",
       "kindFilter": "差異歸屬",
       "searchPlaceholder": "搜尋批次號、帳單號、銷售單號或差異說明",
+      "actionDetail": "查看詳情",
+      "detailTitle": "掛起單詳情",
       "status": {
         "ALL": "全部",
         "OPEN": "待處理",
@@ -361,6 +363,7 @@
         "OTHER": "其他差異"
       },
       "column": {
+        "actions": "操作",
         "createdAt": "掛起時間",
         "containerBatch": "所屬櫃次",
         "bill": "所屬帳單",
@@ -372,6 +375,12 @@
         "createdBy": "掛起人",
         "resolvedBy": "解決人",
         "resolvedAt": "解決時間"
+      },
+      "detail": {
+        "problem": "問題資訊",
+        "source": "來源資訊",
+        "resolutionInfo": "處理結果",
+        "resolution": "解決說明"
       },
       "empty": "暫無掛起單",
       "emptyDescription": "對帳詳情頁掛起的差異會出現在這裡。"

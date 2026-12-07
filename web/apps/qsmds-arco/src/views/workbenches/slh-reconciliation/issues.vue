@@ -14,6 +14,7 @@ import QsStatusSwitchToolbar from '@/components/business/QsStatusSwitchToolbar/i
 import { withStatusSwitchCounts } from '@/components/business/QsStatusSwitchToolbar/logic'
 import { resolveStatusTagToneClass } from '@/utils/status-tag-tone'
 import { containerFailure } from '../containers/use-container-resource'
+import IssueDetailDrawer from './issue-detail-drawer.vue'
 
 /**
  * 海运对账挂起单：只读列表，按状态与归因筛选。
@@ -38,6 +39,8 @@ const total = ref(0)
 const counts = shallowRef<Partial<Record<'OPEN' | 'RESOLVED' | 'CANCELLED', number>>>({})
 const loading = ref(false)
 const error = ref('')
+const detailOpen = ref(false)
+const detailIssue = shallowRef<SlhReconciliationIssueListItemDto | null>(null)
 let controller: AbortController | null = null
 
 const statusItems = computed(() => withStatusSwitchCounts(
@@ -68,7 +71,7 @@ const kindOptions = computed(() => ([
   { value: 'OTHER', label: t('slhReconciliation.issues.kind.OTHER') },
 ]))
 const columns = computed<QsGenericTableColumn<SlhReconciliationIssueListItemDto>[]>(() => [
-  // 批次编号是最左身份列并固定；差异归属固定在右侧，中间按「柜次 → 账单 → 订单 → 状态」展开。
+  // 批次编号是最左身份列并固定；差异归属不再固定，右侧只保留操作列。
   { id: 'batchNo', title: t('slhReconciliation.column.batchNo'), accessorKey: 'batchNo', width: 170, minWidth: 170, fixed: 'left', copyable: true, copyMode: 'text' },
   { id: 'containerBatch', title: t('slhReconciliation.issues.column.containerBatch'), accessorFn: item => item.containerBatchName ?? t('slhBill.valueMissing'), width: 210, minWidth: 210 },
   { id: 'bill', title: t('slhReconciliation.issues.column.bill'), accessorFn: item => `${item.slhBillNo} ${item.billName}`, width: 300, minWidth: 300 },
@@ -78,8 +81,13 @@ const columns = computed<QsGenericTableColumn<SlhReconciliationIssueListItemDto>
   // 人员与时间合并成两行：第一行人员、第二行时间，扫读时按人归组。
   { id: 'createdBy', title: t('slhReconciliation.issues.column.createdBy'), accessorFn: item => item.createdByDisplayName, width: 200, minWidth: 200 },
   { id: 'resolvedBy', title: t('slhReconciliation.issues.column.resolvedBy'), accessorFn: item => item.resolvedByDisplayName ?? t('slhBill.valueMissing'), width: 200, minWidth: 200 },
-  { id: 'kind', title: t('slhReconciliation.issues.column.kind'), accessorKey: 'kind', width: 140, minWidth: 140, fixed: 'right' },
+  { id: 'kind', title: t('slhReconciliation.issues.column.kind'), accessorKey: 'kind', width: 140, minWidth: 140 },
 ])
+
+function openDetail(row: SlhReconciliationIssueListItemDto): void {
+  detailIssue.value = row
+  detailOpen.value = true
+}
 
 async function load(): Promise<void> {
   controller?.abort()
@@ -195,6 +203,7 @@ onBeforeUnmount(() => {
         :total="total"
         :addable="false"
         :searchable="false"
+        :action-column="{ width: 96, minWidth: 96, fixed: 'right', title: t('slhReconciliation.issues.column.actions') }"
         :page-size-options="[20, 50, 100]"
         :empty-title="t('slhReconciliation.issues.empty')"
         :empty-description="t('slhReconciliation.issues.emptyDescription')"
@@ -288,7 +297,19 @@ onBeforeUnmount(() => {
             </QsTableStackedLine>
           </QsTableStackedCell>
         </template>
+        <template #actions="{ row }">
+          <FaButton
+            variant="link"
+            size="sm"
+            class="px-0 min-h-11 sm:min-h-8"
+            :aria-label="`${row.batchNo}：${t('slhReconciliation.issues.actionDetail')}`"
+            @click="openDetail(row)"
+          >
+            {{ t('slhReconciliation.issues.actionDetail') }}
+          </FaButton>
+        </template>
       </QsGenericTable>
     </FaPageMain>
+    <IssueDetailDrawer v-model="detailOpen" :issue="detailIssue" />
   </div>
 </template>
