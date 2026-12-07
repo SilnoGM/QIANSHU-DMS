@@ -671,11 +671,16 @@ export class SlhReconciliationIssueListItemDto {
   @ApiPropertyOptional({ type: 'string', nullable: true }) resolution!: string | null
   @ApiProperty({ type: 'string' }) batchNo!: string
   @ApiProperty({ type: 'string' }) slhBillNo!: string
+  @ApiProperty({ type: 'string' }) billName!: string
   @ApiProperty({ type: Number }) lineNumber!: number
+  @ApiPropertyOptional({ type: 'string', nullable: true, description: '匹配到的供装柜柜次名称；来源缺失时为 null。' }) containerBatchName!: string | null
+  @ApiPropertyOptional({ type: 'string', nullable: true, description: '账单行唛头；缺失时为 null。' }) shippingMarkText!: string | null
   @ApiPropertyOptional({ type: 'string', nullable: true }) salesOrderNo!: string | null
   @ApiProperty({ type: 'string' }) createdByDisplayName!: string
+  @ApiPropertyOptional({ type: 'string', nullable: true }) createdByAvatarUrl!: string | null
   @ApiProperty({ type: 'string' }) createdAt!: string
   @ApiPropertyOptional({ type: 'string', nullable: true }) resolvedByDisplayName!: string | null
+  @ApiPropertyOptional({ type: 'string', nullable: true }) resolvedByAvatarUrl!: string | null
   @ApiPropertyOptional({ type: 'string', nullable: true }) resolvedAt!: string | null
 }
 

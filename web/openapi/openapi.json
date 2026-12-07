@@ -156007,8 +156007,21 @@
           "slhBillNo": {
             "type": "string"
           },
+          "billName": {
+            "type": "string"
+          },
           "lineNumber": {
             "type": "number"
+          },
+          "containerBatchName": {
+            "type": "string",
+            "nullable": true,
+            "description": "匹配到的供装柜柜次名称；来源缺失时为 null。"
+          },
+          "shippingMarkText": {
+            "type": "string",
+            "nullable": true,
+            "description": "账单行唛头；缺失时为 null。"
           },
           "salesOrderNo": {
             "type": "string",
@@ -156017,10 +156030,18 @@
           "createdByDisplayName": {
             "type": "string"
           },
+          "createdByAvatarUrl": {
+            "type": "string",
+            "nullable": true
+          },
           "createdAt": {
             "type": "string"
           },
           "resolvedByDisplayName": {
+            "type": "string",
+            "nullable": true
+          },
+          "resolvedByAvatarUrl": {
             "type": "string",
             "nullable": true
           },
@@ -156036,6 +156057,7 @@
           "description",
           "batchNo",
           "slhBillNo",
+          "billName",
           "lineNumber",
           "createdByDisplayName",
           "createdAt"
