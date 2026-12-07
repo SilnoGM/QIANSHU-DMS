@@ -10,19 +10,6 @@ export type ContainerBindingState = 'ALL' | 'PARTIAL' | 'NONE' | 'EMPTY'
  */
 export type ContainerBindingFilter = 'ALL' | 'FULL' | 'PARTIAL' | 'NONE'
 
-export interface ContainerBindingFilterDefinition {
-  readonly value: ContainerBindingFilter
-  readonly labelKey: string
-}
-
-/** 页签顺序与文案；三个绑定状态复用列标签，避免同一状态出现两套叫法。 */
-export const containerBindingFilterDefinitions: readonly ContainerBindingFilterDefinition[] = [
-  { value: 'ALL', labelKey: 'containerPage.bindingFilterAll' },
-  { value: 'FULL', labelKey: 'containerPage.bindingAll' },
-  { value: 'PARTIAL', labelKey: 'containerPage.bindingPartial' },
-  { value: 'NONE', labelKey: 'containerPage.bindingNone' },
-]
-
 export interface ContainerBindingStats {
   readonly state: ContainerBindingState
   readonly bound: number

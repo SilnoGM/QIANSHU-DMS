@@ -148293,14 +148293,14 @@
             "type": "number"
           },
           "bindingCounts": {
-            "description": "Counts per binding tab under the current search, warehouse and reconciliation filters; the binding filter itself is ignored.",
+            "description": "Counts per binding tab under the current search and warehouse filters; both binding and reconciliation filters are ignored so the numbers stay stable across the mutually exclusive status tabs.",
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/ContainerBindingCountDto"
             }
           },
           "reconciliationCounts": {
-            "description": "Counts per reconciliation tab under the current search, warehouse and binding filters; the reconciliation filter itself is ignored.",
+            "description": "Counts per reconciliation tab under the current search and warehouse filters; both binding and reconciliation filters are ignored so the numbers stay stable across the mutually exclusive status tabs.",
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/ContainerReconciliationCountDto"

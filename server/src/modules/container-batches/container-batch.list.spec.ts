@@ -80,7 +80,7 @@ describe('ContainerBatchService list 对账统计与筛选', () => {
     expect(result.items[0]?.reconciledItemCount).toBe(0)
   })
 
-  it('applies both dimensions to the list query and keeps the other dimension in each tab count', async () => {
+  it('applies both dimensions to the list query while each tab count only carries its own dimension', async () => {
     const test = harness([0, 0, 0, 0, 0, 0, 0, 0, 0])
     await test.service.list({ page: 2, pageSize: 50, bindingState: ContainerBindingFilterDto.PARTIAL, reconciliationState: ContainerReconciliationFilterDto.PARTIAL })
 
@@ -90,10 +90,13 @@ describe('ContainerBatchService list 对账统计与筛选', () => {
       take: 50,
     }))
     const calls = test.count.mock.calls as unknown as CountCall[]
-    // 绑定计数（调用 2：ALL）保留对账筛选、忽略绑定筛选。
-    expect(calls[1][0].where.AND).toEqual(reconciliationConditions)
-    // 对账计数（调用 6：ALL）保留绑定筛选、忽略对账筛选。
-    expect(calls[5][0].where.AND).toEqual(bindingConditions)
+    // 第一个是组合 total；绑定四档只带绑定条件，对账四档只带对账条件，两组计数互不交叉。
+    for (const call of calls.slice(1, 5)) {
+      expect(JSON.stringify(call[0].where)).not.toContain('reconciliationBatchLines')
+    }
+    for (const call of calls.slice(5, 9)) {
+      expect(JSON.stringify(call[0].where)).not.toContain('shipmentId')
+    }
   })
 
   it('keeps search and warehouse filters in every count baseline', async () => {

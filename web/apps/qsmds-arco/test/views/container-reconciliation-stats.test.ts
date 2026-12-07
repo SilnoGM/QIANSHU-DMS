@@ -4,7 +4,6 @@ import { readFile } from 'node:fs/promises'
 import test from 'node:test'
 import {
   CONTAINER_RECONCILED_ROW_CLASS,
-  containerReconciliationFilterDefinitions,
   resolveContainerReconciliationStats,
 } from '../../src/views/workbenches/containers/reconciliation-stats.logic'
 
@@ -56,15 +55,6 @@ test('异常行数收敛到可展示范围，不出现已对账超过总行数',
   const empty = resolveContainerReconciliationStats(2, -3)
   assert.equal(empty.total, 0)
   assert.equal(empty.state, 'NONE')
-})
-
-test('页签顺序与文案复用账单域三态，不另造一套叫法', () => {
-  assert.deepEqual(containerReconciliationFilterDefinitions, [
-    { value: 'ALL', labelKey: 'slhBill.reconciliationStatus.all' },
-    { value: 'NONE', labelKey: 'slhBill.reconciliationStatus.PENDING' },
-    { value: 'PARTIAL', labelKey: 'slhBill.reconciliationStatus.PARTIAL' },
-    { value: 'FULL', labelKey: 'slhBill.reconciliationStatus.COMPLETED' },
-  ])
 })
 
 test('已对账行浅绿底覆盖普通列、固定列与深色模式', () => {

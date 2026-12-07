@@ -119,24 +119,22 @@ export class ContainerBatchService {
   async list(query: ContainerBatchPageQueryDto) {
     const selected = query.bindingState ?? ContainerBindingFilterDto.ALL
     const selectedReconciliation = query.reconciliationState ?? ContainerReconciliationFilterDto.ALL
-    // 页签计数忽略本维度、保留另一维度；列表、总数与计数共用同一份条件与快照。
+    // 页签计数只保留搜索与仓库筛选：柜次页的七个页签互斥单选，数字必须与点过去后的列表一致，
+    // 不能受另一个维度影响（否则在某个绑定页签下看对账页签的数字会跳变）。
     const base = buildContainerBatchListWhere(query, { omitBindingState: true, omitReconciliationState: true })
-    // 绑定页签的计数保留对账筛选，对账页签的计数保留绑定筛选，数字才能与切到该页签后的列表一致。
-    const bindingBase = withContainerReconciliationFilter(base, selectedReconciliation)
-    const reconciliationBase = withContainerBindingFilter(base, selected)
-    const where = withContainerReconciliationFilter(reconciliationBase, selectedReconciliation)
+    const where = withContainerReconciliationFilter(withContainerBindingFilter(base, selected), selectedReconciliation)
     const [rows, total, bindAll, bindFull, bindPartial, bindNone, recAll, recFull, recPartial, recNone] = await this.prisma.$transaction([
       this.prisma.containerBatch.findMany({ where, include: containerSummaryInclude, skip: (query.page - 1) * query.pageSize, take: query.pageSize, orderBy: { containerBatchNo: 'desc' } }),
-      // 两个筛选维度同时生效后，组合结果的 total 已经不等于任何单个页签的计数，必须单独取。
+      // 组合结果的 total 不能由单个页签计数代替：保留独立查询，未来放开组合筛选时也成立。
       this.prisma.containerBatch.count({ where }),
-      this.prisma.containerBatch.count({ where: withContainerBindingFilter(bindingBase, ContainerBindingFilterDto.ALL) }),
-      this.prisma.containerBatch.count({ where: withContainerBindingFilter(bindingBase, ContainerBindingFilterDto.FULL) }),
-      this.prisma.containerBatch.count({ where: withContainerBindingFilter(bindingBase, ContainerBindingFilterDto.PARTIAL) }),
-      this.prisma.containerBatch.count({ where: withContainerBindingFilter(bindingBase, ContainerBindingFilterDto.NONE) }),
-      this.prisma.containerBatch.count({ where: withContainerReconciliationFilter(reconciliationBase, ContainerReconciliationFilterDto.ALL) }),
-      this.prisma.containerBatch.count({ where: withContainerReconciliationFilter(reconciliationBase, ContainerReconciliationFilterDto.FULL) }),
-      this.prisma.containerBatch.count({ where: withContainerReconciliationFilter(reconciliationBase, ContainerReconciliationFilterDto.PARTIAL) }),
-      this.prisma.containerBatch.count({ where: withContainerReconciliationFilter(reconciliationBase, ContainerReconciliationFilterDto.NONE) }),
+      this.prisma.containerBatch.count({ where: withContainerBindingFilter(base, ContainerBindingFilterDto.ALL) }),
+      this.prisma.containerBatch.count({ where: withContainerBindingFilter(base, ContainerBindingFilterDto.FULL) }),
+      this.prisma.containerBatch.count({ where: withContainerBindingFilter(base, ContainerBindingFilterDto.PARTIAL) }),
+      this.prisma.containerBatch.count({ where: withContainerBindingFilter(base, ContainerBindingFilterDto.NONE) }),
+      this.prisma.containerBatch.count({ where: withContainerReconciliationFilter(base, ContainerReconciliationFilterDto.ALL) }),
+      this.prisma.containerBatch.count({ where: withContainerReconciliationFilter(base, ContainerReconciliationFilterDto.FULL) }),
+      this.prisma.containerBatch.count({ where: withContainerReconciliationFilter(base, ContainerReconciliationFilterDto.PARTIAL) }),
+      this.prisma.containerBatch.count({ where: withContainerReconciliationFilter(base, ContainerReconciliationFilterDto.NONE) }),
     ], { isolationLevel: 'RepeatableRead' })
     const counts: Record<ContainerBindingFilterDto, number> = { ALL: bindAll, FULL: bindFull, PARTIAL: bindPartial, NONE: bindNone }
     const reconciliationCounts: Record<ContainerReconciliationFilterDto, number> = { ALL: recAll, FULL: recFull, PARTIAL: recPartial, NONE: recNone }

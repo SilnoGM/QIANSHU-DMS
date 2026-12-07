@@ -107,8 +107,8 @@ export class ContainerReconciliationCountDto {
 export class ContainerBatchPageDto {
   @ApiProperty({ type: [ContainerBatchDto] }) items!: ContainerBatchDto[]
   @ApiProperty() total!: number
-  @ApiProperty({ type: [ContainerBindingCountDto], description: 'Counts per binding tab under the current search, warehouse and reconciliation filters; the binding filter itself is ignored.' }) bindingCounts!: ContainerBindingCountDto[]
-  @ApiProperty({ type: [ContainerReconciliationCountDto], description: 'Counts per reconciliation tab under the current search, warehouse and binding filters; the reconciliation filter itself is ignored.' }) reconciliationCounts!: ContainerReconciliationCountDto[]
+  @ApiProperty({ type: [ContainerBindingCountDto], description: 'Counts per binding tab under the current search and warehouse filters; both binding and reconciliation filters are ignored so the numbers stay stable across the mutually exclusive status tabs.' }) bindingCounts!: ContainerBindingCountDto[]
+  @ApiProperty({ type: [ContainerReconciliationCountDto], description: 'Counts per reconciliation tab under the current search and warehouse filters; both binding and reconciliation filters are ignored so the numbers stay stable across the mutually exclusive status tabs.' }) reconciliationCounts!: ContainerReconciliationCountDto[]
 }
 export class ContainerLoadingItemDto {
   @ApiProperty({ type: String, nullable: true }) shipmentNo!: string | null

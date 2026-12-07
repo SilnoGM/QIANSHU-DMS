@@ -13,19 +13,6 @@ export type ContainerReconciliationState = 'ALL' | 'PARTIAL' | 'NONE'
  */
 export type ContainerReconciliationFilter = 'ALL' | 'FULL' | 'PARTIAL' | 'NONE'
 
-export interface ContainerReconciliationFilterDefinition {
-  readonly value: ContainerReconciliationFilter
-  readonly labelKey: string
-}
-
-/** 页签顺序与文案；三态标签复用账单管理页的同名文案，不另造一套叫法。 */
-export const containerReconciliationFilterDefinitions: readonly ContainerReconciliationFilterDefinition[] = [
-  { value: 'ALL', labelKey: 'slhBill.reconciliationStatus.all' },
-  { value: 'NONE', labelKey: 'slhBill.reconciliationStatus.PENDING' },
-  { value: 'PARTIAL', labelKey: 'slhBill.reconciliationStatus.PARTIAL' },
-  { value: 'FULL', labelKey: 'slhBill.reconciliationStatus.COMPLETED' },
-]
-
 export interface ContainerReconciliationStats {
   readonly state: ContainerReconciliationState
   readonly reconciled: number
