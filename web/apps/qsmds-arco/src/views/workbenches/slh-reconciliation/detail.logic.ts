@@ -19,33 +19,47 @@ import {
 export type SlhReconciliationTranslate = (key: string, params?: Record<string, unknown>) => string
 
 /**
- * 明细行两态 → 切换器语义色。与 reconciliation-status.logic 的红/绿口径一致：
- * 未对账红、已对账绿，未登记状态由切换器回落中性灰。
+ * 明细行三态 → 切换器语义色：未对账红、已对账绿、已挂起橙。
+ * 挂起由成员行上的 OPEN 问题单派生，不改变账单三态（挂起仍是未对账）。
  */
 export const SLH_RECONCILIATION_LINE_TONES: Readonly<Record<string, QsReconciliationLineSwitcherTone>> = {
   PENDING: 'danger',
   RECONCILED: 'success',
+  HELD: 'warning',
+}
+
+/** 这一行是否已挂起：存在 OPEN 问题单即视为挂起，允许完成批次时跳过。 */
+export function isSlhReconciliationMemberHeld(
+  member: Pick<SlhReconciliationBatchMemberDto, 'issue'>,
+): boolean {
+  return member.issue !== null && member.issue !== undefined
 }
 
 /**
  * 冻结成员 → 切换器项。`value` 用明细行 id（创建范围比对与核对动作都以它为准），
  * `label` 用唛头，缺唛头时与账单明细列同一口径显示占位符。
+ * 状态优先反映挂起：挂起行仍可选，但完成批次时允许跳过。
  */
 export function buildSlhReconciliationLineItems(
   members: readonly SlhReconciliationBatchMemberDto[],
   translate: SlhReconciliationTranslate,
 ): readonly QsReconciliationLineSwitcherItem[] {
   const missing = translate('slhBill.valueMissing')
-  return members.map(member => ({
-    value: member.lineId,
-    label: member.shippingMarkText === null
-      || member.shippingMarkText === undefined
-      || member.shippingMarkText.trim() === ''
-      ? missing
-      : member.shippingMarkText,
-    status: member.reconciliationStatus,
-    statusLabel: translate(`slhBill.reconciliationStatus.${member.reconciliationStatus}`),
-  }))
+  return members.map((member) => {
+    const held = isSlhReconciliationMemberHeld(member)
+    return {
+      value: member.lineId,
+      label: member.shippingMarkText === null
+        || member.shippingMarkText === undefined
+        || member.shippingMarkText.trim() === ''
+        ? missing
+        : member.shippingMarkText,
+      status: held ? 'HELD' : member.reconciliationStatus,
+      statusLabel: translate(held
+        ? 'slhReconciliation.detail.issueHeld'
+        : `slhBill.reconciliationStatus.${member.reconciliationStatus}`),
+    }
+  })
 }
 
 /**
@@ -780,5 +794,128 @@ export function buildSlhReconciliationInFlightNotice(
     differenceAmount: new Decimal(sales.outstandingAmount)
       .minus(sales.inFlightReceiptAmount)
       .toFixed(2),
+  }
+}
+
+/** 销售金额修正的单行预览：当前值与建议目标值并排，`changed` 决定是否提交这一行。 */
+export interface SlhSalesAmountPreviewLine {
+  readonly lineId: string
+  readonly lineNumber: number
+  readonly productName: string
+  readonly quantity: number
+  readonly unitPriceAmount: string
+  readonly lineTotalAmount: string
+  readonly targetUnitPriceAmount: string
+  readonly targetLineTotalAmount: string
+  readonly changed: boolean
+}
+
+/** 销售金额修正的三分量与目标总额：公式与服务端一致，前端只做预览。 */
+export interface SlhSalesAmountPreview {
+  readonly salesOrderId: string
+  readonly orderNo: string
+  readonly orderVersion: number
+  readonly depositDueAmount: string
+  readonly balanceDueAmount: string
+  readonly receivedAmount: string
+  readonly inFlightReceiptAmount: string
+  readonly billCodAmountTwd: string
+  readonly currentTotalAmount: string
+  readonly targetTotalAmount: string
+  readonly differenceAmount: string
+  readonly lines: readonly SlhSalesAmountPreviewLine[]
+  /** 无法按现有行数量精确凑出目标总额时为 false，页面提示挂起。 */
+  readonly splittable: boolean
+}
+
+/**
+ * 在现有产品行上为差额找一个精确落点：
+ * 优先用数量为 1 的行吸收；否则逐个尝试「单行 + 尾差」，要求目标行总额能被数量整除。
+ * 返回 null 表示当前行结构凑不出目标总额（不改数量、不新增行）。
+ */
+function suggestSalesLinePrices(
+  targetAmount: Decimal,
+  lines: readonly { readonly lineId: string, readonly quantity: number, readonly lineTotalAmount: string }[],
+): Map<string, string> | null {
+  const base = lines.map(line => new Decimal(line.lineTotalAmount))
+  const total = base.reduce((sum, value) => sum.plus(value), new Decimal(0))
+  const difference = targetAmount.minus(total)
+  if (difference.isZero()) {
+    return new Map()
+  }
+  const single = lines.findIndex(line => line.quantity === 1)
+  const candidates = single >= 0 ? [single] : lines.map((_, index) => index)
+  for (const index of candidates) {
+    const nextTotal = base[index]!.plus(difference)
+    if (nextTotal.isNegative()) {
+      continue
+    }
+    const quantity = lines[index]!.quantity
+    // 行总额 = 单价(两位) × 数量：目标行总额乘以 100 后必须能被数量整除。
+    const scaled = nextTotal.times(100)
+    if (!scaled.isInteger() || !scaled.div(quantity).isInteger()) {
+      continue
+    }
+    const unitPrice = nextTotal.div(quantity).toFixed(2)
+    return new Map([[lines[index]!.lineId, unitPrice]])
+  }
+  return null
+}
+
+/**
+ * 销售金额修正预览：R 取订单全部未作废收款，P 取三步在途，B 取本批次同订单全部成员行的
+ * 账单代收合计（含挂起行）。目标总额 = R + P + B，与服务端公式同源。
+ * 调货行取当前销售单（乙），与核对焦点一致。
+ */
+export function buildSlhSalesAmountPreview(
+  member: SlhReconciliationBatchMemberDto,
+  members: readonly SlhReconciliationBatchMemberDto[],
+): SlhSalesAmountPreview | null {
+  const sales = member.currentSalesOrder ?? member.salesOrder ?? null
+  if (sales === null) {
+    return null
+  }
+  const orderId = sales.id
+  const billCod = members
+    .filter(row => (row.currentSalesOrder ?? row.salesOrder)?.id === orderId)
+    .reduce((sum, row) => sum.plus(new Decimal(row.codAmountTwd ?? 0)), new Decimal(0))
+  const received = new Decimal(sales.receivedAmount)
+  const inFlight = new Decimal(sales.inFlightReceiptAmount)
+  const target = received.plus(inFlight).plus(billCod)
+  const current = new Decimal(sales.agreedTotalAmount)
+  const suggestions = suggestSalesLinePrices(
+    target,
+    sales.lines.map(line => ({ lineId: line.id, quantity: line.quantity, lineTotalAmount: line.lineTotalAmount })),
+  )
+  const lines = sales.lines.map((line) => {
+    const suggested = suggestions?.get(line.id)
+    const unitPrice = suggested ?? line.unitPriceAmount
+    const lineTotal = new Decimal(unitPrice).times(line.quantity).toFixed(2)
+    return {
+      lineId: line.id,
+      lineNumber: line.lineNumber,
+      productName: line.productName,
+      quantity: line.quantity,
+      unitPriceAmount: line.unitPriceAmount,
+      lineTotalAmount: line.lineTotalAmount,
+      targetUnitPriceAmount: unitPrice,
+      targetLineTotalAmount: lineTotal,
+      changed: unitPrice !== line.unitPriceAmount,
+    }
+  })
+  return {
+    salesOrderId: orderId,
+    orderNo: sales.orderNo,
+    orderVersion: sales.version,
+    depositDueAmount: sales.depositDueAmount,
+    balanceDueAmount: sales.balanceDueAmount,
+    receivedAmount: received.toFixed(2),
+    inFlightReceiptAmount: inFlight.toFixed(2),
+    billCodAmountTwd: billCod.toFixed(2),
+    currentTotalAmount: current.toFixed(2),
+    targetTotalAmount: target.toFixed(2),
+    differenceAmount: target.minus(current).toFixed(2),
+    lines,
+    splittable: suggestions !== null,
   }
 }

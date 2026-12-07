@@ -38,17 +38,20 @@ const COMPLETE_BLOCK_LABEL_KEYS: Readonly<Record<SlhReconciliationCompleteBlockR
 /**
  * 完成批次的门禁：返回 null 表示可以完成。
  * 判定只看服务端下发的计数（已核对行数由服务端统计），前端不自行推导每一行的状态；
+ * 挂起行（存在 OPEN 问题单）允许跳过门禁，由服务端在完成时核对问题单状态。
  * 成员数为 0 的批次不挡（没有可核对的行，与既有语义一致）。
  */
 export function resolveSlhReconciliationCompleteBlockReason(batch: {
   readonly memberCount: number
   readonly reconciledMemberCount: number
+  readonly heldMemberCount?: number
   readonly status: SlhReconciliationBatchStatus
 }): SlhReconciliationCompleteBlockReason | null {
   if (batch.status !== 'IN_PROGRESS') {
     return 'BATCH_COMPLETED'
   }
-  return batch.reconciledMemberCount >= batch.memberCount ? null : 'LINES_UNRECONCILED'
+  const heldMemberCount = batch.heldMemberCount ?? 0
+  return batch.reconciledMemberCount + heldMemberCount >= batch.memberCount ? null : 'LINES_UNRECONCILED'
 }
 
 export function resolveSlhReconciliationCompleteBlockLabelKey(reason: SlhReconciliationCompleteBlockReason): string {

@@ -35,6 +35,8 @@ const props = defineProps<{
   readonly systemRate: string | null
   /** 账单内置汇率（账单公式自带的那一份）；取不到传 null。 */
   readonly billRate: string | null
+  /** 可解释差异备注：非空时随结算写入一条 EXPLAINED 问题单。 */
+  readonly differenceNote?: string | null
 }>()
 const emit = defineEmits<{
   'settled': []
@@ -328,6 +330,9 @@ async function confirmSettlement(): Promise<void> {
       rate: selectedRate.value,
       amounts: current.payload,
       ...(currentAllocation.payload.length === 0 ? {} : { allocationTargets: [...currentAllocation.payload] }),
+      ...(props.differenceNote === undefined || props.differenceNote === null || props.differenceNote.trim() === ''
+        ? {}
+        : { differenceNote: props.differenceNote }),
     }, settlementKey.value, pending.signal)
     if (pending.signal.aborted) {
       return

@@ -25,6 +25,7 @@ import {
   resolveSlhReconciliationSelectedMember,
   SLH_RECONCILIATION_LINE_TONES,
 } from './detail.logic'
+import SlhReconciliationExceptionModal from './exception-modal.vue'
 import SlhReconciliationOverflowText from './overflow-text.vue'
 import SlhReconciliationRecordsModal from './records-modal.vue'
 import SlhReconciliationSettleModal from './settle-modal.vue'
@@ -166,6 +167,11 @@ watch(members, (list) => {
   selectedLineId.value = list.at(0)?.lineId ?? null
 }, { immediate: true })
 
+/** 差异处置的两项窄权限：财务默认拥有，其他角色看不到对应修正入口。 */
+const { auth } = useAppAuth()
+const canFixLoading = computed(() => auth('slh-reconciliation:fix-loading-item'))
+const canAdjustSales = computed(() => auth('slh-reconciliation:adjust-sales-amount'))
+
 async function load(): Promise<void> {
   controller?.abort()
   const current = new AbortController()
@@ -200,7 +206,12 @@ function backToList(): void {
 function requestComplete(): void {
   if (completeBlockReason.value !== null) {
     toast.info(t(resolveSlhReconciliationCompleteBlockLabelKey(completeBlockReason.value), {
-      count: Math.max((batch.value?.memberCount ?? 0) - (batch.value?.reconciledMemberCount ?? 0), 0),
+      count: Math.max(
+        (batch.value?.memberCount ?? 0)
+        - (batch.value?.reconciledMemberCount ?? 0)
+        - (batch.value?.heldMemberCount ?? 0),
+        0,
+      ),
     }))
     return
   }
@@ -270,6 +281,11 @@ function selectLine(lineId: string | null): void {
 
 /** 已核对过的行先问一句是否重新核对，避免无意覆盖既有留痕。 */
 const recheckOpen = ref(false)
+/** 差异处置：已核对的行先确认作废本行核对，再打开处置弹窗。 */
+const exceptionOpen = ref(false)
+const revertOpen = ref(false)
+/** 可解释放行的备注：处置弹窗交回后随结算一起提交。 */
+const settleDifferenceNote = ref<string | null>(null)
 /**
  * 点「本行核对正确」：先过订单状态门禁（销售需待对账且已签收已付清、采购需已完成），
  * 未通过只给一句轻提示；通过后已核对的行再问是否重新核对，其余直接打开对账信息弹窗。
@@ -296,9 +312,43 @@ async function confirmRecheck(): Promise<void> {
   await openSettleModal()
 }
 
-/** 「本行核对有误」：接口随本分支重构删除，先只给反馈，接线时替换成真实动作。 */
-function showReconcilePending(labelKey: string): void {
-  toast.info(t('slhReconciliation.detail.reconcilePending', { action: t(labelKey) }))
+/** 「本行核对有误」：已核对行先确认撤销核对，未核对行直接打开差异处置。 */
+function requestReconcileWrong(): void {
+  const member = selectedMember.value
+  if (member === null) {
+    return
+  }
+  settleDifferenceNote.value = null
+  if (isSlhReconciliationMemberReconciled(member)) {
+    revertOpen.value = true
+    return
+  }
+  exceptionOpen.value = true
+}
+
+/** 撤销本行核对：作废结算并退回未核对，然后进入差异处置。 */
+async function confirmRevert(): Promise<void> {
+  const member = selectedMember.value
+  const currentBatch = batch.value
+  if (member === null || currentBatch === null) {
+    return
+  }
+  revertOpen.value = false
+  try {
+    await slhReconciliationBatchesApi.revertLine(currentBatch.id, member.id, new AbortController().signal)
+    await load()
+    exceptionOpen.value = true
+  }
+  catch (failure) {
+    toast.error(containerFailure(failure).message)
+  }
+}
+
+/** 可解释放行：带上备注打开现有结算弹窗，由服务端在核对成功时写一条 EXPLAINED 问题单。 */
+function openExceptionExplain(note: string): void {
+  settleDifferenceNote.value = note
+  toast.info(t('slhReconciliation.exception.explainedToast'))
+  void openSettleModal()
 }
 
 /** 「查看核对记录」：只读弹窗自己取数，页面只负责开合与当前选中行。 */
@@ -488,7 +538,19 @@ onBeforeUnmount(() => {
             </div>
           </div>
         </div>
-        <!-- 选中行的三方资料横向排布：宽屏三列、中屏两列、窄屏堆叠。 -->
+        <!-- 挂起摘要：挂起行允许跳过完成门禁，但问题本身要一直可见。 -->
+        <div
+          v-if="selectedMember?.issue"
+          class="m-4 p-3 border border-amber-500/40 rounded-lg bg-amber-500/10 flex flex-wrap gap-2 items-center"
+          role="note"
+        >
+          <FaIcon name="i-lucide:triangle-alert" aria-hidden="true" class="text-amber-700 dark:text-amber-300" />
+          <span class="font-medium">{{ t('slhReconciliation.exception.issueHeldTitle') }}</span>
+          <span class="qs-type-meta text-muted-foreground">{{ selectedMember.issue.description }}</span>
+          <FaButton size="sm" variant="outline" class="ml-auto" @click="requestReconcileWrong">
+            {{ t('slhReconciliation.exception.cancelHold') }}
+          </FaButton>
+        </div>
         <div
           v-if="selectedMember"
           class="m-4 gap-4 grid lg:grid-cols-2 xl:grid-cols-3"
@@ -800,8 +862,8 @@ onBeforeUnmount(() => {
         <FaButton
           variant="destructive"
           class="w-full sm:w-auto"
-          :disabled="completeLoading"
-          @click="showReconcilePending('slhReconciliation.detail.reconcileWrong')"
+          :disabled="completeLoading || selectedMember === null"
+          @click="requestReconcileWrong"
         >
           {{ t('slhReconciliation.detail.reconcileWrong') }}
         </FaButton>
@@ -854,7 +916,20 @@ onBeforeUnmount(() => {
       :member="selectedMember"
       :system-rate="settleSystemRate"
       :bill-rate="settleBillRate"
+      :difference-note="settleDifferenceNote"
       @settled="load"
+    />
+
+    <!-- 差异处置：修正装柜/销售金额、可解释放行或挂起。 -->
+    <SlhReconciliationExceptionModal
+      v-model="exceptionOpen"
+      :batch="batch"
+      :member="selectedMember"
+      :members="members"
+      :can-fix-loading="canFixLoading"
+      :can-adjust-sales="canAdjustSales"
+      @changed="load"
+      @explain="openExceptionExplain"
     />
 
     <SlhReconciliationRecordsModal
@@ -879,6 +954,27 @@ onBeforeUnmount(() => {
           </FaButton>
           <FaButton type="button" class="w-full sm:w-auto" @click="confirmRecheck">
             {{ t('slhReconciliation.detail.recheckConfirm') }}
+          </FaButton>
+        </div>
+      </template>
+    </QsGenericModal>
+
+    <!-- 撤销核对确认：已核对行点「核对有误」时先退回待核对，再进入差异处置。 -->
+    <QsGenericModal
+      v-model="revertOpen"
+      :title="t('slhReconciliation.exception.revertTitle')"
+      size="sm"
+    >
+      <p class="qs-type-description text-muted-foreground m-0">
+        {{ t('slhReconciliation.exception.revertHint') }}
+      </p>
+      <template #footer>
+        <div class="flex flex-col gap-2 w-full sm:flex-row sm:justify-end">
+          <FaButton type="button" variant="outline" class="w-full sm:w-auto" @click="revertOpen = false">
+            {{ t('slhBill.cancel') }}
+          </FaButton>
+          <FaButton type="button" variant="destructive" class="w-full sm:w-auto" @click="confirmRevert">
+            {{ t('slhReconciliation.exception.revertConfirm') }}
           </FaButton>
         </div>
       </template>

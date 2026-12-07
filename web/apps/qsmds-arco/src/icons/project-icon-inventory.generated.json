@@ -2672,6 +2672,7 @@
       "apps/qsmds-arco/src/views/workbenches/slh-bills/slh-bill-comparison.vue",
       "apps/qsmds-arco/src/views/workbenches/slh-bills/slh-bill-conclusion.vue",
       "apps/qsmds-arco/src/views/workbenches/slh-bills/slh-bill-import-modal.vue",
+      "apps/qsmds-arco/src/views/workbenches/slh-reconciliation/detail.vue",
       "apps/qsmds-arco/src/views/workbenches/slh-reconciliation/slh-transfer-record.vue"
     ]
   },
@@ -4180,7 +4181,8 @@
       "apps/qsmds-arco/src/views/workbenches/purchase-payments/payment-void-modal.vue",
       "apps/qsmds-arco/src/views/workbenches/shipments/shipment-deliver-modal.vue",
       "apps/qsmds-arco/src/views/workbenches/slh-bills/slh-bill-comparison.vue",
-      "apps/qsmds-arco/src/views/workbenches/slh-bills/slh-bill-conclusion.vue"
+      "apps/qsmds-arco/src/views/workbenches/slh-bills/slh-bill-conclusion.vue",
+      "apps/qsmds-arco/src/views/workbenches/slh-reconciliation/detail.vue"
     ]
   },
   {
