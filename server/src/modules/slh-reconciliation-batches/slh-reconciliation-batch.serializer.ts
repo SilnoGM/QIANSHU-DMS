@@ -21,7 +21,7 @@ import type {
   SlhReconciliationBatchMemberDto, SlhReconciliationIssueKindDto, SlhReconciliationIssueStatusDto,
   SlhReconciliationTransferRecordDto,
 } from './slh-reconciliation-batch.dto'
-import { SlhReconciliationBatchStatusDto } from './slh-reconciliation-batch.dto'
+import { SlhReconciliationBatchStatusDto, SlhReconciliationSettlementOriginDto } from './slh-reconciliation-batch.dto'
 
 const iso = (value: Date): string => value.toISOString()
 const isoDate = (value: Date): string => value.toISOString().slice(0, 10)
@@ -144,6 +144,11 @@ export const slhReconciliationBatchDetailInclude = {
           id: true, kind: true, status: true, description: true, createdAt: true,
           createdBy: { select: { displayName: true } },
         },
+      },
+      settlements: {
+        where: { status: 'ACTIVE' },
+        take: 1,
+        select: { origin: true },
       },
     },
   },
@@ -333,6 +338,9 @@ function serializeBatchMember(
     reconciledAt: row.reconciledAt === null ? null : iso(row.reconciledAt),
     reconciledByDisplayName: row.reconciledBy?.displayName ?? null,
     reconciledByAvatarUrl: row.reconciledBy?.profile?.avatarUrl ?? null,
+    settlementOrigin: row.reconciledAt === null
+      ? null
+      : (row.settlements[0]?.origin as SlhReconciliationSettlementOriginDto | undefined) ?? null,
     issue: row.issues[0] === undefined
       ? null
       : {

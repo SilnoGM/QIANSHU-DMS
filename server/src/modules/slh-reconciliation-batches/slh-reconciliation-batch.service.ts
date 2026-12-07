@@ -1164,6 +1164,7 @@ export class SlhReconciliationBatchService {
             containerBatchId: member.matchedLoadingItem.containerBatchId,
             purchaseOrderId: purchaseOrder.id,
             salesOrderId: currentSalesOrder.id,
+            origin: 'MANUAL',
             rateSource: input.rateSource,
             foreignUnitsPerCny: rate,
             paymentFeeRate: PAYMENT_FEE_RATE,

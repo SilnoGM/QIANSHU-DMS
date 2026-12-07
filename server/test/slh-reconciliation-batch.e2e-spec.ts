@@ -98,6 +98,7 @@ interface BatchDetail {
       }>
     } | null
     reconciledAt: string | null
+    settlementOrigin?: string | null
   }>
   reconciledMemberCount: number
   heldMemberCount: number
@@ -864,7 +865,7 @@ describe('slh reconciliation batches with isolated PostgreSQL', () => {
 
       const row = await h.prisma.slhReconciliationSettlement.findFirstOrThrow({ where: { batchLineId: member.id } })
       expect(row).toMatchObject({
-        status: 'ACTIVE', rateSource: 'SYSTEM',
+        status: 'ACTIVE', origin: 'MANUAL', rateSource: 'SYSTEM',
         slhBillNo: pending.slhBillNo,
         codAmountCurrency: 'TWD', ntdSurchargeCurrency: 'TWD',
         payableCurrency: 'CNY', settlementCurrency: 'CNY', paymentFeeCurrency: 'CNY', salesCurrency: 'TWD',
@@ -2501,6 +2502,7 @@ describe('slh reconciliation batches with isolated PostgreSQL', () => {
       const detail = (await browser.get(`${BASE}/${prepared.batchId}`).expect(200)).body as BatchDetail
       expect(detail.status).toBe('IN_PROGRESS')
       expect(detail.members.every(member => member.reconciledAt !== null)).toBe(true)
+      expect(detail.members.map(member => member.settlementOrigin)).toEqual(['AUTO', 'AUTO'])
       const settlements = await h.prisma.slhReconciliationSettlement.findMany({
         where: { batchId: prepared.batchId, status: 'ACTIVE' },
         select: { id: true, rateSource: true, foreignUnitsPerCny: true, codAmountTwd: true },

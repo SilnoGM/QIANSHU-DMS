@@ -3447,6 +3447,14 @@ enum SlhReconciliationSettlementStatus {
   @@map("slh_reconciliation_settlement_status")
 }
 
+/// 结算来源：手动确认结算或自动对账写入；只用于来源展示，不参与金额计算。
+enum SlhReconciliationSettlementOrigin {
+  MANUAL
+  AUTO
+
+  @@map("slh_reconciliation_settlement_origin")
+}
+
 /// 对账结算结果：每次「确认结算」写入一条完整快照，同一成员行的后续结果会取代前一条。
 /// 追加式留痕：DELETE 被触发器拒绝；UPDATE 只允许 status 与 updated_at，且只允许 ACTIVE → SUPERSEDED。
 model SlhReconciliationSettlement {
@@ -3460,6 +3468,7 @@ model SlhReconciliationSettlement {
   purchaseOrderId String @map("purchase_order_id") @db.Uuid
   salesOrderId String @map("sales_order_id") @db.Uuid
   status SlhReconciliationSettlementStatus @default(ACTIVE)
+  origin SlhReconciliationSettlementOrigin @default(MANUAL)
   rateSource SlhBillRateSource @map("rate_source")
   foreignUnitsPerCny Decimal @map("foreign_units_per_cny") @db.Decimal(30, 4)
   paymentFeeRate Decimal @map("payment_fee_rate") @db.Decimal(30, 3)

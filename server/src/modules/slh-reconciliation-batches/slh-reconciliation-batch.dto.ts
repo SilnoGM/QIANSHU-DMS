@@ -26,6 +26,8 @@ export enum SlhReconciliationIssueKindDto {
 }
 /** 问题单状态：OPEN 即挂起，完成批次时允许跳过该成员行。 */
 export enum SlhReconciliationIssueStatusDto { OPEN = 'OPEN', RESOLVED = 'RESOLVED', CANCELLED = 'CANCELLED' }
+/** 结算来源：手动确认结算或自动对账写入；只用于来源展示。 */
+export enum SlhReconciliationSettlementOriginDto { MANUAL = 'MANUAL', AUTO = 'AUTO' }
 const ISSUE_HELD_KIND_VALUES = [
   SlhReconciliationIssueKindDto.LOADING_ITEM,
   SlhReconciliationIssueKindDto.SALES_AMOUNT,
@@ -381,6 +383,9 @@ export class SlhReconciliationBatchMemberDto extends SlhBillLineDto {
   @ApiPropertyOptional({ type: 'string', nullable: true, description: 'Null means this batch has not reconciled the line yet.' }) reconciledAt!: string | null
   @ApiPropertyOptional({ type: 'string', nullable: true }) reconciledByDisplayName!: string | null
   @ApiPropertyOptional({ type: 'string', nullable: true }) reconciledByAvatarUrl!: string | null
+  /** 已核对行的有效结算来源：MANUAL 手动确认，AUTO 自动对账；未核对为 null。 */
+  @ApiPropertyOptional({ enum: SlhReconciliationSettlementOriginDto, nullable: true })
+  settlementOrigin?: SlhReconciliationSettlementOriginDto | null
   /** 当前 OPEN 问题单摘要；存在即为「已挂起」，完成批次时允许跳过这一行。 */
   @ApiPropertyOptional({ type: () => SlhReconciliationIssueSummaryDto, nullable: true }) issue?: SlhReconciliationIssueSummaryDto | null
 }

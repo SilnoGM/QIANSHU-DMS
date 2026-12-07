@@ -155442,6 +155442,14 @@
             "type": "string",
             "nullable": true
           },
+          "settlementOrigin": {
+            "type": "string",
+            "enum": [
+              "MANUAL",
+              "AUTO"
+            ],
+            "nullable": true
+          },
           "issue": {
             "nullable": true,
             "type": "object",

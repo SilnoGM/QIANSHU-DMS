@@ -325,6 +325,7 @@ export class SlhReconciliationAutoService {
         containerBatchId: member.matchedLoadingItem.containerBatchId,
         purchaseOrderId: purchaseOrder.id,
         salesOrderId: currentSalesOrder.id,
+        origin: 'AUTO',
         rateSource: rate.source,
         foreignUnitsPerCny: rate.rate,
         paymentFeeRate: PAYMENT_FEE_RATE,
