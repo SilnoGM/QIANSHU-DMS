@@ -506,8 +506,10 @@ test('批次详情页：头部只给批次与账单标识、底部承接完成�
   assert.match(header, /t\('slhReconciliation\.detail\.completeButton'\)/u)
   assert.match(header, /t\('slhReconciliation\.autoReconcile\.button'\)/u)
   assert.match(header, /t\('slhReconciliation\.postReconciled\.button'\)/u)
-  // 三个动作按钮都不带左侧图标。
-  assert.doesNotMatch(header, /i-lucide:(arrow-left|sparkles|landmark)/u)
+  // 「对账」用自动/智能含义的星光图标，「入账」用资金账户图标；完成批次保持纯文字。
+  assert.match(header, /i-lucide:sparkles[\s\S]{0,120}?t\('slhReconciliation\.autoReconcile\.button'\)/u)
+  assert.match(header, /i-lucide:landmark[\s\S]{0,120}?t\('slhReconciliation\.postReconciled\.button'\)/u)
+  assert.doesNotMatch(header, /i-lucide:(arrow-left|list-checks)/u)
   // 类名顺序会被 unocss/order 重排：只断言「竖排 + 间隙 + 宽屏横排」三件事都在。
   assert.match(header, /flex flex-col gap-2 w-full/u)
   assert.match(header, /sm:flex-row/u)
@@ -519,8 +521,8 @@ test('批次详情页：头部只给批次与账单标识、底部承接完成�
   assert.match(bar, /t\('slhReconciliation\.detail\.reconcileCorrect'\)/u)
   assert.match(bar, /@click="requestReconcileWrong"/u)
   // 未选中行时两个动作都不可用；核对正确打开两步的「对账信息」弹窗。
-  assert.match(bar, /:disabled="completeLoading \|\| selectedMember === null"[\s\S]{0,160}?@click="requestReconcileWrong"/u)
-  assert.match(bar, /:disabled="selectedMember === null"[\s\S]{0,120}?@click="requestSettle"/u)
+  assert.match(bar, /:disabled="completeLoading \|\| selectedMember === null \|\| selectedMemberPosted"[\s\S]{0,160}?@click="requestReconcileWrong"/u)
+  assert.match(bar, /:disabled="selectedMember === null \|\| selectedMemberPosted"[\s\S]{0,120}?@click="requestSettle"/u)
   assert.match(page, /<SlhReconciliationSettleModal/u)
   assert.match(page, /<SlhReconciliationExceptionModal/u)
   // 账单内置汇率取账单详情里嵌套的 rate 对象。
@@ -587,7 +589,8 @@ test('详情页成员区：切换器独立成面板，核对焦点在下、三�
   assert.match(page, /:status-tones="SLH_RECONCILIATION_LINE_TONES"/u)
   assert.match(page, /t\('slhReconciliation\.detail\.lineSwitcherLabel'\)/u)
   // 切换器挂在 FaPageMain 之外，只用一个普通容器承接页面外边距：它自己就是一块面板。
-  assert.match(page, /<div class="m-4 min-w-0">[\s\S]{0,200}?<QsReconciliationLineSwitcher/u)
+  // 「显示已入账」开关在同一容器内、切换器上方。
+  assert.match(page, /<div class="m-4 min-w-0">[\s\S]{0,640}?<QsReconciliationLineSwitcher/u)
   // 核对焦点区在切换器下方：三个数值并列，只展示不判定，空值走占位符 + 说明文案。
   // 按产品要求不渲染标题与说明：只保留一个不可见的无障碍名称。
   assert.match(page, /role="group"[\s\S]{0,200}?:aria-label="t\('slhReconciliation\.detail\.focusTitle'\)"/u)
@@ -1423,6 +1426,7 @@ test('切换器项：value 用明细行 id、label 用唛头、挂起优先于�
       },
     }),
     memberFixture({ lineId: 'line-5', reconciliationStatus: 'RECONCILED', settlementOrigin: 'AUTO' }),
+    memberFixture({ lineId: 'line-6', reconciliationStatus: 'RECONCILED', fundPostedAt: '2026-12-07T00:00:00.000Z' }),
   ], echoKey)
 
   assert.deepEqual(items, [
@@ -1434,14 +1438,17 @@ test('切换器项：value 用明细行 id、label 用唛头、挂起优先于�
     { value: 'line-4', label: 'J-070924', status: 'HELD', statusLabel: '[slhReconciliation.detail.lineStatus.HELD]' },
     // 已核对按有效结算来源区分自动与手动，两者都是绿色。
     { value: 'line-5', label: 'J-070924', status: 'AUTO_RECONCILED', statusLabel: '[slhReconciliation.detail.lineStatus.AUTO_RECONCILED]' },
+    // 已入账是终态：优先于自动/手动核对，显示中性色「已入账」。
+    { value: 'line-6', label: 'J-070924', status: 'POSTED', statusLabel: '[slhReconciliation.detail.lineStatus.POSTED]' },
   ])
   assert.deepEqual(buildSlhReconciliationLineItems([], echoKey), [])
-  // 状态色登记四类取值；新增状态必须同时给出语义色，否则会静默变灰。
+  // 状态色登记五类取值；新增状态必须同时给出语义色，否则会静默变灰。
   assert.deepEqual(SLH_RECONCILIATION_LINE_TONES, {
     PENDING: 'warning',
     HELD: 'danger',
     AUTO_RECONCILED: 'success',
     MANUAL_RECONCILED: 'success',
+    POSTED: 'neutral',
   })
 })
 
@@ -2569,7 +2576,7 @@ test('自动对账：详情页按钮打开预检弹窗，确认后只结算不�
       'SETTLEMENT_FAILED',
     ])
     assertTranslated(message.slhReconciliation.autoReconcile.rateSource, ['SYSTEM', 'EMBEDDED', 'MANUAL'])
-    assertTranslated(message.slhReconciliation.detail.lineStatus, ['AUTO_RECONCILED', 'MANUAL_RECONCILED', 'HELD', 'PENDING'])
+    assertTranslated(message.slhReconciliation.detail.lineStatus, ['AUTO_RECONCILED', 'MANUAL_RECONCILED', 'HELD', 'PENDING', 'POSTED'])
     assertTranslated(message.slhReconciliation.records, ['rateSourceManualShort'])
   }
 })
@@ -2582,9 +2589,22 @@ test('入账已核对项：页头按钮打开预检弹窗，已入账行从切�
   assert.match(detail, /const canPostReconciled = computed\(\(\) => \(/u)
   assert.match(detail, /member\.reconciledAt !== null && member\.fundPostedAt === null/u)
   assert.match(detail, /<SlhReconciliationPostReconciledModal[\s\S]{0,160}v-model="postReconciledOpen"[\s\S]{0,160}@completed="load"/u)
-  // 已入账行从切换器/详情筛选掉；完成预检也只按未入账行计算。
-  assert.match(detail, /allMembers\.value\.filter\(member => member\.fundPostedAt === null\)/u)
-  assert.match(detail, /buildSlhReconciliationCompletionPreview\(members\.value\)/u)
+  // 切换器默认只显示未入账行；「显示已入账」开关打开后把已入账行也放进来。
+  assert.match(detail, /const showPostedMembers = ref\(false\)/u)
+  assert.match(detail, /showPostedMembers\.value \? allMembers\.value : allMembers\.value\.filter\(member => member\.fundPostedAt === null\)/u)
+  // 图标开关放在页头批次动作最左（自动对账之前），纯图标 + 无障碍名称。
+  assert.match(detail, /showPostedMembers = !showPostedMembers[\s\S]{0,600}?slhReconciliation\.autoReconcile\.button/u)
+  assert.match(detail, /:aria-label="togglePostedLinesLabel"/u)
+  assert.match(detail, /:title="togglePostedLinesLabel"/u)
+  assert.doesNotMatch(detail, /<template #actions>/u)
+  assert.doesNotMatch(detail, /\{\{ t\(showPostedMembers \? 'slhReconciliation\.detail\.hidePostedLines'/u)
+  assert.match(detail, /slhReconciliation\.detail\.showPostedLines/u)
+  assert.match(detail, /slhReconciliation\.detail\.hidePostedLines/u)
+  // 已入账行只读：焦点面板给提示，底部两个核对动作禁用。
+  assert.match(detail, /const selectedMemberPosted = computed/u)
+  assert.match(detail, /slhReconciliation\.detail\.postedReadonlyNote/u)
+  assert.match(detail, /completeLoading \|\| selectedMember === null \|\| selectedMemberPosted/u)
+  assert.match(detail, /buildSlhReconciliationCompletionPreview\(unpostedMembers\.value\)/u)
   assert.match(detail, /membersAllPostedCompleted/u)
   // 弹窗打开即 dryRun 预检，执行显式关闭；全入账时提示自动完成。
   assert.match(modal, /postReconciled\(\s*props\.batchId,\s*\{\s*dryRun: true \}/u)
@@ -2592,6 +2612,15 @@ test('入账已核对项：页头按钮打开预检弹窗，已入账行从切�
   assert.match(modal, /response\.data\.autoCompleted/u)
   assert.match(modal, /group\.shippingMarkTexts\.join/u)
   assert.match(modal, /emit\('completed'\)/u)
+  // 入账动画：与完成批次同款三步加载器；先关预检弹窗再启动，结束后重开结果视图。
+  assert.match(modal, /buildSlhReconciliationCompleteSteps/u)
+  assert.match(modal, /<FaMultiStepLoader[\s\S]{0,200}:loading="postingLoading"/u)
+  assert.match(modal, /:steps="postingSteps"/u)
+  assert.match(modal, /prevent-close/u)
+  assert.match(modal, /@complete="postingFinished"/u)
+  assert.match(modal, /@error="postingFailed"/u)
+  assert.match(modal, /function requestExecute[\s\S]{0,240}visible\.value = false[\s\S]{0,120}postingLoading\.value = true/u)
+  assert.match(modal, /function postingFinished[\s\S]{0,240}restoringResult = true[\s\S]{0,120}visible\.value = true/u)
   assert.doesNotMatch(modal, /\.complete\(|\.settle\(/u)
   for (const message of MESSAGES) {
     assertTranslated(message.slhReconciliation.postReconciled, [
@@ -2620,6 +2649,6 @@ test('入账已核对项：页头按钮打开预检弹窗，已入账行从切�
       'ALREADY_POSTED',
       'ORDER_NOT_POSTABLE',
     ])
-    assertTranslated(message.slhReconciliation.detail, ['membersAllPostedCompleted', 'membersAllPosted'])
+    assertTranslated(message.slhReconciliation.detail, ['membersAllPostedCompleted', 'membersAllPosted', 'showPostedLines', 'hidePostedLines', 'postedReadonlyNote'])
   }
 })

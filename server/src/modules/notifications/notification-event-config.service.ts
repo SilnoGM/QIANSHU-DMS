@@ -36,9 +36,11 @@ import type {
 } from './notification-admin.dto'
 import {
   IMPLEMENTED_NOTIFICATION_EVENT_TYPES,
+  MAX_NOTIFICATION_EXTRA_RECIPIENTS,
   NOTIFICATION_EVENT_DOMAIN,
   NOTIFICATION_EVENT_LABELS,
   NOTIFICATION_EVENT_TYPES,
+  NOTIFICATION_USER_ID_PATTERN,
   notificationEventDynamicTargetLabel,
   notificationEventMediaCapability,
   notificationEventVariableDefinitions,
@@ -54,6 +56,16 @@ function asRecord(value: unknown): Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
     ? value as Record<string, unknown>
     : {}
+}
+
+function asRecordOrNull(value: unknown): Record<string, unknown> | null {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+    ? value as Record<string, unknown>
+    : null
+}
+
+function stringArray(value: unknown): string[] {
+  return Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : []
 }
 
 function toMessageDto(message: {
@@ -629,6 +641,7 @@ export class NotificationEventConfigService {
     }))
 
     await this.prisma.$transaction(async (transaction) => {
+      await this.assertTargetUsersActive(transaction, normalizedChannels.map(channel => channel.input))
       for (const channel of normalizedChannels) {
         const current = await transaction.notificationEventChannel.findUnique({
           where: {
@@ -831,6 +844,7 @@ export class NotificationEventConfigService {
     if (!isChannelMethodPairAllowed(channel.channel, channel.sendMethod)) {
       throw new ApiException(422, 'NOTIFICATION_EVENT_CHANNEL_METHOD_INVALID', '渠道与发送方式不匹配')
     }
+    this.validateTargetShape(channel)
     if (channel.channel === 'IN_APP') {
       if (channel.targetMode === 'GROUP') {
         throw new ApiException(422, 'NOTIFICATION_EVENT_TARGET_MODE_INVALID', '站内通知不能使用群目标')
@@ -851,6 +865,117 @@ export class NotificationEventConfigService {
     }
     if (channel.sendMethod === 'APP' && channel.targetMode === 'GROUP') {
       throw new ApiException(422, 'NOTIFICATION_EVENT_TARGET_MODE_INVALID', '应用消息不能使用群目标')
+    }
+  }
+
+  /**
+   * 追加成员与群机器人 @ 是自由 JSONB 中仅有的会被发布链路解析的结构，
+   * 保存时校验形状、UUID、上限与文本能力，避免配置成功却在发布时才失败。
+   */
+  private validateTargetShape(channel: NotificationEventChannelConfigInputDto): void {
+    const targetConfig = asRecord(channel.targetConfig)
+    const isRobot = channel.sendMethod === 'ROBOT'
+    const invalid = (message: string) => new ApiException(422, 'NOTIFICATION_EVENT_TARGET_INVALID', message)
+
+    if (targetConfig.additionalUserIds !== undefined) {
+      const rawAdditionalUserIds = targetConfig.additionalUserIds
+      if (!Array.isArray(rawAdditionalUserIds)) {
+        throw invalid('追加成员必须是用户 ID 数组')
+      }
+      const additionalUserIds = rawAdditionalUserIds.filter((item): item is string => typeof item === 'string')
+      if (additionalUserIds.length !== rawAdditionalUserIds.length) {
+        throw invalid('追加成员必须是用户 ID 数组')
+      }
+      if (isRobot) {
+        throw invalid('群机器人不能配置追加成员；请使用 @ 提醒')
+      }
+      if (additionalUserIds.length > MAX_NOTIFICATION_EXTRA_RECIPIENTS) {
+        throw invalid(`追加成员不能超过 ${MAX_NOTIFICATION_EXTRA_RECIPIENTS} 人`)
+      }
+      if (additionalUserIds.some(userId => !NOTIFICATION_USER_ID_PATTERN.test(userId))) {
+        throw invalid('追加成员包含非法用户 ID')
+      }
+    }
+
+    if (targetConfig.mention === undefined) {
+      return
+    }
+    if (!isRobot) {
+      throw invalid('只有群机器人支持 @ 提醒')
+    }
+    const mention = asRecordOrNull(targetConfig.mention)
+    if (mention === null) {
+      throw invalid('@ 提醒配置格式不正确')
+    }
+    const mode = mention.mode ?? 'NONE'
+    if (mode !== 'NONE' && mode !== 'ALL' && mode !== 'USERS') {
+      throw invalid('@ 提醒模式不正确')
+    }
+    if (mention.includeDynamic !== undefined && typeof mention.includeDynamic !== 'boolean') {
+      throw invalid('@ 动态目标开关必须是布尔值')
+    }
+    const includeDynamic = mention.includeDynamic === true
+    if (mode === 'ALL' && includeDynamic) {
+      throw invalid('@所有人不能与 @动态目标同时开启')
+    }
+    const mentionUserIds = stringArray(mention.userIds)
+    if (mode === 'USERS') {
+      if (mentionUserIds.length === 0 && !includeDynamic) {
+        throw invalid('请选择要 @ 的成员')
+      }
+      if (mentionUserIds.length > MAX_NOTIFICATION_EXTRA_RECIPIENTS) {
+        throw invalid(`@ 成员不能超过 ${MAX_NOTIFICATION_EXTRA_RECIPIENTS} 人`)
+      }
+      if (mentionUserIds.some(userId => !NOTIFICATION_USER_ID_PATTERN.test(userId))) {
+        throw invalid('@ 成员包含非法用户 ID')
+      }
+    }
+    const hasMention = mode === 'ALL'
+      || (mode === 'USERS' && mentionUserIds.length > 0)
+      || includeDynamic
+    if (hasMention && !channel.messages.some(message => message.kind === 'TEXT' && message.enabled !== false)) {
+      throw invalid('群机器人 @ 提醒需要至少一条启用的文本消息')
+    }
+  }
+
+  /**
+   * 保存时确认追加成员与 @ 成员都是当前启用的用户；
+   * 发布阶段仍会按 ACTIVE 再过滤一次，覆盖保存后被停用的时间差。
+   */
+  private async assertTargetUsersActive(
+    transaction: Prisma.TransactionClient,
+    channels: readonly NotificationEventChannelConfigInputDto[],
+  ): Promise<void> {
+    const userIds = new Set<string>()
+    for (const channel of channels) {
+      const targetConfig = asRecord(channel.targetConfig)
+      for (const userId of stringArray(targetConfig.additionalUserIds)) {
+        userIds.add(userId)
+      }
+      if (channel.sendMethod === 'ROBOT') {
+        const mention = asRecordOrNull(targetConfig.mention)
+        if (mention?.mode === 'USERS') {
+          for (const userId of stringArray(mention.userIds)) {
+            userIds.add(userId)
+          }
+        }
+      }
+    }
+    if (userIds.size === 0) {
+      return
+    }
+    const rows = await transaction.user.findMany({
+      where: { id: { in: [...userIds] }, status: 'ACTIVE' },
+      select: { id: true },
+    })
+    const active = new Set(rows.map(row => row.id))
+    const invalid = [...userIds].filter(userId => !active.has(userId))
+    if (invalid.length > 0) {
+      throw new ApiException(
+        422,
+        'NOTIFICATION_EVENT_TARGET_INVALID',
+        `收件人不存在或已停用：${invalid.join('、')}`,
+      )
     }
   }
 

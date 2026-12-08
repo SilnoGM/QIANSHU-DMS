@@ -1473,6 +1473,7 @@ export type NotificationPublishWarningCode =
   | 'TEMPLATE_VARIABLE_MISSING'
   | 'SENSITIVE_VARIABLE_MASKED'
   | 'NO_RECIPIENT'
+  | 'PRIMARY_TARGET_EMPTY'
   | 'USER_MUTED'
   | 'DUPLICATE_IGNORED'
   | 'MEDIA_ATTACHMENT_BLOCKED'
@@ -1506,6 +1507,10 @@ export const MAX_NOTIFICATION_VARIABLES = 20
 /** 单变量上限；采购明细与货件多行块需要整段下发，正文长度仍受模板 2000 字限制。 */
 export const MAX_NOTIFICATION_VARIABLE_LENGTH = 1_500
 export const MAX_NOTIFICATION_DEDUPE_KEY_LENGTH = 200
+/** 追加收件人与群机器人 @ 名单的单次上限，避免一次通知展开出不可控的人数。 */
+export const MAX_NOTIFICATION_EXTRA_RECIPIENTS = 50
+/** 非 UUID 输入不能进 SQL：PostgreSQL 会以 22P02 中止整个业务事务。 */
+export const NOTIFICATION_USER_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/u
 
 export function notificationDomainOf(eventType: string): NotificationDomain | null {
   return Object.prototype.hasOwnProperty.call(NOTIFICATION_EVENT_DOMAIN, eventType)

@@ -63,8 +63,9 @@ interface PendingGroup {
  * 把批次成员按当前销售归属分组，并判定每个订单组能否整组自动核对。
  *
  * 判定顺序即错误展示优先级：来源缺失 → 已有核对留痕 → 挂起 → 币种 → 订单状态
- * → 代收缺失 → 行级代收不等 → 组级金额不等。组内任一成员不满足就整组跳过，
+ * → 行级代收不等 → 组级金额不等。组内任一成员不满足就整组跳过，
  * 不做部分自动核对；预期待收按「实际待收 − 在途表外收款」计算，允许为 0。
+ * 账单或装柜代收为空时按 0 参与比较（两端同为空视为「本行不涉及」）。
  */
 export function evaluateSlhAutoReconcileGroups(
   members: readonly SlhAutoReconcileMemberSnapshot[],
@@ -142,15 +143,15 @@ function evaluateGroup(group: PendingGroup): SlhAutoReconcileGroupEvaluation {
   if (!(SLH_AUTO_RECONCILE_ORDER_STATUSES as readonly string[]).includes(group.order.orderStatus)) {
     return skip(SlhReconciliationAutoSkipReasonDto.ORDER_STATUS_NOT_SETTLEABLE)
   }
-  if (group.members.some(member => member.billCodAmountTwd === null || member.loadingCodAmountTwd === null)) {
-    return skip(SlhReconciliationAutoSkipReasonDto.COD_MISSING)
-  }
-  if (group.members.some(member => member.billCodAmountTwd !== member.loadingCodAmountTwd)) {
+  // 账单与装柜两端的空代收都是「本行不涉及此项」，按 0 参与逐行与组级比较；
+  // 只有一边有值一边为空仍视为该行不相等，避免把漏填当成零代收放行。
+  const lineCod = (value: string | null): Prisma.Decimal => new Prisma.Decimal(value ?? '0')
+  if (group.members.some(member => !lineCod(member.billCodAmountTwd).equals(lineCod(member.loadingCodAmountTwd)))) {
     return skip(SlhReconciliationAutoSkipReasonDto.LINE_COD_MISMATCH)
   }
 
   const billCodTotal = group.members.reduce(
-    (sum, member) => sum.plus(member.billCodAmountTwd ?? '0'),
+    (sum, member) => sum.plus(lineCod(member.billCodAmountTwd)),
     new Prisma.Decimal(0),
   )
   const expected = new Prisma.Decimal(group.order.outstandingAmount)

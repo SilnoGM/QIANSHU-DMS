@@ -22,11 +22,13 @@ import {
 import {
   DEFAULT_NOTIFICATION_TTL_SECONDS,
   MAX_NOTIFICATION_DEDUPE_KEY_LENGTH,
+  MAX_NOTIFICATION_EXTRA_RECIPIENTS,
   MAX_NOTIFICATION_TTL_SECONDS,
   MAX_NOTIFICATION_VARIABLES,
   MAX_NOTIFICATION_VARIABLE_LENGTH,
   NOTIFICATION_EVENT_LABELS,
   NOTIFICATION_EVENT_TYPES,
+  NOTIFICATION_USER_ID_PATTERN,
   notificationEventMediaCapability,
   notificationEventVariableDefinitions,
   type NotificationChannel,
@@ -84,7 +86,7 @@ interface ResolvedEventMediaPlan {
 }
 
 /** 非 UUID 输入不能进 SQL：PostgreSQL 会以 22P02 中止整个业务事务。 */
-const USER_SUPPLIED_UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/u
+const USER_SUPPLIED_UUID_PATTERN = NOTIFICATION_USER_ID_PATTERN
 
 function asRecord(value: unknown): Record<string, unknown> | null {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -101,6 +103,7 @@ function parseTargetConfig(value: Prisma.JsonValue): {
   readonly roleCodes?: string[]
   readonly permissionCode?: string
   readonly targetKeys?: string[]
+  readonly additionalUserIds?: string[]
 } {
   const record = asRecord(value)
   if (record === null) {
@@ -111,6 +114,7 @@ function parseTargetConfig(value: Prisma.JsonValue): {
     ...(Array.isArray(record.roleCodes) ? { roleCodes: asStringArray(record.roleCodes) } : {}),
     ...(typeof record.permissionCode === 'string' ? { permissionCode: record.permissionCode } : {}),
     ...(Array.isArray(record.targetKeys) ? { targetKeys: asStringArray(record.targetKeys) } : {}),
+    ...(Array.isArray(record.additionalUserIds) ? { additionalUserIds: asStringArray(record.additionalUserIds) } : {}),
   }
 }
 
@@ -366,21 +370,17 @@ export class SystemNotificationService {
       input.warnings.push({ code: 'SENSITIVE_VARIABLE_MASKED', message: '敏感变量已脱敏' })
     }
 
-    const target = input.channelConfig.targetMode === 'COMMAND_TARGET'
-      ? input.command.target
-      : this.targetFromPolicy(input.channelConfig)
-    if (target === null) {
+    const recipients = await this.resolveChannelRecipients(transaction, input.channelConfig, input.command)
+    if (recipients.userIds.length === 0) {
       input.warnings.push({ code: 'NO_RECIPIENT', message: '没有解析到站内收件人' })
       return { channel: 'IN_APP', status: 'SKIPPED', recipientCount: 0, skippedCount: 0, skipReason: 'NO_RECIPIENT' }
     }
-    const resolvedUserIds = await this.resolveUsers(transaction, target)
-    if (resolvedUserIds.length === 0) {
-      input.warnings.push({ code: 'NO_RECIPIENT', message: '没有解析到站内收件人' })
-      return { channel: 'IN_APP', status: 'SKIPPED', recipientCount: 0, skippedCount: 0, skipReason: 'NO_RECIPIENT' }
+    if (recipients.primaryEmpty) {
+      input.warnings.push({ code: 'PRIMARY_TARGET_EMPTY', message: '主目标未解析到收件人，已使用追加成员发送' })
     }
     const { allowed: userIds, muted } = await this.filterMutedUsers(
       transaction,
-      resolvedUserIds,
+      recipients.userIds,
       input.command.eventType,
       'IN_APP',
     )
@@ -533,16 +533,21 @@ export class SystemNotificationService {
     }).filter(part => part.length > 0).join('\n\n')
 
     const targetConfig = asRecord(input.channelConfig.targetConfig)
-    const mention = parseWecomMentionConfig(targetConfig?.mention)
+    // @ 名单在发布事务内快照：动态目标只在命令里存在，派发阶段无法再解析；
+    // @all 用 '@all' 标记，空数组表示明确不 @，NULL（历史投递）才回退读配置。
+    const mentionPlan = input.channelConfig.sendMethod === 'ROBOT'
+      ? await this.resolveRobotMention(transaction, input.command.target, parseWecomMentionConfig(targetConfig?.mention))
+      : { mode: 'NONE' as const, userIds: [] as string[] }
     const deliveryBase = {
       notificationId: input.notificationId,
       templateKey: input.command.eventType.slice(0, 64),
       templateVersion: input.channelConfig.version,
       renderedContent: summary,
       nextAttemptAt: input.now,
-      mentionMode: mention.mode,
+      mentionMode: mentionPlan.mode,
       mentionedCount: 0,
       mentionSkipped: 0,
+      mentionUserIds: mentionPlan.userIds,
     }
 
     let deliveries: Array<{
@@ -560,6 +565,7 @@ export class SystemNotificationService {
       mentionMode: string | null
       mentionedCount: number
       mentionSkipped: number
+      mentionUserIds: string[]
       failureCode?: string | null
       failureMessage?: string | null
     }>
@@ -590,17 +596,17 @@ export class SystemNotificationService {
         input.warnings.push({ code: 'NO_RECIPIENT', message: '应用消息不能使用群目标' })
         return { channel: 'WECOM', status: 'SKIPPED', recipientCount: 0, skippedCount: 0, skipReason: 'TARGET_DISABLED' }
       }
-      const target = input.channelConfig.targetMode === 'COMMAND_TARGET'
-        ? input.command.target
-        : this.targetFromPolicy(input.channelConfig)
-      const resolvedUserIds = target === null ? [] : await this.resolveUsers(transaction, target)
-      if (resolvedUserIds.length === 0) {
+      const recipients = await this.resolveChannelRecipients(transaction, input.channelConfig, input.command)
+      if (recipients.userIds.length === 0) {
         input.warnings.push({ code: 'NO_RECIPIENT', message: '没有解析到企业微信收件人' })
         return { channel: 'WECOM', status: 'SKIPPED', recipientCount: 0, skippedCount: 0, skipReason: 'NO_RECIPIENT' }
       }
+      if (recipients.primaryEmpty) {
+        input.warnings.push({ code: 'PRIMARY_TARGET_EMPTY', message: '主目标未解析到收件人，已使用追加成员发送' })
+      }
       const { allowed: userIds, muted } = await this.filterMutedUsers(
         transaction,
-        resolvedUserIds,
+        recipients.userIds,
         input.command.eventType,
         'WECOM',
       )
@@ -1744,6 +1750,64 @@ export class SystemNotificationService {
     }
   }
 
+  /**
+   * 主目标与追加成员合并：动态目标解析为空时不直接跳过，
+   * 只要追加成员命中收件人就继续发送，并交回主目标为空的事实用于 warning。
+   */
+  private async resolveChannelRecipients(
+    transaction: Transaction,
+    channelConfig: {
+      readonly targetMode: 'COMMAND_TARGET' | 'USERS' | 'ROLE' | 'PERMISSION' | 'GROUP'
+      readonly targetConfig: Prisma.JsonValue
+    },
+    command: SystemNotificationPublishCommand,
+  ): Promise<{ readonly userIds: string[], readonly primaryEmpty: boolean }> {
+    const primary = channelConfig.targetMode === 'COMMAND_TARGET'
+      ? command.target
+      : this.targetFromPolicy(channelConfig)
+    const primaryUserIds = primary === null ? [] : await this.resolveUsers(transaction, primary)
+    // 追加成员来自管理端 JSON，历史或绕过校验的脏值不能进入 SQL。
+    const additionalUserIds = (parseTargetConfig(channelConfig.targetConfig).additionalUserIds ?? [])
+      .filter(userId => NOTIFICATION_USER_ID_PATTERN.test(userId))
+      .slice(0, MAX_NOTIFICATION_EXTRA_RECIPIENTS)
+    const additionalUserIdsResolved = additionalUserIds.length === 0
+      ? []
+      : await this.resolveUsers(transaction, { kind: 'USERS', userIds: additionalUserIds })
+    const userIds = [...new Set([...primaryUserIds, ...additionalUserIdsResolved])]
+    return { userIds, primaryEmpty: primaryUserIds.length === 0 && userIds.length > 0 }
+  }
+
+  /**
+   * 群机器人 @ 名单：静态成员与动态目标合并去重后快照到每条群投递。
+   * @all 用 '@all' 标记且不再解析动态目标（已覆盖全部成员）。
+   */
+  private async resolveRobotMention(
+    transaction: Transaction,
+    dynamicTarget: NotificationTarget,
+    mention: WecomMentionConfig,
+  ): Promise<{ readonly mode: 'NONE' | 'ALL' | 'USERS' | 'DYNAMIC' | 'MIXED', readonly userIds: string[] }> {
+    if (mention.mode === 'ALL') {
+      return { mode: 'ALL', userIds: ['@all'] }
+    }
+    const staticUserIds = mention.mode === 'USERS' && mention.userIds.length > 0
+      ? await this.resolveUsers(transaction, { kind: 'USERS', userIds: mention.userIds })
+      : []
+    const dynamicUserIds = mention.includeDynamic
+      ? await this.resolveUsers(transaction, dynamicTarget)
+      : []
+    const userIds = [...new Set([...staticUserIds, ...dynamicUserIds])].slice(0, MAX_NOTIFICATION_EXTRA_RECIPIENTS)
+    if (staticUserIds.length > 0 && dynamicUserIds.length > 0) {
+      return { mode: 'MIXED', userIds }
+    }
+    if (dynamicUserIds.length > 0) {
+      return { mode: 'DYNAMIC', userIds }
+    }
+    if (staticUserIds.length > 0) {
+      return { mode: 'USERS', userIds }
+    }
+    return { mode: 'NONE', userIds: [] }
+  }
+
   private targetFromPolicy(policy: {
     readonly targetMode: 'COMMAND_TARGET' | 'USERS' | 'ROLE' | 'PERMISSION' | 'GROUP'
     readonly targetConfig: Prisma.JsonValue
@@ -1763,12 +1827,14 @@ export class SystemNotificationService {
 
   private async resolveUsers(transaction: Transaction, target: NotificationTarget): Promise<string[]> {
     if (target.kind === 'USERS') {
-      if (target.userIds.length === 0) {
+      // 业务命令与历史配置都可能带非法 UUID；::uuid 遇到脏值会中止整个业务事务。
+      const userIds = target.userIds.filter(id => NOTIFICATION_USER_ID_PATTERN.test(id))
+      if (userIds.length === 0) {
         return []
       }
       const rows = await transaction.$queryRaw<Array<{ id: string }>>(Prisma.sql`
         SELECT "id" FROM "users"
-        WHERE "id" IN (${Prisma.join(target.userIds.map(id => Prisma.sql`${id}::uuid`))})
+        WHERE "id" IN (${Prisma.join(userIds.map(id => Prisma.sql`${id}::uuid`))})
           AND "status" = 'ACTIVE'
       `)
       return rows.map(row => row.id)

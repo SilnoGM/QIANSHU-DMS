@@ -4399,6 +4399,8 @@ model WecomDelivery {
   mentionMode      String?               @map("mention_mode") @db.VarChar(16)
   mentionedCount   Int                   @default(0) @map("mentioned_count")
   mentionSkipped   Int                   @default(0) @map("mention_skipped")
+  /// 发布时的 @ 名单快照（系统 user_id 数组）；'@all' 表示 @所有人。NULL 表示历史投递，派发时回退读事件配置。
+  mentionUserIds   Json?                 @map("mention_user_ids") @db.JsonB
   providerMsgId    String?               @map("provider_msg_id") @db.VarChar(128)
   failureCode      String?               @map("failure_code") @db.VarChar(64)
   failureMessage   String?               @map("failure_message") @db.VarChar(255)

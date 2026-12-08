@@ -176,10 +176,15 @@ export const WECOM_APP_TRANSPORT = Symbol('WECOM_APP_TRANSPORT')
 export const WECOM_ROBOT_TRANSPORT = Symbol('WECOM_ROBOT_TRANSPORT')
 export const WECOM_DEFAULT_MAX_BYTES = 2_048
 
-export type WecomMentionConfig =
-  | { readonly mode: 'NONE' }
-  | { readonly mode: 'ALL' }
-  | { readonly mode: 'USERS', readonly userIds: readonly string[] }
+/**
+ * 群机器人 @ 配置。`includeDynamic` 表示同时 @ 业务发布时传入的动态目标；
+ * `mode: 'ALL'` 已覆盖全部成员，与 `includeDynamic` 互斥（解析层强制忽略）。
+ */
+export interface WecomMentionConfig {
+  readonly mode: 'NONE' | 'ALL' | 'USERS'
+  readonly userIds: readonly string[]
+  readonly includeDynamic: boolean
+}
 
 /**
  * `targetConfig.mention` 是管理端可编辑 JSON，读取时必须防御性解析；
@@ -187,20 +192,21 @@ export type WecomMentionConfig =
  */
 export function parseWecomMentionConfig(value: unknown): WecomMentionConfig {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) {
-    return { mode: 'NONE' }
+    return { mode: 'NONE', userIds: [], includeDynamic: false }
   }
   const record = value as Record<string, unknown>
   const mode = record.mode
+  const includeDynamic = record.includeDynamic === true
   if (mode === 'ALL') {
-    return { mode: 'ALL' }
+    return { mode: 'ALL', userIds: [], includeDynamic: false }
   }
   if (mode === 'USERS') {
     const userIds = Array.isArray(record.userIds)
       ? [...new Set(record.userIds.filter((item): item is string => typeof item === 'string' && item.trim().length > 0).map(item => item.trim()))]
       : []
-    return { mode: 'USERS', userIds }
+    return { mode: 'USERS', userIds, includeDynamic }
   }
-  return { mode: 'NONE' }
+  return { mode: 'NONE', userIds: [], includeDynamic }
 }
 
 export function isRetryableWecomFailure(kind: WecomTransportFailureKind): boolean {

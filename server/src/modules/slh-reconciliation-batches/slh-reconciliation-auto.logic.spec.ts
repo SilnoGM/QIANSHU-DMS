@@ -94,11 +94,36 @@ describe('evaluateSlhAutoReconcileGroups', () => {
     })
   })
 
-  it('skips a group when any COD is missing', () => {
+  it('treats empty COD as zero when both sides are empty', () => {
     const groups = evaluateSlhAutoReconcileGroups([
-      member({ billCodAmountTwd: null }),
+      member({ id: 'member-1', billCodAmountTwd: '1000.00', loadingCodAmountTwd: '1000.00' }),
+      member({ id: 'member-2', billCodAmountTwd: null, loadingCodAmountTwd: null, shippingMarkText: 'J-TEST-2' }),
+      member({ id: 'member-3', billCodAmountTwd: null, loadingCodAmountTwd: null, shippingMarkText: 'J-TEST-3' }),
     ])
-    expect(groups[0]).toMatchObject({ status: 'SKIPPED', reason: SlhReconciliationAutoSkipReasonDto.COD_MISSING })
+    expect(groups[0]).toMatchObject({
+      salesOrderNo: 'SO-001',
+      status: 'READY',
+      billCodAmountTwd: '1000.00',
+      expectedOutstandingAmount: '1000.00',
+    })
+  })
+
+  it('marks a fully empty COD group ready when the expected outstanding is zero', () => {
+    const groups = evaluateSlhAutoReconcileGroups([
+      member({
+        billCodAmountTwd: null,
+        loadingCodAmountTwd: null,
+        order: { ...ORDER, outstandingAmount: '0.00', inFlightReceiptAmount: '0.00' },
+      }),
+    ])
+    expect(groups[0]).toMatchObject({ status: 'READY', billCodAmountTwd: '0.00', expectedOutstandingAmount: '0.00' })
+  })
+
+  it('still rejects a line where only one side has COD', () => {
+    const groups = evaluateSlhAutoReconcileGroups([
+      member({ billCodAmountTwd: null, loadingCodAmountTwd: '1000.00' }),
+    ])
+    expect(groups[0]).toMatchObject({ status: 'SKIPPED', reason: SlhReconciliationAutoSkipReasonDto.LINE_COD_MISMATCH })
   })
 
   it('skips the whole group when a member is already reconciled or has an active settlement', () => {

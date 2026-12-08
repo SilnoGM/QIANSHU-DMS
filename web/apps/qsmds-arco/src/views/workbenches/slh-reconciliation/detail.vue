@@ -101,11 +101,20 @@ const completeBlockReason = computed(() => (
 ))
 const canComplete = computed(() => batch.value !== null && completeBlockReason.value === null)
 const allMembers = computed(() => batch.value?.members ?? [])
-/** 已通过「入账已核对项」入账的行从切换器与详情面板隐藏，只保留未入账行继续核对。 */
-const members = computed(() => allMembers.value.filter(member => member.fundPostedAt === null))
+/** 已入账行默认隐藏；打开「显示已入账」后进入切换器与焦点面板，但只读。 */
+const showPostedMembers = ref(false)
+const members = computed(() => showPostedMembers.value ? allMembers.value : allMembers.value.filter(member => member.fundPostedAt === null))
+/** 已入账行数量：决定「显示已入账」开关是否出现。 */
+const postedMemberCount = computed(() => allMembers.value.filter(member => (member.fundPostedAt ?? null) !== null).length)
+/** 图标开关的无障碍名称与悬浮提示：图标本身不进无障碍树。 */
+const togglePostedLinesLabel = computed(() => t(showPostedMembers.value
+  ? 'slhReconciliation.detail.hidePostedLines'
+  : 'slhReconciliation.detail.showPostedLines'))
+/** 未入账行：完成预检与入账入口只看这一集合，不受「显示已入账」开关影响。 */
+const unpostedMembers = computed(() => allMembers.value.filter(member => member.fundPostedAt === null))
 /** 完成前的只读金额预检：按订单汇总三分量与完成后预计待收，不参与门禁；已入账行不再重复计入。 */
 const completionPreview = computed(() => (
-  batch.value === null ? null : buildSlhReconciliationCompletionPreview(members.value)
+  batch.value === null ? null : buildSlhReconciliationCompletionPreview(unpostedMembers.value)
 ))
 const membersEmptyMessageKey = computed(() => {
   if (allMembers.value.length === 0) {
@@ -117,6 +126,18 @@ const membersEmptyMessageKey = computed(() => {
 })
 const lineSwitcherItems = computed(() => buildSlhReconciliationLineItems(members.value, translate))
 const selectedMember = computed(() => resolveSlhReconciliationSelectedMember(members.value, selectedLineId.value))
+/** 当前行是否已入账：已入账行只能查看核对记录，不能再核对、修正或撤销挂起。 */
+const selectedMemberPosted = computed(() => (selectedMember.value?.fundPostedAt ?? null) !== null)
+/** 关闭「显示已入账」时，若当前选中的正是已入账行，切回第一条未入账行。 */
+watch(showPostedMembers, (visible) => {
+  if (visible) {
+    return
+  }
+  const current = allMembers.value.find(member => member.lineId === selectedLineId.value)
+  if (current !== undefined && (current.fundPostedAt ?? null) !== null) {
+    selectedLineId.value = members.value.at(0)?.lineId ?? null
+  }
+})
 /** 核对焦点与三块面板的字段清单都跟着选中行走；均为纯函数结果，不额外请求数据。 */
 const focusValues = computed(() => (
   selectedMember.value === null ? [] : buildSlhReconciliationFocusValues(selectedMember.value, translate)
@@ -465,13 +486,24 @@ onBeforeUnmount(() => {
         </span>
       </template>
       <div class="flex flex-col gap-2 w-full sm:flex-row sm:w-auto sm:items-center">
+        <!-- 已入账行默认隐藏；图标开关放在批次动作最左，随时回看核对记录。 -->
+        <FaButton
+          v-if="postedMemberCount > 0"
+          variant="outline"
+          class="w-full shrink-0 sm:w-9 sm:p-0"
+          :aria-label="togglePostedLinesLabel"
+          :title="togglePostedLinesLabel"
+          @click="showPostedMembers = !showPostedMembers"
+        >
+          <FaIcon :name="showPostedMembers ? 'i-lucide:eye-off' : 'i-lucide:eye'" aria-hidden="true" class="size-4" />
+        </FaButton>
         <FaButton
           variant="outline"
           class="w-full sm:w-auto"
           :disabled="batch === null || !canAutoReconcile"
           @click="autoReconcileOpen = true"
         >
-          {{ t('slhReconciliation.autoReconcile.button') }}
+          <FaIcon name="i-lucide:sparkles" aria-hidden="true" />{{ t('slhReconciliation.autoReconcile.button') }}
         </FaButton>
         <FaButton
           variant="outline"
@@ -479,7 +511,7 @@ onBeforeUnmount(() => {
           :disabled="batch === null || !canPostReconciled"
           @click="postReconciledOpen = true"
         >
-          {{ t('slhReconciliation.postReconciled.button') }}
+          <FaIcon name="i-lucide:landmark" aria-hidden="true" />{{ t('slhReconciliation.postReconciled.button') }}
         </FaButton>
         <!--
           完成按钮在门禁未过时只做「软禁用」：aria-disabled + 降透明度，但保留点击，
@@ -594,6 +626,15 @@ onBeforeUnmount(() => {
             </div>
           </div>
         </div>
+        <!-- 已入账行只读：允许回看核对记录，但不能再核对、修正或撤销挂起。 -->
+        <div
+          v-if="selectedMemberPosted"
+          class="m-4 p-3 border border-border rounded-lg bg-muted/40 flex flex-wrap gap-2 items-center"
+          role="note"
+        >
+          <FaIcon name="i-lucide:lock" aria-hidden="true" class="text-muted-foreground" />
+          <span class="qs-type-meta text-muted-foreground">{{ t('slhReconciliation.detail.postedReadonlyNote') }}</span>
+        </div>
         <!-- 挂起摘要：挂起行允许跳过完成门禁，但问题本身要一直可见。 -->
         <div
           v-if="selectedMember?.issue"
@@ -603,7 +644,7 @@ onBeforeUnmount(() => {
           <FaIcon name="i-lucide:triangle-alert" aria-hidden="true" class="text-amber-700 dark:text-amber-300" />
           <span class="font-medium">{{ t('slhReconciliation.exception.issueHeldTitle') }}</span>
           <span class="qs-type-meta text-muted-foreground">{{ selectedMember.issue.description }}</span>
-          <FaButton size="sm" variant="outline" class="ml-auto" @click="requestReconcileWrong">
+          <FaButton size="sm" variant="outline" class="ml-auto" :disabled="selectedMemberPosted" @click="requestReconcileWrong">
             {{ t('slhReconciliation.exception.cancelHold') }}
           </FaButton>
         </div>
@@ -926,14 +967,14 @@ onBeforeUnmount(() => {
         <FaButton
           variant="destructive"
           class="w-full sm:w-auto"
-          :disabled="completeLoading || selectedMember === null"
+          :disabled="completeLoading || selectedMember === null || selectedMemberPosted"
           @click="requestReconcileWrong"
         >
           {{ t('slhReconciliation.detail.reconcileWrong') }}
         </FaButton>
         <FaButton
           class="w-full sm:w-auto"
-          :disabled="selectedMember === null"
+          :disabled="selectedMember === null || selectedMemberPosted"
           @click="requestSettle"
         >
           {{ t('slhReconciliation.detail.reconcileCorrect') }}

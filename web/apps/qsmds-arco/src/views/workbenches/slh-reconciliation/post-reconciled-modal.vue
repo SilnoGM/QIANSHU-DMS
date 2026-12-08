@@ -11,6 +11,7 @@ import QsGenericModal from '@/components/business/QsGenericModal/index.vue'
 import { useCurrencyCatalog } from '@/currency-catalog/use-currency-catalog'
 import { resolveStatusTagToneClass } from '@/utils/status-tag-tone'
 import { containerFailure } from '../containers/use-container-resource'
+import { buildSlhReconciliationCompleteSteps } from './detail.logic'
 
 /**
  * 入账已核对项：打开先 dryRun 预检，确认后按订单组提前入账并回填 COD。
@@ -36,15 +37,23 @@ const visible = computed({
   set: value => emit('update:modelValue', value),
 })
 const loading = ref(false)
-const submitting = ref(false)
+const postingLoading = ref(false)
 const error = ref('')
 const executed = ref(false)
 const result = shallowRef<SlhReconciliationPostReconciledResultDto | null>(null)
 let controller: AbortController | null = null
+let postingController: AbortController | null = null
+/** 加载器成功后重开弹窗展示结果时不再触发 dryRun 预检。 */
+let restoringResult = false
+
+/** 失败提示比默认停留更久，与完成批次保持一致。 */
+const ACTION_ERROR_TOAST_DURATION = 8_000
+
+const postingSteps = computed(() => buildSlhReconciliationCompleteSteps(t, runPosting))
 
 const readyGroups = computed(() => (result.value?.groups ?? []).filter(group => group.status === 'READY'))
 const readyMemberCount = computed(() => readyGroups.value.reduce((sum, group) => sum + group.memberCount, 0))
-const canExecute = computed(() => !loading.value && !submitting.value && readyGroups.value.length > 0)
+const canExecute = computed(() => !loading.value && !postingLoading.value && readyGroups.value.length > 0)
 
 async function preview(): Promise<void> {
   controller?.abort()
@@ -76,40 +85,59 @@ async function preview(): Promise<void> {
   }
 }
 
-async function execute(): Promise<void> {
+/**
+ * 点「执行」：先同步关掉预检弹窗，再交给多步加载器。
+ *
+ * 弹窗必须在请求前关完：`QsGenericModal` 的契约是提交期间拒绝一切关闭方式，
+ * 请求在途时再让父级把 `modelValue` 改成 false 会被守卫顶回 true。
+ */
+function requestExecute(): void {
   if (!canExecute.value) {
     return
   }
-  submitting.value = true
-  error.value = ''
-  try {
-    const response = await slhReconciliationBatchesApi.postReconciled(
-      props.batchId,
-      { dryRun: false },
-      new AbortController().signal,
-    )
-    result.value = response.data
-    executed.value = true
-    emit('completed')
-    toast.success(t('slhReconciliation.postReconciled.executedToast', {
-      groups: response.data.postedGroupCount,
-      members: response.data.postedMemberCount,
-      skipped: response.data.skippedGroupCount,
-    }))
-    if (response.data.autoCompleted) {
-      toast.success(t('slhReconciliation.postReconciled.autoCompletedToast'))
-    }
-    // QsGenericModal 在 submitting 期间拒绝受控关闭；先释放 busy，全部入账完成才自动关窗。
-    submitting.value = false
-    if (response.data.autoCompleted || response.data.skippedGroupCount === 0) {
-      await nextTick()
-      visible.value = false
-    }
+  visible.value = false
+  postingLoading.value = true
+}
+
+/** 加载器最后一步的真实请求：这一次入账本身，失败由加载器转成 @error。 */
+async function runPosting(): Promise<void> {
+  postingController?.abort()
+  const current = new AbortController()
+  postingController = current
+  const response = await slhReconciliationBatchesApi.postReconciled(
+    props.batchId,
+    { dryRun: false },
+    current.signal,
+  )
+  result.value = response.data
+  executed.value = true
+  emit('completed')
+  toast.success(t('slhReconciliation.postReconciled.executedToast', {
+    groups: response.data.postedGroupCount,
+    members: response.data.postedMemberCount,
+    skipped: response.data.skippedGroupCount,
+  }))
+  if (response.data.autoCompleted) {
+    toast.success(t('slhReconciliation.postReconciled.autoCompletedToast'))
   }
-  catch (failure) {
-    error.value = containerFailure(failure).message || t('slhReconciliation.postReconciled.executeFailed')
-    submitting.value = false
+}
+
+/** 加载器完成：收起遮罩并重开弹窗到结果视图（保留逐组跳过原因）。 */
+function postingFinished(): void {
+  postingLoading.value = false
+  restoringResult = true
+  visible.value = true
+}
+
+/** 加载器失败：立刻收起遮罩（失败不等最短展示时长），弹窗已关只能用长提示交代。 */
+function postingFailed(failure: unknown): void {
+  postingLoading.value = false
+  if (postingController?.signal.aborted) {
+    return
   }
+  toast.error(containerFailure(failure).message || t('slhReconciliation.postReconciled.executeFailed'), {
+    duration: ACTION_ERROR_TOAST_DURATION,
+  })
 }
 
 function groupTone(group: SlhReconciliationPostGroupDto): QsStatusTagTone {
@@ -131,6 +159,11 @@ function groupReasonLabel(group: SlhReconciliationPostGroupDto): string {
 
 watch(() => props.modelValue, (open) => {
   if (open) {
+    // 加载器完成后重开只展示结果，不重新 dryRun 覆盖已入账结果。
+    if (restoringResult) {
+      restoringResult = false
+      return
+    }
     void preview()
   }
   else {
@@ -140,6 +173,7 @@ watch(() => props.modelValue, (open) => {
 
 onBeforeUnmount(() => {
   controller?.abort()
+  postingController?.abort()
 })
 </script>
 
@@ -148,7 +182,6 @@ onBeforeUnmount(() => {
     v-model="visible"
     :title="t('slhReconciliation.postReconciled.title')"
     :description="t('slhReconciliation.postReconciled.description')"
-    :submitting="submitting"
     size="2xl"
   >
     <template #header-leading>
@@ -249,10 +282,19 @@ onBeforeUnmount(() => {
         <FaButton type="button" variant="outline" class="px-7 min-h-11" @click="visible = false">
           {{ t('slhReconciliation.postReconciled.cancel') }}
         </FaButton>
-        <FaButton type="button" class="px-7 min-h-11" :disabled="!canExecute" @click="execute">
+        <FaButton type="button" class="px-7 min-h-11" :disabled="!canExecute" @click="requestExecute">
           {{ t('slhReconciliation.postReconciled.execute') }}
         </FaButton>
       </template>
     </template>
   </QsGenericModal>
+
+  <!-- 全屏多步加载器：与完成批次同款；最短展示与失败收尾都由组件负责。 -->
+  <FaMultiStepLoader
+    :loading="postingLoading"
+    :steps="postingSteps"
+    prevent-close
+    @complete="postingFinished"
+    @error="postingFailed"
+  />
 </template>

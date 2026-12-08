@@ -476,7 +476,8 @@ WECOM 模板统一为摘要：
   "targetKeys": ["finance"],
   "mention": {
     "mode": "USERS",
-    "userIds": ["dms-user-id-1", "dms-user-id-2"]
+    "userIds": ["dms-user-id-1", "dms-user-id-2"],
+    "includeDynamic": true
   }
 }
 ```
@@ -485,14 +486,15 @@ WECOM 模板统一为摘要：
 
 | mode | 发送参数 |
 | --- | --- |
-| `NONE` | 不传 `mentioned_list` |
-| `ALL` | `mentioned_list: ["@all"]` |
-| `USERS` | `mentioned_list: [wecom_userid...]` |
+| `NONE` | 不传 `mentioned_list`；`includeDynamic=true` 时只 @ 动态目标 |
+| `ALL` | `mentioned_list: ["@all"]`，与 `includeDynamic` 互斥 |
+| `USERS` | `mentioned_list: [wecom_userid...]`，可与 `includeDynamic` 合并 |
 
 规则：
 
 - 仅 `channel=WECOM` 且 `targetMode=GROUP` 允许配置；
 - `userIds` 存 DMS 用户 ID，发送时解析为 `wecom_bindings.wecom_user_id`；
+- `includeDynamic=true` 时，发布事务内把业务传入的动态目标解析成 DMS 用户，与静态成员合并去重后快照到 `wecom_deliveries.mention_user_ids`；
 - 去重、限制数量（建议最多 50）；
 - 未绑定/停用用户跳过，消息仍发送，记录 `mention_skipped`；
 - 无法从群机器人 API 校验群成员，userid 不在群内时可能静默无效；
@@ -505,12 +507,13 @@ DMS 不建议给模板加 @ 字段；@ 是发送参数，不是内容。
 `wecom_deliveries` 可增加可选字段用于排障：
 
 ```text
-mention_mode      VARCHAR(16)
-mentioned_count   INTEGER
-mention_skipped   INTEGER
+mention_mode        VARCHAR(16)
+mentioned_count     INTEGER
+mention_skipped     INTEGER
+mention_user_ids    JSONB      -- 发布时的 DMS 用户快照；'@all' 为特殊标记；NULL 表示历史投递
 ```
 
-不存具体 userid 列表，避免 PII 扩散。
+`mention_user_ids` 只存 DMS 用户 ID，不存企业微信 userid，派发时再通过绑定关系解析，避免 PII 扩散；历史投递为 `NULL` 时回退读取当前事件配置。
 
 ## 8. 投递与派发
 

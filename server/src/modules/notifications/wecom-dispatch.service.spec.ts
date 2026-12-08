@@ -345,6 +345,85 @@ describe('WecomDispatchService', () => {
     })
   })
 
+  it('uses the published mention snapshot instead of the current config', async () => {
+    const snapshotUserId = '44444444-4444-4444-8444-444444444444'
+    const prisma = basePrisma({
+      notificationEventChannel: {
+        findUnique: jest.fn().mockResolvedValue({
+          targetConfig: { mention: { mode: 'USERS', userIds: ['55555555-5555-4555-8555-555555555555'] } },
+          quietHours: {
+            enabled: false,
+            start: '23:00',
+            end: '08:45',
+            timezone: 'Asia/Shanghai',
+          },
+        }),
+      },
+      wecomTarget: {
+        findUnique: jest.fn().mockResolvedValue({
+          webhookKeyEncrypted: 'encrypted-key',
+          enabled: true,
+          internalOnly: true,
+        }),
+      },
+      wecomBinding: {
+        findUnique: jest.fn(),
+        findMany: jest.fn().mockResolvedValue([{ userId: snapshotUserId, wecomUserId: 'wx-snapshot' }]),
+      },
+    })
+    const robot = robotTransport()
+    robot.sendText.mockResolvedValue({ ok: true, msgId: null })
+    const instance = service(prisma, robot)
+
+    await runDelivery(instance, robotDelivery({
+      mention_mode: 'USERS',
+      mention_user_ids: [snapshotUserId],
+    }))
+
+    const bindingFindMany = (prisma as unknown as { wecomBinding: { findMany: jest.Mock } }).wecomBinding.findMany
+    expect(bindingFindMany).toHaveBeenCalledWith(expect.objectContaining({
+      where: expect.objectContaining({ userId: { in: [snapshotUserId] } }),
+    }))
+    expect(robot.sendText).toHaveBeenCalledWith({
+      webhookKey: 'plain-secret',
+      content: '正文',
+      mentionedUserIds: ['wx-snapshot'],
+    })
+  })
+
+  it('honors an empty mention snapshot as explicitly no mentions', async () => {
+    const prisma = basePrisma({
+      notificationEventChannel: {
+        findUnique: jest.fn().mockResolvedValue({
+          targetConfig: { mention: { mode: 'ALL' } },
+          quietHours: {
+            enabled: false,
+            start: '23:00',
+            end: '08:45',
+            timezone: 'Asia/Shanghai',
+          },
+        }),
+      },
+      wecomTarget: {
+        findUnique: jest.fn().mockResolvedValue({
+          webhookKeyEncrypted: 'encrypted-key',
+          enabled: true,
+          internalOnly: true,
+        }),
+      },
+    })
+    const robot = robotTransport()
+    robot.sendText.mockResolvedValue({ ok: true, msgId: null })
+    const instance = service(prisma, robot)
+
+    await runDelivery(instance, robotDelivery({ mention_mode: 'NONE', mention_user_ids: [] }))
+
+    expect(robot.sendText).toHaveBeenCalledWith({
+      webhookKey: 'plain-secret',
+      content: '正文',
+    })
+  })
+
   it('sends an app text message using the app token and member id', async () => {
     const prisma = basePrisma({
       wecomApp: {

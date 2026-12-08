@@ -511,6 +511,9 @@
       "membersEmpty": "本批次沒有凍結任何明細行。",
       "membersAllPostedCompleted": "所有明細行均已入帳，批次已完成。",
       "membersAllPosted": "所有明細行均已入帳。",
+      "showPostedLines": "顯示已入賬",
+      "hidePostedLines": "隱藏已入賬",
+      "postedReadonlyNote": "本行已入賬，只能查看核對記錄，不能再次核對或修改。",
       "lineSwitcherLabel": "本批次凍結的明細行切換",
       "loadingItemTitle": "裝櫃明細行資訊",
       "billLineTitle": "帳單明細行資訊",
@@ -551,7 +554,8 @@
         "AUTO_RECONCILED": "自動",
         "MANUAL_RECONCILED": "手動",
         "HELD": "掛起",
-        "PENDING": "等待"
+        "PENDING": "等待",
+        "POSTED": "入賬"
       },
       "issueHeld": "已掛起"
     },
@@ -712,7 +716,7 @@
       "errorUnknown": "結算失敗，請稍後重試"
     },
     "autoReconcile": {
-      "button": "自動對帳",
+      "button": "對賬",
       "title": "自動對帳",
       "description": "依目前銷售歸屬訂單分組：組內裝櫃代收與帳單代收逐行相等，且組內合計等於確認在途收款後的預期待收時，整組一起核對並產生結算記錄。只核對，不完成批次。",
       "previewing": "正在預檢可自動核對的行…",
@@ -760,7 +764,7 @@
       "executedToast": "自動對帳完成：{groups} 組 / {members} 行已核對，{skipped} 組跳過"
     },
     "postReconciled": {
-      "button": "核對項入帳",
+      "button": "入賬",
       "title": "入帳已核對項",
       "description": "依目前銷售歸屬訂單分組：組內全部已核對且未入帳時，整組提前入帳並回填代收貨款；已入帳行會從明細切換器隱藏，完成批次時不再重複入帳。",
       "previewing": "正在預檢可入帳的訂單組…",
