@@ -45,6 +45,7 @@ const SALES_ORDER_AUDIT_EVENT_TYPES = [
   'SALES_ORDER_PRODUCTS_CHANGED',
   'SALES_ORDER_CUSTOMER_UPDATED',
   'SALES_ORDER_SALES_INFO_UPDATED',
+  'SALES_ORDER_TERMINATION_REVERSED',
 ] as const
 
 const DICTIONARY_CONSTRAINTS = [
@@ -271,7 +272,7 @@ describe('dictionary management database schema', () => {
     // 产品、资金、销售订单、销售加购、采购订单、开票申请、提款申请、广告充值、静态节点、装柜合并组、
     // 看机预约、通知中心、采购审核自动托管、小程序身份绑定与首页六区块会在后续 append-only migration 扩展审计类型；
     // 字典测试锁定当前全量基线，同时只要求字典 migration 对自身八个类型负责。
-    expect(auditEventTypes).toHaveLength(209)
+    expect(auditEventTypes).toHaveLength(211)
     expect(auditEventTypes).toEqual(expect.arrayContaining([
       'AD_ACCOUNT_SYNCED',
       'AD_ACCOUNT_ASSIGNED',
