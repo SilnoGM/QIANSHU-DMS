@@ -2592,6 +2592,15 @@ test('入账已核对项：页头按钮打开预检弹窗，已入账行从切�
   assert.match(modal, /response\.data\.autoCompleted/u)
   assert.match(modal, /group\.shippingMarkTexts\.join/u)
   assert.match(modal, /emit\('completed'\)/u)
+  // 入账动画：与完成批次同款三步加载器；先关预检弹窗再启动，结束后重开结果视图。
+  assert.match(modal, /buildSlhReconciliationCompleteSteps/u)
+  assert.match(modal, /<FaMultiStepLoader[\s\S]{0,200}:loading="postingLoading"/u)
+  assert.match(modal, /:steps="postingSteps"/u)
+  assert.match(modal, /prevent-close/u)
+  assert.match(modal, /@complete="postingFinished"/u)
+  assert.match(modal, /@error="postingFailed"/u)
+  assert.match(modal, /function requestExecute[\s\S]{0,240}visible\.value = false[\s\S]{0,120}postingLoading\.value = true/u)
+  assert.match(modal, /function postingFinished[\s\S]{0,240}restoringResult = true[\s\S]{0,120}visible\.value = true/u)
   assert.doesNotMatch(modal, /\.complete\(|\.settle\(/u)
   for (const message of MESSAGES) {
     assertTranslated(message.slhReconciliation.postReconciled, [
