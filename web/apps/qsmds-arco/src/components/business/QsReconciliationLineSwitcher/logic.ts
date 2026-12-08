@@ -4,14 +4,30 @@ import type { QsReconciliationLineSwitcherTone } from './types'
 export const LINE_SWITCHER_DEFAULT_SIDE_COUNT = 3
 
 /**
- * 状态语义色 → 底部横条样式。取色与账单域既有口径一致：
- * 未核对红（destructive）、已核对绿（emerald）、未登记的中性灰。
+ * 状态语义色 → 左侧整块状态区（同时作为外层描边）。纯色底、白字：
+ * 危险红（destructive）、完成绿（emerald）、等待琥珀（amber）、未登记中性灰。
  */
-export const LINE_SWITCHER_TONE_BAR_CLASSES: Readonly<Record<QsReconciliationLineSwitcherTone, string>> = {
-  danger: 'bg-destructive',
-  success: 'bg-emerald-500 dark:bg-emerald-400',
-  warning: 'bg-amber-500 dark:bg-amber-400',
-  neutral: 'bg-muted-foreground',
+export const LINE_SWITCHER_TONE_TAB_CLASSES: Readonly<Record<QsReconciliationLineSwitcherTone, string>> = {
+  danger: 'border-destructive bg-destructive',
+  success: 'border-emerald-600 bg-emerald-600',
+  warning: 'border-amber-600 bg-amber-600',
+  neutral: 'border-border bg-muted-foreground',
+}
+
+/** 右侧唛头白底区域的描边，与左侧状态区同色但降低对比。 */
+export const LINE_SWITCHER_TONE_INNER_BORDER_CLASSES: Readonly<Record<QsReconciliationLineSwitcherTone, string>> = {
+  danger: 'border-destructive/35',
+  success: 'border-emerald-600/35',
+  warning: 'border-amber-600/35',
+  neutral: 'border-border',
+}
+
+/** 纯色底统一使用白字，保证竖排状态文字在四种语义色上都清晰。 */
+export const LINE_SWITCHER_TONE_TEXT_CLASSES: Readonly<Record<QsReconciliationLineSwitcherTone, string>> = {
+  danger: 'text-white',
+  success: 'text-white',
+  warning: 'text-white',
+  neutral: 'text-white',
 }
 
 /**

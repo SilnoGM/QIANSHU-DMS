@@ -19,8 +19,9 @@ import { clearShipmentsContainerLoaded } from './container-unload-fact'
 import { advanceSalesOrdersWhenAllShipmentsLoaded, lockSalesOrderChains, retreatSalesOrdersWhenShipmentsUnloaded, salesOrderIdsOfShipments } from '../purchase-orders/shipments/sales-order-container-load-progress'
 import { resolveLoadGroupExpansion, resolveLoadGroupMembership } from '../purchase-orders/shipments/shipment-load-group.resolver'
 import { buildContainerBatchListWhere, withContainerBindingFilter } from './container-binding-filter'
-import { ContainerBindingFilterDto } from './container-batch.dto'
+import { ContainerBindingFilterDto, ContainerLoadingItemReconciliationStatusDto, ContainerReconciliationFilterDto } from './container-batch.dto'
 import type { ContainerBatchDto, ContainerBatchListQueryDto, ContainerBatchPageQueryDto, ContainerLoadingItemCreateDto, ContainerLoadingItemDto } from './container-batch.dto'
+import { CONTAINER_RECONCILED_MEMBER_WHERE, withContainerReconciliationFilter } from './container-reconciliation-filter'
 import { containerFailure, containerUuid, deriveContainerDate, normalizeContainerCreate, normalizeLoadingItemCreate, normalizeContainerUpdate, normalizeLoadingItemUpdate, requireContainerVersion, type ContainerCommandContext } from './container-batch.normalizer'
 import { containerShipmentEligibilitySelect, resolveContainerShipmentEligibility } from './container-shipment-eligibility'
 
@@ -117,26 +118,40 @@ export class ContainerBatchService {
   }
   async list(query: ContainerBatchPageQueryDto) {
     const selected = query.bindingState ?? ContainerBindingFilterDto.ALL
-    // 页签计数忽略绑定维度，但保留搜索与仓库筛选；列表、总数与计数共用同一份条件与快照。
-    const base = buildContainerBatchListWhere(query, { omitBindingState: true })
-    const where = withContainerBindingFilter(base, selected)
-    const [rows, all, full, partial, none] = await this.prisma.$transaction([
+    const selectedReconciliation = query.reconciliationState ?? ContainerReconciliationFilterDto.ALL
+    // 页签计数只保留搜索与仓库筛选：柜次页的七个页签互斥单选，数字必须与点过去后的列表一致，
+    // 不能受另一个维度影响（否则在某个绑定页签下看对账页签的数字会跳变）。
+    const base = buildContainerBatchListWhere(query, { omitBindingState: true, omitReconciliationState: true })
+    const where = withContainerReconciliationFilter(withContainerBindingFilter(base, selected), selectedReconciliation)
+    const [rows, total, bindAll, bindFull, bindPartial, bindNone, recAll, recFull, recPartial, recNone] = await this.prisma.$transaction([
       this.prisma.containerBatch.findMany({ where, include: containerSummaryInclude, skip: (query.page - 1) * query.pageSize, take: query.pageSize, orderBy: { containerBatchNo: 'desc' } }),
-      this.prisma.containerBatch.count({ where: base }),
+      // 组合结果的 total 不能由单个页签计数代替：保留独立查询，未来放开组合筛选时也成立。
+      this.prisma.containerBatch.count({ where }),
+      this.prisma.containerBatch.count({ where: withContainerBindingFilter(base, ContainerBindingFilterDto.ALL) }),
       this.prisma.containerBatch.count({ where: withContainerBindingFilter(base, ContainerBindingFilterDto.FULL) }),
       this.prisma.containerBatch.count({ where: withContainerBindingFilter(base, ContainerBindingFilterDto.PARTIAL) }),
       this.prisma.containerBatch.count({ where: withContainerBindingFilter(base, ContainerBindingFilterDto.NONE) }),
+      this.prisma.containerBatch.count({ where: withContainerReconciliationFilter(base, ContainerReconciliationFilterDto.ALL) }),
+      this.prisma.containerBatch.count({ where: withContainerReconciliationFilter(base, ContainerReconciliationFilterDto.FULL) }),
+      this.prisma.containerBatch.count({ where: withContainerReconciliationFilter(base, ContainerReconciliationFilterDto.PARTIAL) }),
+      this.prisma.containerBatch.count({ where: withContainerReconciliationFilter(base, ContainerReconciliationFilterDto.NONE) }),
     ], { isolationLevel: 'RepeatableRead' })
-    const counts: Record<ContainerBindingFilterDto, number> = { ALL: all, FULL: full, PARTIAL: partial, NONE: none }
-    // 当前页签总数直接取同快照计数：三态互斥且并集为全部，不需要额外 count。
+    const counts: Record<ContainerBindingFilterDto, number> = { ALL: bindAll, FULL: bindFull, PARTIAL: bindPartial, NONE: bindNone }
+    const reconciliationCounts: Record<ContainerReconciliationFilterDto, number> = { ALL: recAll, FULL: recFull, PARTIAL: recPartial, NONE: recNone }
     return {
       items: rows.map(serialize),
-      total: counts[selected],
+      total,
       bindingCounts: [
-        { value: ContainerBindingFilterDto.ALL, count: all },
-        { value: ContainerBindingFilterDto.FULL, count: full },
-        { value: ContainerBindingFilterDto.PARTIAL, count: partial },
-        { value: ContainerBindingFilterDto.NONE, count: none },
+        { value: ContainerBindingFilterDto.ALL, count: counts[ContainerBindingFilterDto.ALL] },
+        { value: ContainerBindingFilterDto.FULL, count: counts[ContainerBindingFilterDto.FULL] },
+        { value: ContainerBindingFilterDto.PARTIAL, count: counts[ContainerBindingFilterDto.PARTIAL] },
+        { value: ContainerBindingFilterDto.NONE, count: counts[ContainerBindingFilterDto.NONE] },
+      ],
+      reconciliationCounts: [
+        { value: ContainerReconciliationFilterDto.ALL, count: reconciliationCounts[ContainerReconciliationFilterDto.ALL] },
+        { value: ContainerReconciliationFilterDto.FULL, count: reconciliationCounts[ContainerReconciliationFilterDto.FULL] },
+        { value: ContainerReconciliationFilterDto.PARTIAL, count: reconciliationCounts[ContainerReconciliationFilterDto.PARTIAL] },
+        { value: ContainerReconciliationFilterDto.NONE, count: reconciliationCounts[ContainerReconciliationFilterDto.NONE] },
       ],
     }
   }
@@ -152,10 +167,11 @@ export class ContainerBatchService {
       { recipientName: keywordContains(variant) },
     ]) }) }
     const [rows, total] = await this.prisma.$transaction([
-      this.prisma.containerLoadingItem.findMany({ where, include: { shipment: { select: { shipmentNo: true, shippingMarkText: true, purchaseOrder: { select: { id: true, orderNo: true, salesOrder: { select: { id: true, orderNo: true } } } }, ownershipCurrent: { select: { ownerSalesOrder: { select: { id: true, orderNo: true, customerName: true } } } } } } }, skip: (query.page - 1) * query.pageSize, take: query.pageSize, orderBy: { lineNumber: 'asc' } }),
+      this.prisma.containerLoadingItem.findMany({ where, include: { shipment: { select: { shipmentNo: true, shippingMarkText: true, purchaseOrder: { select: { id: true, orderNo: true, salesOrder: { select: { id: true, orderNo: true } } } }, ownershipCurrent: { select: { ownerSalesOrder: { select: { id: true, orderNo: true, customerName: true } } } } } }, reconciliationBatchLines: { where: CONTAINER_RECONCILED_MEMBER_WHERE, select: { id: true }, take: 1 } }, skip: (query.page - 1) * query.pageSize, take: query.pageSize, orderBy: { lineNumber: 'asc' } }),
       this.prisma.containerLoadingItem.count({ where }),
     ], { isolationLevel: 'RepeatableRead' })
-    return { items: rows.map(row => serializeItem(row, canPurchase, canSales)), total }
+    // 对账状态只由「已完成批次」的成员行决定；创建/更新响应不加载该关系，因此只在明细列表给出实际值。
+    return { items: rows.map(row => serializeItem(row, canPurchase, canSales, row.reconciliationBatchLines.length > 0 ? ContainerLoadingItemReconciliationStatusDto.RECONCILED : ContainerLoadingItemReconciliationStatusDto.PENDING)), total }
   }
 
   async createItem(context: ContainerCommandContext, rawId: string, input: ContainerLoadingItemCreateDto, key: unknown): Promise<ContainerLoadingItemDto> {

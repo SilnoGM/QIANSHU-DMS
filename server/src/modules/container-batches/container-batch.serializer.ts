@@ -2,11 +2,22 @@ import { Prisma, type ContainerBatch, type ContainerLoadingItem } from '../../ge
 import { formatDecimal, parseDecimal } from '../ocean-freight-calculation/ocean-decimal'
 import { VOLUME_CAI_SCALE, volumeDifferenceAtRecordScale } from '../ocean-freight-calculation/ocean-freight-calculation'
 import type { ContainerBatchDto, ContainerLoadingItemDto } from './container-batch.dto'
+import { ContainerLoadingItemReconciliationStatusDto } from './container-batch.dto'
+import { CONTAINER_RECONCILED_MEMBER_WHERE } from './container-reconciliation-filter'
 
-export const containerSummaryInclude = { items: { select: { shipmentId: true, packageCount: true, grossWeightKg: true, volumeCai: true, chargeableVolumeCai: true } } } satisfies Prisma.ContainerBatchInclude
-type SummaryItem = Pick<ContainerLoadingItem, 'shipmentId' | 'packageCount' | 'grossWeightKg' | 'volumeCai' | 'chargeableVolumeCai'>
+export const containerSummaryInclude = {
+  items: {
+    select: {
+      shipmentId: true, packageCount: true, grossWeightKg: true, volumeCai: true, chargeableVolumeCai: true,
+      // 对账统计只数「属于已完成批次」的核对成员；`> 0` 即已对账，重复对账不会重复计行。
+      _count: { select: { reconciliationBatchLines: { where: CONTAINER_RECONCILED_MEMBER_WHERE } } },
+    },
+  },
+} satisfies Prisma.ContainerBatchInclude
+type SummaryItem = Pick<ContainerLoadingItem, 'shipmentId' | 'packageCount' | 'grossWeightKg' | 'volumeCai' | 'chargeableVolumeCai'> & { _count: { reconciliationBatchLines: number } }
 interface ItemReferences {
   shipment?: { shipmentNo: string | null, shippingMarkText: string | null, purchaseOrder: { id: string, orderNo: string, salesOrder?: { id: string, orderNo: string } | null }, ownershipCurrent?: { ownerSalesOrder?: { id: string, orderNo: string, customerName: string } | null } | null } | null
+  reconciliationBatchLines?: { id: string }[]
 }
 function summarize(items: SummaryItem[]) {
   // 合计保留全部十进制位，且任一行缺值时不能伪装为完整合计。汇总只展示，不写回单行存储量程。
@@ -24,13 +35,15 @@ function summarize(items: SummaryItem[]) {
     return Number(sum) / 100
   }
   // 绑定统计按装柜明细行计，同一货件占多行也各算一行；签收不会清 shipmentId，解绑才会变未绑定。
-  return { itemCount: items.length, boundItemCount: items.filter(item => item.shipmentId !== null).length, shipmentCount: new Set(items.flatMap(item => item.shipmentId ? [item.shipmentId] : [])).size, packageCountTotal: items.reduce((sum, item) => sum + item.packageCount, 0), grossWeightKgTotal: total('grossWeightKg', 2), volumeCaiTotal: total('volumeCai', 2), chargeableVolumeCaiTotal: chargeableTotal() }
+  // 对账统计同样按行计：只要该行存在「已核对且批次已完成」的成员行就算一次。
+  return { itemCount: items.length, boundItemCount: items.filter(item => item.shipmentId !== null).length, reconciledItemCount: items.filter(item => item._count.reconciliationBatchLines > 0).length, shipmentCount: new Set(items.flatMap(item => item.shipmentId ? [item.shipmentId] : [])).size, packageCountTotal: items.reduce((sum, item) => sum + item.packageCount, 0), grossWeightKgTotal: total('grossWeightKg', 2), volumeCaiTotal: total('volumeCai', 2), chargeableVolumeCaiTotal: chargeableTotal() }
 }
 export function serializeContainerBatch(row: ContainerBatch & { items?: SummaryItem[] }): ContainerBatchDto {
   return { ...summarize(row.items ?? []), createdById: row.createdById, id: row.id, containerBatchNo: row.containerBatchNo, containerBatchName: row.containerBatchName, loadingDate: row.loadingDate.toISOString().slice(0, 10), sequenceInDay: row.sequenceInDay, warehouseValue: row.warehouseValue, sourceFileId: row.sourceFileId, remark: row.remark, version: row.version, createdAt: row.createdAt.toISOString(), updatedAt: row.updatedAt.toISOString() }
 }
-export function serializeContainerItem(row: ContainerLoadingItem & ItemReferences, canPurchase = false, canSales = false): ContainerLoadingItemDto {
+export function serializeContainerItem(row: ContainerLoadingItem & ItemReferences, canPurchase = false, canSales = false, reconciliationStatus: ContainerLoadingItemReconciliationStatusDto | null = null): ContainerLoadingItemDto {
   return {
+    reconciliationStatus,
     shipmentNo: canPurchase ? row.shipment?.shipmentNo ?? null : null, shippingMark: canPurchase ? row.shipment?.shippingMarkText ?? null : null,
     purchaseOrderId: canPurchase ? row.shipment?.purchaseOrder.id ?? null : null, purchaseOrderNo: canPurchase ? row.shipment?.purchaseOrder.orderNo ?? null : null,
     salesOrderId: canPurchase && canSales ? row.shipment?.purchaseOrder.salesOrder?.id ?? null : null, salesOrderNo: canPurchase && canSales ? row.shipment?.purchaseOrder.salesOrder?.orderNo ?? null : null,

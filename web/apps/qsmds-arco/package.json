@@ -41,6 +41,7 @@
     "dayjs": "catalog:",
     "decimal.js": "catalog:",
     "disable-devtool": "catalog:",
+    "echarts": "catalog:",
     "eruda": "catalog:",
     "es-toolkit": "catalog:",
     "mitt": "catalog:",

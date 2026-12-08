@@ -42,6 +42,26 @@ export default antfu(
     },
   },
   {
+    // ECharts 只允许在 QsChart/echarts.ts 中按需注册；其他文件只能 import type，
+    // 防止后续误写全量 import 把整包打进页面 chunk。
+    files: ['apps/qsmds-arco/src/**/*.{ts,vue}'],
+    ignores: ['apps/qsmds-arco/src/components/business/QsChart/echarts.ts'],
+    rules: {
+      'ts/no-restricted-imports': ['error', {
+        paths: [{
+          name: 'echarts',
+          message: 'ECharts 运行时入口只允许在 QsChart/echarts.ts 中按需注册。',
+          allowTypeImports: true,
+        }],
+        patterns: [{
+          group: ['echarts/*'],
+          message: 'ECharts 子入口只允许在 QsChart/echarts.ts 中使用。',
+          allowTypeImports: true,
+        }],
+      }],
+    },
+  },
+  {
     files: [
       'pnpm-workspace.yaml',
     ],

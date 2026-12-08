@@ -132,6 +132,7 @@ const STATUS_KEYS: Readonly<Record<SlhReconciliationSettlementRecordDto['status'
 const RATE_SOURCE_SHORT_KEYS: Readonly<Record<SlhReconciliationSettlementRecordDto['rateSource'], string>> = {
   EMBEDDED: 'slhReconciliation.records.rateSourceEmbeddedShort',
   SYSTEM: 'slhReconciliation.records.rateSourceSystemShort',
+  MANUAL: 'slhReconciliation.records.rateSourceManualShort',
 }
 /** 有效沿用已完成批次的绿色，被取代用中性色——同一行最多一条有效，绿标签不会出现两次。 */
 const STATUS_CLASSES: Readonly<Record<SlhReconciliationSettlementRecordDto['status'], string>> = {

@@ -220,6 +220,11 @@ const EVENT_LABELS: Readonly<Record<AuditEventDto['eventType'], string>> = {
   SEA_EXPRESS_ROW_LINKED: '海快记录已关联货件',
   SEA_EXPRESS_SETTLED: '海快已结算',
   SEA_EXPRESS_SETTLEMENT_REVERSED: '海快结算已撤销',
+  SLH_RECONCILIATION_SETTLEMENT_REVERTED: '对账核对已撤销',
+  SLH_RECONCILIATION_LOADING_ITEM_FIXED: '对账装柜信息已修正',
+  SLH_RECONCILIATION_SALES_AMOUNT_ADJUSTED: '对账销售金额已修正',
+  SLH_RECONCILIATION_ISSUE_HELD: '对账问题已挂起',
+  SLH_RECONCILIATION_ISSUE_RESOLVED: '对账问题已关闭',
 }
 
 export function auditMetadataEntries(

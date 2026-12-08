@@ -1,11 +1,13 @@
 import type { Prisma } from '../../generated/prisma/client'
 import { buildKeywordSearch, keywordContains } from '../../infrastructure/search/keyword-search'
-import { ContainerBindingFilterDto } from './container-batch.dto'
+import { ContainerBindingFilterDto, ContainerReconciliationFilterDto } from './container-batch.dto'
+import { reconciliationConditions } from './container-reconciliation-filter'
 
 export interface ContainerBatchListFilter {
   readonly search?: string
   readonly warehouseValue?: string
   readonly bindingState?: ContainerBindingFilterDto
+  readonly reconciliationState?: ContainerReconciliationFilterDto
 }
 
 /**
@@ -28,17 +30,21 @@ function bindingConditions(state: ContainerBindingFilterDto): Prisma.ContainerBa
 }
 
 /**
- * 柜次列表与页签计数共用这一份条件构造，避免搜索、仓库与绑定语义在多个查询之间漂移。
- * `omitBindingState` 用于构造「忽略绑定维度」的计数基准条件。
+ * 柜次列表与页签计数共用这一份条件构造，避免搜索、仓库与两个筛选维度在多个查询之间漂移。
+ * `omitBindingState` / `omitReconciliationState` 用于构造「忽略某一维度」的计数基准条件：
+ * 每个页签的计数都保留另一个维度，数字才能与切到该页签后的列表 total 对得上。
  */
 export function buildContainerBatchListWhere(
   filter: ContainerBatchListFilter,
-  options: { omitBindingState?: boolean } = {},
+  options: { omitBindingState?: boolean, omitReconciliationState?: boolean } = {},
 ): Prisma.ContainerBatchWhereInput {
   const keywordSearch = buildKeywordSearch(filter.search)
-  const conditions = options.omitBindingState === true
-    ? []
-    : bindingConditions(filter.bindingState ?? ContainerBindingFilterDto.ALL)
+  const conditions = [
+    ...(options.omitBindingState === true ? [] : bindingConditions(filter.bindingState ?? ContainerBindingFilterDto.ALL)),
+    ...(options.omitReconciliationState === true
+      ? []
+      : reconciliationConditions(filter.reconciliationState ?? ContainerReconciliationFilterDto.ALL)),
+  ]
   return {
     ...(filter.warehouseValue === undefined || filter.warehouseValue === '' ? {} : { warehouseValue: filter.warehouseValue }),
     // 收件人姓名存在装柜行上，未关联货件的行也能按收件人找回柜次。

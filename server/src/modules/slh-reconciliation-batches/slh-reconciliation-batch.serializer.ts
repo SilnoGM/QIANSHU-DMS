@@ -9,16 +9,19 @@ import {
 import {
   formatSalesOrderAmountUnits,
   parseSalesOrderAmountUnits,
+  sumSalesOrderAmounts,
   sumSalesOrderReceivedUnits,
 } from '../sales-orders/domain/sales-order-decimal'
+import { SALES_RECEIPT_IN_FLIGHT_STATUSES } from '../sales-orders/receipts/sales-receipt-status'
 import { resolveSlhBillReconciliationStatus } from '../slh-bills/slh-bill-reconciliation'
 import { serializeSlhBillLine, serializeStoredFindings } from '../slh-bills/slh-bill.serializer'
 import type { SlhBillReconciliationStatusDto } from '../slh-bills/slh-bill.dto'
 import type {
   SlhBillLineMatchSourceDto, SlhReconciliationBatchDetailDto, SlhReconciliationBatchListItemDto,
-  SlhReconciliationBatchMemberDto, SlhReconciliationTransferRecordDto,
+  SlhReconciliationBatchMemberDto, SlhReconciliationIssueKindDto, SlhReconciliationIssueStatusDto,
+  SlhReconciliationTransferRecordDto,
 } from './slh-reconciliation-batch.dto'
-import { SlhReconciliationBatchStatusDto } from './slh-reconciliation-batch.dto'
+import { SlhReconciliationBatchStatusDto, SlhReconciliationSettlementOriginDto } from './slh-reconciliation-batch.dto'
 
 const iso = (value: Date): string => value.toISOString()
 const isoDate = (value: Date): string => value.toISOString().slice(0, 10)
@@ -53,6 +56,7 @@ export const slhReconciliationBatchDetailInclude = {
       line: { include: { charges: { orderBy: { id: 'asc' } } } },
       matchedLoadingItem: {
         select: {
+          version: true,
           lineNumber: true, warehouseReceiptReference: true, oceanShippingMarkText: true, goodsName: true,
           packageCount: true, packageUnit: true, grossWeightKg: true, lengthCm: true, widthCm: true, heightCm: true,
           volumeCai: true, chargeableVolumeCai: true, reportedVolumeCai: true, codAmountTwd: true,
@@ -77,12 +81,23 @@ export const slhReconciliationBatchDetailInclude = {
                   salesOrder: {
                     select: {
                       id: true, orderNo: true, orderStatus: true,
+                      version: true,
                       currencyCode: true, customerName: true, customerPhone: true,
                       customerFullAddressSnapshot: true,
                       agreedTotalAmount: true, depositDueAmount: true, balanceDueAmount: true,
                       fulfillmentStatus: true, paymentStatus: true,
+                      lines: {
+                        where: { removedAt: null },
+                        orderBy: [{ lineNumber: 'asc' }, { id: 'asc' }],
+                        select: { id: true, lineNumber: true, productNameSnapshot: true, quantity: true, actualUnitPriceAmount: true, lineTotalAmount: true },
+                      },
                       // 实际已收款沿用销售域的累加口径，需要未作废的收款记录。
                       payments: { select: { amount: true, voidedAt: true } },
+                      // 在途表外收款只用于提示：三步状态合计，不计入实际已收款。
+                      receiptRequests: {
+                        where: { status: { in: [...SALES_RECEIPT_IN_FLIGHT_STATUSES] } },
+                        select: { amount: true },
+                      },
                       issuer: { select: { displayName: true, profile: { select: { avatarUrl: true } } } },
                     },
                   },
@@ -94,12 +109,23 @@ export const slhReconciliationBatchDetailInclude = {
                   ownerSalesOrder: {
                     select: {
                       id: true, orderNo: true, orderStatus: true,
+                      version: true,
                       currencyCode: true, customerName: true, customerPhone: true,
                       customerFullAddressSnapshot: true,
                       agreedTotalAmount: true, depositDueAmount: true, balanceDueAmount: true,
                       fulfillmentStatus: true, paymentStatus: true,
                       issuerUserId: true,
+                      lines: {
+                        where: { removedAt: null },
+                        orderBy: [{ lineNumber: 'asc' }, { id: 'asc' }],
+                        select: { id: true, lineNumber: true, productNameSnapshot: true, quantity: true, actualUnitPriceAmount: true, lineTotalAmount: true },
+                      },
                       payments: { select: { amount: true, voidedAt: true } },
+                      // 调货行的核对对象是乙：在途表外收款与已收/待收同源。
+                      receiptRequests: {
+                        where: { status: { in: [...SALES_RECEIPT_IN_FLIGHT_STATUSES] } },
+                        select: { amount: true },
+                      },
                       issuer: { select: { displayName: true, profile: { select: { avatarUrl: true } } } },
                     },
                   },
@@ -110,6 +136,21 @@ export const slhReconciliationBatchDetailInclude = {
         },
       },
       reconciledBy: { select: { displayName: true, profile: { select: { avatarUrl: true } } } },
+      fundPostedBy: { select: { displayName: true } },
+      issues: {
+        where: { status: 'OPEN' },
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+        take: 1,
+        select: {
+          id: true, kind: true, status: true, description: true, createdAt: true,
+          createdBy: { select: { displayName: true } },
+        },
+      },
+      settlements: {
+        where: { status: 'ACTIVE' },
+        take: 1,
+        select: { origin: true },
+      },
     },
   },
 } satisfies Prisma.SlhReconciliationBatchInclude
@@ -151,6 +192,27 @@ function serializeBatchHeader(row: BatchHeaderRow): SlhReconciliationBatchListIt
   }
 }
 
+/** 销售产品行摘要：页内修正金额时逐行展示与调整，金额保持两位小数。 */
+function serializeSalesLines(
+  lines: readonly {
+    readonly id: string
+    readonly lineNumber: number
+    readonly productNameSnapshot: string
+    readonly quantity: number
+    readonly actualUnitPriceAmount: Prisma.Decimal
+    readonly lineTotalAmount: Prisma.Decimal
+  }[],
+): { readonly id: string, readonly lineNumber: number, readonly productName: string, readonly quantity: number, readonly unitPriceAmount: string, readonly lineTotalAmount: string }[] {
+  return lines.map(line => ({
+    id: line.id,
+    lineNumber: line.lineNumber,
+    productName: line.productNameSnapshot,
+    quantity: line.quantity,
+    unitPriceAmount: line.actualUnitPriceAmount.toFixed(2),
+    lineTotalAmount: line.lineTotalAmount.toFixed(2),
+  }))
+}
+
 /**
  * 成员行：账单行全部字段 + 本批次匹配依据 + 柜次侧可比字段 + 来源摘要 + 核对留痕。
  *
@@ -176,6 +238,7 @@ function serializeBatchMember(
     matchedLoadingItemLineNumber: item.lineNumber,
     // 两侧金额同口径落字符串：空值一律 null（本行不涉及），零保留 0.00。
     matchedLoadingItem: {
+      version: item.version,
       warehouseReceiptReference: item.warehouseReceiptReference,
       oceanShippingMarkText: item.oceanShippingMarkText,
       goodsName: item.goodsName,
@@ -222,6 +285,7 @@ function serializeBatchMember(
     salesOrder: salesOrderRow === null ? null : {
       id: salesOrderRow.id,
       orderNo: salesOrderRow.orderNo,
+      version: salesOrderRow.version,
       orderStatus: salesOrderRow.orderStatus,
       currencyCode: salesOrderRow.currencyCode,
       customerName: salesOrderRow.customerName,
@@ -237,14 +301,19 @@ function serializeBatchMember(
         parseSalesOrderAmountUnits(salesOrderRow.agreedTotalAmount.toFixed(2))
         - sumSalesOrderReceivedUnits(salesOrderRow.payments),
       ),
+      // 在途表外收款只做提示：三步状态合计，不进入实际已收/待收。
+      inFlightReceiptAmount: sumSalesOrderAmounts(salesOrderRow.receiptRequests.map(request => request.amount.toFixed(2))),
+      inFlightReceiptCount: salesOrderRow.receiptRequests.length,
       fulfillmentStatus: salesOrderRow.fulfillmentStatus,
       paymentStatus: salesOrderRow.paymentStatus,
       issuerDisplayName: salesOrderRow.issuer.displayName,
       issuerAvatarUrl: salesOrderRow.issuer.profile?.avatarUrl ?? null,
+      lines: serializeSalesLines(salesOrderRow.lines),
     },
     currentSalesOrder: currentSalesOrderRow === null ? null : {
       id: currentSalesOrderRow.id,
       orderNo: currentSalesOrderRow.orderNo,
+      version: currentSalesOrderRow.version,
       orderStatus: currentSalesOrderRow.orderStatus,
       currencyCode: currentSalesOrderRow.currencyCode,
       customerName: currentSalesOrderRow.customerName,
@@ -258,15 +327,33 @@ function serializeBatchMember(
         parseSalesOrderAmountUnits(currentSalesOrderRow.agreedTotalAmount.toFixed(2))
         - sumSalesOrderReceivedUnits(currentSalesOrderRow.payments),
       ),
+      inFlightReceiptAmount: sumSalesOrderAmounts(currentSalesOrderRow.receiptRequests.map(request => request.amount.toFixed(2))),
+      inFlightReceiptCount: currentSalesOrderRow.receiptRequests.length,
       fulfillmentStatus: currentSalesOrderRow.fulfillmentStatus,
       paymentStatus: currentSalesOrderRow.paymentStatus,
       issuerDisplayName: currentSalesOrderRow.issuer.displayName,
       issuerAvatarUrl: currentSalesOrderRow.issuer.profile?.avatarUrl ?? null,
+      lines: serializeSalesLines(currentSalesOrderRow.lines),
     },
     transferRecord,
     reconciledAt: row.reconciledAt === null ? null : iso(row.reconciledAt),
     reconciledByDisplayName: row.reconciledBy?.displayName ?? null,
     reconciledByAvatarUrl: row.reconciledBy?.profile?.avatarUrl ?? null,
+    settlementOrigin: row.reconciledAt === null
+      ? null
+      : (row.settlements[0]?.origin as SlhReconciliationSettlementOriginDto | undefined) ?? null,
+    fundPostedAt: row.fundPostedAt === null ? null : iso(row.fundPostedAt),
+    fundPostedByDisplayName: row.fundPostedBy?.displayName ?? null,
+    issue: row.issues[0] === undefined
+      ? null
+      : {
+          id: row.issues[0].id,
+          kind: row.issues[0].kind as SlhReconciliationIssueKindDto,
+          status: row.issues[0].status as SlhReconciliationIssueStatusDto,
+          description: row.issues[0].description,
+          createdByDisplayName: row.issues[0].createdBy.displayName,
+          createdAt: iso(row.issues[0].createdAt),
+        },
   }
 }
 
@@ -282,6 +369,8 @@ export function serializeSlhReconciliationBatchDetail(
   return {
     ...serializeBatchHeader(row),
     findings: serializeStoredFindings(row.bill.importFindings),
+    heldMemberCount: row.members.filter(member => member.reconciledAt === null && member.issues.length > 0).length,
+    postedMemberCount: row.members.filter(member => member.fundPostedAt !== null).length,
     members: row.members.map(member => serializeBatchMember(
       member,
       supplierResolutions,

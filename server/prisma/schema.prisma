@@ -283,6 +283,12 @@ enum AuditEventType {
   SEA_EXPRESS_SETTLEMENT_REVERSED
   /// 货件在当前投影上的移仓事实。追加在末尾与数据库枚举顺序一致。
   PURCHASE_SHIPMENT_WAREHOUSE_MOVED
+  /// 顺联航对账差异处置：撤销核对、修正装柜、修正销售金额、挂起与关闭问题单。
+  SLH_RECONCILIATION_SETTLEMENT_REVERTED
+  SLH_RECONCILIATION_LOADING_ITEM_FIXED
+  SLH_RECONCILIATION_SALES_AMOUNT_ADJUSTED
+  SLH_RECONCILIATION_ISSUE_HELD
+  SLH_RECONCILIATION_ISSUE_RESOLVED
 
   @@map("audit_event_type")
 }
@@ -871,7 +877,10 @@ model User {
   reconciliationBatchesUpdated SlhReconciliationBatch[] @relation("SlhReconciliationBatchUpdatedBy")
   reconciliationBatchesCompleted SlhReconciliationBatch[] @relation("SlhReconciliationBatchCompletedBy")
   reconciliationBatchLinesReconciled SlhReconciliationBatchLine[] @relation("SlhReconciliationBatchLineReconciledBy")
+  reconciliationBatchLinesFundPosted SlhReconciliationBatchLine[] @relation("SlhReconciliationBatchLineFundPostedBy")
   reconciliationSettlementsCreated SlhReconciliationSettlement[] @relation("SlhReconciliationSettlementCreatedBy")
+  reconciliationIssuesCreated SlhReconciliationIssue[] @relation("SlhReconciliationIssueCreatedBy")
+  reconciliationIssuesResolved SlhReconciliationIssue[] @relation("SlhReconciliationIssueResolvedBy")
   invoiceRequestsCreated InvoiceRequest[] @relation("InvoiceRequestCreatedBy")
   invoiceRequestsSubmittedOnBehalf InvoiceRequest[] @relation("InvoiceRequestSubmittedOnBehalfBy")
   invoiceRequestsNotified InvoiceRequest[] @relation("InvoiceRequestNotifiedBy")
@@ -1532,6 +1541,7 @@ model SalesOrder {
   @@index([currencyCode, orderStatus, customerCityId, orderDate(sort: Desc), id(sort: Desc)], map: "sales_orders_currency_city_date_idx")
   @@index([issuerUserId, orderDate(sort: Desc), id(sort: Desc)], map: "sales_orders_issuer_order_date_id_idx")
   reconciliationSettlements SlhReconciliationSettlement[]
+  reconciliationIssues SlhReconciliationIssue[]
   slhSeaExpressRows SlhSeaExpressRow[]
   youjiSeaExpressRows YoujiSeaExpressRow[]
   slhSeaExpressSettlements SlhSeaExpressSettlement[]
@@ -1661,6 +1671,8 @@ model SalesOrderAmountRevision {
   newAgreedTotalAmount  Decimal  @map("new_agreed_total_amount") @db.Decimal(30, 2)
   newDepositDueAmount   Decimal  @map("new_deposit_due_amount") @db.Decimal(30, 2)
   newBalanceDueAmount   Decimal  @map("new_balance_due_amount") @db.Decimal(30, 2)
+  /// 行级前后值快照：直接改已有产品行单价时记录每行的旧/新单价与旧/新行总额。
+  lineChanges           Json?    @map("line_changes") @db.JsonB
   reason                String   @db.VarChar(500)
   changedByUserId       String   @map("changed_by_user_id") @db.Uuid
   changedAt             DateTime @default(now()) @map("changed_at") @db.Timestamptz(6)
@@ -3085,6 +3097,7 @@ model ContainerLoadingItem {
   containerBatch ContainerBatch @relation(fields: [containerBatchId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   shipment PurchaseOrderPart? @relation(fields: [shipmentId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   reconciliationBatchLines SlhReconciliationBatchLine[]
+  reconciliationIssues SlhReconciliationIssue[]
   @@unique([containerBatchId, lineNumber], map: "container_loading_items_batch_line_key")
   @@unique([containerBatchId, creationRequestKey], map: "container_loading_items_batch_request_key")
   @@index([shipmentId], map: "container_loading_items_shipment_idx")
@@ -3344,6 +3357,7 @@ model SlhBillLine {
   charges SlhBillLineCharge[]
   reconciliationSettlements SlhReconciliationSettlement[]
   reconciliationBatchLines SlhReconciliationBatchLine[]
+  reconciliationIssues SlhReconciliationIssue[]
 
   @@unique([billId, lineNumber], map: "slh_bill_lines_bill_line_key")
   @@index([containerBatchId], map: "slh_bill_lines_container_batch_idx")
@@ -3391,6 +3405,7 @@ model SlhReconciliationBatch {
   updatedBy User @relation("SlhReconciliationBatchUpdatedBy", fields: [updatedById], references: [id], onDelete: Restrict, onUpdate: Restrict)
   members SlhReconciliationBatchLine[]
   settlements SlhReconciliationSettlement[]
+  issues SlhReconciliationIssue[]
 
   @@unique([createdById, creationRequestKeyHash], map: "slh_reconciliation_batches_actor_request_key")
   @@index([billId, completedAt], map: "slh_reconciliation_batches_bill_completed_idx")
@@ -3408,18 +3423,24 @@ model SlhReconciliationBatchLine {
   matchSource SlhBillLineMatchSource @map("match_source")
   reconciledAt DateTime? @map("reconciled_at") @db.Timestamptz(6)
   reconciledById String? @map("reconciled_by_id") @db.Uuid
+  /// 已通过「入账已核对项」完成资金入账与 COD 回填的时刻；入账后该行不可再撤销或修正。
+  fundPostedAt DateTime? @map("fund_posted_at") @db.Timestamptz(6)
+  fundPostedById String? @map("fund_posted_by_id") @db.Uuid
   createdAt DateTime @map("created_at") @default(now()) @db.Timestamptz(6)
 
   batch SlhReconciliationBatch @relation(fields: [batchId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   line SlhBillLine @relation(fields: [lineId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   matchedLoadingItem ContainerLoadingItem @relation(fields: [matchedLoadingItemId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   reconciledBy User? @relation("SlhReconciliationBatchLineReconciledBy", fields: [reconciledById], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  fundPostedBy User? @relation("SlhReconciliationBatchLineFundPostedBy", fields: [fundPostedById], references: [id], onDelete: Restrict, onUpdate: Restrict)
 
   @@unique([batchId, lineId], map: "slh_reconciliation_batch_lines_batch_line_key")
   @@index([lineId], map: "slh_reconciliation_batch_lines_line_idx")
   @@index([matchedLoadingItemId], map: "slh_reconciliation_batch_lines_loading_item_idx")
   @@index([batchId, reconciledAt], map: "slh_reconciliation_batch_lines_batch_reconciled_idx")
+  @@index([batchId, fundPostedAt], map: "slh_reconciliation_batch_lines_batch_fund_posted_idx")
   settlements SlhReconciliationSettlement[]
+  issues SlhReconciliationIssue[]
   @@map("slh_reconciliation_batch_lines")
 }
 
@@ -3430,6 +3451,14 @@ enum SlhReconciliationSettlementStatus {
   SUPERSEDED
 
   @@map("slh_reconciliation_settlement_status")
+}
+
+/// 结算来源：手动确认结算或自动对账写入；只用于来源展示，不参与金额计算。
+enum SlhReconciliationSettlementOrigin {
+  MANUAL
+  AUTO
+
+  @@map("slh_reconciliation_settlement_origin")
 }
 
 /// 对账结算结果：每次「确认结算」写入一条完整快照，同一成员行的后续结果会取代前一条。
@@ -3445,6 +3474,7 @@ model SlhReconciliationSettlement {
   purchaseOrderId String @map("purchase_order_id") @db.Uuid
   salesOrderId String @map("sales_order_id") @db.Uuid
   status SlhReconciliationSettlementStatus @default(ACTIVE)
+  origin SlhReconciliationSettlementOrigin @default(MANUAL)
   rateSource SlhBillRateSource @map("rate_source")
   foreignUnitsPerCny Decimal @map("foreign_units_per_cny") @db.Decimal(30, 4)
   paymentFeeRate Decimal @map("payment_fee_rate") @db.Decimal(30, 3)
@@ -3485,6 +3515,8 @@ model SlhReconciliationSettlement {
   createdBy User @relation("SlhReconciliationSettlementCreatedBy", fields: [createdById], references: [id], onDelete: Restrict, onUpdate: Restrict)
   /// 由本结算记录回填产生的销售收款（0..1）。
   payments SalesOrderPayment[] @relation("SlhReconciliationSettlementPayments")
+  /// 由本结算关闭的对账问题单（重新核对后自动解决）。
+  resolvedIssues SlhReconciliationIssue[]
 
   @@unique([createdById, requestKeyHash], map: "slh_reconciliation_settlements_actor_request_key")
   @@index([batchId, createdAt(sort: Desc)], map: "slh_reconciliation_settlements_batch_created_idx")
@@ -3496,6 +3528,64 @@ model SlhReconciliationSettlement {
   @@index([purchaseOrderId], map: "slh_reconciliation_settlements_purchase_order_idx")
   @@index([createdById, createdAt(sort: Desc)], map: "slh_reconciliation_settlements_actor_created_idx")
   @@map("slh_reconciliation_settlements")
+}
+
+/// 对账问题单归因：装柜信息、销售金额、匹配错误、可解释差异或其他。
+/// EXPLAINED 只在「可解释放行」时写入并直接置为 RESOLVED，不占用挂起名额。
+enum SlhReconciliationIssueKind {
+  LOADING_ITEM
+  SALES_AMOUNT
+  MATCHING
+  EXPLAINED
+  OTHER
+
+  @@map("slh_reconciliation_issue_kind")
+}
+
+/// 问题单状态：OPEN 是挂起（允许批次完成时跳过），RESOLVED 由重新核对自动关闭，
+/// CANCELLED 是人工撤销（误报或重新处理）。
+enum SlhReconciliationIssueStatus {
+  OPEN
+  RESOLVED
+  CANCELLED
+
+  @@map("slh_reconciliation_issue_status")
+}
+
+/// 对账问题单：账单凭证不可改，差异只能通过修正装柜/销售或挂起后完成批次解决。
+/// 同一成员行最多一条 OPEN（迁移里的部分唯一索引保证），跨批次按 bill_line_id 关闭。
+model SlhReconciliationIssue {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  batchId String @map("batch_id") @db.Uuid
+  batchLineId String @map("batch_line_id") @db.Uuid
+  billLineId String @map("bill_line_id") @db.Uuid
+  salesOrderId String? @map("sales_order_id") @db.Uuid
+  loadingItemId String? @map("loading_item_id") @db.Uuid
+  kind SlhReconciliationIssueKind
+  status SlhReconciliationIssueStatus @default(OPEN)
+  description String @db.VarChar(1000)
+  resolution String? @db.VarChar(1000)
+  resolvedSettlementId String? @map("resolved_settlement_id") @db.Uuid
+  createdById String @map("created_by_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  resolvedById String? @map("resolved_by_id") @db.Uuid
+  resolvedAt DateTime? @map("resolved_at") @db.Timestamptz(6)
+  requestKeyHash Bytes @map("request_key_hash") @db.ByteA
+  payloadHash Bytes @map("payload_hash") @db.ByteA
+
+  batch SlhReconciliationBatch @relation(fields: [batchId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  batchLine SlhReconciliationBatchLine @relation(fields: [batchLineId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  billLine SlhBillLine @relation(fields: [billLineId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  salesOrder SalesOrder? @relation(fields: [salesOrderId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  loadingItem ContainerLoadingItem? @relation(fields: [loadingItemId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  resolvedSettlement SlhReconciliationSettlement? @relation(fields: [resolvedSettlementId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  createdBy User @relation("SlhReconciliationIssueCreatedBy", fields: [createdById], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  resolvedBy User? @relation("SlhReconciliationIssueResolvedBy", fields: [resolvedById], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([createdById, requestKeyHash], map: "slh_reconciliation_issues_actor_request_key")
+  @@index([batchId, status, createdAt(sort: Desc), id(sort: Desc)], map: "slh_reconciliation_issues_batch_status_created_idx")
+  @@index([salesOrderId, status], map: "slh_reconciliation_issues_sales_order_status_idx")
+  @@map("slh_reconciliation_issues")
 }
 
 /// 开票申请单状态：SETTLED 与 CANCELLED 是终态，终态后整单不可变。

@@ -13,10 +13,14 @@ import QsReconciliationLineSwitcher from '@/components/business/QsReconciliation
 import { useCurrencyCatalog } from '@/currency-catalog/use-currency-catalog'
 import { resolveStatusTagToneClass } from '@/utils/status-tag-tone'
 import { containerFailure } from '../containers/use-container-resource'
+import SlhReconciliationAutoReconcileModal from './auto-reconcile-modal.vue'
 import {
   buildSlhReconciliationBillLinePanel,
   buildSlhReconciliationCompleteSteps,
+  buildSlhReconciliationCompletionPreview,
   buildSlhReconciliationFocusValues,
+  buildSlhReconciliationInFlightNotice,
+  buildSlhReconciliationInquiryText,
   buildSlhReconciliationLineItems,
   buildSlhReconciliationLoadingItemPanel,
   buildSlhReconciliationOrderSections,
@@ -24,7 +28,9 @@ import {
   resolveSlhReconciliationSelectedMember,
   SLH_RECONCILIATION_LINE_TONES,
 } from './detail.logic'
+import SlhReconciliationExceptionModal from './exception-modal.vue'
 import SlhReconciliationOverflowText from './overflow-text.vue'
+import SlhReconciliationPostReconciledModal from './post-reconciled-modal.vue'
 import SlhReconciliationRecordsModal from './records-modal.vue'
 import SlhReconciliationSettleModal from './settle-modal.vue'
 import SlhOrderFlipCard from './slh-order-flip-card.vue'
@@ -40,13 +46,12 @@ import {
 
 /**
  * 批次详情页：切换器自带面板，用来浏览创建时冻结的明细行；切换器下方是「核对焦点」——
- * 三个跨域金额（销售尾款 / 装柜代收货款 / 账单代收货款）并列展示供人工比对，只展示不判定；
+ * 三个跨域金额（实际待收款 / 装柜代收货款 / 账单代收货款）并列展示供人工比对，只展示不判定；
  * 再往下三块面板横向排布，分别展示选中行的销售/采购信息、装柜明细行信息与账单明细行信息。
  * 头部辅助文字给出批次状态、批次编号与账单基础信息；底部承接「完成批次对账」动作。
  */
 defineOptions({ name: 'QsFinanceBillReconciliationSlhReconciliationDetail' })
 const { t } = useI18n()
-const router = useRouter()
 const route = useRoute()
 const toast = useQsToast()
 const currencyCatalog = useCurrencyCatalog()
@@ -55,6 +60,15 @@ const batch = shallowRef<SlhReconciliationBatchDetailDto | null>(null)
 const loading = ref(false)
 const loadError = ref('')
 const completeOpen = ref(false)
+/** 自动对账弹窗：打开后先预检，确认才写结算；不自动完成批次。 */
+const autoReconcileOpen = ref(false)
+const canAutoReconcile = computed(() => batch.value?.status === 'IN_PROGRESS')
+/** 入账已核对项：把已核对且未入账的订单组提前入账，并同步刷新详情。 */
+const postReconciledOpen = ref(false)
+const canPostReconciled = computed(() => (
+  batch.value?.status === 'IN_PROGRESS'
+  && (batch.value?.members ?? []).some(member => member.reconciledAt !== null && member.fundPostedAt === null)
+))
 /** 完成进行中：既驱动头部按钮的加载态，也用于挡住重入。 */
 const completeLoading = ref(false)
 /** 「对账信息」弹窗：开关与打开时取到的两个汇率（系统当前 / 账单内置）。 */
@@ -86,12 +100,30 @@ const completeBlockReason = computed(() => (
   batch.value === null ? null : resolveSlhReconciliationCompleteBlockReason(batch.value)
 ))
 const canComplete = computed(() => batch.value !== null && completeBlockReason.value === null)
-const members = computed(() => batch.value?.members ?? [])
+const allMembers = computed(() => batch.value?.members ?? [])
+/** 已通过「入账已核对项」入账的行从切换器与详情面板隐藏，只保留未入账行继续核对。 */
+const members = computed(() => allMembers.value.filter(member => member.fundPostedAt === null))
+/** 完成前的只读金额预检：按订单汇总三分量与完成后预计待收，不参与门禁；已入账行不再重复计入。 */
+const completionPreview = computed(() => (
+  batch.value === null ? null : buildSlhReconciliationCompletionPreview(members.value)
+))
+const membersEmptyMessageKey = computed(() => {
+  if (allMembers.value.length === 0) {
+    return 'slhReconciliation.detail.membersEmpty'
+  }
+  return batch.value?.status === 'COMPLETED'
+    ? 'slhReconciliation.detail.membersAllPostedCompleted'
+    : 'slhReconciliation.detail.membersAllPosted'
+})
 const lineSwitcherItems = computed(() => buildSlhReconciliationLineItems(members.value, translate))
 const selectedMember = computed(() => resolveSlhReconciliationSelectedMember(members.value, selectedLineId.value))
 /** 核对焦点与三块面板的字段清单都跟着选中行走；均为纯函数结果，不额外请求数据。 */
 const focusValues = computed(() => (
   selectedMember.value === null ? [] : buildSlhReconciliationFocusValues(selectedMember.value, translate)
+))
+/** 焦点三卡之外的在途收款提示：不改卡片口径，只解释实际待收为什么偏高。 */
+const inFlightNotice = computed(() => (
+  selectedMember.value === null ? null : buildSlhReconciliationInFlightNotice(selectedMember.value)
 ))
 const orderSections = computed(() => (
   selectedMember.value === null ? [] : buildSlhReconciliationOrderSections(selectedMember.value, translate)
@@ -161,6 +193,11 @@ watch(members, (list) => {
   selectedLineId.value = list.at(0)?.lineId ?? null
 }, { immediate: true })
 
+/** 差异处置的两项窄权限：财务默认拥有，其他角色看不到对应修正入口。 */
+const { auth } = useAppAuth()
+const canFixLoading = computed(() => auth('slh-reconciliation:fix-loading-item'))
+const canAdjustSales = computed(() => auth('slh-reconciliation:adjust-sales-amount'))
+
 async function load(): Promise<void> {
   controller?.abort()
   const current = new AbortController()
@@ -187,15 +224,16 @@ async function load(): Promise<void> {
   }
 }
 
-function backToList(): void {
-  void router.push({ name: 'qsFinanceBillReconciliationSlhBillReconciliation' })
-}
-
 /** 点完成：门禁未过时只说明原因（按钮仍是软禁用态，可点但看起来不可用）。 */
 function requestComplete(): void {
   if (completeBlockReason.value !== null) {
     toast.info(t(resolveSlhReconciliationCompleteBlockLabelKey(completeBlockReason.value), {
-      count: Math.max((batch.value?.memberCount ?? 0) - (batch.value?.reconciledMemberCount ?? 0), 0),
+      count: Math.max(
+        (batch.value?.memberCount ?? 0)
+        - (batch.value?.reconciledMemberCount ?? 0)
+        - (batch.value?.heldMemberCount ?? 0),
+        0,
+      ),
     }))
     return
   }
@@ -265,6 +303,11 @@ function selectLine(lineId: string | null): void {
 
 /** 已核对过的行先问一句是否重新核对，避免无意覆盖既有留痕。 */
 const recheckOpen = ref(false)
+/** 差异处置：已核对的行先确认作废本行核对，再打开处置弹窗。 */
+const exceptionOpen = ref(false)
+const revertOpen = ref(false)
+/** 可解释放行的备注：处置弹窗交回后随结算一起提交。 */
+const settleDifferenceNote = ref<string | null>(null)
 /**
  * 点「本行核对正确」：先过订单状态门禁（销售需待对账且已签收已付清、采购需已完成），
  * 未通过只给一句轻提示；通过后已核对的行再问是否重新核对，其余直接打开对账信息弹窗。
@@ -291,9 +334,43 @@ async function confirmRecheck(): Promise<void> {
   await openSettleModal()
 }
 
-/** 「本行核对有误」：接口随本分支重构删除，先只给反馈，接线时替换成真实动作。 */
-function showReconcilePending(labelKey: string): void {
-  toast.info(t('slhReconciliation.detail.reconcilePending', { action: t(labelKey) }))
+/** 「本行核对有误」：已核对行先确认撤销核对，未核对行直接打开差异处置。 */
+function requestReconcileWrong(): void {
+  const member = selectedMember.value
+  if (member === null) {
+    return
+  }
+  settleDifferenceNote.value = null
+  if (isSlhReconciliationMemberReconciled(member)) {
+    revertOpen.value = true
+    return
+  }
+  exceptionOpen.value = true
+}
+
+/** 撤销本行核对：作废结算并退回未核对，然后进入差异处置。 */
+async function confirmRevert(): Promise<void> {
+  const member = selectedMember.value
+  const currentBatch = batch.value
+  if (member === null || currentBatch === null) {
+    return
+  }
+  revertOpen.value = false
+  try {
+    await slhReconciliationBatchesApi.revertLine(currentBatch.id, member.id, new AbortController().signal)
+    await load()
+    exceptionOpen.value = true
+  }
+  catch (failure) {
+    toast.error(containerFailure(failure).message)
+  }
+}
+
+/** 可解释放行：带上备注打开现有结算弹窗，由服务端在核对成功时写一条 EXPLAINED 问题单。 */
+function openExceptionExplain(note: string): void {
+  settleDifferenceNote.value = note
+  toast.info(t('slhReconciliation.exception.explainedToast'))
+  void openSettleModal()
 }
 
 /** 「查看核对记录」：只读弹窗自己取数，页面只负责开合与当前选中行。 */
@@ -303,6 +380,27 @@ function openRecordsModal(): void {
     return
   }
   recordsOpen.value = true
+}
+
+/**
+ * 「快捷询问」：把当前行的销售、装柜、账单金额与差异写成可粘贴文本。
+ * 只读当前内存数据（不额外请求），失败只提示重试；复制内容不含任何凭据。
+ */
+async function copyInquiry(): Promise<void> {
+  const member = selectedMember.value
+  if (member === null) {
+    return
+  }
+  try {
+    if (!navigator.clipboard?.writeText) {
+      throw new Error('Clipboard API is unavailable')
+    }
+    await navigator.clipboard.writeText(buildSlhReconciliationInquiryText(member, members.value))
+    toast.success(t('slhReconciliation.detail.inquiryCopied'))
+  }
+  catch {
+    toast.error(t('slhReconciliation.detail.inquiryCopyFailed'))
+  }
 }
 
 /**
@@ -367,8 +465,21 @@ onBeforeUnmount(() => {
         </span>
       </template>
       <div class="flex flex-col gap-2 w-full sm:flex-row sm:w-auto sm:items-center">
-        <FaButton variant="outline" class="w-full sm:w-auto" @click="backToList">
-          <FaIcon name="i-lucide:arrow-left" aria-hidden="true" />{{ t('slhReconciliation.backToList') }}
+        <FaButton
+          variant="outline"
+          class="w-full sm:w-auto"
+          :disabled="batch === null || !canAutoReconcile"
+          @click="autoReconcileOpen = true"
+        >
+          {{ t('slhReconciliation.autoReconcile.button') }}
+        </FaButton>
+        <FaButton
+          variant="outline"
+          class="w-full sm:w-auto"
+          :disabled="batch === null || !canPostReconciled"
+          @click="postReconciledOpen = true"
+        >
+          {{ t('slhReconciliation.postReconciled.button') }}
         </FaButton>
         <!--
           完成按钮在门禁未过时只做「软禁用」：aria-disabled + 降透明度，但保留点击，
@@ -450,11 +561,52 @@ onBeforeUnmount(() => {
                     {{ t('slhReconciliation.detail.focusEmptyNote') }}
                   </p>
                 </template>
+                <!--
+                  在途表外收款提示只放在实际待收款卡内：不占焦点区一整行，
+                  一句「当前在途表外收款 N 笔：金额」解释实际待收为什么偏高。
+                -->
+                <div
+                  v-if="focus.id === 'salesOutstanding' && inFlightNotice"
+                  class="qs-type-meta text-amber-700 mt-1 flex flex-wrap gap-1 items-center dark:text-amber-300"
+                  role="note"
+                >
+                  <FaIcon
+                    name="i-lucide:info"
+                    aria-hidden="true"
+                    class="shrink-0 size-3.5"
+                  />
+                  <span>{{ t('slhReconciliation.detail.inFlightNoticeInline', { count: inFlightNotice.count }) }}</span>
+                  <AmountDisplay
+                    :value="inFlightNotice.amount"
+                    :currency="inFlightNotice.currency"
+                    :currencies="currencyCatalog.currencies.value"
+                    class="!text-xs !font-semibold"
+                  />
+                  <span>{{ t('slhReconciliation.detail.inFlightNoticeDifference') }}</span>
+                  <AmountDisplay
+                    :value="inFlightNotice.differenceAmount"
+                    :currency="inFlightNotice.currency"
+                    :currencies="currencyCatalog.currencies.value"
+                    class="!text-xs !font-semibold"
+                  />
+                </div>
               </div>
             </div>
           </div>
         </div>
-        <!-- 选中行的三方资料横向排布：宽屏三列、中屏两列、窄屏堆叠。 -->
+        <!-- 挂起摘要：挂起行允许跳过完成门禁，但问题本身要一直可见。 -->
+        <div
+          v-if="selectedMember?.issue"
+          class="m-4 p-3 border border-amber-500/40 rounded-lg bg-amber-500/10 flex flex-wrap gap-2 items-center"
+          role="note"
+        >
+          <FaIcon name="i-lucide:triangle-alert" aria-hidden="true" class="text-amber-700 dark:text-amber-300" />
+          <span class="font-medium">{{ t('slhReconciliation.exception.issueHeldTitle') }}</span>
+          <span class="qs-type-meta text-muted-foreground">{{ selectedMember.issue.description }}</span>
+          <FaButton size="sm" variant="outline" class="ml-auto" @click="requestReconcileWrong">
+            {{ t('slhReconciliation.exception.cancelHold') }}
+          </FaButton>
+        </div>
         <div
           v-if="selectedMember"
           class="m-4 gap-4 grid lg:grid-cols-2 xl:grid-cols-3"
@@ -748,13 +900,13 @@ onBeforeUnmount(() => {
       <!-- 没有冻结行时只给一句批次级说明，不让切换器空转。 -->
       <FaPageMain v-else class="min-w-0">
         <p class="qs-type-description text-muted-foreground m-0">
-          {{ t('slhReconciliation.detail.membersEmpty') }}
+          {{ t(membersEmptyMessageKey) }}
         </p>
       </FaPageMain>
     </template>
     <FaFixedBar position="bottom" class="border-t border-border">
       <div class="flex flex-col gap-3 w-full md:flex-row md:items-center md:justify-end">
-        <!-- 只读的查历史放在最左：与右侧两个写动作在视觉上分开。 -->
+        <!-- 只读的查历史放在最左：与右侧的快捷询问和两个核对动作在视觉上分开。 -->
         <FaButton
           variant="outline"
           class="w-full md:mr-auto sm:w-auto"
@@ -764,10 +916,18 @@ onBeforeUnmount(() => {
           {{ t('slhReconciliation.detail.viewRecords') }}
         </FaButton>
         <FaButton
+          variant="outline"
+          class="w-full sm:w-auto"
+          :disabled="selectedMember === null"
+          @click="copyInquiry"
+        >
+          <FaIcon name="i-lucide:message-square-text" aria-hidden="true" />{{ t('slhReconciliation.detail.inquiryButton') }}
+        </FaButton>
+        <FaButton
           variant="destructive"
           class="w-full sm:w-auto"
-          :disabled="completeLoading"
-          @click="showReconcilePending('slhReconciliation.detail.reconcileWrong')"
+          :disabled="completeLoading || selectedMember === null"
+          @click="requestReconcileWrong"
         >
           {{ t('slhReconciliation.detail.reconcileWrong') }}
         </FaButton>
@@ -788,11 +948,70 @@ onBeforeUnmount(() => {
     <QsGenericModal
       v-model="completeOpen"
       :title="t('slhReconciliation.detail.completeTitle')"
-      size="sm"
+      size="lg"
     >
       <p class="qs-type-description text-muted-foreground m-0">
         {{ t('slhReconciliation.detail.completeHint') }}
       </p>
+      <!-- 完成前金额预检：只读展示，不作为完成门禁；超收仍由服务端拒绝。 -->
+      <div
+        v-if="completionPreview && completionPreview.orderCount > 0"
+        class="mt-4 p-3 border border-border rounded-lg bg-muted/25 flex flex-col gap-2"
+      >
+        <div class="flex flex-wrap gap-2 items-baseline justify-between">
+          <span class="qs-type-compact-label text-muted-foreground">
+            {{ t('slhReconciliation.detail.completePreview.title') }}
+          </span>
+          <span class="qs-type-meta text-muted-foreground">
+            {{ t('slhReconciliation.detail.completePreview.orderCount', { count: completionPreview.orderCount }) }}
+          </span>
+        </div>
+        <div
+          v-for="order in completionPreview.orders"
+          :key="order.salesOrderId"
+          class="py-2 border-t border-border flex flex-col gap-1 first:pt-0 first:border-t-0"
+        >
+          <div class="flex flex-wrap gap-x-3 gap-y-1 items-baseline justify-between">
+            <span class="text-sm font-mono">{{ order.orderNo }}</span>
+            <span class="flex flex-wrap gap-2 items-center">
+              <span class="qs-type-meta text-muted-foreground">
+                {{ t('slhReconciliation.detail.completePreview.expected') }}
+              </span>
+              <AmountDisplay
+                :value="order.expectedOutstandingAmount"
+                :currency="order.currencyCode"
+                :currencies="currencyCatalog.currencies.value"
+                :class="order.overcollected ? 'text-destructive' : ''"
+              />
+              <span v-if="order.overcollected" class="qs-type-meta text-destructive">
+                {{ t('slhReconciliation.detail.completePreview.overcollected') }}
+              </span>
+            </span>
+          </div>
+          <p class="qs-type-meta text-muted-foreground m-0">
+            {{ t('slhReconciliation.detail.completePreview.breakdown', {
+              total: order.totalAmount,
+              received: order.receivedAmount,
+              inFlight: order.inFlightReceiptAmount,
+              billCod: order.billCodAmount,
+            }) }}
+          </p>
+        </div>
+        <div class="pt-2 border-t border-border border-dashed flex flex-wrap gap-2 items-baseline justify-between">
+          <span class="qs-type-compact-label text-muted-foreground">
+            {{ t('slhReconciliation.detail.completePreview.total') }}
+          </span>
+          <AmountDisplay
+            :value="completionPreview.expectedOutstandingTotalTwd"
+            currency="TWD"
+            :currencies="currencyCatalog.currencies.value"
+            class="!font-semibold"
+          />
+        </div>
+        <p class="qs-type-meta text-muted-foreground m-0">
+          {{ t('slhReconciliation.detail.completePreview.note') }}
+        </p>
+      </div>
       <template #footer>
         <div class="flex flex-col gap-2 w-full sm:flex-row sm:justify-end">
           <FaButton type="button" variant="outline" class="w-full sm:w-auto" @click="completeOpen = false">
@@ -820,7 +1039,32 @@ onBeforeUnmount(() => {
       :member="selectedMember"
       :system-rate="settleSystemRate"
       :bill-rate="settleBillRate"
+      :difference-note="settleDifferenceNote"
       @settled="load"
+    />
+
+    <SlhReconciliationAutoReconcileModal
+      v-model="autoReconcileOpen"
+      :batch-id="batchId"
+      @completed="load"
+    />
+
+    <SlhReconciliationPostReconciledModal
+      v-model="postReconciledOpen"
+      :batch-id="batchId"
+      @completed="load"
+    />
+
+    <!-- 差异处置：修正装柜/销售金额、可解释放行或挂起。 -->
+    <SlhReconciliationExceptionModal
+      v-model="exceptionOpen"
+      :batch="batch"
+      :member="selectedMember"
+      :members="members"
+      :can-fix-loading="canFixLoading"
+      :can-adjust-sales="canAdjustSales"
+      @changed="load"
+      @explain="openExceptionExplain"
     />
 
     <SlhReconciliationRecordsModal
@@ -845,6 +1089,27 @@ onBeforeUnmount(() => {
           </FaButton>
           <FaButton type="button" class="w-full sm:w-auto" @click="confirmRecheck">
             {{ t('slhReconciliation.detail.recheckConfirm') }}
+          </FaButton>
+        </div>
+      </template>
+    </QsGenericModal>
+
+    <!-- 撤销核对确认：已核对行点「核对有误」时先退回待核对，再进入差异处置。 -->
+    <QsGenericModal
+      v-model="revertOpen"
+      :title="t('slhReconciliation.exception.revertTitle')"
+      size="sm"
+    >
+      <p class="qs-type-description text-muted-foreground m-0">
+        {{ t('slhReconciliation.exception.revertHint') }}
+      </p>
+      <template #footer>
+        <div class="flex flex-col gap-2 w-full sm:flex-row sm:justify-end">
+          <FaButton type="button" variant="outline" class="w-full sm:w-auto" @click="revertOpen = false">
+            {{ t('slhBill.cancel') }}
+          </FaButton>
+          <FaButton type="button" variant="destructive" class="w-full sm:w-auto" @click="confirmRevert">
+            {{ t('slhReconciliation.exception.revertConfirm') }}
           </FaButton>
         </div>
       </template>

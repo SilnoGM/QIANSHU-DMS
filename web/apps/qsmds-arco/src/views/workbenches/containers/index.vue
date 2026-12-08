@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { ContainerBindingFilter } from './binding-stats.logic'
+import type { ContainerStatusFilter } from './container-status-filter.logic'
 import type { ContainerSubmission } from './form.logic'
 import type { ContainerBatchDto, ContainerBatchPageDto } from '@/api/generated/types.gen'
 import type { QsGenericTableColumn, QsGenericTableFilterValues } from '@/components/business/QsGenericTable/logic'
@@ -11,12 +11,15 @@ import QsTableStackedLine from '@/components/business/QsGenericTable/QsTableStac
 import QsStatusSwitchToolbar from '@/components/business/QsStatusSwitchToolbar/index.vue'
 import { withStatusSwitchCounts } from '@/components/business/QsStatusSwitchToolbar/logic'
 import { useDictionaryCatalog } from '@/dictionary-catalog/use-dictionary-catalog'
-import { containerBindingFilterDefinitions, resolveContainerBindingStats } from './binding-stats.logic'
+import { resolveContainerBindingStats } from './binding-stats.logic'
 import ContainerBindingStats from './container-binding-stats.vue'
 import ContainerFormModal from './container-form-modal.vue'
+import ContainerReconciliationStats from './container-reconciliation-stats.vue'
 import ContainerRemark from './container-remark.vue'
+import { containerStatusFilterDefinitions, resolveContainerStatusCount, resolveContainerStatusFilter } from './container-status-filter.logic'
 import ContainerSwapModal from './container-swap-modal.vue'
 import { formatContainerMeasurement, formatContainerWeight } from './display.logic'
+import { resolveContainerReconciliationStats } from './reconciliation-stats.logic'
 import { useContainerMutation } from './use-container-mutation'
 import { useContainerResource } from './use-container-resource'
 
@@ -37,14 +40,18 @@ const canSwap = computed(() => enabled.value && auth('container-batches:update')
 const page = ref(1)
 const pageSize = ref(20)
 const search = ref('')
-const bindingState = ref<ContainerBindingFilter>('ALL')
+const statusFilter = ref<ContainerStatusFilter>('ALL')
 const filters = ref<QsGenericTableFilterValues>({})
 // 页签数字来自列表响应的同一次快照；单独缓存，切换页签重载列表时不闪成 0。
 const bindingCounts = ref<ContainerBatchPageDto['bindingCounts']>([])
-const query = computed(() => ({ page: page.value, pageSize: pageSize.value, search: search.value || undefined, warehouseValue: typeof filters.value.warehouseValue === 'string' ? filters.value.warehouseValue : undefined, bindingState: bindingState.value }))
+const reconciliationCounts = ref<ContainerBatchPageDto['reconciliationCounts']>([])
+// 七个页签互斥：选中绑定维度会把对账维度归 ALL，反之亦然。
+const statusDefinition = computed(() => resolveContainerStatusFilter(statusFilter.value) ?? containerStatusFilterDefinitions[0])
+const query = computed(() => ({ page: page.value, pageSize: pageSize.value, search: search.value || undefined, warehouseValue: typeof filters.value.warehouseValue === 'string' ? filters.value.warehouseValue : undefined, bindingState: statusDefinition.value.bindingState, reconciliationState: statusDefinition.value.reconciliationState }))
 const resource = useContainerResource(enabled, epoch, query, async (signal) => {
   const response = await containerApi.list(query.value, signal)
   bindingCounts.value = response.data.bindingCounts
+  reconciliationCounts.value = response.data.reconciliationCounts
   return response.data
 })
 const { data, loading, error } = resource
@@ -95,17 +102,24 @@ function bindingStatsText(row: ContainerBatchDto) {
   const stats = bindingStats(row)
   return `${stats.bound}/${stats.total} [${t(stats.labelKey)}]`
 }
-// 计数与列表由服务端同一快照返回，当前页签的 total 必然等于对应计数，不需要额外校准。
-const bindingTabs = computed(() => withStatusSwitchCounts(
-  containerBindingFilterDefinitions.map(item => ({ value: item.value, label: t(item.labelKey) })),
-  bindingCounts.value.map(item => ({ value: item.value, count: item.count })),
+function reconciliationStats(row: ContainerBatchDto) {
+  return resolveContainerReconciliationStats(row.reconciledItemCount, row.itemCount)
+}
+function reconciliationStatsText(row: ContainerBatchDto) {
+  const stats = reconciliationStats(row)
+  return `${stats.reconciled}/${stats.total} [${t(stats.labelKey)}]`
+}
+// 计数与列表由服务端同一快照返回；七个页签的计数都只随搜索/仓库变化。
+const statusTabs = computed(() => withStatusSwitchCounts(
+  containerStatusFilterDefinitions.map(item => ({ value: item.value, label: t(item.labelKey) })),
+  containerStatusFilterDefinitions.map(item => ({ value: item.value, count: resolveContainerStatusCount(item, { bindingCounts: bindingCounts.value, reconciliationCounts: reconciliationCounts.value }) })),
 ))
-function selectBindingState(value: string) {
-  const next = containerBindingFilterDefinitions.find(item => item.value === value)?.value
-  if (next === undefined || next === bindingState.value) {
+function selectStatus(value: string) {
+  const next = resolveContainerStatusFilter(value)
+  if (next === undefined || next.value === statusFilter.value) {
     return
   }
-  bindingState.value = next
+  statusFilter.value = next.value
   page.value = 1
 }
 const columns = computed<QsGenericTableColumn<ContainerBatchDto>[]>(() => [
@@ -115,6 +129,7 @@ const columns = computed<QsGenericTableColumn<ContainerBatchDto>[]>(() => [
   { id: 'warehouse', title: t('containerPage.warehouse'), accessorFn: row => warehouseLabel(row.warehouseValue), width: 275, minWidth: 220 },
   { id: 'quantities', title: t('containerPage.quantityInfo'), accessorFn: row => quantities(row).map(item => item.value).join(' '), width: 150, minWidth: 150 },
   { id: 'bindingStats', title: t('containerPage.bindingStats'), accessorFn: row => bindingStatsText(row), width: 140, minWidth: 132, align: 'right' },
+  { id: 'reconciliationStats', title: t('containerPage.reconciliationStats'), accessorFn: row => reconciliationStatsText(row), width: 140, minWidth: 132, align: 'right' },
   { id: 'totals', title: t('containerPage.loadSummary'), accessorFn: row => totals(row).map(item => item.value).join(' '), width: 190, minWidth: 190 },
   { id: 'remark', title: t('containerPage.remark'), accessorKey: 'remark', width: 220, minWidth: 220, maxWidth: 220 },
 ])
@@ -173,7 +188,9 @@ onDeactivated(() => {
             {{ t('containerPage.retry') }}
           </FaButton>
         </div>
-        <QsStatusSwitchToolbar :model-value="bindingState" :items="bindingTabs" :aria-label="t('containerPage.bindingFilterLabel')" class="mb-4" @update:model-value="selectBindingState" />
+        <div class="mb-4">
+          <QsStatusSwitchToolbar :model-value="statusFilter" :items="statusTabs" :aria-label="t('containerPage.statusFilterLabel')" stretch @update:model-value="selectStatus" />
+        </div>
         <QsGenericTable
           v-model:page="page" v-model:page-size="pageSize" v-model:search="search" v-model:filters="filters"
           row-key="id" :data="data?.items ?? []" :total="data?.total ?? 0" :columns="columns"
@@ -211,6 +228,9 @@ onDeactivated(() => {
           <template #cell-bindingStats="{ row }">
             <ContainerBindingStats :stats="bindingStats(row.original)" />
           </template>
+          <template #cell-reconciliationStats="{ row }">
+            <ContainerReconciliationStats :stats="reconciliationStats(row.original)" />
+          </template>
           <template #cell-remark="{ row }">
             <ContainerRemark :text="row.original.remark" />
           </template>
@@ -246,6 +266,13 @@ onDeactivated(() => {
                     {{ t('containerPage.bindingStats') }}
                   </dt><dd>
                     <ContainerBindingStats :stats="bindingStats(row)" />
+                  </dd>
+                </div>
+                <div class="flex gap-3 items-baseline">
+                  <dt class="qs-type-meta text-muted-foreground shrink-0">
+                    {{ t('containerPage.reconciliationStats') }}
+                  </dt><dd>
+                    <ContainerReconciliationStats :stats="reconciliationStats(row)" />
                   </dd>
                 </div>
               </dl>

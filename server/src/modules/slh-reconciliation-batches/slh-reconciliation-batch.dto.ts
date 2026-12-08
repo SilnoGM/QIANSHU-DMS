@@ -1,6 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 import { Type } from 'class-transformer'
-import { ArrayMaxSize, ArrayNotEmpty, IsArray, IsIn, IsInt, IsOptional, IsString, IsUUID, Matches, Max, Min, ValidateNested } from 'class-validator'
+import { ArrayMaxSize, ArrayNotEmpty, IsArray, IsBoolean, IsIn, IsInt, IsOptional, IsString, IsUUID, Matches, Max, Min, ValidateNested } from 'class-validator'
 import {
   PurchaseOrderFulfillmentStatus, PurchaseOrderPaymentStatus, PurchaseOrderStatus,
   SalesOrderFulfillmentStatus, SalesOrderPaymentStatus, SalesOrderStatus,
@@ -16,6 +16,24 @@ export enum SlhReconciliationBatchStatusDto { IN_PROGRESS = 'IN_PROGRESS', COMPL
 export enum SlhReconciliationBatchFilterDto { IN_PROGRESS = 'IN_PROGRESS', COMPLETED = 'COMPLETED', ALL = 'all' }
 /** 匹配来源：与持久化枚举 slh_bill_line_match_source 一致。 */
 export enum SlhBillLineMatchSourceDto { NAME = 'NAME', MARK = 'MARK' }
+/** 问题单归因：请求只允许挂起四类，EXPLAINED 由可解释放行自动写入。 */
+export enum SlhReconciliationIssueKindDto {
+  LOADING_ITEM = 'LOADING_ITEM',
+  SALES_AMOUNT = 'SALES_AMOUNT',
+  MATCHING = 'MATCHING',
+  EXPLAINED = 'EXPLAINED',
+  OTHER = 'OTHER',
+}
+/** 问题单状态：OPEN 即挂起，完成批次时允许跳过该成员行。 */
+export enum SlhReconciliationIssueStatusDto { OPEN = 'OPEN', RESOLVED = 'RESOLVED', CANCELLED = 'CANCELLED' }
+/** 结算来源：手动确认结算或自动对账写入；只用于来源展示。 */
+export enum SlhReconciliationSettlementOriginDto { MANUAL = 'MANUAL', AUTO = 'AUTO' }
+const ISSUE_HELD_KIND_VALUES = [
+  SlhReconciliationIssueKindDto.LOADING_ITEM,
+  SlhReconciliationIssueKindDto.SALES_AMOUNT,
+  SlhReconciliationIssueKindDto.MATCHING,
+  SlhReconciliationIssueKindDto.OTHER,
+] as const
 /** 未匹配合格的原因码；与 slh-bill-line-matching 的原因码一一对应。 */
 export enum SlhBillLineUnmatchedReasonDto {
   MISSING_CONTAINER_REFERENCE = 'MISSING_CONTAINER_REFERENCE',
@@ -196,6 +214,7 @@ export class SlhReconciliationMatchedItemDto {
   @ApiPropertyOptional({ type: 'string', nullable: true }) recipientAddress!: string | null
   @ApiPropertyOptional({ type: 'string', nullable: true }) remark!: string | null
   @ApiPropertyOptional({ type: 'string', nullable: true, description: 'Purchase part matched to this container row; null when the row has no shipment (never for frozen members).' }) shipmentNo!: string | null
+  @ApiProperty({ type: Number, description: '装柜行版本号：页内修正代收/收货人时用于并发覆盖保护。' }) version!: number
 }
 
 /**
@@ -229,6 +248,7 @@ export class SlhReconciliationMatchedPurchaseOrderDto {
 export class SlhReconciliationMatchedSalesOrderDto {
   @ApiProperty({ format: 'uuid' }) id!: string
   @ApiProperty({ type: 'string' }) orderNo!: string
+  @ApiProperty({ type: Number, description: '销售订单版本号：页内修正金额时用于并发覆盖保护。' }) version!: number
   @ApiProperty({ enum: SalesOrderStatus }) orderStatus!: SalesOrderStatus
   @ApiProperty({ type: 'string' }) currencyCode!: string
   @ApiProperty({ type: 'string' }) customerName!: string
@@ -239,10 +259,28 @@ export class SlhReconciliationMatchedSalesOrderDto {
   @ApiProperty({ type: 'string', description: '四位小数的订单币种金额' }) balanceDueAmount!: string
   @ApiProperty({ type: 'string', description: '四位小数的订单币种金额' }) receivedAmount!: string
   @ApiProperty({ type: 'string', description: '四位小数的订单币种金额' }) outstandingAmount!: string
+  /**
+   * 在途表外收款（待发群/待确认/待入账）的合计与笔数：订单币种，不计入实际已收款。
+   * 只供对账页提示「实际待收为什么偏高」，不改变该域既有的收/待收口径。
+   */
+  @ApiProperty({ type: 'string', description: '订单币种金额（两位小数）；三条在途表外收款申请之和' }) inFlightReceiptAmount!: string
+  @ApiProperty({ type: 'number', description: '在途表外收款申请笔数（待发群/待确认/待入账）' }) inFlightReceiptCount!: number
   @ApiProperty({ enum: SalesOrderFulfillmentStatus }) fulfillmentStatus!: SalesOrderFulfillmentStatus
   @ApiProperty({ enum: SalesOrderPaymentStatus }) paymentStatus!: SalesOrderPaymentStatus
   @ApiProperty({ type: 'string' }) issuerDisplayName!: string
   @ApiPropertyOptional({ type: 'string', nullable: true }) issuerAvatarUrl!: string | null
+  /** 订单有效产品行：对账页修正销售金额时按行呈现，不改数量与产品，只允许调单价。 */
+  @ApiProperty({ type: () => [SlhReconciliationSalesLineDto] }) lines!: SlhReconciliationSalesLineDto[]
+}
+
+/** 销售订单产品行摘要：行级修正的依据，金额口径与销售域一致（两位小数）。 */
+export class SlhReconciliationSalesLineDto {
+  @ApiProperty({ format: 'uuid' }) id!: string
+  @ApiProperty({ type: Number }) lineNumber!: number
+  @ApiProperty({ type: 'string' }) productName!: string
+  @ApiProperty({ type: Number }) quantity!: number
+  @ApiProperty({ type: 'string' }) unitPriceAmount!: string
+  @ApiProperty({ type: 'string' }) lineTotalAmount!: string
 }
 
 /** 调货记录里的人员引用：页面只展示姓名与头像，不暴露账号内部字段。 */
@@ -345,10 +383,30 @@ export class SlhReconciliationBatchMemberDto extends SlhBillLineDto {
   @ApiPropertyOptional({ type: 'string', nullable: true, description: 'Null means this batch has not reconciled the line yet.' }) reconciledAt!: string | null
   @ApiPropertyOptional({ type: 'string', nullable: true }) reconciledByDisplayName!: string | null
   @ApiPropertyOptional({ type: 'string', nullable: true }) reconciledByAvatarUrl!: string | null
+  /** 已核对行的有效结算来源：MANUAL 手动确认，AUTO 自动对账；未核对为 null。 */
+  @ApiPropertyOptional({ enum: SlhReconciliationSettlementOriginDto, nullable: true })
+  settlementOrigin?: SlhReconciliationSettlementOriginDto | null
+  /** 已通过「入账已核对项」完成资金入账与 COD 回填的时刻；未入账为 null。 */
+  @ApiPropertyOptional({ type: 'string', nullable: true }) fundPostedAt?: string | null
+  @ApiPropertyOptional({ type: 'string', nullable: true }) fundPostedByDisplayName?: string | null
+  /** 当前 OPEN 问题单摘要；存在即为「已挂起」，完成批次时允许跳过这一行。 */
+  @ApiPropertyOptional({ type: () => SlhReconciliationIssueSummaryDto, nullable: true }) issue?: SlhReconciliationIssueSummaryDto | null
+}
+
+/** 挂起问题单摘要：只在详情成员行与列表卡片里展示必要字段。 */
+export class SlhReconciliationIssueSummaryDto {
+  @ApiProperty({ format: 'uuid' }) id!: string
+  @ApiProperty({ enum: SlhReconciliationIssueKindDto }) kind!: SlhReconciliationIssueKindDto
+  @ApiProperty({ enum: SlhReconciliationIssueStatusDto }) status!: SlhReconciliationIssueStatusDto
+  @ApiProperty({ type: 'string' }) description!: string
+  @ApiProperty({ type: 'string' }) createdByDisplayName!: string
+  @ApiProperty({ type: 'string' }) createdAt!: string
 }
 
 export class SlhReconciliationBatchDetailDto extends SlhReconciliationBatchListItemDto {
   @ApiProperty({ type: [SlhReconciliationBatchMemberDto], description: 'Only the lines matched at creation time; other bill lines never appear here.' }) members!: SlhReconciliationBatchMemberDto[]
+  @ApiProperty({ description: 'Members held by an open issue; they are allowed to skip the completion gate.' }) heldMemberCount!: number
+  @ApiProperty({ description: 'Members already funded by the partial posting action; the detail switcher hides them.' }) postedMemberCount!: number
   @ApiProperty({ type: [SlhBillFindingDto], description: 'Import-time findings snapshot of the whole bill; the page keeps the ones belonging to this batch but still reports the bill-wide count.' }) findings!: SlhBillFindingDto[]
 }
 
@@ -406,12 +464,14 @@ export class SlhReconciliationSettlementAllocationPartyDto {
 export enum SlhReconciliationSettlementStatusDto { ACTIVE = 'ACTIVE', SUPERSEDED = 'SUPERSEDED' }
 
 /**
- * 结算汇率来源：弹窗只提供「系统当前汇率」与「账单内置汇率」两种基准。
- * 库侧复用账单域的 `slh_bill_rate_source` 枚举，但 `MANUAL` 不作为可选来源。
+ * 结算汇率来源：弹窗只提供「系统当前汇率」与「账单内置汇率」两种基准；
+ * 自动对账在两者都缺失时允许用户手动填写，按 MANUAL 落库。
+ * 库侧复用账单域的 `slh_bill_rate_source` 枚举，三种取值均已在数据库中存在。
  */
 export enum SlhReconciliationSettlementRateSourceDto {
   EMBEDDED = 'EMBEDDED',
   SYSTEM = 'SYSTEM',
+  MANUAL = 'MANUAL',
 }
 
 /** 结算金额以十进制字符串传输：允许负号（结算金额可为负），最多 2 位小数。 */
@@ -456,6 +516,9 @@ export class SlhReconciliationSettlementCreateDto {
   @ApiPropertyOptional({ type: () => [SlhReconciliationSettlementAllocationTargetInputDto], description: '财务逐项覆盖入账目标；未提交的项使用默认归属。' })
   @IsOptional() @IsArray() @ArrayMaxSize(200) @ValidateNested({ each: true }) @Type(() => SlhReconciliationSettlementAllocationTargetInputDto)
   allocationTargets?: SlhReconciliationSettlementAllocationTargetInputDto[]
+
+  @ApiPropertyOptional({ type: 'string', nullable: true, maxLength: 500, description: '可解释差异备注：核对正确时说明为什么三方金额不一致，写入一条 EXPLAINED 问题单。' })
+  @IsOptional() @IsString() @IsUnicodeCodePointLength(1, 500) differenceNote?: string | null
 }
 
 /** 结算结果：返回写入的这条记录，供前端刷新与提示。 */
@@ -517,4 +580,250 @@ export class SlhReconciliationSettlementRecordDto {
 /** 核对记录列表：按时间倒序，最新一条在最前。 */
 export class SlhReconciliationSettlementListDto {
   @ApiProperty({ type: [SlhReconciliationSettlementRecordDto] }) items!: SlhReconciliationSettlementRecordDto[]
+}
+
+/** 撤销核对：只清本行的核对留痕，结案由服务端在同一事务里作废有效结算记录。 */
+export class SlhReconciliationRevertResultDto {
+  @ApiProperty({ format: 'uuid' }) batchLineId!: string
+  @ApiProperty({ type: 'string', nullable: true, description: '恒为 null：撤销后该行回到未核对。' }) reconciledAt!: null
+}
+
+/** 修正装柜：只允许代收货款与收货人三件，其他字段继续由采运维护。 */
+export class SlhReconciliationLoadingItemFixDto {  @ApiProperty({ minimum: 1, description: '装柜行当前版本号，用于并发覆盖保护。' }) @IsInt() @Min(1) expectedVersion!: number
+  @ApiPropertyOptional({ type: 'string', nullable: true, maxLength: 31, description: '代收货款台币；null 表示本行不涉及代收。' })
+  @IsOptional() @IsString() @IsUnicodeCodePointLength(1, 31) codAmountTwd?: string | null
+  @ApiPropertyOptional({ type: 'string', nullable: true, maxLength: 128 })
+  @IsOptional() @IsString() @IsUnicodeCodePointLength(0, 128) recipientName?: string | null
+  @ApiPropertyOptional({ type: 'string', nullable: true, maxLength: 128 })
+  @IsOptional() @IsString() @IsUnicodeCodePointLength(0, 128) recipientPhone?: string | null
+  @ApiPropertyOptional({ type: 'string', nullable: true, maxLength: 2000 })
+  @IsOptional() @IsString() @IsUnicodeCodePointLength(0, 2000) recipientAddress?: string | null
+  @ApiProperty({ type: 'string', maxLength: 500, description: '修正原因，写入审计与问题单解决说明。' })
+  @IsString() @IsUnicodeCodePointLength(1, 500) reason!: string
+}
+
+/** 修正装柜的结果：返回更新后的装柜行版本，页面据此判断是否需要重新加载。 */
+export class SlhReconciliationLoadingItemFixResultDto {
+  @ApiProperty({ format: 'uuid' }) batchLineId!: string
+  @ApiProperty({ type: Number }) loadingItemVersion!: number
+}
+
+/** 单行金额调整：只改单价，行总额由服务端按「单价 × 数量」重算。 */
+export class SlhReconciliationSalesLineAdjustmentDto {
+  @ApiProperty({ format: 'uuid' }) @IsUUID('4') lineId!: string
+  @ApiProperty({ type: 'string', pattern: '^(?:0|[1-9]\\d{0,25})(?:\\.\\d{1,2})?$' })
+  @IsString() @Matches(/^(?:0|[1-9]\d{0,25})(?:\.\d{1,2})?$/u) targetUnitPriceAmount!: string
+}
+
+/** 修正销售金额：目标总额由服务端按三分量公式重算，客户端提交的是界面上看到的拆分。 */
+export class SlhReconciliationSalesAmountAdjustDto {
+  @ApiProperty({ minimum: 1, description: '销售订单当前版本号。' }) @IsInt() @Min(1) salesOrderExpectedVersion!: number
+  @ApiProperty({ type: [SlhReconciliationSalesLineAdjustmentDto], maxItems: 100 })
+  @IsArray() @ArrayNotEmpty() @ArrayMaxSize(100) @ValidateNested({ each: true }) @Type(() => SlhReconciliationSalesLineAdjustmentDto)
+  targetLineAdjustments!: SlhReconciliationSalesLineAdjustmentDto[]
+  @ApiProperty({ type: 'string', description: '修正后的定金；默认保持原值。' })
+  @IsString() @Matches(/^(?:0|[1-9]\d{0,25})(?:\.\d{1,2})?$/u) depositDueAmount!: string
+  @ApiProperty({ type: 'string', description: '修正后的尾款；必须等于新总额减定金。' })
+  @IsString() @Matches(/^(?:0|[1-9]\d{0,25})(?:\.\d{1,2})?$/u) balanceDueAmount!: string
+  @ApiProperty({ type: 'string', maxLength: 500 }) @IsString() @IsUnicodeCodePointLength(1, 500) reason!: string
+}
+
+/** 单行金额变更快照：回答「改了哪一行、原来多少」。 */
+export class SlhReconciliationSalesLineChangeDto {
+  @ApiProperty({ format: 'uuid' }) lineId!: string
+  @ApiProperty({ type: Number }) lineNumber!: number
+  @ApiProperty({ type: 'string' }) oldUnitPriceAmount!: string
+  @ApiProperty({ type: 'string' }) newUnitPriceAmount!: string
+  @ApiProperty({ type: 'string' }) oldLineTotalAmount!: string
+  @ApiProperty({ type: 'string' }) newLineTotalAmount!: string
+}
+
+/** 修正销售金额的结果：三个分量与行级快照一并返回，供页面刷新与提示。 */
+export class SlhReconciliationSalesAmountResultDto {
+  @ApiProperty({ format: 'uuid' }) salesOrderId!: string
+  @ApiProperty({ type: 'string' }) orderNo!: string
+  @ApiProperty({ type: 'string' }) agreedTotalAmount!: string
+  @ApiProperty({ type: 'string' }) depositDueAmount!: string
+  @ApiProperty({ type: 'string' }) balanceDueAmount!: string
+  @ApiProperty({ type: 'string' }) receivedAmount!: string
+  @ApiProperty({ type: 'string' }) inFlightReceiptAmount!: string
+  @ApiProperty({ type: 'string' }) billCodAmountTwd!: string
+  @ApiProperty({ type: [SlhReconciliationSalesLineChangeDto] }) lineChanges!: SlhReconciliationSalesLineChangeDto[]
+}
+
+/** 挂起问题单：description 说明差异与后续处理方向。 */
+export class SlhReconciliationIssueCreateDto {
+  @ApiProperty({ enum: ISSUE_HELD_KIND_VALUES }) @IsIn(ISSUE_HELD_KIND_VALUES) kind!: SlhReconciliationIssueKindDto
+  @ApiProperty({ type: 'string', maxLength: 1000 }) @IsString() @IsUnicodeCodePointLength(1, 1000) description!: string
+}
+
+/** 取消问题单：误报或已线下处理时使用，原因可选。 */
+export class SlhReconciliationIssueCancelDto {
+  @ApiPropertyOptional({ type: 'string', nullable: true, maxLength: 500 })
+  @IsOptional() @IsString() @IsUnicodeCodePointLength(1, 500) reason?: string | null
+}
+
+/** 问题单列表筛选：状态与归因都可空，分页与批次列表一致。 */
+export class SlhReconciliationIssueListQueryDto {
+  @ApiPropertyOptional({ default: 1 }) @IsOptional() @Type(() => Number) @IsInt() @Min(1) page?: number
+  @ApiPropertyOptional({ default: 20, maximum: 100 }) @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(100) pageSize?: number
+  @ApiPropertyOptional({ enum: SlhReconciliationIssueStatusDto }) @IsOptional() @IsIn([SlhReconciliationIssueStatusDto.OPEN, SlhReconciliationIssueStatusDto.RESOLVED, SlhReconciliationIssueStatusDto.CANCELLED]) status?: SlhReconciliationIssueStatusDto
+  @ApiPropertyOptional({ enum: SlhReconciliationIssueKindDto }) @IsOptional() @IsIn([SlhReconciliationIssueKindDto.LOADING_ITEM, SlhReconciliationIssueKindDto.SALES_AMOUNT, SlhReconciliationIssueKindDto.MATCHING, SlhReconciliationIssueKindDto.EXPLAINED, SlhReconciliationIssueKindDto.OTHER]) kind?: SlhReconciliationIssueKindDto
+  @ApiPropertyOptional({ maxLength: 128, description: 'Matches issue description, batch number, bill number or sales order number.' })
+  @IsOptional() @IsString() @IsUnicodeCodePointLength(1, 128) keyword?: string
+}
+
+/** 问题单列表行：带批次、账单、行号与订单号，便于跨批次跟踪与通知定位。 */
+export class SlhReconciliationIssueListItemDto {
+  @ApiProperty({ format: 'uuid' }) id!: string
+  @ApiProperty({ enum: SlhReconciliationIssueKindDto }) kind!: SlhReconciliationIssueKindDto
+  @ApiProperty({ enum: SlhReconciliationIssueStatusDto }) status!: SlhReconciliationIssueStatusDto
+  @ApiProperty({ type: 'string' }) description!: string
+  @ApiPropertyOptional({ type: 'string', nullable: true }) resolution!: string | null
+  @ApiProperty({ type: 'string' }) batchNo!: string
+  @ApiProperty({ type: 'string' }) slhBillNo!: string
+  @ApiProperty({ type: 'string' }) billName!: string
+  @ApiProperty({ type: Number }) lineNumber!: number
+  @ApiPropertyOptional({ type: 'string', nullable: true, description: '匹配到的供装柜柜次名称；来源缺失时为 null。' }) containerBatchName!: string | null
+  @ApiPropertyOptional({ type: 'string', nullable: true, description: '账单行唛头；缺失时为 null。' }) shippingMarkText!: string | null
+  @ApiPropertyOptional({ type: 'string', nullable: true }) salesOrderNo!: string | null
+  @ApiProperty({ type: 'string' }) createdByDisplayName!: string
+  @ApiPropertyOptional({ type: 'string', nullable: true }) createdByAvatarUrl!: string | null
+  @ApiProperty({ type: 'string' }) createdAt!: string
+  @ApiPropertyOptional({ type: 'string', nullable: true }) resolvedByDisplayName!: string | null
+  @ApiPropertyOptional({ type: 'string', nullable: true }) resolvedByAvatarUrl!: string | null
+  @ApiPropertyOptional({ type: 'string', nullable: true }) resolvedAt!: string | null
+}
+
+/** 问题单状态计数：与当前关键词、归因筛选同口径，供状态切换器展示。 */
+export class SlhReconciliationIssueStatusCountDto {
+  @ApiProperty({ enum: SlhReconciliationIssueStatusDto }) status!: SlhReconciliationIssueStatusDto
+  @ApiProperty({ type: 'integer', minimum: 0 }) count!: number
+}
+
+export class SlhReconciliationIssuePageDto {
+  @ApiProperty({ type: [SlhReconciliationIssueListItemDto] }) items!: SlhReconciliationIssueListItemDto[]
+  @ApiProperty() total!: number
+  @ApiProperty() page!: number
+  @ApiProperty() pageSize!: number
+  @ApiProperty({ type: [SlhReconciliationIssueStatusCountDto], description: '状态计数与当前关键词、归因筛选同口径，忽略状态筛选。' })
+  statusCounts!: SlhReconciliationIssueStatusCountDto[]
+}
+
+/** 部分入账的订单组状态：预检只有 READY/SKIPPED，执行后 READY 变为 POSTED。 */
+export enum SlhReconciliationPostGroupStatusDto {
+  READY = 'READY',
+  POSTED = 'POSTED',
+  SKIPPED = 'SKIPPED',
+}
+
+/** 订单组不能先入账的原因；前端按码翻译。 */
+export enum SlhReconciliationPostSkipReasonDto {
+  SOURCE_MISSING = 'SOURCE_MISSING',
+  NOT_ALL_RECONCILED = 'NOT_ALL_RECONCILED',
+  HELD = 'HELD',
+  ALREADY_POSTED = 'ALREADY_POSTED',
+  ORDER_NOT_POSTABLE = 'ORDER_NOT_POSTABLE',
+}
+
+/** 部分入账请求：dryRun 默认 true，只预检不写资金与 COD；执行显式传 false。 */
+export class SlhReconciliationPostReconciledRequestDto {
+  @ApiPropertyOptional({ default: true, description: 'true 时只返回预检结果，不写资金/收款；省略时按 true 处理。' })
+  @IsOptional() @IsBoolean() dryRun?: boolean
+}
+
+/** 一个当前销售归属订单的部分入账结果。 */
+export class SlhReconciliationPostGroupDto {
+  @ApiPropertyOptional({ type: 'string', format: 'uuid', nullable: true }) salesOrderId!: string | null
+  @ApiPropertyOptional({ type: 'string', nullable: true }) salesOrderNo!: string | null
+  @ApiProperty({ type: [String] }) memberIds!: string[]
+  @ApiProperty({ type: 'integer', minimum: 0 }) memberCount!: number
+  @ApiProperty({ type: [String], description: '组内成员的装柜唛头，按账单行顺序去重；缺失时不出现。' }) shippingMarkTexts!: string[]
+  @ApiProperty({ type: 'string', description: '组内有效结算金额合计（CNY，两位小数）。' }) settlementAmountCny!: string
+  @ApiProperty({ enum: SlhReconciliationPostGroupStatusDto }) status!: SlhReconciliationPostGroupStatusDto
+  @ApiPropertyOptional({ enum: SlhReconciliationPostSkipReasonDto, nullable: true }) reason!: SlhReconciliationPostSkipReasonDto | null
+}
+
+/** 部分入账结果：执行时若所有成员都已入账，autoCompleted 为 true 并同步完成批次。 */
+export class SlhReconciliationPostReconciledResultDto {
+  @ApiProperty({ format: 'uuid' }) batchId!: string
+  @ApiProperty() dryRun!: boolean
+  @ApiProperty({ type: [SlhReconciliationPostGroupDto] }) groups!: SlhReconciliationPostGroupDto[]
+  @ApiProperty({ type: 'integer', minimum: 0 }) readyGroupCount!: number
+  @ApiProperty({ type: 'integer', minimum: 0 }) readyMemberCount!: number
+  @ApiProperty({ type: 'integer', minimum: 0 }) postedGroupCount!: number
+  @ApiProperty({ type: 'integer', minimum: 0 }) postedMemberCount!: number
+  @ApiProperty({ type: 'integer', minimum: 0 }) skippedGroupCount!: number
+  @ApiProperty({ type: 'integer', minimum: 0 }) skippedMemberCount!: number
+  @ApiProperty({ description: '本次执行后所有成员均已入账，并已自动完成批次。' }) autoCompleted!: boolean
+}
+
+/** 自动对账的订单组状态：预检只有 READY/SKIPPED，执行后 READY 变为 SETTLED。 */
+export enum SlhReconciliationAutoGroupStatusDto {
+  READY = 'READY',
+  SETTLED = 'SETTLED',
+  SKIPPED = 'SKIPPED',
+}
+
+/** 订单组跳过原因；前端按码翻译，不解析服务端文案。 */
+export enum SlhReconciliationAutoSkipReasonDto {
+  /** 当前销售归属、采购或销售来源缺失。 */
+  SOURCE_MISSING = 'SOURCE_MISSING',
+  /** 组内已有核对留痕或有效结算。 */
+  ALREADY_RECONCILED = 'ALREADY_RECONCILED',
+  /** 组内存在 OPEN 问题单。 */
+  HELD = 'HELD',
+  /** 销售订单不是台币。 */
+  NON_TWD = 'NON_TWD',
+  /** 销售订单状态不允许继续核对（草稿/已完成/取消/终止）。 */
+  ORDER_STATUS_NOT_SETTLEABLE = 'ORDER_STATUS_NOT_SETTLEABLE',
+  /** 账单代收或装柜代收缺失。 */
+  COD_MISSING = 'COD_MISSING',
+  /** 组内某行装柜代收与账单代收不相等。 */
+  LINE_COD_MISMATCH = 'LINE_COD_MISMATCH',
+  /** 组内账单代收合计与「实际待收 − 在途表外收款」不相等。 */
+  AMOUNT_MISMATCH = 'AMOUNT_MISMATCH',
+  /** 汇率或结算分摊计算失败。 */
+  SETTLEMENT_FAILED = 'SETTLEMENT_FAILED',
+}
+
+/**
+ * 自动对账请求：dryRun 只预检不落库；系统汇率与账单内置汇率都缺失时，
+ * 前端在预检后收集 manualRate 再提交执行，服务端按 MANUAL 冻结到结算记录。
+ */
+export class SlhReconciliationAutoReconcileRequestDto {
+  @ApiPropertyOptional({ default: true, description: 'true 时只返回预检结果，不写结算记录；省略时按 true 处理。' })
+  @IsOptional() @IsBoolean() dryRun?: boolean
+
+  @ApiPropertyOptional({ type: 'string', nullable: true, pattern: SETTLEMENT_RATE_PATTERN.source, description: '系统汇率与账单内置汇率都缺失时的手动汇率，最多四位小数。' })
+  @IsOptional() @IsString() @Matches(SETTLEMENT_RATE_PATTERN) manualRate?: string | null
+}
+
+/** 一个当前销售归属订单的自动核对结果。 */
+export class SlhReconciliationAutoGroupDto {
+  @ApiPropertyOptional({ type: 'string', format: 'uuid', nullable: true, description: '当前销售归属订单；来源缺失时为 null。' }) salesOrderId!: string | null
+  @ApiPropertyOptional({ type: 'string', nullable: true }) salesOrderNo!: string | null
+  @ApiProperty({ type: [String], description: '组内批次成员行 id，按批次行号顺序。' }) memberIds!: string[]
+  @ApiProperty({ type: 'integer', minimum: 0 }) memberCount!: number
+  @ApiProperty({ type: [String], description: '组内成员的装柜唛头，按账单行顺序去重；缺失时不出现。' }) shippingMarkTexts!: string[]
+  @ApiPropertyOptional({ type: 'string', nullable: true, description: '组内账单代收合计（TWD，两位小数）；无法计算时为 null。' }) billCodAmountTwd!: string | null
+  @ApiPropertyOptional({ type: 'string', nullable: true, description: '预期待收＝实际待收 − 在途表外收款（TWD，两位小数）；无法计算时为 null。' }) expectedOutstandingAmount!: string | null
+  @ApiProperty({ enum: SlhReconciliationAutoGroupStatusDto }) status!: SlhReconciliationAutoGroupStatusDto
+  @ApiPropertyOptional({ enum: SlhReconciliationAutoSkipReasonDto, nullable: true }) reason!: SlhReconciliationAutoSkipReasonDto | null
+  @ApiProperty({ type: [String], description: '执行时写入的结算记录 id；预检与跳过的组为空数组。' }) settlementIds!: string[]
+}
+
+/** 自动对账结果：预检返回 READY/SKIPPED，执行返回 SETTLED/SKIPPED。 */
+export class SlhReconciliationAutoReconcileResultDto {
+  @ApiProperty({ format: 'uuid' }) batchId!: string
+  @ApiProperty({ description: '本次请求是否为预检。' }) dryRun!: boolean
+  @ApiPropertyOptional({ enum: SlhReconciliationSettlementRateSourceDto, nullable: true, description: '本批次采用的汇率来源；需要手动汇率且未提供时为 null。' })
+  rateSource!: SlhReconciliationSettlementRateSourceDto | null
+  @ApiPropertyOptional({ type: 'string', nullable: true, description: '本批次采用的汇率（四位小数）；未确定时为 null。' }) rate!: string | null
+  @ApiProperty({ description: '系统汇率与账单内置汇率都缺失；需要前端收集 manualRate 后才能执行。' }) rateRequired!: boolean
+  @ApiProperty({ type: [SlhReconciliationAutoGroupDto] }) groups!: SlhReconciliationAutoGroupDto[]
+  @ApiProperty({ type: 'integer', minimum: 0 }) settledGroupCount!: number
+  @ApiProperty({ type: 'integer', minimum: 0 }) settledMemberCount!: number
+  @ApiProperty({ type: 'integer', minimum: 0 }) skippedGroupCount!: number
+  @ApiProperty({ type: 'integer', minimum: 0 }) skippedMemberCount!: number
 }

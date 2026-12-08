@@ -3,7 +3,9 @@ import type { QsReconciliationLineSwitcherItem, QsReconciliationLineSwitcherTone
 import {
   buildLineSwitcherWindow,
   LINE_SWITCHER_DEFAULT_SIDE_COUNT,
-  LINE_SWITCHER_TONE_BAR_CLASSES,
+  LINE_SWITCHER_TONE_INNER_BORDER_CLASSES,
+  LINE_SWITCHER_TONE_TAB_CLASSES,
+  LINE_SWITCHER_TONE_TEXT_CLASSES,
   resolveLineSwitcherSideCount,
   resolveLineSwitcherStep,
   resolveLineSwitcherTone,
@@ -66,8 +68,20 @@ function itemAriaLabel(item: QsReconciliationLineSwitcherItem): string {
   })
 }
 
-function barClassOf(item: QsReconciliationLineSwitcherItem): string {
-  return LINE_SWITCHER_TONE_BAR_CLASSES[resolveLineSwitcherTone(item.status, props.statusTones)]
+function tabClassOf(item: QsReconciliationLineSwitcherItem): string {
+  return LINE_SWITCHER_TONE_TAB_CLASSES[resolveLineSwitcherTone(item.status, props.statusTones)]
+}
+
+function innerBorderClassOf(item: QsReconciliationLineSwitcherItem): string {
+  return LINE_SWITCHER_TONE_INNER_BORDER_CLASSES[resolveLineSwitcherTone(item.status, props.statusTones)]
+}
+
+function textClassOf(item: QsReconciliationLineSwitcherItem): string {
+  return LINE_SWITCHER_TONE_TEXT_CLASSES[resolveLineSwitcherTone(item.status, props.statusTones)]
+}
+
+function statusTextOf(item: QsReconciliationLineSwitcherItem): string {
+  return item.statusLabel ?? item.status
 }
 
 function select(value: string): void {
@@ -172,20 +186,35 @@ onMounted(() => {
             :key="items[itemIndex].value"
             type="button"
             data-slot="qs-reconciliation-line-switcher-item"
-            class="px-3 pb-1 border rounded-lg inline-flex shrink-0 whitespace-nowrap transition-colors items-center justify-center relative overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-            :class="isSelected(items[itemIndex])
-              ? 'min-w-35 h-13 px-5 text-lg leading-6 font-semibold text-primary border-primary/45 bg-primary/8'
-              : 'min-w-26 h-10 text-sm leading-5 font-medium text-muted-foreground border-border bg-background hover:text-foreground hover:bg-muted'"
+            class="border rounded-lg inline-flex shrink-0 whitespace-nowrap transition-shadow items-stretch relative overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+            :class="[
+              tabClassOf(items[itemIndex]),
+              isSelected(items[itemIndex])
+                ? 'min-w-35 h-14 shadow-md'
+                : 'min-w-26 h-11 shadow-sm hover:shadow-md',
+            ]"
             :aria-pressed="isSelected(items[itemIndex])"
             :aria-label="itemAriaLabel(items[itemIndex])"
             @click="select(items[itemIndex].value)"
           >
-            <span>{{ items[itemIndex].label }}</span>
             <span
               aria-hidden="true"
-              class="rounded-[2px] h-1 w-5 bottom-0 left-1/2 absolute -translate-x-1/2"
-              :class="barClassOf(items[itemIndex])"
-            />
+              data-slot="qs-reconciliation-line-switcher-status"
+              class="px-1 flex shrink-0 items-center self-stretch justify-center"
+            >
+              <span class="text-sm leading-none font-semibold [text-orientation:upright] [writing-mode:vertical-rl]" :class="textClassOf(items[itemIndex])">
+                {{ statusTextOf(items[itemIndex]) }}
+              </span>
+            </span>
+            <span
+              class="m-0.5 border rounded-md bg-background flex flex-center flex-1 min-w-0"
+              :class="[
+                innerBorderClassOf(items[itemIndex]),
+                isSelected(items[itemIndex]) ? 'px-4 text-lg leading-6 font-semibold text-foreground' : 'px-3 text-sm leading-5 font-medium text-foreground',
+              ]"
+            >
+              {{ items[itemIndex].label }}
+            </span>
           </button>
         </div>
       </div>
@@ -216,20 +245,33 @@ onMounted(() => {
           :key="item.value"
           type="button"
           data-slot="qs-reconciliation-line-switcher-item"
-          class="text-sm leading-5 px-3 pb-1 border rounded-lg inline-flex shrink-0 h-10 min-w-26 whitespace-nowrap transition-colors items-center justify-center relative overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-          :class="isSelected(item)
-            ? 'font-semibold text-primary border-primary/45 bg-primary/8'
-            : 'font-medium text-muted-foreground border-border bg-background hover:text-foreground hover:bg-muted'"
+          class="text-sm leading-5 border rounded-lg inline-flex shrink-0 h-11 min-w-26 whitespace-nowrap transition-shadow items-stretch relative overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+          :class="[
+            tabClassOf(item),
+            isSelected(item) ? 'shadow-md' : 'shadow-sm hover:shadow-md',
+          ]"
           :aria-pressed="isSelected(item)"
           :aria-label="itemAriaLabel(item)"
           @click="select(item.value)"
         >
-          <span>{{ item.label }}</span>
           <span
             aria-hidden="true"
-            class="rounded-[2px] h-1 w-5 bottom-0 left-1/2 absolute -translate-x-1/2"
-            :class="barClassOf(item)"
-          />
+            data-slot="qs-reconciliation-line-switcher-status"
+            class="px-1 flex shrink-0 items-center self-stretch justify-center"
+          >
+            <span class="text-sm leading-none font-semibold [text-orientation:upright] [writing-mode:vertical-rl]" :class="textClassOf(item)">
+              {{ statusTextOf(item) }}
+            </span>
+          </span>
+          <span
+            class="m-0.5 px-3 border rounded-md bg-background flex flex-center flex-1 min-w-0"
+            :class="[
+              innerBorderClassOf(item),
+              isSelected(item) ? 'font-semibold text-foreground' : 'font-medium text-foreground',
+            ]"
+          >
+            {{ item.label }}
+          </span>
         </button>
       </template>
     </div>

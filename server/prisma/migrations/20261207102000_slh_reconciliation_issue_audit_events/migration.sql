@@ -1,0 +1,7 @@
+-- 对账差异处置的审计事件：撤销核对、修正装柜、修正销售金额、挂起与关闭问题单。
+-- 只追加枚举值，不在本迁移内引用新值（Postgres 不允许同事务使用刚追加的枚举值）。
+ALTER TYPE "audit_event_type" ADD VALUE 'SLH_RECONCILIATION_SETTLEMENT_REVERTED';
+ALTER TYPE "audit_event_type" ADD VALUE 'SLH_RECONCILIATION_LOADING_ITEM_FIXED';
+ALTER TYPE "audit_event_type" ADD VALUE 'SLH_RECONCILIATION_SALES_AMOUNT_ADJUSTED';
+ALTER TYPE "audit_event_type" ADD VALUE 'SLH_RECONCILIATION_ISSUE_HELD';
+ALTER TYPE "audit_event_type" ADD VALUE 'SLH_RECONCILIATION_ISSUE_RESOLVED';

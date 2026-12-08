@@ -276,6 +276,17 @@ export const financeWorkbench: RouteRecordMainRaw = {
             activeMenu: '/qs-finance/bill-reconciliation/slh-bill-reconciliation',
           },
         },
+        {
+          // 挂起单是跨批次的问题视图，与批次列表同级；独立路径避免与 `:id` 详情路由混淆。
+          path: 'slh-reconciliation-issues',
+          name: 'qsFinanceBillReconciliationSlhReconciliationIssues',
+          component: () => import('@/views/workbenches/slh-reconciliation/issues.vue'),
+          meta: {
+            title: 'workbench.slhReconciliationIssues',
+            icon: 'qs-bill-reconciliation-x',
+            auth: 'slh-bills:reconcile',
+          },
+        },
       ],
     },
   ],

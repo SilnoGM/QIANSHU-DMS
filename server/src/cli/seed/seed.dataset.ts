@@ -227,6 +227,8 @@ export const SEED_ROLES: readonly SeedRole[] = [
       'slh-bills:create',
       'slh-bills:read',
       'slh-bills:reconcile',
+      'slh-reconciliation:adjust-sales-amount',
+      'slh-reconciliation:fix-loading-item',
       'workbench:finance',
     ],
   },

@@ -10,19 +10,6 @@ export type ContainerBindingState = 'ALL' | 'PARTIAL' | 'NONE' | 'EMPTY'
  */
 export type ContainerBindingFilter = 'ALL' | 'FULL' | 'PARTIAL' | 'NONE'
 
-export interface ContainerBindingFilterDefinition {
-  readonly value: ContainerBindingFilter
-  readonly labelKey: string
-}
-
-/** 页签顺序与文案；三个绑定状态复用列标签，避免同一状态出现两套叫法。 */
-export const containerBindingFilterDefinitions: readonly ContainerBindingFilterDefinition[] = [
-  { value: 'ALL', labelKey: 'containerPage.bindingFilterAll' },
-  { value: 'FULL', labelKey: 'containerPage.bindingAll' },
-  { value: 'PARTIAL', labelKey: 'containerPage.bindingPartial' },
-  { value: 'NONE', labelKey: 'containerPage.bindingNone' },
-]
-
 export interface ContainerBindingStats {
   readonly state: ContainerBindingState
   readonly bound: number
@@ -32,7 +19,8 @@ export interface ContainerBindingStats {
   readonly tagClass: string
 }
 
-const toneByState: Record<ContainerBindingState, string> = {
+/** 行数与标签的配色口径；对账统计复用同一组颜色，避免同一页两种状态视觉漂移。 */
+export const containerStatsToneByState: Record<ContainerBindingState, string> = {
   ALL: 'text-emerald-600 dark:text-emerald-400',
   PARTIAL: 'text-amber-600 dark:text-amber-400',
   NONE: 'text-destructive',
@@ -40,7 +28,7 @@ const toneByState: Record<ContainerBindingState, string> = {
 }
 
 // 标签沿用订单/货件状态标签的配色口径：浅底 + 同色描边 + 深一档文字，深色模式回落到 300。
-const tagByState: Record<ContainerBindingState, string> = {
+export const containerStatsTagByState: Record<ContainerBindingState, string> = {
   ALL: 'text-emerald-700 border-emerald-500/30 bg-emerald-500/10 dark:text-emerald-300',
   PARTIAL: 'text-amber-700 border-amber-500/30 bg-amber-500/10 dark:text-amber-300',
   NONE: 'text-destructive border-destructive/30 bg-destructive/10',
@@ -67,7 +55,7 @@ export function resolveContainerBindingStats(boundItemCount: number, itemCount: 
     bound,
     total,
     labelKey: state === 'EMPTY' ? 'containerPage.bindingEmpty' : labelByState[state],
-    toneClass: toneByState[state],
-    tagClass: tagByState[state],
+    toneClass: containerStatsToneByState[state],
+    tagClass: containerStatsTagByState[state],
   }
 }
