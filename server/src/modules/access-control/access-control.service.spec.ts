@@ -177,8 +177,10 @@ describe('permission constants', () => {
       'sea-express:reconcile',
       'sea-express:settle',
       'sea-express:settle-reverse',
+      'slh-reconciliation:fix-loading-item',
+      'slh-reconciliation:adjust-sales-amount',
     ])
-    expect(new Set(MANAGEMENT_PERMISSION_CODES)).toHaveProperty('size', 146)
+    expect(new Set(MANAGEMENT_PERMISSION_CODES)).toHaveProperty('size', 148)
   })
 })
 

@@ -343,6 +343,17 @@ export const SEA_EXPRESS_PERMISSION_CODES = [
 ] as const
 
 /**
+ * 顺联航对账页内的差异处置动作：修正装柜信息与调整销售金额。
+ *
+ * 两者只在「本行核对有误」的处置弹窗内生效，单独授权以避免把
+ * `sales-orders:update` / `container-batches:update` 的跨域写权限放大给财务。
+ */
+export const SLH_RECONCILIATION_PERMISSION_CODES = [
+  'slh-reconciliation:fix-loading-item',
+  'slh-reconciliation:adjust-sales-amount',
+] as const
+
+/**
  * 首期用户、角色与审计管理功能使用的完整权限目录。
  *
  * 顺序与数据库 seed 一致，既便于契约审查，也避免各业务模块各自拼写字符串。
@@ -415,6 +426,7 @@ export const MANAGEMENT_PERMISSION_CODES = [
   ...ANNOUNCEMENT_PERMISSION_CODES,
   ...COMMUNITY_PERMISSION_CODES,
   ...SEA_EXPRESS_PERMISSION_CODES,
+  ...SLH_RECONCILIATION_PERMISSION_CODES,
 ] as const
 
 export type ManagementPermissionCode =

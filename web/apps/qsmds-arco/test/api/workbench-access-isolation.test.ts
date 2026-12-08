@@ -124,6 +124,8 @@ const rolePermissions: Record<string, string[]> = {
     'slh-bills:create',
     'slh-bills:read',
     'slh-bills:reconcile',
+    'slh-reconciliation:adjust-sales-amount',
+    'slh-reconciliation:fix-loading-item',
     FINANCE_WORKBENCH_PERMISSION,
   ],
   purchasing_staff: [
