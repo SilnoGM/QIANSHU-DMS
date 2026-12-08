@@ -511,6 +511,9 @@
       "membersEmpty": "This batch froze no lines.",
       "membersAllPostedCompleted": "All rows are posted; the batch is complete.",
       "membersAllPosted": "All rows are posted.",
+      "showPostedLines": "Show posted lines",
+      "hidePostedLines": "Hide posted lines",
+      "postedReadonlyNote": "This line has been posted. You can only view its reconciliation records; it cannot be reconciled or modified again.",
       "lineSwitcherLabel": "Frozen line switcher",
       "loadingItemTitle": "Container loading row",
       "billLineTitle": "Bill line",
@@ -551,7 +554,8 @@
         "AUTO_RECONCILED": "Auto",
         "MANUAL_RECONCILED": "Manual",
         "HELD": "Held",
-        "PENDING": "Waiting"
+        "PENDING": "Waiting",
+        "POSTED": "Posted"
       },
       "issueHeld": "Held"
     },

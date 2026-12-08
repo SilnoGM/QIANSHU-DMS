@@ -511,6 +511,9 @@
       "membersEmpty": "本批次沒有凍結任何明細行。",
       "membersAllPostedCompleted": "所有明細行均已入帳，批次已完成。",
       "membersAllPosted": "所有明細行均已入帳。",
+      "showPostedLines": "顯示已入賬",
+      "hidePostedLines": "隱藏已入賬",
+      "postedReadonlyNote": "本行已入賬，只能查看核對記錄，不能再次核對或修改。",
       "lineSwitcherLabel": "本批次凍結的明細行切換",
       "loadingItemTitle": "裝櫃明細行資訊",
       "billLineTitle": "帳單明細行資訊",
@@ -551,7 +554,8 @@
         "AUTO_RECONCILED": "自動",
         "MANUAL_RECONCILED": "手動",
         "HELD": "掛起",
-        "PENDING": "等待"
+        "PENDING": "等待",
+        "POSTED": "已入賬"
       },
       "issueHeld": "已掛起"
     },

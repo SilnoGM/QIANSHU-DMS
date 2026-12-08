@@ -527,6 +527,9 @@
       "membersEmpty": "本批次没有冻结任何明细行。",
       "membersAllPostedCompleted": "所有明细行均已入账，批次已完成。",
       "membersAllPosted": "所有明细行均已入账。",
+      "showPostedLines": "显示已入账",
+      "hidePostedLines": "隐藏已入账",
+      "postedReadonlyNote": "本行已入账，只能查看核对记录，不能再次核对或修改。",
       "lineSwitcherLabel": "本批次冻结的明细行切换",
       "loadingItemTitle": "装柜明细行信息",
       "billLineTitle": "账单明细行信息",
@@ -567,7 +570,8 @@
         "AUTO_RECONCILED": "自动",
         "MANUAL_RECONCILED": "手动",
         "HELD": "挂起",
-        "PENDING": "等待"
+        "PENDING": "等待",
+        "POSTED": "已入账"
       },
       "issueHeld": "已挂起"
     },

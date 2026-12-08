@@ -2224,6 +2224,7 @@
       "apps/qsmds-arco/src/views/component_library/business/components/GenericTableShowcase.vue",
       "apps/qsmds-arco/src/views/operations/machine-viewings/index.vue",
       "apps/qsmds-arco/src/views/workbenches/machine-viewings/index.vue",
+      "apps/qsmds-arco/src/views/workbenches/slh-reconciliation/detail.vue",
       "packages/components/src/basic/input/index.vue"
     ]
   },
@@ -2235,6 +2236,7 @@
     "usages": [
       "apps/qsmds-arco/src/components/business/QsPersonalFundAccountCard/index.vue",
       "apps/qsmds-arco/src/views/component_library/business/personal-fund-account-card.vue",
+      "apps/qsmds-arco/src/views/workbenches/slh-reconciliation/detail.vue",
       "packages/components/src/basic/input/index.vue"
     ]
   },
@@ -2957,7 +2959,8 @@
     "usages": [
       "apps/qsmds-arco/src/components/AppAccountForm/login-collage.vue",
       "apps/qsmds-arco/src/components/AppAccountForm/login.vue",
-      "apps/qsmds-arco/src/components/business/QsPurchaseOrderAmountRevisionModal/index.vue"
+      "apps/qsmds-arco/src/components/business/QsPurchaseOrderAmountRevisionModal/index.vue",
+      "apps/qsmds-arco/src/views/workbenches/slh-reconciliation/detail.vue"
     ]
   },
   {
