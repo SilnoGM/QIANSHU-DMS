@@ -105,6 +105,15 @@ const SEND_METHOD_OPTIONS: Array<{ label: string, value: SendMethod }> = [
   { label: '群机器人', value: 'ROBOT' },
 ]
 
+const MENTION_MODE_OPTIONS: Array<{ label: string, value: MentionMode }> = [
+  { label: '不 @', value: 'NONE' },
+  { label: ' @所有人', value: 'ALL' },
+  { label: ' @指定成员', value: 'USERS' },
+]
+
+/** 与服务端 MAX_NOTIFICATION_EXTRA_RECIPIENTS 保持一致。 */
+const MAX_EXTRA_RECIPIENTS = 50
+
 function channelFromDto(channel: NotificationEventChannelConfigDto): ChannelDraft {
   const quiet = quietHoursDraftFromDto(channel.quietHours)
   return {
@@ -266,12 +275,17 @@ function markDirty(): void {
   dirty.value = true
 }
 
-function targetArray(draft: ChannelDraft, key: 'userIds' | 'roleCodes' | 'targetKeys'): string[] {
+function targetArray(draft: ChannelDraft, key: 'userIds' | 'roleCodes' | 'targetKeys' | 'additionalUserIds'): string[] {
   const value = draft.targetConfig[key]
   return Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : []
 }
 
-function setTargetArray(draft: ChannelDraft, key: 'userIds' | 'roleCodes' | 'targetKeys', values: string[]): void {
+function setTargetArray(
+  draft: ChannelDraft,
+  key: 'userIds' | 'roleCodes' | 'targetKeys' | 'additionalUserIds',
+  values: string[],
+): void {
+  // 追加成员用独立键；主目标切换时保留它，避免用户切模式丢掉抄送名单。
   draft.targetConfig = { ...draft.targetConfig, [key]: values }
   markDirty()
 }
@@ -283,8 +297,57 @@ function permissionValue(draft: ChannelDraft): string | undefined {
 
 function setPermissionValue(draft: ChannelDraft, value: unknown): void {
   const code = typeof value === 'string' ? value.trim() : ''
-  draft.targetConfig = code.length > 0 ? { permissionCode: code } : {}
+  draft.targetConfig = {
+    ...(code.length > 0 ? { permissionCode: code } : {}),
+    ...(targetArray(draft, 'additionalUserIds').length > 0
+      ? { additionalUserIds: targetArray(draft, 'additionalUserIds') }
+      : {}),
+  }
   markDirty()
+}
+
+type MentionMode = 'NONE' | 'ALL' | 'USERS'
+
+function mentionConfig(draft: ChannelDraft): Record<string, unknown> {
+  const value = draft.targetConfig.mention
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+    ? value as Record<string, unknown>
+    : {}
+}
+
+function mentionMode(draft: ChannelDraft): MentionMode {
+  const mode = mentionConfig(draft).mode
+  return mode === 'ALL' || mode === 'USERS' ? mode : 'NONE'
+}
+
+function mentionUserIds(draft: ChannelDraft): string[] {
+  const value = mentionConfig(draft).userIds
+  return Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : []
+}
+
+function includeDynamicMention(draft: ChannelDraft): boolean {
+  return mentionConfig(draft).includeDynamic === true
+}
+
+function writeMention(draft: ChannelDraft, patch: Record<string, unknown>): void {
+  draft.targetConfig = { ...draft.targetConfig, mention: { ...mentionConfig(draft), ...patch } }
+  markDirty()
+}
+
+function setMentionMode(draft: ChannelDraft, mode: MentionMode): void {
+  if (mode === 'ALL') {
+    // @所有人已覆盖全部成员，动态目标开关必须一起关闭。
+    writeMention(draft, { mode, userIds: [], includeDynamic: false })
+    return
+  }
+  writeMention(draft, { mode, ...(mode === 'NONE' ? { userIds: [] } : {}) })
+}
+
+function setIncludeDynamicMention(draft: ChannelDraft, enabled: boolean): void {
+  writeMention(draft, {
+    includeDynamic: enabled,
+    ...(enabled && mentionMode(draft) === 'ALL' ? { mode: 'USERS' } : {}),
+  })
 }
 
 function targetModeOptions(draft: ChannelDraft): Array<{ label: string, value: TargetMode }> {
@@ -304,22 +367,31 @@ function changeSendMethod(draft: ChannelDraft, method: SendMethod): void {
 }
 
 function changeTargetMode(draft: ChannelDraft, mode: TargetMode): void {
+  const additionalUserIds = targetArray(draft, 'additionalUserIds')
   draft.targetMode = mode
-  draft.targetConfig = {}
+  // 主目标切换只清空主目标键；追加成员与群机器人 @ 配置不受影响。
+  draft.targetConfig = {
+    ...(additionalUserIds.length > 0 ? { additionalUserIds } : {}),
+    ...(draft.sendMethod === 'ROBOT' && draft.targetConfig.mention !== undefined
+      ? { mention: draft.targetConfig.mention }
+      : {}),
+  }
   markDirty()
 }
 
 function targetSummary(draft: ChannelDraft): string {
+  const extraCount = targetArray(draft, 'additionalUserIds').length
+  const extraSuffix = extraCount > 0 ? ` + ${extraCount} 人` : ''
   switch (draft.targetMode) {
     case 'COMMAND_TARGET':
-      return event.value?.dynamicTargetLabel ?? '由业务发布时传入'
+      return `${event.value?.dynamicTargetLabel ?? '由业务发布时传入'}${extraSuffix}`
     case 'USERS':
-      return `指定成员（${targetArray(draft, 'userIds').length}）`
+      return `指定成员（${targetArray(draft, 'userIds').length}）${extraSuffix}`
     case 'ROLE':
-      return `角色（${targetArray(draft, 'roleCodes').length}）`
+      return `角色（${targetArray(draft, 'roleCodes').length}）${extraSuffix}`
     case 'PERMISSION': {
       const permission = permissionValue(draft)
-      return permission === undefined ? '权限未配置' : `权限 · ${permission}`
+      return permission === undefined ? '权限未配置' : `权限 · ${permission}${extraSuffix}`
     }
     case 'GROUP':
       return `内部群（${targetArray(draft, 'targetKeys').length}）`
@@ -586,6 +658,25 @@ function validateDraft(draft: ChannelDraft): string | null {
       if (imageMaxCount(message.mediaPolicy) > maximum) {
         return `图片附件数量上限不能超过 ${maximum}`
       }
+    }
+  }
+  const extraCount = targetArray(draft, 'additionalUserIds').length
+  if (draft.sendMethod !== 'ROBOT' && extraCount > MAX_EXTRA_RECIPIENTS) {
+    return `追加成员不能超过 ${MAX_EXTRA_RECIPIENTS} 人`
+  }
+  if (draft.sendMethod === 'ROBOT') {
+    const mode = mentionMode(draft)
+    const includeDynamic = includeDynamicMention(draft)
+    const userIds = mentionUserIds(draft)
+    if (mode === 'USERS' && userIds.length === 0 && !includeDynamic) {
+      return '请选择要 @ 的成员'
+    }
+    if (userIds.length > MAX_EXTRA_RECIPIENTS) {
+      return `@ 成员不能超过 ${MAX_EXTRA_RECIPIENTS} 人`
+    }
+    const hasMention = mode === 'ALL' || userIds.length > 0 || includeDynamic
+    if (hasMention && !draft.messages.some(message => message.kind === 'TEXT' && message.enabled)) {
+      return '群机器人 @ 提醒需要至少一条启用的文本消息'
     }
   }
   return null
@@ -879,6 +970,22 @@ onBeforeUnmount(() => {
                 </div>
               </div>
 
+              <div v-if="activeDraft.targetMode !== 'GROUP'" class="text-sm flex flex-col gap-1">
+                <span class="font-medium">同时通知指定成员（可选）</span>
+                <TargetValuePicker
+                  :model-value="targetArray(activeDraft, 'additionalUserIds')"
+                  :options="userOptions"
+                  :loading="targetOptionsLoading"
+                  :disabled="!canUpdate"
+                  placeholder="选择追加成员"
+                  empty-text="没有匹配的成员"
+                  @update:model-value="values => setTargetArray(activeDraft!, 'additionalUserIds', values)"
+                />
+                <span class="text-xs text-muted-foreground">
+                  在动态目标、角色或权限之外额外抄送；与主目标重叠时只发送一次。
+                </span>
+              </div>
+
               <p v-if="targetOptionsError !== null" class="text-xs text-destructive m-0">
                 {{ targetOptionsError }}
               </p>
@@ -886,6 +993,49 @@ onBeforeUnmount(() => {
               <div v-if="activeDraft.channel === 'WECOM'" class="p-3 border border-border/70 rounded-lg bg-muted/20">
                 <div class="text-xs text-muted-foreground font-medium">
                   投递策略
+                </div>
+                <div v-if="activeDraft.sendMethod === 'ROBOT'" class="mt-3 p-3 border border-border/70 rounded-lg bg-background">
+                  <div class="text-xs text-muted-foreground font-medium">
+                    @ 提醒
+                  </div>
+                  <div class="mt-2 p-1 rounded-lg bg-muted inline-flex gap-1 w-fit">
+                    <button
+                      v-for="option in MENTION_MODE_OPTIONS"
+                      :key="option.value"
+                      type="button"
+                      class="text-sm px-3 py-1.5 rounded-md transition-colors"
+                      :class="mentionMode(activeDraft) === option.value
+                        ? 'bg-background text-foreground font-medium shadow-sm'
+                        : 'text-muted-foreground hover:text-foreground'"
+                      :disabled="!canUpdate"
+                      @click="setMentionMode(activeDraft, option.value)"
+                    >
+                      {{ option.label }}
+                    </button>
+                  </div>
+                  <TargetValuePicker
+                    v-if="mentionMode(activeDraft) === 'USERS'"
+                    :model-value="mentionUserIds(activeDraft)"
+                    :options="userOptions"
+                    :loading="targetOptionsLoading"
+                    :disabled="!canUpdate"
+                    placeholder="选择要 @ 的成员"
+                    empty-text="没有匹配的成员"
+                    class="mt-2"
+                    @update:model-value="values => writeMention(activeDraft!, { userIds: values })"
+                  />
+                  <label class="text-sm mt-2 flex flex-wrap gap-2 items-center">
+                    <FaSwitch
+                      :model-value="includeDynamicMention(activeDraft)"
+                      :disabled="!canUpdate || mentionMode(activeDraft) === 'ALL'"
+                      @update:model-value="value => setIncludeDynamicMention(activeDraft!, value === true)"
+                    />
+                    同时 @ 动态目标
+                    <span class="text-xs text-muted-foreground">按业务发布时传入的目标解析。</span>
+                  </label>
+                  <span class="text-xs text-muted-foreground mt-1 block">
+                    仅文本消息支持 @；未绑定企业微信的成员会被跳过。
+                  </span>
                 </div>
                 <label class="text-sm mt-3 flex flex-wrap gap-2 items-center">
                   <FaSwitch

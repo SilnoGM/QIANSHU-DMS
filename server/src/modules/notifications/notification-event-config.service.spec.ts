@@ -58,6 +58,9 @@ function createPrismaMock() {
     mediaAsset: {
       findMany: jest.fn().mockResolvedValue([]),
     },
+    user: {
+      findMany: jest.fn().mockResolvedValue([]),
+    },
     $transaction: jest.fn(),
   }
   prisma.$transaction.mockImplementation(async (callback: (transaction: typeof prisma) => Promise<unknown>) => callback(prisma))
@@ -309,6 +312,174 @@ describe('NotificationEventConfigService', () => {
       EVENT_TYPE,
       input,
     )).rejects.toMatchObject({ code: 'NOTIFICATION_EVENT_CHANNEL_METHOD_INVALID' })
+  })
+
+  function updateWithTarget(
+    service: NotificationEventConfigService,
+    channel: 'IN_APP' | 'WECOM',
+    sendMethod: 'IN_APP' | 'APP' | 'ROBOT',
+    targetMode: 'COMMAND_TARGET' | 'USERS' | 'ROLE' | 'PERMISSION' | 'GROUP',
+    targetConfig: Record<string, unknown>,
+    messages: Array<{ kind: string, payload: Record<string, unknown> }>,
+  ) {
+    return service.update(
+      { actorUserId: '00000000-0000-4000-8000-000000000001', requestId: 'request-1' },
+      EVENT_TYPE,
+      {
+        channels: [{
+          channel,
+          sendMethod,
+          targetMode,
+          targetConfig,
+          expectedVersion: 0,
+          messages,
+        }],
+      },
+    )
+  }
+
+  it('rejects non-uuid additional users', async () => {
+    const prisma = createPrismaMock()
+    const service = createService(prisma)
+
+    await expect(updateWithTarget(
+      service,
+      'WECOM',
+      'APP',
+      'COMMAND_TARGET',
+      { additionalUserIds: ['not-a-uuid'] },
+      [{ kind: 'TEXT', payload: { content: '正文' } }],
+    )).rejects.toMatchObject({ code: 'NOTIFICATION_EVENT_TARGET_INVALID' })
+    expect(prisma.notificationEventChannel.upsert).not.toHaveBeenCalled()
+  })
+
+  it('rejects inactive or missing additional users', async () => {
+    const prisma = createPrismaMock()
+    const service = createService(prisma)
+
+    await expect(updateWithTarget(
+      service,
+      'IN_APP',
+      'IN_APP',
+      'COMMAND_TARGET',
+      { additionalUserIds: ['00000000-0000-4000-8000-000000000099'] },
+      [{ kind: 'TEXT', payload: { content: '正文' } }],
+    )).rejects.toMatchObject({ code: 'NOTIFICATION_EVENT_TARGET_INVALID' })
+    expect(prisma.notificationEventChannel.upsert).not.toHaveBeenCalled()
+  })
+
+  it('rejects additional users on robot channels', async () => {
+    const prisma = createPrismaMock()
+    const service = createService(prisma)
+
+    await expect(updateWithTarget(
+      service,
+      'WECOM',
+      'ROBOT',
+      'GROUP',
+      { targetKeys: ['ops'], additionalUserIds: ['00000000-0000-4000-8000-000000000001'] },
+      [{ kind: 'TEXT', payload: { content: '正文' } }],
+    )).rejects.toMatchObject({ code: 'NOTIFICATION_EVENT_TARGET_INVALID' })
+  })
+
+  it('rejects mentions on app message channels', async () => {
+    const prisma = createPrismaMock()
+    const service = createService(prisma)
+
+    await expect(updateWithTarget(
+      service,
+      'WECOM',
+      'APP',
+      'USERS',
+      { userIds: [], mention: { mode: 'USERS', userIds: [] } },
+      [{ kind: 'TEXT', payload: { content: '正文' } }],
+    )).rejects.toMatchObject({ code: 'NOTIFICATION_EVENT_TARGET_INVALID' })
+  })
+
+  it('rejects @all combined with the dynamic mention target', async () => {
+    const prisma = createPrismaMock()
+    const service = createService(prisma)
+
+    await expect(updateWithTarget(
+      service,
+      'WECOM',
+      'ROBOT',
+      'GROUP',
+      { targetKeys: ['ops'], mention: { mode: 'ALL', includeDynamic: true } },
+      [{ kind: 'TEXT', payload: { content: '正文' } }],
+    )).rejects.toMatchObject({ code: 'NOTIFICATION_EVENT_TARGET_INVALID' })
+  })
+
+  it('rejects an empty static mention list', async () => {
+    const prisma = createPrismaMock()
+    const service = createService(prisma)
+
+    await expect(updateWithTarget(
+      service,
+      'WECOM',
+      'ROBOT',
+      'GROUP',
+      { targetKeys: ['ops'], mention: { mode: 'USERS', userIds: [] } },
+      [{ kind: 'TEXT', payload: { content: '正文' } }],
+    )).rejects.toMatchObject({ code: 'NOTIFICATION_EVENT_TARGET_INVALID' })
+  })
+
+  it('rejects robot mentions when no text message can carry them', async () => {
+    const prisma = createPrismaMock()
+    const service = createService(prisma)
+
+    await expect(updateWithTarget(
+      service,
+      'WECOM',
+      'ROBOT',
+      'GROUP',
+      { targetKeys: ['ops'], mention: { mode: 'ALL' } },
+      [{ kind: 'MARKDOWN', payload: { content: '正文' } }],
+    )).rejects.toMatchObject({ code: 'NOTIFICATION_EVENT_TARGET_INVALID' })
+  })
+
+  it('saves additional users and robot mentions when every recipient is active', async () => {
+    const userId = '00000000-0000-4000-8000-000000000001'
+    const prisma = createPrismaMock()
+    prisma.notificationEventChannel.findUnique.mockResolvedValue(null)
+    prisma.notificationEventChannel.upsert.mockResolvedValue(channelRow({ version: 1 }))
+    prisma.notificationEventChannel.findMany.mockResolvedValue([channelRow({ version: 1 })])
+    prisma.user.findMany.mockResolvedValue([{ id: userId }])
+    const service = createService(prisma)
+
+    await service.update(
+      { actorUserId: '00000000-0000-4000-8000-000000000002', requestId: 'request-1' },
+      EVENT_TYPE,
+      {
+        channels: [
+          {
+            channel: 'IN_APP',
+            sendMethod: 'IN_APP',
+            targetMode: 'COMMAND_TARGET',
+            targetConfig: { additionalUserIds: [userId] },
+            expectedVersion: 0,
+            messages: [{ kind: 'TEXT', payload: { content: '正文' } }],
+          },
+          {
+            channel: 'WECOM',
+            sendMethod: 'ROBOT',
+            targetMode: 'GROUP',
+            targetConfig: {
+              targetKeys: ['ops'],
+              mention: { mode: 'USERS', userIds: [userId], includeDynamic: true },
+            },
+            expectedVersion: 0,
+            messages: [{ kind: 'TEXT', payload: { content: '正文' } }],
+          },
+        ],
+      },
+    )
+
+    expect(prisma.user.findMany).toHaveBeenCalledWith({
+      where: { id: { in: [userId] }, status: 'ACTIVE' },
+      select: { id: true },
+    })
+    expect(prisma.notificationEventChannel.upsert).toHaveBeenCalledTimes(2)
   })
 
   it('rejects invalid content before writing', async () => {

@@ -13,6 +13,7 @@ import {
   parseNotificationQuietHoursSetting,
 } from './notification-quiet-hours'
 import { MPNEWS_MAX_CONTENT_BYTES } from './notification-content'
+import { NOTIFICATION_USER_ID_PATTERN } from './notification.types'
 import {
   isRetryableWecomFailure,
   parseWecomMentionConfig,
@@ -45,6 +46,7 @@ interface ClaimedDelivery {
   readonly attempt_count: number
   readonly rendered_content: string
   readonly mention_mode: string | null
+  readonly mention_user_ids: Prisma.JsonValue
   readonly content_sent_at: Date | null
 }
 
@@ -215,6 +217,7 @@ export class WecomDispatchService implements OnApplicationBootstrap, OnModuleDes
                 d."attempt_count",
                 d."rendered_content",
                 d."mention_mode",
+                d."mention_user_ids",
                 d."content_sent_at"
     `)
   }
@@ -642,6 +645,29 @@ export class WecomDispatchService implements OnApplicationBootstrap, OnModuleDes
     delivery: ClaimedDelivery,
     eventType: string,
   ): Promise<{ readonly mode: string, readonly userIds: readonly string[], readonly skipped: number }> {
+    // 新投递读取发布时快照；只有历史投递（NULL）才回退读当前事件配置。
+    const snapshot = this.mentionSnapshotUserIds(delivery.mention_user_ids)
+    if (snapshot !== null) {
+      if (snapshot.includes('@all')) {
+        return { mode: 'ALL', userIds: ['@all'], skipped: 0 }
+      }
+      if (snapshot.length === 0) {
+        return { mode: 'NONE', userIds: [], skipped: 0 }
+      }
+      const bindings = await this.prisma.wecomBinding.findMany({
+        where: {
+          userId: { in: snapshot },
+          status: 'ACTIVE',
+          verifiedAt: { not: null },
+        },
+        select: { userId: true, wecomUserId: true },
+      })
+      return {
+        mode: delivery.mention_mode ?? 'USERS',
+        userIds: [...new Set(bindings.map(binding => binding.wecomUserId))],
+        skipped: snapshot.length - bindings.length,
+      }
+    }
     const config = await this.prisma.notificationEventChannel.findUnique({
       where: { eventType_channel: { eventType, channel: 'WECOM' } },
       select: { targetConfig: true },
@@ -667,6 +693,22 @@ export class WecomDispatchService implements OnApplicationBootstrap, OnModuleDes
       userIds: [...new Set(bindings.map(binding => binding.wecomUserId))],
       skipped: mention.userIds.length - bindings.length,
     }
+  }
+
+  /**
+   * 快照只接受系统 user_id 或 '@all'；非数组视为脏数据回退配置，
+   * 数组内的非法值直接丢弃，避免进入 UUID 参数查询。
+   */
+  private mentionSnapshotUserIds(value: Prisma.JsonValue): string[] | null {
+    if (value === null || value === undefined) {
+      return null
+    }
+    if (!Array.isArray(value)) {
+      return null
+    }
+    return [...new Set(value.filter((item): item is string => (
+      item === '@all' || (typeof item === 'string' && NOTIFICATION_USER_ID_PATTERN.test(item))
+    )))]
   }
 
   private newsArticles(item: DeliveryMessageRow): {

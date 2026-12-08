@@ -1,10 +1,18 @@
-/* eslint-disable @typescript-eslint/no-unsafe-assignment -- Jest 匹配器返回 any，用于断言 mock 调用参数。 */
+/* eslint-disable @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/require-await -- Jest mock 调用参数以 any 暴露，$queryRaw 的 mock 同步返回行数组。 */
 import type { PrismaService } from '../../infrastructure/database/prisma.service'
 import type { NumberingGeneratorService } from '../numbering/numbering-generator.service'
 import { SystemNotificationService } from './system-notification.service'
 
 const EVENT_TYPE = 'SALES_ORDER_SUBMITTED'
 const USER_ID = '11111111-1111-4111-8111-111111111111'
+const EXTRA_USER_ID = '33333333-3333-4333-8333-333333333333'
+
+/** Prisma 7 的 $queryRaw 以单个 Sql 对象传入，values 是展平后的参数列表。 */
+function rowsForUserQuery(query: { readonly values?: readonly unknown[] }) {
+  return Array.isArray(query.values) && query.values.includes(EXTRA_USER_ID)
+    ? [{ id: EXTRA_USER_ID }]
+    : [{ id: USER_ID }]
+}
 
 function textMessage(content: string, sortOrder = 0) {
   return {
@@ -722,5 +730,180 @@ describe('SystemNotificationService event config branch', () => {
         sortOrder: 0,
       })],
     })
+  })
+
+  it('merges additional users into the dynamic target for in-app and app channels', async () => {
+    const prisma = basePrisma([
+      { ...inAppConfig(), targetMode: 'COMMAND_TARGET', targetConfig: { additionalUserIds: [EXTRA_USER_ID] } },
+      wecomConfig({ targetMode: 'COMMAND_TARGET', targetConfig: { additionalUserIds: [EXTRA_USER_ID] } }),
+    ])
+    prisma.$queryRaw.mockImplementation(async (query: { readonly values?: readonly unknown[] }) => rowsForUserQuery(query))
+    prisma.wecomBinding.findMany.mockResolvedValue([{ userId: USER_ID }, { userId: EXTRA_USER_ID }])
+    prisma.wecomAppMembership.findMany.mockResolvedValue([{ userId: USER_ID }, { userId: EXTRA_USER_ID }])
+    const service = new SystemNotificationService(
+      prisma as unknown as PrismaService,
+      createNumbering(),
+    )
+
+    const result = await service.publish({
+      eventType: EVENT_TYPE,
+      source: { type: 'sales_order', id: 'order-1' },
+      target: { kind: 'USERS', userIds: [USER_ID] },
+      variables: {},
+    })
+
+    expect(result.channels).toEqual(expect.arrayContaining([
+      expect.objectContaining({ channel: 'IN_APP', status: 'CREATED', recipientCount: 2 }),
+      expect.objectContaining({ channel: 'WECOM', status: 'PENDING', recipientCount: 2 }),
+    ]))
+    const inboxRows = prisma.notificationInboxItem.createMany.mock.calls[0][0].data as Array<{ userId: string }>
+    expect(new Set(inboxRows.map(row => row.userId))).toEqual(new Set([USER_ID, EXTRA_USER_ID]))
+    const deliveryRows = prisma.wecomDelivery.createMany.mock.calls[0][0].data as Array<{ recipientUserId: string }>
+    expect(new Set(deliveryRows.map(row => row.recipientUserId))).toEqual(new Set([USER_ID, EXTRA_USER_ID]))
+  })
+
+  it('creates each recipient once when the dynamic target overlaps additional users', async () => {
+    const prisma = basePrisma([
+      { ...inAppConfig(), targetMode: 'COMMAND_TARGET', targetConfig: { additionalUserIds: [USER_ID] } },
+    ])
+    prisma.notificationInboxItem.count.mockResolvedValue(1)
+    const service = new SystemNotificationService(
+      prisma as unknown as PrismaService,
+      createNumbering(),
+    )
+
+    await service.publish({
+      eventType: EVENT_TYPE,
+      source: { type: 'sales_order', id: 'order-1' },
+      target: { kind: 'USERS', userIds: [USER_ID] },
+      variables: {},
+    })
+
+    expect(prisma.notificationInboxItem.createMany).toHaveBeenCalledWith({
+      data: [expect.objectContaining({ userId: USER_ID })],
+      skipDuplicates: true,
+    })
+  })
+
+  it('falls back to additional users when the dynamic target resolves empty', async () => {
+    const prisma = basePrisma([
+      { ...inAppConfig(), targetMode: 'COMMAND_TARGET', targetConfig: { additionalUserIds: [EXTRA_USER_ID] } },
+      wecomConfig({ targetMode: 'COMMAND_TARGET', targetConfig: { additionalUserIds: [EXTRA_USER_ID] } }),
+    ])
+    prisma.$queryRaw.mockImplementation(async (query: { readonly values?: readonly unknown[] }) => (
+      Array.isArray(query.values) && query.values.includes(EXTRA_USER_ID) ? [{ id: EXTRA_USER_ID }] : []
+    ))
+    prisma.wecomBinding.findMany.mockResolvedValue([{ userId: EXTRA_USER_ID }])
+    prisma.wecomAppMembership.findMany.mockResolvedValue([{ userId: EXTRA_USER_ID }])
+    const service = new SystemNotificationService(
+      prisma as unknown as PrismaService,
+      createNumbering(),
+    )
+
+    const result = await service.publish({
+      eventType: EVENT_TYPE,
+      source: { type: 'sales_order', id: 'order-1' },
+      target: { kind: 'USERS', userIds: [USER_ID] },
+      variables: {},
+    })
+
+    expect(result.channels).toEqual(expect.arrayContaining([
+      expect.objectContaining({ channel: 'IN_APP', status: 'CREATED', recipientCount: 1 }),
+      expect.objectContaining({ channel: 'WECOM', status: 'PENDING', recipientCount: 1 }),
+    ]))
+    expect(result.warnings).toEqual(expect.arrayContaining([
+      expect.objectContaining({ code: 'PRIMARY_TARGET_EMPTY' }),
+    ]))
+    const inboxRows = prisma.notificationInboxItem.createMany.mock.calls[0][0].data as Array<{ userId: string }>
+    expect(inboxRows.map(row => row.userId)).toEqual([EXTRA_USER_ID])
+  })
+
+  it('snapshots static and dynamic robot mentions on every group delivery', async () => {
+    const prisma = basePrisma([wecomConfig({
+      sendMethod: 'ROBOT',
+      targetMode: 'GROUP',
+      targetConfig: {
+        targetKeys: ['ops'],
+        mention: { mode: 'USERS', userIds: [EXTRA_USER_ID], includeDynamic: true },
+      },
+    })])
+    prisma.notificationInboxItem.count.mockResolvedValue(0)
+    prisma.wecomTarget.findMany.mockResolvedValue([{ id: 'target-1' }])
+    prisma.$queryRaw.mockImplementation(async (query: { readonly values?: readonly unknown[] }) => rowsForUserQuery(query))
+    const service = new SystemNotificationService(
+      prisma as unknown as PrismaService,
+      createNumbering(),
+    )
+
+    await service.publish({
+      eventType: EVENT_TYPE,
+      source: { type: 'sales_order', id: 'order-1' },
+      target: { kind: 'USERS', userIds: [USER_ID] },
+      variables: {},
+    })
+
+    const deliveryRows = prisma.wecomDelivery.createMany.mock.calls[0][0].data as Array<{
+      mentionMode: string
+      mentionUserIds: string[]
+    }>
+    expect(deliveryRows).toHaveLength(1)
+    expect(deliveryRows[0].mentionMode).toBe('MIXED')
+    expect(new Set(deliveryRows[0].mentionUserIds)).toEqual(new Set([USER_ID, EXTRA_USER_ID]))
+  })
+
+  it('snapshots @all without resolving the dynamic target', async () => {
+    const prisma = basePrisma([wecomConfig({
+      sendMethod: 'ROBOT',
+      targetMode: 'GROUP',
+      targetConfig: { targetKeys: ['ops'], mention: { mode: 'ALL' } },
+    })])
+    prisma.notificationInboxItem.count.mockResolvedValue(0)
+    prisma.wecomTarget.findMany.mockResolvedValue([{ id: 'target-1' }])
+    const service = new SystemNotificationService(
+      prisma as unknown as PrismaService,
+      createNumbering(),
+    )
+
+    await service.publish({
+      eventType: EVENT_TYPE,
+      source: { type: 'sales_order', id: 'order-1' },
+      target: { kind: 'USERS', userIds: [USER_ID] },
+      variables: {},
+    })
+
+    const deliveryRows = prisma.wecomDelivery.createMany.mock.calls[0][0].data as Array<{
+      mentionMode: string
+      mentionUserIds: string[]
+    }>
+    expect(deliveryRows[0].mentionMode).toBe('ALL')
+    expect(deliveryRows[0].mentionUserIds).toEqual(['@all'])
+  })
+
+  it('snapshots a dynamic-only robot mention', async () => {
+    const prisma = basePrisma([wecomConfig({
+      sendMethod: 'ROBOT',
+      targetMode: 'GROUP',
+      targetConfig: { targetKeys: ['ops'], mention: { mode: 'NONE', includeDynamic: true } },
+    })])
+    prisma.notificationInboxItem.count.mockResolvedValue(0)
+    prisma.wecomTarget.findMany.mockResolvedValue([{ id: 'target-1' }])
+    const service = new SystemNotificationService(
+      prisma as unknown as PrismaService,
+      createNumbering(),
+    )
+
+    await service.publish({
+      eventType: EVENT_TYPE,
+      source: { type: 'sales_order', id: 'order-1' },
+      target: { kind: 'ROLE', roleCodes: ['sales_staff'] },
+      variables: {},
+    })
+
+    const deliveryRows = prisma.wecomDelivery.createMany.mock.calls[0][0].data as Array<{
+      mentionMode: string
+      mentionUserIds: string[]
+    }>
+    expect(deliveryRows[0].mentionMode).toBe('DYNAMIC')
+    expect(deliveryRows[0].mentionUserIds).toEqual([USER_ID])
   })
 })
