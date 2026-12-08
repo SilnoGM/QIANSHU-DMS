@@ -32,6 +32,9 @@ import type {
   SalesOrderTemporaryDocumentDto,
   SalesOrderTerminationContextDto,
   SalesOrderTerminationRequestDto,
+  SalesOrderTerminationReversalContextDto,
+  SalesOrderTerminationReversalRequestDto,
+  SalesOrderTerminationReversalResultDto,
   SalesOrderWarehouseReceiptContextDto,
   SalesOrderWarehouseReceiptRequestDto,
   SalesOrderWarehouseReceiptResultDto,
@@ -237,6 +240,26 @@ export function createSalesOrdersApi(client: AxiosInstance) {
       `sales-orders/${encodeURIComponent(salesOrderId)}/termination`,
       data,
       { errorPresentation: 'local', retry: false, signal },
+    ),
+    terminationReversalContext: (salesOrderId: string, signal: AbortSignal) =>
+      client.get<SalesOrderTerminationReversalContextDto>(
+        `sales-orders/${encodeURIComponent(salesOrderId)}/termination-reversal-context`,
+        { errorPresentation: 'local', signal },
+      ),
+    reverseTermination: (
+      salesOrderId: string,
+      data: SalesOrderTerminationReversalRequestDto,
+      idempotencyKey: string,
+      signal: AbortSignal,
+    ) => client.post<SalesOrderTerminationReversalResultDto>(
+      `sales-orders/${encodeURIComponent(salesOrderId)}/termination-reversals`,
+      data,
+      {
+        errorPresentation: 'local',
+        headers: { 'Idempotency-Key': idempotencyKey },
+        retry: false,
+        signal,
+      },
     ),
     purchaseCorrectionContext: (salesOrderId: string, signal: AbortSignal) =>
       client.get<PurchaseCorrectionContextDto>(

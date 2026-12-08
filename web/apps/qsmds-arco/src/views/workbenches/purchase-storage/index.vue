@@ -782,7 +782,7 @@ onMounted(() => {
                 >
                   <div>
                     <p class="m-0">
-                      {{ transfer.direction === 'RELEASE' ? '释放转出' : '认领转入' }}
+                      {{ transfer.direction === 'RELEASE' ? '释放转出' : transfer.direction === 'CLAIM' ? '认领转入' : '释放成本冲正' }}
                     </p>
                     <p class="qs-type-meta text-muted-foreground m-0">
                       {{ transfer.batchNos.length > 0 ? `资金批次 ${transfer.batchNos.join('、')}` : '未生成资金批次' }}
