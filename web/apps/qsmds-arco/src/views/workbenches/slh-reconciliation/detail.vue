@@ -106,6 +106,10 @@ const showPostedMembers = ref(false)
 const members = computed(() => showPostedMembers.value ? allMembers.value : allMembers.value.filter(member => member.fundPostedAt === null))
 /** 已入账行数量：决定「显示已入账」开关是否出现。 */
 const postedMemberCount = computed(() => allMembers.value.filter(member => (member.fundPostedAt ?? null) !== null).length)
+/** 图标开关的无障碍名称与悬浮提示：图标本身不进无障碍树。 */
+const togglePostedLinesLabel = computed(() => t(showPostedMembers.value
+  ? 'slhReconciliation.detail.hidePostedLines'
+  : 'slhReconciliation.detail.showPostedLines'))
 /** 未入账行：完成预检与入账入口只看这一集合，不受「显示已入账」开关影响。 */
 const unpostedMembers = computed(() => allMembers.value.filter(member => member.fundPostedAt === null))
 /** 完成前的只读金额预检：按订单汇总三分量与完成后预计待收，不参与门禁；已入账行不再重复计入。 */
@@ -532,11 +536,18 @@ onBeforeUnmount(() => {
             :aria-label="t('slhReconciliation.detail.lineSwitcherLabel')"
             @update:model-value="selectLine"
           >
-            <!-- 已入账行默认隐藏；保留开关让财务随时回看核对记录，开关渲染在切换器卡片内右上角。 -->
+            <!-- 已入账行默认隐藏；保留图标开关让财务随时回看核对记录，渲染在切换器卡片内右上角。 -->
             <template #actions>
-              <FaButton v-if="postedMemberCount > 0" size="sm" variant="outline" @click="showPostedMembers = !showPostedMembers">
-                <FaIcon :name="showPostedMembers ? 'i-lucide:eye-off' : 'i-lucide:eye'" aria-hidden="true" />
-                {{ t(showPostedMembers ? 'slhReconciliation.detail.hidePostedLines' : 'slhReconciliation.detail.showPostedLines') }}
+              <FaButton
+                v-if="postedMemberCount > 0"
+                size="sm"
+                variant="outline"
+                class="p-0 size-8 shrink-0"
+                :aria-label="togglePostedLinesLabel"
+                :title="togglePostedLinesLabel"
+                @click="showPostedMembers = !showPostedMembers"
+              >
+                <FaIcon :name="showPostedMembers ? 'i-lucide:eye-off' : 'i-lucide:eye'" aria-hidden="true" class="size-4" />
               </FaButton>
             </template>
           </QsReconciliationLineSwitcher>
@@ -935,9 +946,15 @@ onBeforeUnmount(() => {
       <FaPageMain v-else class="min-w-0">
         <!-- 全部已入账时切换器为空，开关仍要保留：否则已入账行在页面上彻底不可达。 -->
         <div v-if="postedMemberCount > 0" class="mb-2 flex justify-end">
-          <FaButton size="sm" variant="outline" @click="showPostedMembers = !showPostedMembers">
-            <FaIcon :name="showPostedMembers ? 'i-lucide:eye-off' : 'i-lucide:eye'" aria-hidden="true" />
-            {{ t(showPostedMembers ? 'slhReconciliation.detail.hidePostedLines' : 'slhReconciliation.detail.showPostedLines') }}
+          <FaButton
+            size="sm"
+            variant="outline"
+            class="p-0 size-8 shrink-0"
+            :aria-label="togglePostedLinesLabel"
+            :title="togglePostedLinesLabel"
+            @click="showPostedMembers = !showPostedMembers"
+          >
+            <FaIcon :name="showPostedMembers ? 'i-lucide:eye-off' : 'i-lucide:eye'" aria-hidden="true" class="size-4" />
           </FaButton>
         </div>
         <p class="qs-type-description text-muted-foreground m-0">
