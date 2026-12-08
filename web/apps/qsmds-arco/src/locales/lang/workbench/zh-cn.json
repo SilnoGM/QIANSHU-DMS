@@ -571,7 +571,7 @@
         "MANUAL_RECONCILED": "手动",
         "HELD": "挂起",
         "PENDING": "等待",
-        "POSTED": "已入账"
+        "POSTED": "入账"
       },
       "issueHeld": "已挂起"
     },

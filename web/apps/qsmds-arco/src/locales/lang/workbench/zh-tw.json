@@ -555,7 +555,7 @@
         "MANUAL_RECONCILED": "手動",
         "HELD": "掛起",
         "PENDING": "等待",
-        "POSTED": "已入賬"
+        "POSTED": "入賬"
       },
       "issueHeld": "已掛起"
     },

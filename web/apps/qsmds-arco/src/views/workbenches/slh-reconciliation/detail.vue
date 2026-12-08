@@ -525,20 +525,21 @@ onBeforeUnmount(() => {
       <template v-if="members.length > 0">
         <!-- 切换器独立成一块面板：只用一个普通容器承接页面外边距，不塞进 FaPageMain 里。 -->
         <div class="m-4 min-w-0">
-          <!-- 已入账行默认隐藏；保留开关让财务随时回看核对记录。 -->
-          <div v-if="postedMemberCount > 0" class="mb-2 flex justify-end">
-            <FaButton size="sm" variant="outline" @click="showPostedMembers = !showPostedMembers">
-              <FaIcon :name="showPostedMembers ? 'i-lucide:eye-off' : 'i-lucide:eye'" aria-hidden="true" />
-              {{ t(showPostedMembers ? 'slhReconciliation.detail.hidePostedLines' : 'slhReconciliation.detail.showPostedLines') }}
-            </FaButton>
-          </div>
           <QsReconciliationLineSwitcher
             :model-value="selectedLineId"
             :items="lineSwitcherItems"
             :status-tones="SLH_RECONCILIATION_LINE_TONES"
             :aria-label="t('slhReconciliation.detail.lineSwitcherLabel')"
             @update:model-value="selectLine"
-          />
+          >
+            <!-- 已入账行默认隐藏；保留开关让财务随时回看核对记录，开关渲染在切换器卡片内右上角。 -->
+            <template #actions>
+              <FaButton v-if="postedMemberCount > 0" size="sm" variant="outline" @click="showPostedMembers = !showPostedMembers">
+                <FaIcon :name="showPostedMembers ? 'i-lucide:eye-off' : 'i-lucide:eye'" aria-hidden="true" />
+                {{ t(showPostedMembers ? 'slhReconciliation.detail.hidePostedLines' : 'slhReconciliation.detail.showPostedLines') }}
+              </FaButton>
+            </template>
+          </QsReconciliationLineSwitcher>
         </div>
         <!--
           核对焦点：三个跨域金额并列展示，只供人工目测比对（不判定、不给差异、不换算币种）。

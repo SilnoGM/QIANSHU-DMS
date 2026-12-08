@@ -2590,6 +2590,8 @@ test('入账已核对项：页头按钮打开预检弹窗，已入账行从切�
   // 切换器默认只显示未入账行；「显示已入账」开关打开后把已入账行也放进来。
   assert.match(detail, /const showPostedMembers = ref\(false\)/u)
   assert.match(detail, /showPostedMembers\.value \? allMembers\.value : allMembers\.value\.filter\(member => member\.fundPostedAt === null\)/u)
+  // 开关经切换器的 actions 插槽渲染在卡片内右上角，不悬浮到卡片外。
+  assert.match(detail, /<template #actions>[\s\S]{0,260}?showPostedMembers = !showPostedMembers/u)
   assert.match(detail, /slhReconciliation\.detail\.showPostedLines/u)
   assert.match(detail, /slhReconciliation\.detail\.hidePostedLines/u)
   // 已入账行只读：焦点面板给提示，底部两个核对动作禁用。
