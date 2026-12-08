@@ -499,12 +499,14 @@ test('已核对明细的两个提示：切换过去弹轻提示，点「本行�
 test('批次详情页：头部只给批次与账单标识、底部承接完成批次', async () => {
   const page = await readPageSource('detail.vue')
   assert.match(page, /t\('workbench\.slhBillReconciliationDetail'\)/u)
-  assert.match(page, /t\('slhReconciliation\.backToList'\)/u)
-  assert.match(page, /router\.push\(\{ name: 'qsFinanceBillReconciliationSlhBillReconciliation' \}\)/u)
-  // 完成按钮搬到页头「返回对账批次」右边，两枚按钮同一个 flex 容器留出间隙。
+  // 返回入口已删除，页头只保留批次动作按钮。
+  assert.doesNotMatch(page, /backToList|qsFinanceBillReconciliationSlhBillReconciliation' \}\)/u)
   const header = page.slice(page.indexOf('<FaPageHeader'), page.indexOf('</FaPageHeader>'))
-  assert.match(header, /t\('slhReconciliation\.backToList'\)/u)
   assert.match(header, /t\('slhReconciliation\.detail\.completeButton'\)/u)
+  assert.match(header, /t\('slhReconciliation\.autoReconcile\.button'\)/u)
+  assert.match(header, /t\('slhReconciliation\.postReconciled\.button'\)/u)
+  // 三个动作按钮都不带左侧图标。
+  assert.doesNotMatch(header, /i-lucide:(arrow-left|sparkles|landmark)/u)
   // 类名顺序会被 unocss/order 重排：只断言「竖排 + 间隙 + 宽屏横排」三件事都在。
   assert.match(header, /flex flex-col gap-2 w-full/u)
   assert.match(header, /sm:flex-row/u)

@@ -51,7 +51,6 @@ import {
  */
 defineOptions({ name: 'QsFinanceBillReconciliationSlhReconciliationDetail' })
 const { t } = useI18n()
-const router = useRouter()
 const route = useRoute()
 const toast = useQsToast()
 const currencyCatalog = useCurrencyCatalog()
@@ -222,10 +221,6 @@ async function load(): Promise<void> {
       loading.value = false
     }
   }
-}
-
-function backToList(): void {
-  void router.push({ name: 'qsFinanceBillReconciliationSlhBillReconciliation' })
 }
 
 /** 点完成：门禁未过时只说明原因（按钮仍是软禁用态，可点但看起来不可用）。 */
@@ -448,16 +443,13 @@ onBeforeUnmount(() => {
         </span>
       </template>
       <div class="flex flex-col gap-2 w-full sm:flex-row sm:w-auto sm:items-center">
-        <FaButton variant="outline" class="w-full sm:w-auto" @click="backToList">
-          <FaIcon name="i-lucide:arrow-left" aria-hidden="true" />{{ t('slhReconciliation.backToList') }}
-        </FaButton>
         <FaButton
           variant="outline"
           class="w-full sm:w-auto"
           :disabled="batch === null || !canAutoReconcile"
           @click="autoReconcileOpen = true"
         >
-          <FaIcon name="i-lucide:sparkles" aria-hidden="true" />{{ t('slhReconciliation.autoReconcile.button') }}
+          {{ t('slhReconciliation.autoReconcile.button') }}
         </FaButton>
         <FaButton
           variant="outline"
@@ -465,7 +457,7 @@ onBeforeUnmount(() => {
           :disabled="batch === null || !canPostReconciled"
           @click="postReconciledOpen = true"
         >
-          <FaIcon name="i-lucide:landmark" aria-hidden="true" />{{ t('slhReconciliation.postReconciled.button') }}
+          {{ t('slhReconciliation.postReconciled.button') }}
         </FaButton>
         <!--
           完成按钮在门禁未过时只做「软禁用」：aria-disabled + 降透明度，但保留点击，

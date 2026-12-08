@@ -477,7 +477,7 @@
       "billVolumeEven": "自報/系統一致",
       "receivedAmount": "實際已收款",
       "outstandingAmount": "實際待收款",
-      "completeButton": "完成批次對帳",
+      "completeButton": "完成批次",
       "reconcileWrong": "本行核對有誤",
       "reconcileCorrect": "本行核對正確",
       "reconcilePending": "{action}：功能開發中",
@@ -757,7 +757,7 @@
       "executedToast": "自動對帳完成：{groups} 組 / {members} 行已核對，{skipped} 組跳過"
     },
     "postReconciled": {
-      "button": "入帳已核對項",
+      "button": "核對項入帳",
       "title": "入帳已核對項",
       "description": "依目前銷售歸屬訂單分組：組內全部已核對且未入帳時，整組提前入帳並回填代收貨款；已入帳行會從明細切換器隱藏，完成批次時不再重複入帳。",
       "previewing": "正在預檢可入帳的訂單組…",

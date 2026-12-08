@@ -477,7 +477,7 @@
       "billVolumeEven": "Reported matches system",
       "receivedAmount": "Received amount",
       "outstandingAmount": "Outstanding amount",
-      "completeButton": "Complete this batch",
+      "completeButton": "Complete batch",
       "reconcileWrong": "Row mismatch",
       "reconcileCorrect": "Row matched",
       "reconcilePending": "{action}: not available yet",
@@ -757,7 +757,7 @@
       "executedToast": "Auto reconcile finished: {groups} groups / {members} rows reconciled, {skipped} groups skipped"
     },
     "postReconciled": {
-      "button": "Post checked rows",
+      "button": "Post checked items",
       "title": "Post checked rows",
       "description": "Groups rows by current sales order. When every row in a group is checked and unposted, the group is funded early and its COD is backfilled. Posted rows disappear from the line switcher and are not posted again when the batch completes.",
       "previewing": "Checking order groups that can be posted…",
