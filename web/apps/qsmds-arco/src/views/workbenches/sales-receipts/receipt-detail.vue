@@ -270,12 +270,12 @@ async function submit(): Promise<void> {
     }
     toast.success(t('salesReceipt.saved'))
     emit('changed')
-    if (operation === 'approve' || operation === 'void') {
+    if (operation === 'send' || operation === 'approve' || operation === 'void') {
       // 成功关闭由业务流程发出，不走提交期间禁止手动关闭的 visible setter。
       emit('close')
     }
     else {
-      // 发送水单与确认收到后停留在详情，便于财务继续下一步。
+      // 确认收到后停留在详情，便于财务继续入账；列表由 changed 事件刷新计数。
       await load()
     }
   }

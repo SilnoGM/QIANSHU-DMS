@@ -27,11 +27,18 @@ function fixture(fails = false, operation = 'approve') {
     contextError,
     reason: { value: operation === 'void' ? '重复收款' : '' },
     controller: new AbortController(),
-    salesReceiptsApi: { approve: async () => {
-      if (fails) {
-        throw new Error('request failed')
-      }
-    } },
+    salesReceiptsApi: {
+      approve: async () => {
+        if (fails) {
+          throw new Error('request failed')
+        }
+      },
+      sendVoucher: async () => {
+        if (fails) {
+          throw new Error('request failed')
+        }
+      },
+    },
     salesOrdersApi: { voidPayment: async () => {
       if (fails) {
         throw new Error('request failed')
@@ -61,6 +68,23 @@ test('审核失败保留弹窗并撤销旧预览，显示失败原因', async ()
   await state.run()
   assert.deepEqual(state.events, [])
   assert.equal(state.context.value, null)
+  assert.match(state.contextError.value, /request failed/u)
+  assert.equal(state.busy.value, false)
+})
+
+test('发送水单成功关闭详情并通知列表刷新，不重新加载详情', async () => {
+  const state = fixture(false, 'send')
+  await state.run()
+  assert.ok(state.events.includes('close'))
+  assert.ok(state.events.includes('changed'))
+  assert.ok(!state.events.includes('reload-detail'))
+  assert.equal(state.busy.value, false)
+})
+
+test('发送水单失败保留弹窗并显示失败原因', async () => {
+  const state = fixture(true, 'send')
+  await state.run()
+  assert.deepEqual(state.events, [])
   assert.match(state.contextError.value, /request failed/u)
   assert.equal(state.busy.value, false)
 })
