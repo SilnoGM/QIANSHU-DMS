@@ -486,13 +486,24 @@ onBeforeUnmount(() => {
         </span>
       </template>
       <div class="flex flex-col gap-2 w-full sm:flex-row sm:w-auto sm:items-center">
+        <!-- 已入账行默认隐藏；图标开关放在批次动作最左，随时回看核对记录。 -->
+        <FaButton
+          v-if="postedMemberCount > 0"
+          variant="outline"
+          class="w-full shrink-0 sm:w-9 sm:p-0"
+          :aria-label="togglePostedLinesLabel"
+          :title="togglePostedLinesLabel"
+          @click="showPostedMembers = !showPostedMembers"
+        >
+          <FaIcon :name="showPostedMembers ? 'i-lucide:eye-off' : 'i-lucide:eye'" aria-hidden="true" class="size-4" />
+        </FaButton>
         <FaButton
           variant="outline"
           class="w-full sm:w-auto"
           :disabled="batch === null || !canAutoReconcile"
           @click="autoReconcileOpen = true"
         >
-          {{ t('slhReconciliation.autoReconcile.button') }}
+          <FaIcon name="i-lucide:sparkles" aria-hidden="true" />{{ t('slhReconciliation.autoReconcile.button') }}
         </FaButton>
         <FaButton
           variant="outline"
@@ -500,7 +511,7 @@ onBeforeUnmount(() => {
           :disabled="batch === null || !canPostReconciled"
           @click="postReconciledOpen = true"
         >
-          {{ t('slhReconciliation.postReconciled.button') }}
+          <FaIcon name="i-lucide:landmark" aria-hidden="true" />{{ t('slhReconciliation.postReconciled.button') }}
         </FaButton>
         <!--
           完成按钮在门禁未过时只做「软禁用」：aria-disabled + 降透明度，但保留点击，
@@ -535,22 +546,7 @@ onBeforeUnmount(() => {
             :status-tones="SLH_RECONCILIATION_LINE_TONES"
             :aria-label="t('slhReconciliation.detail.lineSwitcherLabel')"
             @update:model-value="selectLine"
-          >
-            <!-- 已入账行默认隐藏；保留图标开关让财务随时回看核对记录，渲染在切换器卡片内右上角。 -->
-            <template #actions>
-              <FaButton
-                v-if="postedMemberCount > 0"
-                size="sm"
-                variant="outline"
-                class="p-0 size-8 shrink-0"
-                :aria-label="togglePostedLinesLabel"
-                :title="togglePostedLinesLabel"
-                @click="showPostedMembers = !showPostedMembers"
-              >
-                <FaIcon :name="showPostedMembers ? 'i-lucide:eye-off' : 'i-lucide:eye'" aria-hidden="true" class="size-4" />
-              </FaButton>
-            </template>
-          </QsReconciliationLineSwitcher>
+          />
         </div>
         <!--
           核对焦点：三个跨域金额并列展示，只供人工目测比对（不判定、不给差异、不换算币种）。
@@ -944,19 +940,6 @@ onBeforeUnmount(() => {
       </template>
       <!-- 没有冻结行时只给一句批次级说明，不让切换器空转。 -->
       <FaPageMain v-else class="min-w-0">
-        <!-- 全部已入账时切换器为空，开关仍要保留：否则已入账行在页面上彻底不可达。 -->
-        <div v-if="postedMemberCount > 0" class="mb-2 flex justify-end">
-          <FaButton
-            size="sm"
-            variant="outline"
-            class="p-0 size-8 shrink-0"
-            :aria-label="togglePostedLinesLabel"
-            :title="togglePostedLinesLabel"
-            @click="showPostedMembers = !showPostedMembers"
-          >
-            <FaIcon :name="showPostedMembers ? 'i-lucide:eye-off' : 'i-lucide:eye'" aria-hidden="true" class="size-4" />
-          </FaButton>
-        </div>
         <p class="qs-type-description text-muted-foreground m-0">
           {{ t(membersEmptyMessageKey) }}
         </p>

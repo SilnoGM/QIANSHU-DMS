@@ -156,10 +156,6 @@ onMounted(() => {
     @keydown.left.prevent="step(-1)"
     @keydown.right.prevent="step(1)"
   >
-    <!-- 页面级工具（如「显示已入账」开关）放在卡片内右上角，不悬浮到卡片外；无插槽时不占位。 -->
-    <div v-if="$slots.actions" data-slot="qs-reconciliation-line-switcher-actions" class="flex justify-end">
-      <slot name="actions" />
-    </div>
     <div v-if="!expanded" class="flex gap-2 items-center">
       <button
         type="button"

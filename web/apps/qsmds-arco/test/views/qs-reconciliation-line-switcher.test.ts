@@ -100,10 +100,6 @@ test('左侧状态块竖排文字，右侧唛头白底盒，不再使用底部�
   assert.equal(source.match(/statusTextOf\(/gu)?.length, 3)
   // 旧的底部居中横条必须退场。
   assert.doesNotMatch(source, /bottom-0 left-1\/2 absolute|status-bar/gu)
-  // 页面级工具经 actions 插槽渲染在卡片内右上角；无插槽时不占位。
-  assert.match(source, /\$slots\.actions/u)
-  assert.match(source, /<slot name="actions" \/>/u)
-  assert.match(source, /data-slot="qs-reconciliation-line-switcher-actions"/u)
 })
 
 test('对账明细行切换组件三语文案键完全对齐', () => {

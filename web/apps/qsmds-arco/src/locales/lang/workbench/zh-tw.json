@@ -716,7 +716,7 @@
       "errorUnknown": "結算失敗，請稍後重試"
     },
     "autoReconcile": {
-      "button": "自動對帳",
+      "button": "對賬",
       "title": "自動對帳",
       "description": "依目前銷售歸屬訂單分組：組內裝櫃代收與帳單代收逐行相等，且組內合計等於確認在途收款後的預期待收時，整組一起核對並產生結算記錄。只核對，不完成批次。",
       "previewing": "正在預檢可自動核對的行…",
@@ -764,7 +764,7 @@
       "executedToast": "自動對帳完成：{groups} 組 / {members} 行已核對，{skipped} 組跳過"
     },
     "postReconciled": {
-      "button": "核對項入帳",
+      "button": "入賬",
       "title": "入帳已核對項",
       "description": "依目前銷售歸屬訂單分組：組內全部已核對且未入帳時，整組提前入帳並回填代收貨款；已入帳行會從明細切換器隱藏，完成批次時不再重複入帳。",
       "previewing": "正在預檢可入帳的訂單組…",

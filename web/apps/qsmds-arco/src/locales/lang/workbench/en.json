@@ -716,7 +716,7 @@
       "errorUnknown": "Settlement failed. Try again later."
     },
     "autoReconcile": {
-      "button": "Auto reconcile",
+      "button": "Reconcile",
       "title": "Auto reconcile",
       "description": "Groups rows by their current sales order. When every row's loading COD equals its bill COD and the group total equals the expected outstanding after in-flight receipts, the whole group is reconciled and settled together. Reconciliation only; the batch is not completed.",
       "previewing": "Checking which rows can be auto reconciled…",
@@ -764,7 +764,7 @@
       "executedToast": "Auto reconcile finished: {groups} groups / {members} rows reconciled, {skipped} groups skipped"
     },
     "postReconciled": {
-      "button": "Post checked items",
+      "button": "Post",
       "title": "Post checked rows",
       "description": "Groups rows by current sales order. When every row in a group is checked and unposted, the group is funded early and its COD is backfilled. Posted rows disappear from the line switcher and are not posted again when the batch completes.",
       "previewing": "Checking order groups that can be posted…",

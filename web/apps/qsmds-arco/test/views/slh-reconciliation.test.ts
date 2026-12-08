@@ -506,8 +506,10 @@ test('批次详情页：头部只给批次与账单标识、底部承接完成�
   assert.match(header, /t\('slhReconciliation\.detail\.completeButton'\)/u)
   assert.match(header, /t\('slhReconciliation\.autoReconcile\.button'\)/u)
   assert.match(header, /t\('slhReconciliation\.postReconciled\.button'\)/u)
-  // 三个动作按钮都不带左侧图标。
-  assert.doesNotMatch(header, /i-lucide:(arrow-left|sparkles|landmark)/u)
+  // 「对账」用自动/智能含义的星光图标，「入账」用资金账户图标；完成批次保持纯文字。
+  assert.match(header, /i-lucide:sparkles[\s\S]{0,120}?t\('slhReconciliation\.autoReconcile\.button'\)/u)
+  assert.match(header, /i-lucide:landmark[\s\S]{0,120}?t\('slhReconciliation\.postReconciled\.button'\)/u)
+  assert.doesNotMatch(header, /i-lucide:(arrow-left|list-checks)/u)
   // 类名顺序会被 unocss/order 重排：只断言「竖排 + 间隙 + 宽屏横排」三件事都在。
   assert.match(header, /flex flex-col gap-2 w-full/u)
   assert.match(header, /sm:flex-row/u)
@@ -2590,10 +2592,11 @@ test('入账已核对项：页头按钮打开预检弹窗，已入账行从切�
   // 切换器默认只显示未入账行；「显示已入账」开关打开后把已入账行也放进来。
   assert.match(detail, /const showPostedMembers = ref\(false\)/u)
   assert.match(detail, /showPostedMembers\.value \? allMembers\.value : allMembers\.value\.filter\(member => member\.fundPostedAt === null\)/u)
-  // 开关经切换器的 actions 插槽渲染在卡片内右上角，纯图标 + 无障碍名称，不悬浮到卡片外。
-  assert.match(detail, /<template #actions>[\s\S]{0,800}?showPostedMembers = !showPostedMembers/u)
+  // 图标开关放在页头批次动作最左（自动对账之前），纯图标 + 无障碍名称。
+  assert.match(detail, /showPostedMembers = !showPostedMembers[\s\S]{0,600}?slhReconciliation\.autoReconcile\.button/u)
   assert.match(detail, /:aria-label="togglePostedLinesLabel"/u)
   assert.match(detail, /:title="togglePostedLinesLabel"/u)
+  assert.doesNotMatch(detail, /<template #actions>/u)
   assert.doesNotMatch(detail, /\{\{ t\(showPostedMembers \? 'slhReconciliation\.detail\.hidePostedLines'/u)
   assert.match(detail, /slhReconciliation\.detail\.showPostedLines/u)
   assert.match(detail, /slhReconciliation\.detail\.hidePostedLines/u)
