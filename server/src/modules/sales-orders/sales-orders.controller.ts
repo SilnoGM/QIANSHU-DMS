@@ -60,6 +60,11 @@ import {
   SalesOrderTerminationRequestDto,
 } from './dto/sales-order-termination.dto'
 import {
+  SalesOrderTerminationReversalContextDto,
+  SalesOrderTerminationReversalRequestDto,
+  SalesOrderTerminationReversalResultDto,
+} from './dto/sales-order-termination-reversal.dto'
+import {
   SalesOrderCalendarDto,
   SalesOrderDetailDto,
   SalesOrderEditContextDto,
@@ -80,6 +85,7 @@ import { SalesOrderCommandService } from './sales-order-command.service'
 import { parseSalesOrderIdempotencyKey } from './sales-order-command.normalizer'
 import { SalesOrderMutationService } from './sales-order-mutation.service'
 import { SalesOrderTerminationService } from './sales-order-termination.service'
+import { SalesOrderTerminationReversalService } from './sales-order-termination-reversal.service'
 import { ApiProductMediaContentContract } from '../products/media/product-media-content.contract'
 import {
   applyProductMediaContentResponse,
@@ -150,6 +156,8 @@ export class SalesOrdersController {
     private readonly termination?: SalesOrderTerminationService,
     @Optional()
     private readonly edit?: SalesOrderEditService,
+    @Optional()
+    private readonly terminationReversal?: SalesOrderTerminationReversalService,
   ) {}
 
   @Get()
@@ -741,6 +749,93 @@ export class SalesOrdersController {
     @Req() request: object,
   ): Promise<SalesOrderDetail> {
     return this.termination!.terminate(mutationContext(request), params.salesOrderId, dto)
+  }
+
+  @Get(':salesOrderId/termination-reversal-context')
+  @RequirePermissions('sales-orders:reverse-termination')
+  @ApiContractResponse({ status: HttpStatus.OK, type: SalesOrderTerminationReversalContextDto })
+  @ApiApplicationContract({
+    operationId: 'sales_order_termination_reversal_context',
+    session: 'required',
+    authorization: true,
+    badRequest: true,
+    resourceLocator: true,
+    privateNoStore: true,
+    errors: [
+      { status: 403, codes: [...COMMON_FORBIDDEN_ERRORS] },
+      { status: 404, codes: ['SALES_ORDER_NOT_FOUND'] },
+    ],
+  })
+  terminationReversalContext(
+    @Param() params: SalesOrderIdParamDto,
+    @CurrentUserId() actorUserId: string = resolveDataScopeActor(),
+  ): Promise<SalesOrderTerminationReversalContextDto> {
+    return this.terminationReversal!.getContext({ actorUserId }, params.salesOrderId)
+  }
+
+  @Post(':salesOrderId/termination-reversals')
+  @HttpCode(HttpStatus.OK)
+  @RequirePermissions('sales-orders:reverse-termination')
+  @ApiContractResponse({ status: HttpStatus.OK, type: SalesOrderTerminationReversalResultDto })
+  @ApiApplicationContract({
+    operationId: 'sales_order_termination_reverse',
+    session: 'required',
+    authorization: true,
+    csrf: true,
+    badRequest: true,
+    resourceLocator: true,
+    conflict: true,
+    validation: true,
+    privateNoStore: true,
+    errors: [
+      { status: 403, codes: [...COMMON_MUTATION_FORBIDDEN_ERRORS] },
+      { status: 404, codes: ['SALES_ORDER_NOT_FOUND'] },
+      {
+        status: 409,
+        codes: [
+          'SALES_ORDER_REVERSAL_STATE_CHANGED',
+          'SALES_ORDER_REVERSAL_STORAGE_MISMATCH',
+          'SALES_ORDER_REVERSAL_IDEMPOTENCY_CONFLICT',
+          'SALES_ORDER_REVERSAL_FUND_STATE_CHANGED',
+          'SALES_ORDER_REVERSAL_HAS_RECEIPTS',
+        ],
+      },
+      {
+        status: 422,
+        codes: [
+          'SALES_ORDER_REVERSAL_NOT_ALLOWED',
+          'SALES_ORDER_REVERSAL_HISTORY_MISSING',
+          'SALES_ORDER_REVERSAL_STORAGE_MISSING',
+          'SALES_ORDER_REVERSAL_STORAGE_NOT_RELEASABLE',
+          'SALES_ORDER_REVERSAL_STORAGE_DELIVERED',
+          'SALES_ORDER_REVERSAL_STORAGE_CLAIMED',
+          'SALES_ORDER_REVERSAL_STORAGE_RELOCATED',
+          'SALES_ORDER_REVERSAL_OWNERSHIP_CHANGED',
+          'SALES_ORDER_REVERSAL_PURCHASE_CANCELLED',
+          'SALES_ORDER_REVERSAL_HAS_DOWNSTREAM',
+          'SALES_ORDER_REVERSAL_PACKAGING_PAID',
+          'SALES_ORDER_REVERSAL_NO_ACTIVE_PURCHASE',
+          'SALES_ORDER_REVERSAL_SWAP_PENDING',
+          'SALES_ORDER_REVERSAL_HAS_PAYMENTS',
+          'SALES_ORDER_REVERSAL_ALREADY_APPLIED',
+          'SALES_ORDER_REVERSAL_CONFIRMATION_MISMATCH',
+          'VALIDATION_FAILED',
+        ],
+      },
+    ],
+  })
+  reverseTermination(
+    @Param() params: SalesOrderIdParamDto,
+    @Body() dto: SalesOrderTerminationReversalRequestDto,
+    @Headers('idempotency-key') rawIdempotencyKey: unknown,
+    @Req() request: object,
+  ): Promise<SalesOrderTerminationReversalResultDto> {
+    return this.terminationReversal!.apply(
+      mutationContext(request),
+      params.salesOrderId,
+      dto,
+      rawIdempotencyKey,
+    )
   }
 
   @Get(':salesOrderId')

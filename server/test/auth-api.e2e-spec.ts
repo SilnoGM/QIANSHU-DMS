@@ -124,6 +124,7 @@ const MANAGEMENT_PERMISSION_CODES = [
   'sales-orders:document',
   'sales-orders:payment',
   'sales-orders:read',
+  'sales-orders:reverse-termination',
   'sales-orders:update',
   'sales-performance:manage',
   'sales-performance:read',

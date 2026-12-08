@@ -289,6 +289,9 @@ enum AuditEventType {
   SLH_RECONCILIATION_SALES_AMOUNT_ADJUSTED
   SLH_RECONCILIATION_ISSUE_HELD
   SLH_RECONCILIATION_ISSUE_RESOLVED
+  /// 撤销误终止：重开销售单并作废终止释放的寄仓记录。
+  SALES_ORDER_TERMINATION_REVERSED
+  SHIPMENT_STORAGE_VOIDED
 
   @@map("audit_event_type")
 }
@@ -671,6 +674,8 @@ enum ShipmentClaimProductMatchMode {
 enum ShipmentCostDirection {
   RELEASE
   CLAIM
+  /// 撤销终止时冲正释放成本；追加在末尾与数据库枚举顺序一致。
+  RELEASE_REVERSAL
 
   @@map("shipment_cost_direction")
 }
@@ -979,6 +984,7 @@ model User {
   shipmentLoadGroupsCreated         ShipmentLoadGroup[]           @relation("ShipmentLoadGroupCreatedBy")
   shipmentLoadGroupsReleased        ShipmentLoadGroup[]           @relation("ShipmentLoadGroupReleasedBy")
   purchaseChainCorrections          PurchaseChainCorrection[]     @relation("PurchaseChainCorrectionActor")
+  salesOrderTerminationReversals    SalesOrderTerminationReversal[] @relation("SalesOrderTerminationReversalActor")
   machineViewingAppointmentsCreated MachineViewingAppointment[]   @relation("MachineViewingAppointmentCreator")
   notificationsRequested            Notification[]                @relation("NotificationRequestedBy")
   notificationTemplatesCreated      NotificationTemplate[]        @relation("NotificationTemplateCreatedBy")
@@ -1533,6 +1539,7 @@ model SalesOrder {
   shipmentOwnershipCurrent ShipmentOwnershipCurrent[] @relation("ShipmentOwnershipCurrentSalesOrder")
   shipmentLoadGroups       ShipmentLoadGroup[]
   purchaseChainCorrections PurchaseChainCorrection[]
+  terminationReversals     SalesOrderTerminationReversal[] @relation("SalesOrderTerminationReversal")
 
   @@index([orderDate(sort: Desc), id(sort: Desc)], map: "sales_orders_order_date_id_idx")
   @@index([orderStatus, fulfillmentStatus, paymentStatus, orderDate(sort: Desc), id(sort: Desc)], map: "sales_orders_statuses_order_date_id_idx")
@@ -1832,6 +1839,7 @@ model PurchaseOrderPart {
   ownershipEvents  ShipmentOwnershipEvent[]
   ownershipCurrent ShipmentOwnershipCurrent?
   storageRecords   ShipmentStorageRecord[]
+  terminationReversalRecords SalesOrderTerminationReversalRecord[]
   warehouseMoves   ShipmentWarehouseMove[]
   primaryLoadGroups ShipmentLoadGroup[] @relation("ShipmentLoadGroupPrimary")
   loadGroupMemberships ShipmentLoadGroupMember[]
@@ -1921,6 +1929,49 @@ model PurchaseChainCorrectionOrder {
   @@id([correctionId, purchaseOrderId])
   @@index([purchaseOrderId], map: "purchase_chain_correction_orders_purchase_idx")
   @@map("purchase_chain_correction_orders")
+}
+
+/// 撤销销售单终止：唯一一次受控回退，记录幂等指纹与结果快照。
+/// 寄仓记录的状态推进与资金冲正必须与该行同事务提交，失败整体回滚。
+model SalesOrderTerminationReversal {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  salesOrderId    String    @map("sales_order_id") @db.Uuid
+  actorUserId     String    @map("actor_user_id") @db.Uuid
+  reason          String    @db.VarChar(500)
+  requestKey      String    @map("request_key") @db.Uuid
+  payloadHash     Bytes     @map("payload_hash") @db.ByteA
+  expectedVersion Int       @map("expected_version")
+  resultSnapshot  Json?     @map("result_snapshot") @db.JsonB
+  appliedAt       DateTime? @map("applied_at") @db.Timestamptz(6)
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  salesOrder SalesOrder @relation("SalesOrderTerminationReversal", fields: [salesOrderId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  actor      User       @relation("SalesOrderTerminationReversalActor", fields: [actorUserId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  records    SalesOrderTerminationReversalRecord[]
+
+  @@unique([actorUserId, requestKey], map: "sales_order_termination_reversals_actor_request_key")
+  @@unique([salesOrderId], map: "sales_order_termination_reversals_order_key")
+  @@index([salesOrderId, createdAt(sort: Desc), id(sort: Desc)], map: "sales_order_termination_reversals_order_created_idx")
+  @@map("sales_order_termination_reversals")
+}
+
+/// 撤销终止作废的寄仓记录：同时作为纠正计划区分“受控作废”的白名单。
+model SalesOrderTerminationReversalRecord {
+  reversalId          String  @map("reversal_id") @db.Uuid
+  storageRecordId     String  @map("storage_record_id") @db.Uuid
+  shipmentId          String  @map("shipment_id") @db.Uuid
+  costFundBatchId     String? @map("cost_fund_batch_id") @db.Uuid
+  reversalFundBatchId String? @map("reversal_fund_batch_id") @db.Uuid
+  amountCny           Decimal @default(0) @map("amount_cny") @db.Decimal(30, 2)
+
+  reversal      SalesOrderTerminationReversal @relation(fields: [reversalId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  storageRecord ShipmentStorageRecord         @relation(fields: [storageRecordId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  shipment      PurchaseOrderPart             @relation(fields: [shipmentId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@id([reversalId, storageRecordId])
+  @@unique([storageRecordId], map: "sales_order_termination_reversal_records_storage_key")
+  @@index([reversalId], map: "sales_order_termination_reversal_records_reversal_idx")
+  @@map("sales_order_termination_reversal_records")
 }
 
 /// 货件归属事实：只追加，不修改、不删除；sequence 在同一货件内连续。
@@ -2020,6 +2071,7 @@ model ShipmentStorageRecord {
   claimLines    ShipmentClaimLine[]
   costEvents    ShipmentCostEvent[]
   claimRequests ShipmentStorageClaimRequest[]
+  terminationReversalRecords SalesOrderTerminationReversalRecord[]
 
   @@index([status, locationScope, warehouseValue], map: "shipment_storage_records_status_location_idx")
   @@index([shipmentId, createdAt(sort: Desc)], map: "shipment_storage_records_shipment_created_idx")

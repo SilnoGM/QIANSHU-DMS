@@ -19,6 +19,6 @@ import { ShipmentStorageService } from './shipment-storage.service'
   imports: [PrismaModule, AuthModule, DictionaryModule, FundAccountsModule, ProductsModule, ShipmentOwnershipModule],
   controllers: [ShipmentStorageController],
   providers: [ShipmentStorageService, ShipmentStorageCostService, ShipmentStorageImageService],
-  exports: [ShipmentStorageService],
+  exports: [ShipmentStorageService, ShipmentStorageCostService],
 })
 export class ShipmentStorageModule {}

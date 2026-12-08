@@ -93,6 +93,7 @@ import {
 } from './sales-order-list.logic'
 import SalesOrderRecordsModal from './sales-order-records-modal.vue'
 import SalesOrderTerminateModal from './sales-order-terminate-modal.vue'
+import SalesOrderTerminationReversalModal from './sales-order-termination-reversal-modal.vue'
 import SalesOrderWarehouseReceiptModal from './sales-order-warehouse-receipt-modal.vue'
 import { formatSalesWarehouseReceiptSuccess } from './sales-order-warehouse-receipt.logic'
 import { useSalesWarehouseReceipt } from './use-sales-warehouse-receipt'
@@ -145,6 +146,7 @@ const canRead = computed(() => auth('sales-orders:read'))
 const canCreate = computed(() => auth('sales-orders:create'))
 const canUpdateProducts = computed(() => auth('sales-orders:update'))
 const canCancelOrders = computed(() => auth('sales-orders:update'))
+const canReverseTermination = computed(() => auth('sales-orders:reverse-termination'))
 const canCreatePurchase = computed(() => auth('purchase-orders:create'))
 const canFactoryShipment = computed(() => (
   auth('sales-orders:update')
@@ -190,6 +192,8 @@ const cancelModalVisible = ref(false)
 const cancelOrder = shallowRef<SalesOrderListItemDto | null>(null)
 const terminateModalVisible = ref(false)
 const terminateOrder = shallowRef<SalesOrderListItemDto | null>(null)
+const terminationReversalModalVisible = ref(false)
+const terminationReversalOrder = shallowRef<SalesOrderListItemDto | null>(null)
 const correctionModalVisible = ref(false)
 const correctionOrder = shallowRef<SalesOrderListItemDto | null>(null)
 const editModalVisible = ref(false)
@@ -608,6 +612,21 @@ function handleSalesOrderTerminated(): void {
   scheduleQueryRefresh(true)
 }
 
+function canReverseTerminationOrder(order: SalesOrderListItemDto): boolean {
+  return props.viewMode === 'all'
+    && canReverseTermination.value
+    && order.orderStatus === 'TERMINATED'
+}
+
+function openSalesOrderTerminationReversal(order: SalesOrderListItemDto): void {
+  terminationReversalOrder.value = { ...order }
+  terminationReversalModalVisible.value = true
+}
+
+function handleSalesOrderTerminationReversed(): void {
+  scheduleQueryRefresh(true)
+}
+
 function openPurchaseCorrection(): void {
   correctionOrder.value = detailOrder.value === null ? null : { ...detailOrder.value }
   correctionModalVisible.value = true
@@ -625,6 +644,9 @@ function detailMenuItems(order: SalesOrderListItemDto): ActionMenuItem[][] {
   const items: ActionMenuItem[] = [{ label: '详情', handle: () => openSalesOrderDetail(order) }]
   if (canTerminateOrder(order)) {
     items.push({ label: '终止', handle: () => openSalesOrderTerminate(order) })
+  }
+  if (canReverseTerminationOrder(order)) {
+    items.push({ label: '撤销终止', handle: () => openSalesOrderTerminationReversal(order) })
   }
   return [items]
 }
@@ -2328,6 +2350,12 @@ onBeforeUnmount(() => {
       v-model="terminateModalVisible"
       :order="terminateOrder"
       @terminated="handleSalesOrderTerminated"
+    />
+
+    <SalesOrderTerminationReversalModal
+      v-model="terminationReversalModalVisible"
+      :order="terminationReversalOrder"
+      @reversed="handleSalesOrderTerminationReversed"
     />
 
     <QsFactoryShipmentModal

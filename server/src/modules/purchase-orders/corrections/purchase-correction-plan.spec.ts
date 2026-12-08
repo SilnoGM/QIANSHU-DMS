@@ -19,6 +19,7 @@ function part(overrides: Partial<PurchaseCorrectionPartSnapshot> = {}): Purchase
     loadedAt: new Date('2026-11-05T02:00:00.000Z'),
     deliveredAt: null,
     storageRecordCount: 0,
+    unexplainedVoidedStorageRecordCount: 0,
     ownership: {
       ownerType: 'SALES_ORDER',
       ownerSalesOrderId: SALES_ORDER_ID,
@@ -224,6 +225,11 @@ describe('buildPurchaseCorrectionPlan', () => {
 
     const storage = plan([purchase({ parts: [part({ storageRecordCount: 1 })] })])
     expect(storage.blockers.map(row => row.code)).toContain('PURCHASE_CORRECTION_STORAGE_RECORD')
+
+    const unexplainedVoided = plan([purchase({
+      parts: [part({ unexplainedVoidedStorageRecordCount: 1 })],
+    })])
+    expect(unexplainedVoided.blockers.map(row => row.code)).toContain('PURCHASE_CORRECTION_STORAGE_VOID_UNKNOWN')
 
     const group = plan([purchase({
       loadGroups: [{

@@ -77,7 +77,10 @@ export interface PurchaseCorrectionPartSnapshot {
   readonly warehouseReceivedAt: Date | null
   readonly loadedAt: Date | null
   readonly deliveredAt: Date | null
+  /// 未被撤销终止标记的寄仓记录数；>0 时仍阻断整单纠正。
   readonly storageRecordCount: number
+  /// 仅有 VOIDED 状态但没有撤销终止关联的寄仓记录数；来源不明，必须单独阻断。
+  readonly unexplainedVoidedStorageRecordCount: number
   readonly ownership: {
     readonly ownerType: 'SALES_ORDER' | 'STORAGE_POOL' | 'COMPANY'
     readonly ownerSalesOrderId: string | null
@@ -257,6 +260,21 @@ export function buildPurchaseCorrectionPlan(
     blockers.push(blocker(
       'PURCHASE_CORRECTION_STORAGE_RECORD',
       '货件已进入寄仓池，存在寄仓记录，不能按误建采购纠正',
+      'SALES_ORDER',
+      order.id,
+    ))
+  }
+  const unexplainedVoidedStorageRecordCount = purchases.reduce(
+    (count, purchase) => count + purchase.parts.reduce(
+      (partCount, part) => partCount + part.unexplainedVoidedStorageRecordCount,
+      0,
+    ),
+    0,
+  )
+  if (unexplainedVoidedStorageRecordCount > 0) {
+    blockers.push(blocker(
+      'PURCHASE_CORRECTION_STORAGE_VOID_UNKNOWN',
+      '存在来源不明的已作废寄仓记录，不能按误建采购纠正',
       'SALES_ORDER',
       order.id,
     ))

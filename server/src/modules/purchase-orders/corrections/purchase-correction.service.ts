@@ -674,7 +674,13 @@ export class PurchaseCorrectionService {
             loadedAt: true,
             deliveredAt: true,
             ownershipCurrent: { select: { ownerType: true, ownerSalesOrderId: true, state: true } },
-            storageRecords: { select: { id: true }, take: 1 },
+            storageRecords: {
+              select: {
+                id: true,
+                status: true,
+                terminationReversalRecords: { select: { reversalId: true }, take: 1 },
+              },
+            },
           },
         },
         payments: {
@@ -823,24 +829,33 @@ export class PurchaseCorrectionService {
       fulfillmentStatus: purchase.fulfillmentStatus,
       paymentStatus: purchase.paymentStatus,
       version: purchase.version,
-      parts: purchase.parts.map(part => ({
-        id: part.id,
-        partNumber: part.partNumber,
-        shipmentNo: part.shipmentNo,
-        status: part.status,
-        shippedAt: part.shippedAt,
-        warehouseReceivedAt: part.warehouseReceivedAt,
-        loadedAt: part.loadedAt,
-        deliveredAt: part.deliveredAt,
-        storageRecordCount: part.storageRecords.length,
-        ownership: part.ownershipCurrent === null
-          ? null
-          : {
-              ownerType: part.ownershipCurrent.ownerType,
-              ownerSalesOrderId: part.ownershipCurrent.ownerSalesOrderId,
-              state: part.ownershipCurrent.state,
-            },
-      })),
+      parts: purchase.parts.map(part => {
+        const blockingStorageRecordCount = part.storageRecords.filter(record => (
+          record.status !== 'VOIDED' || record.terminationReversalRecords.length === 0
+        )).length
+        const unexplainedVoidedStorageRecordCount = part.storageRecords.filter(record => (
+          record.status === 'VOIDED' && record.terminationReversalRecords.length === 0
+        )).length
+        return {
+          id: part.id,
+          partNumber: part.partNumber,
+          shipmentNo: part.shipmentNo,
+          status: part.status,
+          shippedAt: part.shippedAt,
+          warehouseReceivedAt: part.warehouseReceivedAt,
+          loadedAt: part.loadedAt,
+          deliveredAt: part.deliveredAt,
+          storageRecordCount: blockingStorageRecordCount,
+          unexplainedVoidedStorageRecordCount,
+          ownership: part.ownershipCurrent === null
+            ? null
+            : {
+                ownerType: part.ownershipCurrent.ownerType,
+                ownerSalesOrderId: part.ownershipCurrent.ownerSalesOrderId,
+                state: part.ownershipCurrent.state,
+              },
+        }
+      }),
       payments: purchase.payments.map(payment => ({
         id: payment.id,
         purchaseOrderId: purchase.id,

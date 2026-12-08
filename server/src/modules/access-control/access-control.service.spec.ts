@@ -92,6 +92,7 @@ describe('permission constants', () => {
       'sales-orders:update',
       'sales-orders:payment',
       'sales-orders:document',
+      'sales-orders:reverse-termination',
       'sales-receipts:read',
       'sales-receipts:review',
       'sales-receipts:void',
@@ -180,7 +181,7 @@ describe('permission constants', () => {
       'slh-reconciliation:fix-loading-item',
       'slh-reconciliation:adjust-sales-amount',
     ])
-    expect(new Set(MANAGEMENT_PERMISSION_CODES)).toHaveProperty('size', 148)
+    expect(new Set(MANAGEMENT_PERMISSION_CODES)).toHaveProperty('size', 149)
   })
 })
 
