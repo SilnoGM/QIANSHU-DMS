@@ -44008,6 +44008,529 @@
         }
       }
     },
+    "/api/sales-orders/{salesOrderId}/termination-reversal-context": {
+      "get": {
+        "operationId": "sales_order_termination_reversal_context",
+        "parameters": [
+          {
+            "name": "salesOrderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalesOrderTerminationReversalContextDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "sales-orders"
+        ],
+        "x-qianshu-contract": {
+          "kind": "application",
+          "authentication": true,
+          "authorization": true,
+          "resourceLocator": true,
+          "conflict": false,
+          "validation": false,
+          "session": "required",
+          "privateNoStore": true,
+          "errors": [
+            {
+              "status": 403,
+              "codes": [
+                "FORBIDDEN",
+                "PASSWORD_CHANGE_REQUIRED"
+              ]
+            },
+            {
+              "status": 404,
+              "codes": [
+                "SALES_ORDER_NOT_FOUND"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "/api/sales-orders/{salesOrderId}/termination-reversals": {
+      "post": {
+        "operationId": "sales_order_termination_reverse",
+        "parameters": [
+          {
+            "name": "salesOrderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Qianshu-CSRF",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SalesOrderTerminationReversalRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalesOrderTerminationReversalResultDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "sales-orders"
+        ],
+        "x-qianshu-contract": {
+          "kind": "application",
+          "authentication": true,
+          "authorization": true,
+          "resourceLocator": true,
+          "conflict": true,
+          "validation": true,
+          "session": "required",
+          "csrf": true,
+          "privateNoStore": true,
+          "errors": [
+            {
+              "status": 403,
+              "codes": [
+                "CSRF_REJECTED",
+                "FORBIDDEN",
+                "PASSWORD_CHANGE_REQUIRED"
+              ]
+            },
+            {
+              "status": 404,
+              "codes": [
+                "SALES_ORDER_NOT_FOUND"
+              ]
+            },
+            {
+              "status": 409,
+              "codes": [
+                "SALES_ORDER_REVERSAL_FUND_STATE_CHANGED",
+                "SALES_ORDER_REVERSAL_HAS_RECEIPTS",
+                "SALES_ORDER_REVERSAL_IDEMPOTENCY_CONFLICT",
+                "SALES_ORDER_REVERSAL_STATE_CHANGED",
+                "SALES_ORDER_REVERSAL_STORAGE_MISMATCH"
+              ]
+            },
+            {
+              "status": 422,
+              "codes": [
+                "SALES_ORDER_REVERSAL_ALREADY_APPLIED",
+                "SALES_ORDER_REVERSAL_CONFIRMATION_MISMATCH",
+                "SALES_ORDER_REVERSAL_HAS_DOWNSTREAM",
+                "SALES_ORDER_REVERSAL_HAS_PAYMENTS",
+                "SALES_ORDER_REVERSAL_HISTORY_MISSING",
+                "SALES_ORDER_REVERSAL_NOT_ALLOWED",
+                "SALES_ORDER_REVERSAL_NO_ACTIVE_PURCHASE",
+                "SALES_ORDER_REVERSAL_OWNERSHIP_CHANGED",
+                "SALES_ORDER_REVERSAL_PACKAGING_PAID",
+                "SALES_ORDER_REVERSAL_PURCHASE_CANCELLED",
+                "SALES_ORDER_REVERSAL_STORAGE_CLAIMED",
+                "SALES_ORDER_REVERSAL_STORAGE_DELIVERED",
+                "SALES_ORDER_REVERSAL_STORAGE_MISSING",
+                "SALES_ORDER_REVERSAL_STORAGE_NOT_RELEASABLE",
+                "SALES_ORDER_REVERSAL_STORAGE_RELOCATED",
+                "SALES_ORDER_REVERSAL_SWAP_PENDING",
+                "VALIDATION_FAILED"
+              ]
+            }
+          ]
+        }
+      }
+    },
     "/api/sales-orders/{salesOrderId}": {
       "get": {
         "operationId": "sales_orders_get_by_id",
@@ -89721,7 +90244,9 @@
                 "SLH_RECONCILIATION_LOADING_ITEM_FIXED",
                 "SLH_RECONCILIATION_SALES_AMOUNT_ADJUSTED",
                 "SLH_RECONCILIATION_ISSUE_HELD",
-                "SLH_RECONCILIATION_ISSUE_RESOLVED"
+                "SLH_RECONCILIATION_ISSUE_RESOLVED",
+                "SALES_ORDER_TERMINATION_REVERSED",
+                "SHIPMENT_STORAGE_VOIDED"
               ]
             }
           },
@@ -138691,6 +139216,214 @@
           "reason"
         ]
       },
+      "SalesOrderTerminationReversalBlockerDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ]
+      },
+      "SalesOrderTerminationReversalStorageDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "shipmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "shipmentNo": {
+            "type": "string",
+            "nullable": true
+          },
+          "shippingMarkText": {
+            "type": "string",
+            "nullable": true
+          },
+          "locationScope": {
+            "type": "string"
+          },
+          "warehouseValue": {
+            "type": "string"
+          },
+          "warehouseLabel": {
+            "type": "string",
+            "nullable": true
+          },
+          "status": {
+            "type": "string"
+          },
+          "costCny": {
+            "type": "string"
+          },
+          "originalFundBatchIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "释放成本对应的原始资金批次；零成本为空"
+          }
+        },
+        "required": [
+          "id",
+          "shipmentId",
+          "shipmentNo",
+          "shippingMarkText",
+          "locationScope",
+          "warehouseValue",
+          "warehouseLabel",
+          "status",
+          "costCny",
+          "originalFundBatchIds"
+        ]
+      },
+      "SalesOrderTerminationReversalContextDto": {
+        "type": "object",
+        "properties": {
+          "orderId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "orderNo": {
+            "type": "string"
+          },
+          "orderStatus": {
+            "type": "string"
+          },
+          "fulfillmentStatus": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "canApply": {
+            "type": "boolean"
+          },
+          "blockers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SalesOrderTerminationReversalBlockerDto"
+            }
+          },
+          "storageRecords": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SalesOrderTerminationReversalStorageDto"
+            }
+          },
+          "totalCostCny": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "orderId",
+          "orderNo",
+          "orderStatus",
+          "fulfillmentStatus",
+          "version",
+          "canApply",
+          "blockers",
+          "storageRecords",
+          "totalCostCny"
+        ]
+      },
+      "SalesOrderTerminationReversalRequestDto": {
+        "type": "object",
+        "properties": {
+          "expectedVersion": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "confirmOrderNo": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "必须与销售单号完全一致"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "storageRecordIds": {
+            "minItems": 1,
+            "maxItems": 50,
+            "description": "本次撤销终止要作废的寄仓记录；必须与上下文返回的集合完全一致",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        },
+        "required": [
+          "expectedVersion",
+          "confirmOrderNo",
+          "reason",
+          "storageRecordIds"
+        ]
+      },
+      "SalesOrderTerminationReversalResultDto": {
+        "type": "object",
+        "properties": {
+          "reversalId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "salesOrderId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "salesOrderNo": {
+            "type": "string"
+          },
+          "orderStatus": {
+            "type": "string"
+          },
+          "fulfillmentStatus": {
+            "type": "string"
+          },
+          "storageRecordIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "reversalFundBatchIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "totalCostCny": {
+            "type": "string"
+          },
+          "appliedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "reversalId",
+          "salesOrderId",
+          "salesOrderNo",
+          "orderStatus",
+          "fulfillmentStatus",
+          "storageRecordIds",
+          "reversalFundBatchIds",
+          "totalCostCny",
+          "appliedAt"
+        ]
+      },
       "SalesOrderStatusRequestDto": {
         "type": "object",
         "properties": {
@@ -140145,7 +140878,8 @@
             "type": "string",
             "enum": [
               "RELEASE",
-              "CLAIM"
+              "CLAIM",
+              "RELEASE_REVERSAL"
             ]
           },
           "amountCny": {
@@ -149929,7 +150663,9 @@
               "SLH_RECONCILIATION_LOADING_ITEM_FIXED",
               "SLH_RECONCILIATION_SALES_AMOUNT_ADJUSTED",
               "SLH_RECONCILIATION_ISSUE_HELD",
-              "SLH_RECONCILIATION_ISSUE_RESOLVED"
+              "SLH_RECONCILIATION_ISSUE_RESOLVED",
+              "SALES_ORDER_TERMINATION_REVERSED",
+              "SHIPMENT_STORAGE_VOIDED"
             ]
           },
           "outcome": {

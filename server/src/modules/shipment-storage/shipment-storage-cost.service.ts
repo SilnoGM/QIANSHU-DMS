@@ -1,6 +1,8 @@
 import { createHash, randomUUID } from 'node:crypto'
 
-import { Injectable } from '@nestjs/common'
+import { HttpStatus, Injectable } from '@nestjs/common'
+
+import { ApiException } from '../../infrastructure/http/api.exception'
 
 import { Prisma, type Prisma as PrismaTypes } from '../../generated/prisma/client'
 import {
@@ -9,16 +11,19 @@ import {
   AuditOutcome,
 } from '../../generated/prisma/enums'
 import { AuditService } from '../audit/audit.service'
-import { FundPostingService } from '../fund-accounts/application/fund-posting.contract'
+import { FundPostingService, type FundPostingResult } from '../fund-accounts/application/fund-posting.contract'
 import { truncateFundSourceText } from '../fund-accounts/application/fund-source-snapshot'
 
 export const SHIPMENT_STORAGE_FUND_SOURCE = 'SHIPMENT_STORAGE'
 export const SHIPMENT_STORAGE_RELEASE_CONSUMER = 'SHIPMENT_STORAGE.RELEASE'
 export const SHIPMENT_STORAGE_CLAIM_CONSUMER = 'SHIPMENT_STORAGE.CLAIM'
+/// 撤销终止专用：只允许冲正释放成本，不允许冲正认领成本。
+export const SHIPMENT_STORAGE_RELEASE_VOID_CONSUMER = 'SHIPMENT_STORAGE.RELEASE_VOID'
 export const SHIPMENT_STORAGE_RELEASE_POSTING_TYPE = 'SHIPMENT_STORAGE_RELEASE'
 export const SHIPMENT_STORAGE_CLAIM_POSTING_TYPE = 'SHIPMENT_STORAGE_CLAIM'
 
-export type ShipmentCostDirection = 'RELEASE' | 'CLAIM'
+export type ShipmentCostTransferDirection = 'RELEASE' | 'CLAIM'
+export type ShipmentCostDirection = ShipmentCostTransferDirection | 'RELEASE_REVERSAL'
 
 /** 成本快照只信任释放时冻结的采购 + 包装合计，不读实时采购金额。 */
 export function totalCostFromSnapshot(snapshot: Prisma.JsonValue): string {
@@ -49,6 +54,20 @@ export interface ShipmentCostTransferResult {
   readonly batchId: string
 }
 
+export interface ShipmentCostReleaseReversalInput {
+  readonly storageRecordId: string
+  readonly shipmentId: string
+  readonly shipmentNo: string | null
+  readonly amountCny: string
+  readonly originalBatchIds: readonly string[]
+  readonly reason: string
+}
+
+export interface ShipmentCostReleaseReversalResult {
+  readonly amountCny: string
+  readonly batchIds: readonly string[]
+}
+
 function payloadHash(payload: unknown): Uint8Array<ArrayBuffer> {
   const digest = createHash('sha256').update(JSON.stringify(payload), 'utf8').digest()
   const result = new Uint8Array(new ArrayBuffer(digest.byteLength))
@@ -73,7 +92,7 @@ export class ShipmentStorageCostService {
   async transfer(
     transaction: PrismaTypes.TransactionClient,
     context: ShipmentCostTransferContext,
-    direction: ShipmentCostDirection,
+    direction: ShipmentCostTransferDirection,
     input: ShipmentCostTransferInput,
   ): Promise<ShipmentCostTransferResult | null> {
     const amount = new Prisma.Decimal(input.amountCny).toDecimalPlaces(2)
@@ -197,5 +216,140 @@ export class ShipmentStorageCostService {
       },
     })
     return { amountCny: amount.toFixed(2), batchId: posting.batchId }
+  }
+
+  /**
+   * 撤销终止时全额冲正释放成本。
+   *
+   * 必须与寄仓记录 VOIDED、归属恢复和销售单重开同事务：先锁原资金批次并生成
+   * REVERSAL 批次，再写 RELEASE_REVERSAL 成本事件；任何一个原批次不是
+   * SHIPMENT_STORAGE_RELEASE 或金额合计不匹配，整笔回滚。
+   */
+  async reverseRelease(
+    transaction: PrismaTypes.TransactionClient,
+    context: ShipmentCostTransferContext,
+    input: ShipmentCostReleaseReversalInput,
+  ): Promise<ShipmentCostReleaseReversalResult | null> {
+    const amount = new Prisma.Decimal(input.amountCny).toDecimalPlaces(2)
+    if (amount.lessThanOrEqualTo(0)) return null
+
+    const originalBatchIds = [...new Set(input.originalBatchIds)].sort()
+    if (originalBatchIds.length === 0) {
+      throw new ApiException(
+        HttpStatus.CONFLICT,
+        'SHIPMENT_STORAGE_COST_STATE_CHANGED',
+        '寄仓成本缺少原始资金批次，无法冲正',
+      )
+    }
+
+    const originals = await transaction.fundPostingBatch.findMany({
+      where: { id: { in: originalBatchIds } },
+      select: {
+        id: true,
+        kind: true,
+        businessSourceCodeSnapshot: true,
+        postingTypeCodeSnapshot: true,
+        businessAmount: true,
+      },
+      orderBy: { id: 'asc' },
+    })
+    if (originals.length !== originalBatchIds.length) {
+      throw new ApiException(
+        HttpStatus.CONFLICT,
+        'SHIPMENT_STORAGE_COST_STATE_CHANGED',
+        '寄仓成本原始资金批次不存在或已被清理',
+      )
+    }
+    const originalTotal = originals.reduce(
+      (sum, batch) => sum.plus(batch.businessAmount),
+      new Prisma.Decimal(0),
+    )
+    if (!originalTotal.equals(amount)) {
+      throw new ApiException(
+        HttpStatus.CONFLICT,
+        'SHIPMENT_STORAGE_COST_STATE_CHANGED',
+        '寄仓成本金额与原始资金批次不一致',
+      )
+    }
+
+    const fundContext = {
+      actorUserId: context.actorUserId,
+      consumerCode: SHIPMENT_STORAGE_RELEASE_VOID_CONSUMER,
+      requestId: context.requestId,
+      sourceCode: SHIPMENT_STORAGE_FUND_SOURCE,
+    }
+    const postings: FundPostingResult[] = []
+    for (const original of originals) {
+      if (
+        original.kind !== 'BUSINESS'
+        || original.businessSourceCodeSnapshot !== SHIPMENT_STORAGE_FUND_SOURCE
+        || original.postingTypeCodeSnapshot !== SHIPMENT_STORAGE_RELEASE_POSTING_TYPE
+        || original.businessAmount.lessThanOrEqualTo(0)
+      ) {
+        throw new ApiException(
+          HttpStatus.CONFLICT,
+          'SHIPMENT_STORAGE_COST_STATE_CHANGED',
+          '寄仓成本原始资金批次不是可冲正的释放批次',
+        )
+      }
+      postings.push(await this.funds.reverseBusinessEventInTransaction(
+        transaction,
+        fundContext,
+        {
+          originalBatchId: original.id,
+          amount: original.businessAmount.toFixed(2),
+          reason: input.reason,
+          idempotencyKey: `${input.storageRecordId}:RELEASE_REVERSAL:${original.id}`,
+        },
+      ))
+    }
+
+    const reversalBatchIds = postings.map(posting => posting.batchId)
+    const transferGroupId = randomUUID()
+    await transaction.shipmentCostEvent.create({ data: {
+      storageRecordId: input.storageRecordId,
+      direction: 'RELEASE_REVERSAL',
+      transferGroupId,
+      fundPostingBatchIds: reversalBatchIds,
+      amountCny: amount,
+      legsSnapshot: {
+        format: 'shipment-cost.release-reversal.v1',
+        amountCny: amount.toFixed(2),
+        originalBatchIds,
+        reversalBatchIds,
+        entries: postings.flatMap(posting => posting.entries.map(entry => ({
+          accountTarget: entry.accountTarget,
+          direction: entry.direction,
+          amount: entry.amount,
+        }))),
+      },
+      actorUserId: context.actorUserId,
+      requestKey: randomUUID(),
+      payloadHash: payloadHash({
+        amountCny: amount.toFixed(2),
+        originalBatchIds,
+        reversalBatchIds,
+        storageRecordId: input.storageRecordId,
+      }),
+    } })
+    await this.audit.record(transaction, {
+      eventType: AuditEventType.SHIPMENT_COST_TRANSFERRED,
+      outcome: AuditOutcome.SUCCESS,
+      actorType: AuditActorType.USER,
+      actorUserId: context.actorUserId,
+      requestId: context.requestId,
+      targetType: 'SHIPMENT_STORAGE_RECORD',
+      targetId: input.storageRecordId,
+      metadata: {
+        amountCny: amount.toFixed(2),
+        direction: 'RELEASE_REVERSAL',
+        fundPostingBatchId: reversalBatchIds.join(','),
+        originalFundPostingBatchId: originalBatchIds.join(','),
+        shipmentId: input.shipmentId,
+        transferGroupId,
+        ...(input.shipmentNo === null ? {} : { shipmentNo: input.shipmentNo }),
+      },
+    })
+    return { amountCny: amount.toFixed(2), batchIds: reversalBatchIds }
   }
 }

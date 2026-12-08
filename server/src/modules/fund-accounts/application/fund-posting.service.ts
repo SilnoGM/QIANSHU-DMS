@@ -142,6 +142,8 @@ const PACKAGING_COST_PAY_CONSUMER_CODE = 'PACKAGING_COST.PAY'
 const SHIPMENT_STORAGE_SOURCE_CODE = 'SHIPMENT_STORAGE'
 const SHIPMENT_STORAGE_RELEASE_CONSUMER_CODE = 'SHIPMENT_STORAGE.RELEASE'
 const SHIPMENT_STORAGE_CLAIM_CONSUMER_CODE = 'SHIPMENT_STORAGE.CLAIM'
+/// 撤销终止只允许冲正释放成本；认领成本仍没有反向入口。
+const SHIPMENT_STORAGE_RELEASE_VOID_CONSUMER_CODE = 'SHIPMENT_STORAGE.RELEASE_VOID'
 const SHIPMENT_STORAGE_RELEASE_POSTING_TYPE = 'SHIPMENT_STORAGE_RELEASE'
 const SHIPMENT_STORAGE_CLAIM_POSTING_TYPE = 'SHIPMENT_STORAGE_CLAIM'
 const ADMIN_REVERSAL_CONSUMER_CODE = 'ADMIN_REVERSAL'
@@ -169,6 +171,8 @@ const CONTROLLED_POSTING_TYPE_BY_SOURCE_CONSUMER: Readonly<Record<string, string
     SHIPMENT_STORAGE_RELEASE_POSTING_TYPE,
   [`${SHIPMENT_STORAGE_SOURCE_CODE}/${SHIPMENT_STORAGE_CLAIM_CONSUMER_CODE}`]:
     SHIPMENT_STORAGE_CLAIM_POSTING_TYPE,
+  [`${SHIPMENT_STORAGE_SOURCE_CODE}/${SHIPMENT_STORAGE_RELEASE_VOID_CONSUMER_CODE}`]:
+    SHIPMENT_STORAGE_RELEASE_POSTING_TYPE,
   [`${PURCHASE_PAYMENT_FUND_SOURCE}/${PURCHASE_PAYMENT_PAY_CONSUMER}`]: PURCHASE_PAYMENT_POSTING_TYPE,
   [`${PURCHASE_PAYMENT_FUND_SOURCE}/${PURCHASE_PAYMENT_STOCK_PAY_CONSUMER}`]: PURCHASE_PAYMENT_POSTING_TYPE,
   [`${PURCHASE_PAYMENT_FUND_SOURCE}/${PURCHASE_PAYMENT_VOID_CONSUMER}`]: PURCHASE_PAYMENT_POSTING_TYPE,
@@ -628,6 +632,10 @@ export class FundPostingApplicationService extends FundPostingService {
     const shipmentStorage = action === 'POST' && context.sourceCode === SHIPMENT_STORAGE_SOURCE_CODE
       && [SHIPMENT_STORAGE_RELEASE_CONSUMER_CODE, SHIPMENT_STORAGE_CLAIM_CONSUMER_CODE]
         .includes(context.consumerCode)
+    // 撤销终止：只允许全额冲正 SHIPMENT_STORAGE_RELEASE，认领成本不开放反向。
+    const shipmentStorageReversal = action === 'REVERSE'
+      && context.sourceCode === SHIPMENT_STORAGE_SOURCE_CODE
+      && context.consumerCode === SHIPMENT_STORAGE_RELEASE_VOID_CONSUMER_CODE
     // 广告充值：付款按 ADVERTISING_FEE 拆两腿，作废整单反向冲正。
     const advertisingRecharge = context.sourceCode === ADVERTISING_RECHARGE_FUND_SOURCE
       && (action === 'POST'
@@ -635,7 +643,7 @@ export class FundPostingApplicationService extends FundPostingService {
         : context.consumerCode === ADVERTISING_RECHARGE_VOID_CONSUMER)
     if (!salesReceipt && !packagingPayment && !purchasePayment && !billSettlement && !billCompanyAllocation
       && !billCompanyFeeAllocation && !invoiceSettlement && !fundWithdrawal && !shipmentStorage
-      && !advertisingRecharge) {
+      && !shipmentStorageReversal && !advertisingRecharge) {
       throw postingError(FUND_POSTING_ERROR_CODES.POSTING_TYPE_NOT_ALLOWED)
     }
     return normalizeFundAccountCommandContext({

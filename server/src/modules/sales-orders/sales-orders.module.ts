@@ -13,6 +13,7 @@ import { DictionaryModule } from '../dictionaries/dictionary.module'
 import { MediaModule } from '../media/media.module'
 import { NumberingModule } from '../numbering/numbering.module'
 import { ProductsModule } from '../products/products.module'
+import { ShipmentOwnershipModule } from '../shipment-ownership/shipment-ownership.module'
 import { ShipmentStorageModule } from '../shipment-storage/shipment-storage.module'
 import { SalesOrderCommandService } from './sales-order-command.service'
 import { SalesOrderEditService } from './sales-order-edit.service'
@@ -23,6 +24,7 @@ import { SalesOrderDocumentMultipartParser } from './documents/sales-order-docum
 import { SalesOrderDocumentService } from './documents/sales-order-document.service'
 import { SalesOrderMutationService } from './sales-order-mutation.service'
 import { SalesOrderTerminationService } from './sales-order-termination.service'
+import { SalesOrderTerminationReversalService } from './sales-order-termination-reversal.service'
 import { SalesOrderProductImageService } from './products/sales-order-product-image.service'
 import { SalesOrderQueryService } from './sales-order-query.service'
 import { SalesOrdersController } from './sales-orders.controller'
@@ -37,6 +39,7 @@ import { SalesOrdersController } from './sales-orders.controller'
     NumberingModule,
     ProductsModule,
     ShipmentStorageModule,
+    ShipmentOwnershipModule,
   ],
   controllers: [SalesOrderPendingPurchaseController, SalesOrdersController, SalesReceiptController, SalesReceiptOrderController],
   // 自动进待对账服务由顺联航对账域的完成批次复用（代收回填后推进订单）。
@@ -52,6 +55,7 @@ import { SalesOrdersController } from './sales-orders.controller'
     SalesOrderAutomaticStateService,
     SalesOrderMutationService,
     SalesOrderTerminationService,
+    SalesOrderTerminationReversalService,
     SalesOrderDocumentService,
     SalesOrderProductImageService,
     {

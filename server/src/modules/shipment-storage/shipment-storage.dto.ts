@@ -451,7 +451,7 @@ export class ShipmentStorageLocationEventDto {
 }
 
 export class ShipmentStorageCostTransferDto {
-  @ApiProperty({ type: 'string', enum: ['RELEASE', 'CLAIM'] }) readonly direction!: 'RELEASE' | 'CLAIM'
+  @ApiProperty({ type: 'string', enum: ['RELEASE', 'CLAIM', 'RELEASE_REVERSAL'] }) readonly direction!: 'RELEASE' | 'CLAIM' | 'RELEASE_REVERSAL'
   @ApiProperty({ type: 'string' }) readonly amountCny!: string
   @ApiProperty({ type: 'array', items: { type: 'string' }, description: '资金动账批次号；历史或零成本可能为空' }) readonly batchNos!: readonly string[]
   @ApiProperty({ type: 'string', format: 'date-time' }) readonly occurredAt!: string
