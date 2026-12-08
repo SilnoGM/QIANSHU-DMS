@@ -777,7 +777,7 @@ export enum SlhReconciliationAutoSkipReasonDto {
   NON_TWD = 'NON_TWD',
   /** 销售订单状态不允许继续核对（草稿/已完成/取消/终止）。 */
   ORDER_STATUS_NOT_SETTLEABLE = 'ORDER_STATUS_NOT_SETTLEABLE',
-  /** 账单代收或装柜代收缺失。 */
+  /** 保留旧枚举值以兼容既有契约；空代收现按 0 参与比较，自动对账不再产生该原因。 */
   COD_MISSING = 'COD_MISSING',
   /** 组内某行装柜代收与账单代收不相等。 */
   LINE_COD_MISMATCH = 'LINE_COD_MISMATCH',
