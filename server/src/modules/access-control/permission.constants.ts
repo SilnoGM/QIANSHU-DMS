@@ -73,6 +73,7 @@ export const SALES_ORDER_PERMISSION_CODES = [
   'sales-orders:update',
   'sales-orders:payment',
   'sales-orders:document',
+  'sales-orders:reverse-termination',
 ] as const
 
 /** 财务读取、审核与纠错分别授予；不隐式附送资金管理权限。 */

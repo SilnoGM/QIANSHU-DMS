@@ -1811,6 +1811,7 @@
       "apps/qsmds-arco/src/views/home/components/HomeTargetCard.vue",
       "apps/qsmds-arco/src/views/operations/purchase-orders/purchase-order-list-payment-action.vue",
       "apps/qsmds-arco/src/views/operations/sales-orders/sales-order-terminate-modal.vue",
+      "apps/qsmds-arco/src/views/operations/sales-orders/sales-order-termination-reversal-modal.vue",
       "apps/qsmds-arco/src/views/operations/warehouse-arrivals/packaging-history-modal.vue",
       "apps/qsmds-arco/src/views/system/basic-data/numbering/numbering-rule-detail-drawer.vue",
       "apps/qsmds-arco/src/views/system/notifications/wecom.vue",
@@ -2677,6 +2678,7 @@
       "apps/qsmds-arco/src/views/operations/sales-orders/purchase-correction-modal.vue",
       "apps/qsmds-arco/src/views/operations/sales-orders/sales-order-edit-modal.vue",
       "apps/qsmds-arco/src/views/operations/sales-orders/sales-order-terminate-modal.vue",
+      "apps/qsmds-arco/src/views/operations/sales-orders/sales-order-termination-reversal-modal.vue",
       "apps/qsmds-arco/src/views/system/basic-data/dictionaries/dictionary-status-change-modal.vue",
       "apps/qsmds-arco/src/views/system/basic-data/numbering/numbering-lifecycle-modal.vue",
       "apps/qsmds-arco/src/views/system/basic-data/regions/region-status-change-modal.vue",
@@ -3603,6 +3605,7 @@
     "usages": [
       "apps/qsmds-arco/src/views/admin/fund-account-management/transactions/fund-batch-detail-drawer.vue",
       "apps/qsmds-arco/src/views/admin/fund-account-management/transactions/fund-reversal-modal.vue",
+      "apps/qsmds-arco/src/views/operations/sales-orders/sales-order-termination-reversal-modal.vue",
       "apps/qsmds-arco/src/views/workbenches/invoices/records/create.vue"
     ]
   },
