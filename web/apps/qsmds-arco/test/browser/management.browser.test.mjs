@@ -1790,6 +1790,8 @@ test('真实 Chrome 覆盖管理员用户、角色、权限与审计 UI', {
     'slh-bills:create',
     'slh-bills:read',
     'slh-bills:reconcile',
+    'slh-reconciliation:adjust-sales-amount',
+    'slh-reconciliation:fix-loading-item',
     'supplier-payment-profiles:read',
     'supplier-payment-profiles:update',
     'workbench:admin',
