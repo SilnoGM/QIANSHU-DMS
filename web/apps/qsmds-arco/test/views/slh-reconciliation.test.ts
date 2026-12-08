@@ -29,6 +29,7 @@ import {
   buildSlhReconciliationCompletionPreview,
   buildSlhReconciliationFocusValues,
   buildSlhReconciliationInFlightNotice,
+  buildSlhReconciliationInquiryText,
   buildSlhReconciliationLineItems,
   buildSlhReconciliationLoadingItemPanel,
   buildSlhReconciliationOrderSections,
@@ -665,8 +666,8 @@ test('详情页成员区：切换器独立成面板，核对焦点在下、三�
   // 三块的标题都来自各自面板模型（销售/采购区块、装柜面板、账单面板）。
   assert.match(page, /t\('slhReconciliation\.detail\.loadingItemTitle'\)/u)
   assert.match(page, /t\('slhReconciliation\.detail\.billLineTitle'\)/u)
-  // 不再有成员标题与复制入口。
-  assert.doesNotMatch(page, /membersTitle|membersCopy|copyMembers|clipboard\.writeText/u)
+  // 不再有成员标题与逐行复制入口；底部「快捷询问」是另一处页面级动作，不在此列。
+  assert.doesNotMatch(page, /membersTitle|membersCopy|copyMembers/u)
   // 批次没有冻结行时只给一句批次级说明，不让切换器空转。
   assert.match(page, /v-if="members\.length > 0"/u)
   assert.match(page, /t\(membersEmptyMessageKey\)/u)
@@ -2063,6 +2064,183 @@ test('核对焦点提示：有在途表外收款时给金额、笔数与入账�
     currentSalesOrder: salesOrderFixture({ id: 'so-b', orderNo: 'SO-B', outstandingAmount: '222000.00', inFlightReceiptAmount: '222.00', inFlightReceiptCount: 3 }),
   }))
   assert.deepEqual(transferred, { amount: '222.00', currency: 'TWD', count: 3, differenceAmount: '221778.00' })
+})
+
+test('快捷询问：按模板输出销售/装柜/账单金额，核对一致时给无差异结论', () => {
+  const member = memberFixture({
+    codAmountTwd: '165000',
+    matchedLoadingItem: {
+      ...memberFixture().matchedLoadingItem,
+      codAmountTwd: '165000',
+    },
+    salesOrder: salesOrderFixture({
+      orderNo: 'SO/20261027-00371',
+      agreedTotalAmount: '165000',
+      depositDueAmount: '0',
+      balanceDueAmount: '165000',
+      receivedAmount: '0',
+      outstandingAmount: '165000',
+      inFlightReceiptAmount: '0.00',
+      inFlightReceiptCount: 0,
+      issuerDisplayName: '孔凤来',
+    }),
+  })
+
+  assert.equal(buildSlhReconciliationInquiryText(member, [member]), [
+    '【对账异常询问】',
+    '归属人：孔凤来',
+    '',
+    '【销售信息】',
+    '销售单号：SO/20261027-00371',
+    '销售金额：TWD 165,000.00',
+    '其中约定定金：TWD 0.00，尾款：TWD 165,000.00',
+    '实际已收款：TWD 0.00，审核中水单：TWD 0.00，待收款：TWD 165,000.00',
+    '',
+    '【装柜明细行信息】',
+    '装柜代收货款：TWD 165,000.00',
+    '',
+    '【账单明细行信息】',
+    '账单代收货款：TWD 165,000.00',
+    '',
+    '【核对结果】',
+    '装柜代收货款、账单代收货款与待收款（扣除审核中水单）核对一致，未发现差异。',
+  ].join('\n'))
+})
+
+test('快捷询问：行级代收不等与组级待收差额都写明差值和方向', () => {
+  // 实际待收 2500、审核中 500 ⇒ 预期待收 2000；两行账单代收合计 2200 ⇒ 组级多 200。
+  const first = memberFixture({
+    id: 'member-a',
+    codAmountTwd: '1200',
+    matchedLoadingItem: {
+      ...memberFixture().matchedLoadingItem,
+      codAmountTwd: '1000',
+    },
+    salesOrder: salesOrderFixture({
+      outstandingAmount: '2500.00',
+      inFlightReceiptAmount: '500.00',
+      inFlightReceiptCount: 1,
+    }),
+  })
+  const second = memberFixture({
+    id: 'member-b',
+    codAmountTwd: '1000',
+    matchedLoadingItem: {
+      ...memberFixture().matchedLoadingItem,
+      codAmountTwd: '1000',
+    },
+    salesOrder: first.salesOrder,
+  })
+
+  const result = buildSlhReconciliationInquiryText(first, [first, second]).split('【核对结果】\n')[1]
+  assert.equal(result, [
+    '1. 装柜代收货款 TWD 1,000.00 ≠ 账单代收货款 TWD 1,200.00，差额 TWD 200.00（账单比装柜多）',
+    '2. 本批次该订单未入账 2 行，账单代收合计 TWD 2,200.00 ≠ 待收款 TWD 2,500.00 − 审核中水单 TWD 500.00 = TWD 2,000.00，差额 TWD 200.00（账单合计比待收款扣除审核中水单后多）',
+  ].join('\n'))
+})
+
+test('快捷询问：组级合计只算同订单未入账行，调货行取当前销售归属', () => {
+  const member = memberFixture({
+    id: 'member-a',
+    codAmountTwd: '700',
+    matchedLoadingItem: {
+      ...memberFixture().matchedLoadingItem,
+      codAmountTwd: '700',
+    },
+    salesOrder: salesOrderFixture({ id: 'so-a', orderNo: 'SO-A', outstandingAmount: '700.00' }),
+    currentSalesOrder: salesOrderFixture({
+      id: 'so-b',
+      orderNo: 'SO-B',
+      outstandingAmount: '700.00',
+      inFlightReceiptAmount: '0.00',
+      inFlightReceiptCount: 0,
+      issuerDisplayName: '李四',
+    }),
+  })
+  const posted = memberFixture({
+    id: 'member-posted',
+    codAmountTwd: '300',
+    salesOrder: member.currentSalesOrder,
+    fundPostedAt: '2026-12-07T00:00:00.000Z',
+  })
+  const otherOrder = memberFixture({
+    id: 'member-other',
+    codAmountTwd: '999',
+    salesOrder: salesOrderFixture({ id: 'so-c', orderNo: 'SO-C', outstandingAmount: '999.00' }),
+  })
+
+  const text = buildSlhReconciliationInquiryText(member, [member, posted, otherOrder])
+  assert.match(text, /归属人：李四/u)
+  assert.match(text, /销售单号：SO-B/u)
+  assert.match(text, /未发现差异/u)
+})
+
+test('快捷询问：销售来源缺失或一侧代收为空时说明无法比对，不造数', () => {
+  const member = memberFixture({
+    codAmountTwd: '500',
+    matchedLoadingItem: {
+      ...memberFixture().matchedLoadingItem,
+      codAmountTwd: null,
+    },
+    salesOrder: null,
+    currentSalesOrder: null,
+  })
+  const text = buildSlhReconciliationInquiryText(member, [member])
+
+  assert.match(text, /归属人：-/u)
+  assert.match(text, /销售单号：-/u)
+  assert.match(text, /销售金额：-/u)
+  const result = text.split('【核对结果】\n')[1]
+  assert.equal(result, [
+    '1. 装柜代收货款未填，账单代收货款 TWD 500.00，无法比对',
+    '2. 销售单来源缺失，无法比对账单代收合计与待收款',
+  ].join('\n'))
+})
+
+test('快捷询问：非台币销售单不做组级换算，零代收行按 0 计入并标注', () => {
+  const member = memberFixture({
+    id: 'member-a',
+    codAmountTwd: '500',
+    matchedLoadingItem: {
+      ...memberFixture().matchedLoadingItem,
+      codAmountTwd: '500',
+    },
+    salesOrder: salesOrderFixture({ id: 'so-my', orderNo: 'SO-MY', currencyCode: 'MYR', outstandingAmount: '5000.00' }),
+  })
+  const text = buildSlhReconciliationInquiryText(member, [member])
+  assert.match(text, /销售单币种为 MYR，与台币账单代收不是同一币种，未做金额比对/u)
+
+  // 台币订单里有一行账单未填代收：按 0 计入合计，并在组级结论里点明。
+  const withMissing = memberFixture({
+    id: 'member-a',
+    codAmountTwd: null,
+    matchedLoadingItem: {
+      ...memberFixture().matchedLoadingItem,
+      codAmountTwd: null,
+    },
+    salesOrder: salesOrderFixture({ id: 'so-twd', orderNo: 'SO-TWD', outstandingAmount: '600.00' }),
+  })
+  const sibling = memberFixture({
+    id: 'member-b',
+    codAmountTwd: '500',
+    salesOrder: withMissing.salesOrder,
+  })
+  const missingText = buildSlhReconciliationInquiryText(withMissing, [withMissing, sibling])
+  assert.match(missingText, /其中 1 行未填账单代收，按 0 计入/u)
+  assert.match(missingText, /差额 TWD 100\.00/u)
+})
+
+test('快捷询问：底部按钮接线复制文案，复制失败只提示重试', async () => {
+  const page = await readPageSource('detail.vue')
+  assert.match(page, /buildSlhReconciliationInquiryText\(member, members\.value\)/u)
+  assert.match(page, /slhReconciliation\.detail\.inquiryButton/u)
+  assert.match(page, /slhReconciliation\.detail\.inquiryCopied/u)
+  assert.match(page, /slhReconciliation\.detail\.inquiryCopyFailed/u)
+  // 复制走浏览器剪贴板，不额外发请求；失败不落日志。
+  assert.match(page, /navigator\.clipboard\?\.writeText/u)
+  for (const message of MESSAGES) {
+    assertTranslated(message.slhReconciliation.detail, ['inquiryButton', 'inquiryCopied', 'inquiryCopyFailed'])
+  }
 })
 
 test('调货翻转卡：正面乙销售、背面甲销售+采购；核对焦点改当前乙', () => {

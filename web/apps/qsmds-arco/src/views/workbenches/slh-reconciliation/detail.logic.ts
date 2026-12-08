@@ -803,6 +803,121 @@ export function buildSlhReconciliationInFlightNotice(
   }
 }
 
+/** 快捷询问里的空值占位符：与详情页 `slhBill.valueMissing` 同一写法。 */
+const INQUIRY_MISSING_TEXT = '-'
+
+/** 金额千分位：只处理定点小数字符串，不经过 Number，避免大额金额丢精度。 */
+function groupInquiryThousands(value: string): string {
+  const negative = value.startsWith('-')
+  const unsigned = negative ? value.slice(1) : value
+  const [integer, fraction] = unsigned.split('.')
+  const grouped = (integer ?? '0').replace(/\B(?=(\d{3})+(?!\d))/gu, ',')
+  return `${negative ? '-' : ''}${grouped}${fraction === undefined ? '' : `.${fraction}`}`
+}
+
+/** 快捷询问里的金额：币种码 + 两位小数 + 千分位；币种缺失时只给数字。 */
+function formatInquiryAmount(value: string, currency: string): string {
+  const amount = groupInquiryThousands(new Decimal(value).toFixed(2))
+  return currency === '' ? amount : `${currency} ${amount}`
+}
+
+/** 金额单元格：空值（本行不涉及/来源缺失）统一占位符，不回显造出来的 0。 */
+function inquiryAmount(value: string | null | undefined, currency: string): string {
+  return value === null || value === undefined || value.trim() === ''
+    ? INQUIRY_MISSING_TEXT
+    : formatInquiryAmount(value, currency)
+}
+
+/**
+ * 「快捷询问」复制文案：把当前行的销售、装柜、账单三侧金额与核对差异整理成可粘贴的纯文本。
+ *
+ * 差异口径与自动对账（slh-reconciliation-auto.logic.ts）一致：行级「装柜代收 vs 账单代收」，
+ * 组级「本批次同一销售单未入账行的账单代收合计 vs 实际待收款 − 在途表外收款」。
+ * 已入账行的 COD 已经回填进销售单收款、待收随之减少，组级合计必须排除 fundPostedAt 非空的行；
+ * 调用方传页面的 members 时已经过滤，这里再兜底一次。文案只服务人工沟通，不作为核对依据。
+ */
+export function buildSlhReconciliationInquiryText(
+  member: SlhReconciliationBatchMemberDto,
+  members: readonly SlhReconciliationBatchMemberDto[],
+): string {
+  // 调货行取当前销售归属（乙），与核对焦点、结算弹窗同一口径。
+  const sales = member.currentSalesOrder ?? member.salesOrder ?? null
+  const currency = sales?.currencyCode ?? ''
+  const orderId = sales?.id ?? null
+  const billCod = member.codAmountTwd ?? null
+  const loadingCod = member.matchedLoadingItem.codAmountTwd ?? null
+  const findings: string[] = []
+
+  if (billCod !== null && loadingCod !== null && !new Decimal(billCod).eq(loadingCod)) {
+    const difference = new Decimal(billCod).minus(loadingCod)
+    findings.push([
+      `装柜代收货款 ${formatInquiryAmount(loadingCod, 'TWD')} ≠ 账单代收货款 ${formatInquiryAmount(billCod, 'TWD')}，`,
+      `差额 ${formatInquiryAmount(difference.abs().toFixed(2), 'TWD')}（账单比装柜${difference.isNegative() ? '少' : '多'}）`,
+    ].join(''))
+  }
+  else if (billCod === null && loadingCod !== null) {
+    findings.push(`装柜代收货款 ${formatInquiryAmount(loadingCod, 'TWD')}，账单代收货款未填，无法比对`)
+  }
+  else if (billCod !== null && loadingCod === null) {
+    findings.push(`装柜代收货款未填，账单代收货款 ${formatInquiryAmount(billCod, 'TWD')}，无法比对`)
+  }
+
+  // 组级比较只算同一当前销售单、尚未入账的成员行：已入账行已经从待收里扣过，不能再计入。
+  const candidateRows = members.some(row => row.id === member.id) ? members : [...members, member]
+  const orderMembers = orderId === null
+    ? []
+    : candidateRows.filter(row => (row.currentSalesOrder ?? row.salesOrder)?.id === orderId
+      && (row.fundPostedAt ?? null) === null)
+  if (sales === null) {
+    findings.push('销售单来源缺失，无法比对账单代收合计与待收款')
+  }
+  else if (currency !== 'TWD') {
+    findings.push(`销售单币种为 ${currency}，与台币账单代收不是同一币种，未做金额比对`)
+  }
+  else {
+    const billCodTotal = orderMembers.reduce(
+      (sum, row) => sum.plus(row.codAmountTwd ?? 0),
+      new Decimal(0),
+    )
+    const expected = new Decimal(sales.outstandingAmount).minus(sales.inFlightReceiptAmount)
+    if (!billCodTotal.eq(expected)) {
+      const difference = billCodTotal.minus(expected)
+      const missingCodCount = orderMembers.filter(row => row.codAmountTwd === null).length
+      findings.push([
+        `本批次该订单未入账 ${orderMembers.length} 行，账单代收合计 ${formatInquiryAmount(billCodTotal.toFixed(2), 'TWD')} ≠ `,
+        `待收款 ${inquiryAmount(sales.outstandingAmount, currency)} − 审核中水单 ${inquiryAmount(sales.inFlightReceiptAmount, currency)} `,
+        `= ${formatInquiryAmount(expected.toFixed(2), currency)}，差额 ${formatInquiryAmount(difference.abs().toFixed(2), 'TWD')}`,
+        `（账单合计比待收款扣除审核中水单后${difference.isNegative() ? '少' : '多'}）`,
+        missingCodCount === 0 ? '' : `；其中 ${missingCodCount} 行未填账单代收，按 0 计入`,
+      ].join(''))
+    }
+  }
+
+  const resultLines = findings.length === 0
+    ? ['装柜代收货款、账单代收货款与待收款（扣除审核中水单）核对一致，未发现差异。']
+    : findings.map((finding, index) => `${index + 1}. ${finding}`)
+
+  return [
+    '【对账异常询问】',
+    `归属人：${sales?.issuerDisplayName ?? INQUIRY_MISSING_TEXT}`,
+    '',
+    '【销售信息】',
+    `销售单号：${sales?.orderNo ?? INQUIRY_MISSING_TEXT}`,
+    `销售金额：${inquiryAmount(sales?.agreedTotalAmount, currency)}`,
+    `其中约定定金：${inquiryAmount(sales?.depositDueAmount, currency)}，尾款：${inquiryAmount(sales?.balanceDueAmount, currency)}`,
+    `实际已收款：${inquiryAmount(sales?.receivedAmount, currency)}，审核中水单：${inquiryAmount(sales?.inFlightReceiptAmount, currency)}，待收款：${inquiryAmount(sales?.outstandingAmount, currency)}`,
+    '',
+    '【装柜明细行信息】',
+    `装柜代收货款：${inquiryAmount(loadingCod, 'TWD')}`,
+    '',
+    '【账单明细行信息】',
+    `账单代收货款：${inquiryAmount(billCod, 'TWD')}`,
+    '',
+    '【核对结果】',
+    ...resultLines,
+  ].join('\n')
+}
+
 /** 销售金额修正的单行预览：当前值与建议目标值并排，`changed` 决定是否提交这一行。 */
 export interface SlhSalesAmountPreviewLine {
   readonly lineId: string

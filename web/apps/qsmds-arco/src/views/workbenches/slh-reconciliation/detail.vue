@@ -20,6 +20,7 @@ import {
   buildSlhReconciliationCompletionPreview,
   buildSlhReconciliationFocusValues,
   buildSlhReconciliationInFlightNotice,
+  buildSlhReconciliationInquiryText,
   buildSlhReconciliationLineItems,
   buildSlhReconciliationLoadingItemPanel,
   buildSlhReconciliationOrderSections,
@@ -379,6 +380,27 @@ function openRecordsModal(): void {
     return
   }
   recordsOpen.value = true
+}
+
+/**
+ * 「快捷询问」：把当前行的销售、装柜、账单金额与差异写成可粘贴文本。
+ * 只读当前内存数据（不额外请求），失败只提示重试；复制内容不含任何凭据。
+ */
+async function copyInquiry(): Promise<void> {
+  const member = selectedMember.value
+  if (member === null) {
+    return
+  }
+  try {
+    if (!navigator.clipboard?.writeText) {
+      throw new Error('Clipboard API is unavailable')
+    }
+    await navigator.clipboard.writeText(buildSlhReconciliationInquiryText(member, members.value))
+    toast.success(t('slhReconciliation.detail.inquiryCopied'))
+  }
+  catch {
+    toast.error(t('slhReconciliation.detail.inquiryCopyFailed'))
+  }
 }
 
 /**
@@ -884,7 +906,7 @@ onBeforeUnmount(() => {
     </template>
     <FaFixedBar position="bottom" class="border-t border-border">
       <div class="flex flex-col gap-3 w-full md:flex-row md:items-center md:justify-end">
-        <!-- 只读的查历史放在最左：与右侧两个写动作在视觉上分开。 -->
+        <!-- 只读的查历史放在最左：与右侧的快捷询问和两个核对动作在视觉上分开。 -->
         <FaButton
           variant="outline"
           class="w-full md:mr-auto sm:w-auto"
@@ -892,6 +914,14 @@ onBeforeUnmount(() => {
           @click="openRecordsModal"
         >
           {{ t('slhReconciliation.detail.viewRecords') }}
+        </FaButton>
+        <FaButton
+          variant="outline"
+          class="w-full sm:w-auto"
+          :disabled="selectedMember === null"
+          @click="copyInquiry"
+        >
+          <FaIcon name="i-lucide:message-square-text" aria-hidden="true" />{{ t('slhReconciliation.detail.inquiryButton') }}
         </FaButton>
         <FaButton
           variant="destructive"
