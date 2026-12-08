@@ -2072,6 +2072,7 @@ test('快捷询问：按模板输出销售/装柜/账单金额，核对一致时
     matchedLoadingItem: {
       ...memberFixture().matchedLoadingItem,
       codAmountTwd: '165000',
+      oceanShippingMarkText: 'J-061508',
     },
     salesOrder: salesOrderFixture({
       orderNo: 'SO/20261027-00371',
@@ -2089,17 +2090,16 @@ test('快捷询问：按模板输出销售/装柜/账单金额，核对一致时
   assert.equal(buildSlhReconciliationInquiryText(member, [member]), [
     '【对账异常询问】',
     '归属人：孔凤来',
+    '装柜唛头：J-061508',
     '',
     '【销售信息】',
     '销售单号：SO/20261027-00371',
     '销售金额：TWD 165,000.00',
     '其中约定定金：TWD 0.00，尾款：TWD 165,000.00',
-    '实际已收款：TWD 0.00，审核中水单：TWD 0.00，待收款：TWD 165,000.00',
+    '审核中水单：TWD 0.00，实际已收款：TWD 0.00，待收款：TWD 165,000.00',
     '',
-    '【装柜明细行信息】',
+    '【代收款信息】',
     '装柜代收货款：TWD 165,000.00',
-    '',
-    '【账单明细行信息】',
     '账单代收货款：TWD 165,000.00',
     '',
     '【核对结果】',
@@ -2188,6 +2188,7 @@ test('快捷询问：销售来源缺失或一侧代收为空时说明无法比�
   const text = buildSlhReconciliationInquiryText(member, [member])
 
   assert.match(text, /归属人：-/u)
+  assert.match(text, /装柜唛头：-/u)
   assert.match(text, /销售单号：-/u)
   assert.match(text, /销售金额：-/u)
   const result = text.split('【核对结果】\n')[1]

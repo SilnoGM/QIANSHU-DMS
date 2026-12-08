@@ -821,6 +821,13 @@ function formatInquiryAmount(value: string, currency: string): string {
   return currency === '' ? amount : `${currency} ${amount}`
 }
 
+/** 文本单元格：空串与缺失同义，统一占位符。 */
+function inquiryText(value: string | null | undefined): string {
+  return value === null || value === undefined || value.trim() === ''
+    ? INQUIRY_MISSING_TEXT
+    : value
+}
+
 /** 金额单元格：空值（本行不涉及/来源缺失）统一占位符，不回显造出来的 0。 */
 function inquiryAmount(value: string | null | undefined, currency: string): string {
   return value === null || value === undefined || value.trim() === ''
@@ -899,18 +906,17 @@ export function buildSlhReconciliationInquiryText(
 
   return [
     '【对账异常询问】',
-    `归属人：${sales?.issuerDisplayName ?? INQUIRY_MISSING_TEXT}`,
+    `归属人：${inquiryText(sales?.issuerDisplayName)}`,
+    `装柜唛头：${inquiryText(member.matchedLoadingItem.oceanShippingMarkText)}`,
     '',
     '【销售信息】',
-    `销售单号：${sales?.orderNo ?? INQUIRY_MISSING_TEXT}`,
+    `销售单号：${inquiryText(sales?.orderNo)}`,
     `销售金额：${inquiryAmount(sales?.agreedTotalAmount, currency)}`,
     `其中约定定金：${inquiryAmount(sales?.depositDueAmount, currency)}，尾款：${inquiryAmount(sales?.balanceDueAmount, currency)}`,
-    `实际已收款：${inquiryAmount(sales?.receivedAmount, currency)}，审核中水单：${inquiryAmount(sales?.inFlightReceiptAmount, currency)}，待收款：${inquiryAmount(sales?.outstandingAmount, currency)}`,
+    `审核中水单：${inquiryAmount(sales?.inFlightReceiptAmount, currency)}，实际已收款：${inquiryAmount(sales?.receivedAmount, currency)}，待收款：${inquiryAmount(sales?.outstandingAmount, currency)}`,
     '',
-    '【装柜明细行信息】',
+    '【代收款信息】',
     `装柜代收货款：${inquiryAmount(loadingCod, 'TWD')}`,
-    '',
-    '【账单明细行信息】',
     `账单代收货款：${inquiryAmount(billCod, 'TWD')}`,
     '',
     '【核对结果】',
