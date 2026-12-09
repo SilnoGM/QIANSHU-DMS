@@ -75,6 +75,7 @@ import { getPurchaseOrderApiFailure } from '../purchase-orders/purchase-order-li
 import PurchaseCorrectionModal from './purchase-correction-modal.vue'
 import SalesOrderCancelModal from './sales-order-cancel-modal.vue'
 import { getSalesOrderCancelBlockedReason } from './sales-order-cancel.logic'
+import SalesOrderCloseoutModal from './sales-order-closeout-modal.vue'
 import { getSalesOrderApiFailure, isSalesOrderAbortError } from './sales-order-create.logic'
 import SalesOrderDetailDrawer from './sales-order-detail-drawer.vue'
 import SalesOrderEditModal from './sales-order-edit-modal.vue'
@@ -181,6 +182,8 @@ const listError = ref('')
 const requestId = ref<string>()
 const detailVisible = ref(false)
 const detailOrder = shallowRef<SalesOrderListItemDto | null>(null)
+const closeoutModalVisible = ref(false)
+const closeoutOrder = shallowRef<SalesOrderListItemDto | null>(null)
 const currencyModalVisible = ref(false)
 const selectedCurrency = ref<SalesOrderCurrencyCode | null>(null)
 const recordsModalVisible = ref(false)
@@ -314,7 +317,8 @@ const actionColumn = computed<QsGenericTableActionColumn>(() => {
       actions.push({ chars: 2, kind: 'text' }, { chars: 2, kind: 'text' })
     }
     else {
-      actions.push({ chars: 2, kind: 'text' })
+      // 只读角色：行内详情 + 已完成行「结单核算」下拉，宽度按最大可能按钮集合预留。
+      actions.push({ chars: 2, kind: 'text' }, { kind: 'icon' })
     }
   }
   else {
@@ -640,15 +644,35 @@ function handlePurchaseCorrected(): void {
   scheduleQueryRefresh(true)
 }
 
+/**
+ * 更多菜单同时服务「有编辑权限」与「只读」两种角色：
+ * - 有 `sales-orders:update` 时详情只出现在菜单里（桌面端没有独立详情按钮）；
+ * - 只读角色保留行内详情按钮，菜单里只有已完成订单的结单核算。
+ * 结单核算只读且复用 `sales-orders:read`，所以在已完成行对读权限用户也可见。
+ */
 function detailMenuItems(order: SalesOrderListItemDto): ActionMenuItem[][] {
-  const items: ActionMenuItem[] = [{ label: '详情', handle: () => openSalesOrderDetail(order) }]
+  const items: ActionMenuItem[] = []
+  if (canUpdateProducts.value && canCancelOrders.value) {
+    items.push({ label: '详情', handle: () => openSalesOrderDetail(order) })
+  }
+  if (order.orderStatus === 'COMPLETED') {
+    items.push({
+      label: '结单核算',
+      handle: () => openSalesOrderCloseout(order),
+    })
+  }
   if (canTerminateOrder(order)) {
     items.push({ label: '终止', handle: () => openSalesOrderTerminate(order) })
   }
   if (canReverseTerminationOrder(order)) {
     items.push({ label: '撤销终止', handle: () => openSalesOrderTerminationReversal(order) })
   }
-  return [items]
+  return items.length === 0 ? [] : [items]
+}
+
+function openSalesOrderCloseout(order: SalesOrderListItemDto): void {
+  closeoutOrder.value = { ...order }
+  closeoutModalVisible.value = true
 }
 
 /** 行内“编辑”打开统一编辑弹窗；客户、出单信息与产品都在同一弹窗内完成。 */
@@ -1516,7 +1540,7 @@ onBeforeUnmount(() => {
                 详情
               </FaButton>
               <FaDropdown
-                v-if="canUpdateProducts && canCancelOrders"
+                v-if="detailMenuItems(row).length > 0"
                 :items="detailMenuItems(row)"
                 align="end"
               >
@@ -2327,6 +2351,12 @@ onBeforeUnmount(() => {
       v-model="correctionModalVisible"
       :order="correctionOrder"
       @corrected="handlePurchaseCorrected"
+    />
+
+    <SalesOrderCloseoutModal
+      v-model="closeoutModalVisible"
+      :order="closeoutOrder"
+      :currencies="currencyCatalog.currencies.value"
     />
 
     <SalesOrderRecordsModal

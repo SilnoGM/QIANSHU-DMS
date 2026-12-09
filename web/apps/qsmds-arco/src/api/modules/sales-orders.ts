@@ -6,6 +6,7 @@ import type {
   PurchaseCorrectionRequestDto,
   PurchaseCorrectionResultDto,
   SalesOrderCalendarDto,
+  SalesOrderCloseoutDto,
   SalesOrderDeliveryReceiptRequestDto,
   SalesOrderDetailDto,
   SalesOrderEditContextDto,
@@ -206,6 +207,12 @@ export function createSalesOrdersApi(client: AxiosInstance) {
     getById: (salesOrderId: string, signal: AbortSignal) =>
       client.get<SalesOrderDetailDto>(
         `sales-orders/${encodeURIComponent(salesOrderId)}`,
+        { errorPresentation: 'local', signal },
+      ),
+    /** 结单核算：销售/采购/收款/结算四段一次取回，只读。 */
+    closeout: (salesOrderId: string, signal: AbortSignal) =>
+      client.get<SalesOrderCloseoutDto>(
+        `sales-orders/${encodeURIComponent(salesOrderId)}/closeout`,
         { errorPresentation: 'local', signal },
       ),
     updatePaymentTerms: (

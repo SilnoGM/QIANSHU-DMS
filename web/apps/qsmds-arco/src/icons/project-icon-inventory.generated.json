@@ -1500,6 +1500,7 @@
     "usages": [
       "apps/qsmds-arco/src/views/admin/fund-account-management/transactions/fund-reversal-modal.vue",
       "apps/qsmds-arco/src/views/component_library/business/sales-order-products-editor-modal.vue",
+      "apps/qsmds-arco/src/views/operations/sales-orders/sales-order-closeout-modal.vue",
       "apps/qsmds-arco/src/views/system/basic-data/exchange-rates/exchange-rate-form-modal.vue",
       "apps/qsmds-arco/src/views/system/basic-data/exchange-rates/index.vue",
       "apps/qsmds-arco/src/views/workbenches/sea-express/index.vue",
@@ -4188,6 +4189,7 @@
       "apps/qsmds-arco/src/views/component_library/basic/components/QsToastShowcase.vue",
       "apps/qsmds-arco/src/views/component_library/basic/money-input.vue",
       "apps/qsmds-arco/src/views/component_library/business/components/ProductSelectorShowcase.vue",
+      "apps/qsmds-arco/src/views/operations/sales-orders/sales-order-closeout-modal.vue",
       "apps/qsmds-arco/src/views/system/basic-data/dictionaries/dictionary-status-change-modal.vue",
       "apps/qsmds-arco/src/views/system/basic-data/numbering/index.vue",
       "apps/qsmds-arco/src/views/system/basic-data/numbering/numbering-lifecycle-modal.vue",
