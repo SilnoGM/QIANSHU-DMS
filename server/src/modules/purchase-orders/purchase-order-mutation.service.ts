@@ -1135,16 +1135,27 @@ export class PurchaseOrderMutationService {
         '已有有效付款的采购订单不能取消',
       )
     }
-    // 纠正已经清空发货/到仓事实；把仍停在已发货的履约状态收回到备货，
+    // 已完成采购单的 DB CHECK 要求 COMPLETED ⇒ SIGNED + PAID；若先回退履约状态，
+    // 会写出 COMPLETED + PREPARING 的非法中间行。必须先取消采购单，再回退履约状态。
+    const resetFulfillment = (
+      order.orderStatus === 'CONFIRMED' || order.orderStatus === 'COMPLETED'
+    ) && (
+      order.fulfillmentStatus === 'PARTIALLY_SHIPPED'
+      || order.fulfillmentStatus === 'SHIPPED'
+      || order.fulfillmentStatus === 'SIGNED'
+    )
+    const originalFulfillmentStatus = order.fulfillmentStatus
+    await this.closePurchaseOrderAsCancelled(
+      transaction,
+      order,
+      trusted,
+      reason,
+      null,
+      { recalculateCoverage: false },
+    )
+    // 取消后 COMPLETED 约束已不适用；把仍停在已发货的履约状态收回到备货，
     // 避免取消后的采购单继续显示 SHIPPED。
-    if (
-      (order.orderStatus === 'CONFIRMED' || order.orderStatus === 'COMPLETED')
-      && (
-        order.fulfillmentStatus === 'PARTIALLY_SHIPPED'
-        || order.fulfillmentStatus === 'SHIPPED'
-        || order.fulfillmentStatus === 'SIGNED'
-      )
-    ) {
+    if (resetFulfillment) {
       await transaction.purchaseOrder.update({
         where: { id: order.id },
         data: { fulfillmentStatus: 'PREPARING', version: { increment: 1 } },
@@ -1152,7 +1163,7 @@ export class PurchaseOrderMutationService {
       await transaction.purchaseOrderStatusHistory.create({ data: {
         purchaseOrderId: order.id,
         dimension: 'FULFILLMENT',
-        fromStatus: order.fulfillmentStatus,
+        fromStatus: originalFulfillmentStatus,
         toStatus: 'PREPARING',
         reason: '误建采购链纠正，清除发货与到仓事实',
         changedByUserId: trusted.actorUserId,
@@ -1162,20 +1173,12 @@ export class PurchaseOrderMutationService {
         targetId: order.id,
         metadata: {
           automatic: true,
-          fromStatus: order.fulfillmentStatus,
+          fromStatus: originalFulfillmentStatus,
           toStatus: 'PREPARING',
           trigger: 'PURCHASE_CHAIN_CORRECTION',
         },
       })
     }
-    await this.closePurchaseOrderAsCancelled(
-      transaction,
-      order,
-      trusted,
-      reason,
-      null,
-      { recalculateCoverage: false },
-    )
   }
 
   /**

@@ -98,10 +98,12 @@ export async function createPackagingCostHarness(options: { nativeImageProbe?: b
      * 一个销售订单可以拆成多个货件：`partCount` 控制货件数，`salesLineQuantity` 控制销售行数量。
      * 两者默认相等（采购与销售数量对齐）；用例要验证「销售行未被完全覆盖」时传更大的 `salesLineQuantity`。
      */
-    async function shipment(options: { received?: boolean, salesLinked?: boolean, ownerUserId?: string, partCount?: number, salesLineQuantity?: number } = {}) {
+    async function shipment(options: { received?: boolean, salesLinked?: boolean, ownerUserId?: string, partCount?: number, salesLineQuantity?: number, zeroAmount?: boolean } = {}) {
       const input = await customInput(fixture)
       const partCount = options.partCount ?? 1, lineQuantity = options.salesLineQuantity ?? partCount
-      const lineAmount = String(10 * lineQuantity)
+      // 0 元单用于复现「审核即 PAID、入仓即 COMPLETED、全程无付款记录」的采购链。
+      const unitPrice = options.zeroAmount === true ? '0' : '10'
+      const lineAmount = String(Number(unitPrice) * lineQuantity)
       const source = options.salesLinked === false ? null : await prisma.salesOrder.create({ data: {
         orderNo: `PKG-SO-${randomUUID()}`, createIdempotencyKeyHash: randomBytes(32),
         createRequestFingerprintHash: randomBytes(32), orderDate: new Date('2026-09-07'),
@@ -113,12 +115,17 @@ export async function createPackagingCostHarness(options: { nativeImageProbe?: b
         lineSubtotalAmount: lineAmount, agreedTotalAmount: lineAmount, depositDueAmount: '0', balanceDueAmount: lineAmount,
         orderStatus: 'CONFIRMED', fulfillmentStatus: 'PENDING', paymentStatus: 'UNPAID',
         lines: { create: { lineNumber: 1, lineType: 'CUSTOM', productNameSnapshot: 'Custom item',
-          actualUnitPriceAmount: '10', quantity: lineQuantity, lineTotalAmount: lineAmount } },
+          actualUnitPriceAmount: unitPrice, quantity: lineQuantity, lineTotalAmount: lineAmount } },
       }, include: { lines: true } })
-      const id = await createCommands(fixture).create(fixture.context(), source === null ? input : {
+      const id = await createCommands(fixture).create(fixture.context(), source === null ? {
+        ...input,
+        lines: [{ ...input.lines[0], referencePurchaseUnitPriceAmount: unitPrice, actualPurchaseUnitPriceAmount: unitPrice }],
+        purchaseTotalAmount: lineAmount, balanceDueAmount: lineAmount,
+      } : {
         ...input, purchaseType: 'SALES_LINKED', salesOrderId: source.id,
         parts: Array.from({ length: partCount }, () => ({ key: randomUUID(), items: [{ lineNumber: 1, quantity: 1 }] })),
-        lines: [{ ...input.lines[0], quantity: lineQuantity, sourceSalesOrderLineId: source.lines[0].id }],
+        lines: [{ ...input.lines[0], quantity: lineQuantity, sourceSalesOrderLineId: source.lines[0].id,
+          referencePurchaseUnitPriceAmount: unitPrice, actualPurchaseUnitPriceAmount: unitPrice }],
         purchaseTotalAmount: lineAmount, balanceDueAmount: lineAmount,
       })
       await createReviewMutations(fixture).review(fixture.context(), id, await prepareImageReview(fixture, id))
