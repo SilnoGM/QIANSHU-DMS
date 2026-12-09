@@ -1341,7 +1341,7 @@ onBeforeUnmount(() => {
                   <p class="text-sm text-muted-foreground">
                     {{ t('salesReceipt.legacy') }}
                   </p>
-                  <FaButton v-if="!payment.voidedAt && detail.orderStatus !== 'COMPLETED' && auth('sales-receipts:void') && legacyVoidId !== payment.id" variant="outline" :disabled="actionLocked" @click="legacyVoidId = payment.id; legacyVoidReason = ''; legacyVoidError = ''">
+                  <FaButton v-if="!payment.voidedAt && auth('sales-receipts:void') && legacyVoidId !== payment.id" variant="outline" :disabled="actionLocked" @click="legacyVoidId = payment.id; legacyVoidReason = ''; legacyVoidError = ''">
                     {{ t('salesReceipt.void') }}
                   </FaButton>
                   <div v-if="legacyVoidId === payment.id" class="space-y-3">

@@ -54,6 +54,7 @@
   "salesReceipt.voided": "Receipt voided",
   "salesReceipt.previewHint": "Approval uses the effective exchange rate and settlement rule. Configuration changes require a new confirmation.",
   "salesReceipt.voidHint": "Reverse the original entries in full, using their original amounts. Negative balances are allowed. This does not refund the customer.",
+  "salesReceipt.voidReopenHint": "This order is completed. If it is no longer fully paid after the reversal, it returns to pending reconciliation.",
   "salesReceipt.debit": "Debit",
   "salesReceipt.credit": "Credit",
   "salesReceipt.reason": "Reason / Note",

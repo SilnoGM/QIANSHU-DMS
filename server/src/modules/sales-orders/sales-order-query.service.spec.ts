@@ -350,22 +350,27 @@ describe('SalesOrderQueryService list summaries', () => {
     fixture.listRow.orderStatus = 'PENDING_RECONCILIATION'
     fixture.listRow.fulfillmentStatus = 'SIGNED'
     fixture.listRow.paymentStatus = 'PAID'
-    fixture.slhReconciliationBatchLine.findMany.mockResolvedValue([{
-      batchId: 'batch-1',
-      reconciledAt: null,
-      batch: { completedAt: null },
-      matchedLoadingItem: { shipment: { purchaseOrder: { salesOrderId: SALES_ORDER_ID } } },
-    }])
 
+    // 未被账单覆盖：等待账单对账。
     const page = await fixture.service.list({ page: 1, pageSize: 20 })
-
     expect(page.items[0]?.completionHold).toEqual({
-      reason: 'RECONCILIATION_IN_PROGRESS',
-      pendingBatchCount: 1,
-      unreconciledMemberCount: 1,
+      reason: 'AWAITING_RECONCILIATION_COVERAGE',
+      pendingBatchCount: 0,
+      unreconciledMemberCount: 0,
     })
     // 对账覆盖按当页订单一次性读取，不随行数增长。
     expect(fixture.slhReconciliationBatchLine.findMany).toHaveBeenCalledTimes(1)
+
+    // 已被账单覆盖（有效结算或当前归属）：不再显示停留原因，会被自动推进到已完成。
+    const covered = createListFixture()
+    covered.listRow.orderStatus = 'PENDING_RECONCILIATION'
+    covered.listRow.fulfillmentStatus = 'SIGNED'
+    covered.listRow.paymentStatus = 'PAID'
+    covered.slhReconciliationBatchLine.findMany.mockResolvedValue([{
+      settlements: [{ salesOrderId: SALES_ORDER_ID }],
+      matchedLoadingItem: { shipment: null },
+    }])
+    expect((await covered.service.list({ page: 1, pageSize: 20 })).items[0]?.completionHold).toBeNull()
 
     // 非待对账订单不读取对账覆盖。
     const confirmed = createListFixture()

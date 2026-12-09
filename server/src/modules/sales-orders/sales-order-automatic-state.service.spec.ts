@@ -1,27 +1,35 @@
 import type { Prisma } from '../../generated/prisma/client'
 import type { AuditService } from '../audit/audit.service'
+import type { SystemNotificationService } from '../notifications/system-notification.service'
 import {
   SalesOrderAutomaticStateService,
 } from './sales-order-automatic-state.service'
 
 const ACTOR_ID = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
 const SALES_ORDER_ID = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'
-const SETTLED_AT = new Date('2026-10-13T03:00:00.000Z')
 
 /**
- * 对账成员行的读取替身：完成判定（口径 R3）只看「有没有成员行」与
- * 「成员行所属批次是否都已结束」，因此这里只造这两维事实。
+ * 对账成员行的读取替身：覆盖判定只看「有效结算归属」与「当前货件归属」，
+ * 不再看批次是否结束。默认造一条结算给本订单的成员行。
  */
 function memberRow(overrides: {
-  readonly batchId?: string
-  readonly completedAt?: Date | null
+  readonly settledOrderIds?: readonly string[]
+  readonly ownerSalesOrderId?: string | null
 } = {}) {
+  const settledOrderIds = overrides.settledOrderIds ?? [SALES_ORDER_ID]
+  const ownerSalesOrderId = overrides.ownerSalesOrderId === undefined ? null : overrides.ownerSalesOrderId
   return {
-    batchId: overrides.batchId ?? 'batch-1',
-    reconciledAt: SETTLED_AT,
-    batch: { completedAt: overrides.completedAt === undefined ? SETTLED_AT : overrides.completedAt },
+    settlements: settledOrderIds.map(salesOrderId => ({ salesOrderId })),
     matchedLoadingItem: {
-      shipment: { purchaseOrder: { salesOrderId: SALES_ORDER_ID } },
+      shipment: ownerSalesOrderId === null
+        ? null
+        : {
+            ownershipCurrent: {
+              ownerType: 'SALES_ORDER',
+              ownerSalesOrderId,
+              state: 'ACTIVE',
+            },
+          },
     },
   }
 }
@@ -31,6 +39,7 @@ function setup(overrides: {
   readonly orderStatus?: 'CONFIRMED' | 'PENDING_RECONCILIATION' | 'COMPLETED' | 'CANCELLED'
   readonly paymentStatus?: 'PARTIALLY_PAID' | 'PAID'
   readonly memberRows?: readonly ReturnType<typeof memberRow>[]
+  readonly notifications?: { publish: jest.Mock }
 } = {}) {
   const transaction = {
     salesOrder: {
@@ -58,11 +67,16 @@ function setup(overrides: {
   const audit = {
     record: jest.fn<Promise<unknown>, [unknown, unknown]>().mockResolvedValue({}),
   }
+  const notifications = overrides.notifications ?? {
+    publish: jest.fn<Promise<unknown>, [unknown, unknown]>().mockResolvedValue({}),
+  }
   const service = new SalesOrderAutomaticStateService(
     audit as unknown as AuditService,
+    notifications as unknown as SystemNotificationService,
   )
   return {
     audit,
+    notifications,
     service,
     transaction,
     transactionClient: transaction as unknown as Prisma.TransactionClient,
@@ -118,11 +132,11 @@ describe('SalesOrderAutomaticStateService', () => {
         },
       }),
     )
-    // 没有任何对账成员行：对账未完结（口径 R3），不能自动完成。
+    // 没有任何对账成员行：未被账单覆盖，不能自动完成。
     expect(fixture.transaction.salesOrder.update).toHaveBeenCalledTimes(1)
   })
 
-  it('completes a reconciliation order once every covering batch has ended', async () => {
+  it('completes a reconciliation order once it is covered by a bill, even if the batch is still open', async () => {
     const fixture = setup({
       orderStatus: 'PENDING_RECONCILIATION',
       memberRows: [memberRow()],
@@ -162,10 +176,26 @@ describe('SalesOrderAutomaticStateService', () => {
         },
       }),
     )
+    expect(fixture.notifications.publish).toHaveBeenCalledTimes(1)
+  })
+
+  it('treats an unreconciled member line with current ownership as coverage', async () => {
+    // 还没核对/结算的成员行：按货件当前归属判定覆盖。
+    const fixture = setup({
+      orderStatus: 'PENDING_RECONCILIATION',
+      memberRows: [memberRow({ settledOrderIds: [], ownerSalesOrderId: SALES_ORDER_ID })],
+    })
+
+    await expect(fixture.service.advanceWhenEligible(
+      fixture.transactionClient,
+      context,
+      SALES_ORDER_ID,
+      'RECONCILIATION',
+    )).resolves.toBe('COMPLETED')
   })
 
   it('runs both stages in one call when the reconciliation closes the payment gap', async () => {
-    // 代收货款回填把订单推进到已付清的场景：同一次 drain 内先入待对账、再完成。
+    // 代收货款回填把订单推进到已付清的场景：同一次调用内先入待对账、再完成。
     const fixture = setup({ memberRows: [memberRow()] })
 
     await expect(fixture.service.advanceWhenEligible(
@@ -186,24 +216,6 @@ describe('SalesOrderAutomaticStateService', () => {
     expect(fixture.transaction.salesOrderStatusHistory.create).toHaveBeenCalledTimes(2)
   })
 
-  it('keeps the order in reconciliation while a covering batch is still in progress', async () => {
-    const fixture = setup({
-      orderStatus: 'PENDING_RECONCILIATION',
-      memberRows: [memberRow({ completedAt: null })],
-    })
-
-    await expect(fixture.service.advanceWhenEligible(
-      fixture.transactionClient,
-      context,
-      SALES_ORDER_ID,
-      'RECONCILIATION',
-    )).resolves.toBe('NONE')
-
-    expect(fixture.transaction.salesOrder.update).not.toHaveBeenCalled()
-    expect(fixture.transaction.salesOrderStatusHistory.create).not.toHaveBeenCalled()
-    expect(fixture.audit.record).not.toHaveBeenCalled()
-  })
-
   it('keeps the order in reconciliation without any coverage', async () => {
     const fixture = setup({ orderStatus: 'PENDING_RECONCILIATION' })
 
@@ -217,13 +229,31 @@ describe('SalesOrderAutomaticStateService', () => {
     expect(fixture.transaction.salesOrder.update).not.toHaveBeenCalled()
   })
 
+  it('skips the completion notification when notify is false', async () => {
+    const fixture = setup({
+      orderStatus: 'PENDING_RECONCILIATION',
+      memberRows: [memberRow()],
+    })
+
+    await expect(fixture.service.advanceWhenEligible(
+      fixture.transactionClient,
+      context,
+      SALES_ORDER_ID,
+      'COMPLETION_BACKFILL',
+      { notify: false },
+    )).resolves.toBe('COMPLETED')
+
+    expect(fixture.notifications.publish).not.toHaveBeenCalled()
+    expect(fixture.transaction.salesOrderStatusHistory.create).toHaveBeenCalledTimes(1)
+  })
+
   it.each([
     { fulfillmentStatus: 'SEA_TRANSIT' as const },
     { paymentStatus: 'PARTIALLY_PAID' as const },
     { orderStatus: 'COMPLETED' as const },
     { orderStatus: 'CANCELLED' as const },
   ])('does not write when the order is ineligible: %s', async (overrides) => {
-    const fixture = setup(overrides)
+    const fixture = setup({ ...overrides, memberRows: [memberRow()] })
 
     await expect(fixture.service.advanceWhenEligible(
       fixture.transactionClient,
@@ -235,5 +265,6 @@ describe('SalesOrderAutomaticStateService', () => {
     expect(fixture.transaction.salesOrder.update).not.toHaveBeenCalled()
     expect(fixture.transaction.salesOrderStatusHistory.create).not.toHaveBeenCalled()
     expect(fixture.audit.record).not.toHaveBeenCalled()
+    expect(fixture.notifications.publish).not.toHaveBeenCalled()
   })
 })

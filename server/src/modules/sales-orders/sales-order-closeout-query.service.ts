@@ -469,7 +469,11 @@ function mapOrder(order: SalesOrderCloseoutRow): SalesOrderCloseoutDto['order'] 
     customerName: order.customerName,
     issuer,
     orderStatus: order.orderStatus,
-    completedAt: order.statusHistory[0]?.changedAt.toISOString() ?? null,
+    // 完成时间只在订单当前仍是已完成时下发：作废收款会把订单回退到待对账，
+    // 历史里的 COMPLETED 行不能被当成「现在仍已完成」的证据。
+    completedAt: order.orderStatus === 'COMPLETED'
+      ? order.statusHistory[0]?.changedAt.toISOString() ?? null
+      : null,
   }
 }
 

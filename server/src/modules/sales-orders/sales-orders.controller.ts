@@ -913,6 +913,7 @@ export class SalesOrdersController {
         'SALES_ORDER_CANCEL_HAS_PAYMENTS',
         'SALES_ORDER_CANCEL_HAS_PURCHASE_ORDERS',
         'SALES_ORDER_CANCEL_SIGNED',
+        'SALES_ORDER_COMPLETED_IS_FINAL',
         'SALES_ORDER_COMPLETION_IS_AUTOMATIC',
         'SALES_ORDER_RECONCILIATION_CONDITIONS_NOT_MET',
         'SALES_ORDER_STATUS_TRANSITION_INVALID',
@@ -1041,14 +1042,13 @@ export class SalesOrdersController {
     session: 'required', authorization: true, csrf: true, badRequest: true,
     resourceLocator: true, conflict: true, validation: true, privateNoStore: true,
     errors: [
-      { status: 409, codes: ['SALES_RECEIPT_STATE_CHANGED', 'SALES_RECEIPT_REVERSAL_CONFLICT'] },
+      { status: 409, codes: ['SALES_RECEIPT_STATE_CHANGED', 'SALES_RECEIPT_REVERSAL_CONFLICT', 'SALES_RECEIPT_VOID_COD_SETTLEMENT_UNSUPPORTED'] },
       { status: 403, codes: [...COMMON_MUTATION_FORBIDDEN_ERRORS] },
       { status: 404, codes: [
         'SALES_ORDER_NOT_FOUND',
         'SALES_ORDER_PAYMENT_NOT_FOUND',
       ] },
       { status: 422, codes: [
-        'SALES_ORDER_COMPLETED',
         'SALES_RECEIPT_POSTING_UNAVAILABLE',
         'SALES_ORDER_PAYMENT_ALREADY_VOIDED',
         'VALIDATION_FAILED',

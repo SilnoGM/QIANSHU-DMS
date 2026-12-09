@@ -18,7 +18,8 @@ describe('收款引起的付款状态变更原因', () => {
     const update = SalesReceiptService.prototype['updatePaymentStatus']
     await update.call({ automatic } as unknown as SalesReceiptService, tx as unknown as Prisma.TransactionClient,
       { actorUserId: 'actor' } as SalesOrderMutationContext,
-      { id: 'order', agreedTotalAmount: new Prisma.Decimal(100), paymentStatus: 'UNPAID' }, advance, reason)
+      { id: 'order', agreedTotalAmount: new Prisma.Decimal(100), paymentStatus: 'UNPAID', orderStatus: 'CONFIRMED' },
+      { advance }, reason)
     expect(create).toHaveBeenCalledWith({ data: { reason, dimension: 'PAYMENT', toStatus: 'PARTIALLY_PAID', fromStatus: 'UNPAID', salesOrderId: 'order', changedByUserId: 'actor' } })
   })
 })

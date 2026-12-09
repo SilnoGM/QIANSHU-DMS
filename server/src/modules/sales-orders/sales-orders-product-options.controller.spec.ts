@@ -653,9 +653,11 @@ describe('SalesOrdersController product options OpenAPI', () => {
       '/api/sales-orders/{salesOrderId}/order-status'
     ]?.patch
     const operationContract = JSON.stringify(readOperationContract(operation))
+    expect(operationContract).toContain('SALES_ORDER_COMPLETED_IS_FINAL')
     expect(operationContract).toContain('SALES_ORDER_COMPLETION_IS_AUTOMATIC')
     expect(operationContract).toContain('SALES_ORDER_RECONCILIATION_CONDITIONS_NOT_MET')
 
+    // 已完成仍会挡住继续履约与直接收款。
     for (const mutationContract of [
       readOperationContract(document.paths[
         '/api/sales-orders/{salesOrderId}/fulfillment-status'
@@ -663,12 +665,15 @@ describe('SalesOrdersController product options OpenAPI', () => {
       readOperationContract(document.paths[
         '/api/sales-orders/{salesOrderId}/payments'
       ]?.post),
-      readOperationContract(document.paths[
-        '/api/sales-orders/{salesOrderId}/payments/{paymentId}/void'
-      ]?.post),
     ]) {
       expect(JSON.stringify(mutationContract)).toContain('SALES_ORDER_COMPLETED')
     }
+    // 作废收款不再因「已完成」被拒（会回退待对账），改为拒绝代收回填来源。
+    const voidContract = JSON.stringify(readOperationContract(document.paths[
+      '/api/sales-orders/{salesOrderId}/payments/{paymentId}/void'
+    ]?.post))
+    expect(voidContract).toContain('SALES_RECEIPT_VOID_COD_SETTLEMENT_UNSUPPORTED')
+    expect(voidContract).not.toContain('SALES_ORDER_COMPLETED')
   })
 
   it('publishes independent read-authorized list preview image operations', () => {

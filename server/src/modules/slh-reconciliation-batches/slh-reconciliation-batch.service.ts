@@ -211,6 +211,26 @@ function postingOrderIdOf(member: CompletionMemberRow): string | null {
   return member.settlements[0]?.salesOrderId ?? currentOrderIdOf(member)
 }
 
+/**
+ * 批量锁定销售订单行后再推进状态：自动状态服务本身不做加锁，调用方必须持有订单行锁，
+ * 否则与收款审核/批次完成并发时会各自基于旧快照推进。锁序与既有约定一致（按 id 升序）。
+ */
+async function lockSalesOrdersForAdvance(
+  tx: Prisma.TransactionClient,
+  orderIds: readonly string[],
+): Promise<string[]> {
+  const unique = [...new Set(orderIds)].sort()
+  if (unique.length === 0) {
+    return unique
+  }
+  await tx.$queryRaw(Prisma.sql`
+    SELECT "id" FROM "sales_orders"
+    WHERE "id" IN (${Prisma.join(unique.map(orderId => Prisma.sql`${orderId}::uuid`))})
+    ORDER BY "id" FOR UPDATE
+  `)
+  return unique
+}
+
 function evaluatePostGroup(
   salesOrderId: string | null,
   members: readonly CompletionMemberRow[],
@@ -330,6 +350,41 @@ export class SlhReconciliationBatchService {
   }
 
   /**
+   * 本批次成员行归属的销售订单（与入账归组同源：有效结算优先、否则当前归属）。
+   * 覆盖/推进都以它为准，避免「钱记给 B、状态推进 A」。
+   */
+  private async batchOrderIds(tx: Prisma.TransactionClient, batchId: string): Promise<string[]> {
+    const members = await tx.slhReconciliationBatchLine.findMany({
+      where: { batchId },
+      select: {
+        settlements: { where: { status: 'ACTIVE' }, select: { salesOrderId: true } },
+        matchedLoadingItem: {
+          select: {
+            shipment: {
+              select: {
+                ownershipCurrent: { select: { ownerType: true, ownerSalesOrderId: true } },
+              },
+            },
+          },
+        },
+      },
+    })
+    const orderIds = new Set<string>()
+    for (const member of members) {
+      const settledOrderId = member.settlements[0]?.salesOrderId
+      if (settledOrderId !== undefined) {
+        orderIds.add(settledOrderId)
+        continue
+      }
+      const current = member.matchedLoadingItem.shipment?.ownershipCurrent
+      if (current?.ownerType === 'SALES_ORDER' && current.ownerSalesOrderId !== null) {
+        orderIds.add(current.ownerSalesOrderId)
+      }
+    }
+    return [...orderIds]
+  }
+
+  /**
    * 开始对账：为一张账单创建批次，并把当前匹配命中的明细行冻结为成员。
    *
    * 事务顺序即不变量顺序：幂等键 → 账单行锁 → 准入复检 → 重跑匹配 → 范围比对 → 取号 → 落库。
@@ -438,6 +493,14 @@ export class SlhReconciliationBatchService {
           targetType: 'SLH_RECONCILIATION_BATCH', targetId: batch.id,
           metadata: { batchNo: issuance.number, slhBillNo: bill.slhBillNo, memberCount: matched.length },
         })
+        // 覆盖即重算：订单只要进了账单，已签收且已付清就不应再被批次进度扣住。
+        // 新成员还没有结算，归属按货件当前销售归属判定（与 batchOrderIds 同源）。
+        for (const orderId of await lockSalesOrdersForAdvance(
+          tx,
+          await this.batchOrderIds(tx, batch.id),
+        )) {
+          await this.salesOrderStates.advanceWhenEligible(tx, context, orderId, 'RECONCILIATION')
+        }
         return batch.id
       }, { timeout: 60_000 })
       return await this.queries.detail(created)
@@ -622,7 +685,10 @@ export class SlhReconciliationBatchService {
           }
         }
         // 所有成员都已入账（没有挂起/未核对）时同事务收尾：不再做任何资金动作，只标记完成。
-        if (batch.members.every(member => member.fundPostedAt !== null || postedMemberIds.has(member.id))) {
+        const allMembersPosted = batch.members.every(
+          member => member.fundPostedAt !== null || postedMemberIds.has(member.id),
+        )
+        if (allMembersPosted) {
           const reconciled = batch.members.flatMap(member => (
             member.settlements.map(settlement => ({ member, settlement }))
           ))
@@ -637,6 +703,17 @@ export class SlhReconciliationBatchService {
             previouslyPostedMemberCount,
           })
           autoCompleted = true
+        }
+        else {
+          // 批次继续进行时同样要重算订单状态：本次入账/回填可能刚把订单变成已付清，
+          // 不能等「完成批次」才变已完成。推进范围取本批次全部成员订单（含本次 SKIPPED 组），
+          // 否则上一次已入账的订单在后续调用里永远轮不到。
+          for (const orderId of await lockSalesOrdersForAdvance(
+            tx,
+            await this.batchOrderIds(tx, batch.id),
+          )) {
+            await this.salesOrderStates.advanceWhenEligible(tx, context, orderId, 'RECONCILIATION')
+          }
         }
         return buildPostResult(batchId, false, evaluations, postedMemberIds, autoCompleted)
       }, { timeout: 60_000 })
@@ -665,11 +742,11 @@ export class SlhReconciliationBatchService {
         updatedById: context.actorUserId, version: { increment: 1 },
       },
     })
-    // 订单状态收敛必须放在批次标记完成之后：完成判定要求「该订单的所有批次都已结束」，
-    // 本批次刚结束的事实要先在同一事务里落库，再按订单重评（判决读的是事务内的先后状态）。
-    // 已在待对账且对账已完结（口径 R3）的订单会在此自动完成；其余停在待对账等下一次事件。
+    // 订单状态收敛必须放在批次标记完成之后：本批次的完成事实要先在同一事务里落库。
+    // 推进范围取全部成员订单（含只有挂起行的订单）——覆盖判定只看「有没有成员行」，
+    // 只推进有结算的订单会让挂起行所属订单永远轮不到重算。
     let autoCompletedOrderCount = 0
-    for (const orderId of [...new Set(input.reconciled.map(entry => entry.settlement.salesOrderId))].sort()) {
+    for (const orderId of await lockSalesOrdersForAdvance(tx, await this.batchOrderIds(tx, batch.id))) {
       if (await this.salesOrderStates.advanceWhenEligible(tx, context, orderId, 'RECONCILIATION') === 'COMPLETED') {
         autoCompletedOrderCount += 1
       }
@@ -736,11 +813,7 @@ export class SlhReconciliationBatchService {
     const orderIds = [...new Set(reconciled.map(entry => entry.settlement.salesOrderId))].sort()
     // 锁序：批次行 → 销售订单行（升序）→ 资金账户，与收款审核/采购付款的「业务行先于账户」一致。
     // 回填的残额判定必须在订单行锁内，否则并发完成或收款审核可能各写一笔越过约定总额。
-    await tx.$queryRaw(Prisma.sql`
-      SELECT "id" FROM "sales_orders"
-      WHERE "id" IN (${Prisma.join(orderIds.map(orderId => Prisma.sql`${orderId}::uuid`))})
-      ORDER BY "id" FOR UPDATE
-    `)
+    await lockSalesOrdersForAdvance(tx, orderIds)
     const orders = await tx.salesOrder.findMany({
       where: { id: { in: orderIds } },
       select: {

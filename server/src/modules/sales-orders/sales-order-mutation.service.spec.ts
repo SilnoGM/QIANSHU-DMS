@@ -607,6 +607,22 @@ describe('SalesOrderMutationService', () => {
     expect(confirmed.transaction.salesOrder.update).not.toHaveBeenCalled()
   })
 
+  it('rejects any manual transition away from the completed state', async () => {
+    const fixture = setup()
+    fixture.order.orderStatus = 'COMPLETED'
+    fixture.order.fulfillmentStatus = 'SIGNED'
+    fixture.order.paymentStatus = 'PAID'
+
+    // 已完成只能因「作废收款后不再付清」由收款服务重开，手工入口不能做回退。
+    await expect(fixture.service.updateOrderStatus(context, ORDER_ID, {
+      toStatus: 'PENDING_RECONCILIATION',
+      reason: '手工回退',
+    })).rejects.toMatchObject({
+      code: 'SALES_ORDER_COMPLETED_IS_FINAL',
+    })
+    expect(fixture.transaction.salesOrder.update).not.toHaveBeenCalled()
+  })
+
   it('freezes payment recording and voiding after completion', async () => {
     const recordFixture = setup()
     recordFixture.order.orderStatus = 'COMPLETED'

@@ -15,7 +15,7 @@ import {
   salesOrderPaymentStatusLabel,
   salesOrderStatusLabel,
 } from '../notifications/notification-display-labels'
-import { readSalesOrderReconciliationStates } from './domain/sales-order-reconciliation-state'
+import { readSalesOrderReconciliationCoverage } from './domain/sales-order-reconciliation-state'
 import {
   assertSalesOrderStatusTransition,
 } from './domain/sales-order-state-machine'
@@ -35,8 +35,10 @@ export type SalesOrderAutomaticReconciliationTrigger
     | 'PAYMENT_TERMS'
     /// 最后一个有效货件签收后自动确认订单签收。
     | 'SHIPMENT_SIGNED'
-    /// 顺联航账单对账完成时的代收货款回填。
+    /// 顺联航账单对账覆盖或入账时的订单状态重算。
     | 'RECONCILIATION'
+    /// 存量修复命令重放已完成判定（只用于运维命令，不在请求链路出现）。
+    | 'COMPLETION_BACKFILL'
 
 /**
  * 推进结果：本次调用把订单停在哪里（`NONE` = 不可推进或无变化）。
@@ -57,11 +59,11 @@ export interface SalesOrderAutomaticStateContext {
  * 的业务事务，确保原始操作、状态历史与审计要么一起提交、要么一起回滚：
  *
  * 1. 已确认 + 已签收 + 已付清 → 待对账；
- * 2. 待对账 + 已签收 + 已付清 + 对账已完结（口径 R3：订单被对账覆盖且没有任何成员行
- *    处于进行中的批次）→ 已完成。**已完成只能由本服务推进**，手工入口直接拒绝。
+ * 2. 待对账 + 已签收 + 已付清 + 订单已被顺联航账单覆盖（任意批次成员行，不要求批次结束）
+ *    → 已完成。**已完成只能由本服务推进**，手工入口直接拒绝。
  *
  * 判定读取事务内的最新事实，客户端不参与；任一步条件不满足就停在当前状态，
- * 等下一次事实变更（收款、履约、账单批次完成）再整体重评。
+ * 等下一次事实变更（收款、履约、开始对账、入账、账单批次完成）再整体重评。
  */
 @Injectable()
 export class SalesOrderAutomaticStateService {
@@ -75,6 +77,7 @@ export class SalesOrderAutomaticStateService {
     context: SalesOrderAutomaticStateContext,
     salesOrderId: string,
     trigger: SalesOrderAutomaticReconciliationTrigger,
+    options: { readonly notify?: boolean } = {},
   ): Promise<SalesOrderAutomaticAdvanceResult> {
     const order = await transaction.salesOrder.findUnique({
       where: { id: salesOrderId },
@@ -148,11 +151,11 @@ export class SalesOrderAutomaticStateService {
     if (currentStatus !== 'PENDING_RECONCILIATION') {
       return 'NONE'
     }
-    // 完成判定与「进待对账」共用同一份事务内事实：对账已完结才自动完成，
-    // 未完结（账单未覆盖或有进行中批次）就停在待对账等待下一次事件重评。
-    const reconciliation = (await readSalesOrderReconciliationStates(transaction, [salesOrderId]))
+    // 完成判定与「进待对账」共用同一份事务内事实：只要订单已被账单覆盖就推进，
+    // 不再等待覆盖它的批次结束——批次可以长期处于进行中，订单状态不应被它扣住。
+    const coverage = (await readSalesOrderReconciliationCoverage(transaction, [salesOrderId]))
       .get(salesOrderId)
-    if (reconciliation === undefined || !reconciliation.settled) {
+    if (coverage === undefined || !coverage.covered) {
       return advanced ? 'PENDING_RECONCILIATION' : 'NONE'
     }
     // 与手工时代相同的复核：完成前必须重新确认已签收且已付清（付款可能已被作废）。
@@ -192,25 +195,28 @@ export class SalesOrderAutomaticStateService {
       },
     })
     const completedAt = new Date()
-    await this.notifications.publish({
-      eventType: 'SALES_ORDER_COMPLETED',
-      source: { type: 'SALES_ORDER', id: salesOrderId },
-      target: { kind: 'USERS', userIds: [order.issuerUserId] },
-      variables: {
-        agreedTotalAmount: order.agreedTotalAmount.toFixed(2),
-        currencyCode: order.currencyCode,
-        customerName: order.customerName,
-        customerPhone: order.customerPhone,
-        fulfillmentStatus: salesOrderFulfillmentStatusLabel(order.fulfillmentStatus),
-        occurredAt: notificationTime(completedAt),
-        orderNo: order.orderNo,
-        orderStatus: salesOrderStatusLabel(order.orderStatus),
-        paymentStatus: salesOrderPaymentStatusLabel(order.paymentStatus),
-      },
-      dedupeKey: `sales-order-completed:${salesOrderId}`,
-      priority: 'NORMAL',
-      requestedByUserId: context.actorUserId,
-    }, { transaction })
+    // 存量修复命令可以静音通知：一次性重放几十上百单时，逐单推送只会制造噪音。
+    if (options.notify !== false) {
+      await this.notifications.publish({
+        eventType: 'SALES_ORDER_COMPLETED',
+        source: { type: 'SALES_ORDER', id: salesOrderId },
+        target: { kind: 'USERS', userIds: [order.issuerUserId] },
+        variables: {
+          agreedTotalAmount: order.agreedTotalAmount.toFixed(2),
+          currencyCode: order.currencyCode,
+          customerName: order.customerName,
+          customerPhone: order.customerPhone,
+          fulfillmentStatus: salesOrderFulfillmentStatusLabel(order.fulfillmentStatus),
+          occurredAt: notificationTime(completedAt),
+          orderNo: order.orderNo,
+          orderStatus: salesOrderStatusLabel(order.orderStatus),
+          paymentStatus: salesOrderPaymentStatusLabel(order.paymentStatus),
+        },
+        dedupeKey: `sales-order-completed:${salesOrderId}`,
+        priority: 'NORMAL',
+        requestedByUserId: context.actorUserId,
+      }, { transaction })
+    }
     return 'COMPLETED'
   }
 }

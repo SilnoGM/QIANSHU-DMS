@@ -54,6 +54,7 @@
   "salesReceipt.voided": "收款已作废",
   "salesReceipt.previewHint": "采用审核通过时的有效汇率和结算规则；配置变化时需重新核对。",
   "salesReceipt.voidHint": "按原入账分录全额扣回，不按当前汇率或比例重算。允许扣回后余额为负数；本操作不是客户退款。",
+  "salesReceipt.voidReopenHint": "该订单已完成；作废后若不再付清，订单会回退到待对账。",
   "salesReceipt.debit": "扣回",
   "salesReceipt.credit": "入账",
   "salesReceipt.reason": "原因 / 说明",
