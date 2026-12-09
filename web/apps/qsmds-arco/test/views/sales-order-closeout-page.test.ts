@@ -30,6 +30,9 @@ test('弹窗结论先行：订单摘要与核算汇总在页签之前，明细�
   assert.match(source, /label: '结算情况'/u)
   // 切换页签后正文回到顶部，避免新页签从中间开始显示。
   assert.match(source, /watch\(activeTab, resetBodyScroll/u)
+  // UnoCSS 的 space-y 规则包在 :where() 里（零特异性），子元素上的 m-0 会把间距归零；
+  // 本弹窗统一用 space-y 控制垂直节奏，禁止再出现 m-0。
+  assert.doesNotMatch(source, /\bm-0\b/u)
   // 弹窗只提供一条阅读流，不再在弹窗内部嵌套可滚动付款列表。
   assert.doesNotMatch(source, /max-h-\d+/u)
 })
