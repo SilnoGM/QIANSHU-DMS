@@ -223,13 +223,18 @@ function serializeBatchMember(
   row: BatchMemberRow,
   supplierResolutions: ReadonlyMap<string, StoredDictionaryValueResolution>,
   transferRecord: SlhReconciliationTransferRecordDto | null,
+  batchCompletedAt: Date | null,
 ): SlhReconciliationBatchMemberDto {
   const item = row.matchedLoadingItem
   const purchaseOrderRow = item.shipment?.purchaseOrder ?? null
   const salesOrderRow = purchaseOrderRow?.salesOrder ?? null
   const currentSalesOrderRow = item.shipment?.ownershipCurrent?.ownerSalesOrder ?? null
   return {
-    ...serializeSlhBillLine(row.line),
+    ...serializeSlhBillLine(
+      row.line,
+      // 与账单明细页同一口径：已核对且（提前入账或随本批次完成入账）。
+      row.reconciledAt !== null && (row.fundPostedAt !== null || batchCompletedAt !== null),
+    ),
     id: row.id,
     lineId: row.lineId,
     matchSource: row.matchSource as SlhBillLineMatchSourceDto,
@@ -375,6 +380,7 @@ export function serializeSlhReconciliationBatchDetail(
       member,
       supplierResolutions,
       transferRecords.get(member.id) ?? null,
+      row.completedAt,
     )),
   }
 }

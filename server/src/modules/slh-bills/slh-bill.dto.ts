@@ -160,6 +160,7 @@ export class SlhBillLineDto {
   @ApiPropertyOptional({ type: 'string', nullable: true, description: 'Parsed shipping address.' }) recipientAddress!: string | null
   @ApiPropertyOptional({ type: 'string', nullable: true }) remark!: string | null
   @ApiProperty({ enum: SlhBillLineReconciliationStatusDto, description: 'Reconciliation state of this line; RECONCILED once it has been reconciled.' }) reconciliationStatus!: SlhBillLineReconciliationStatusDto
+  @ApiProperty({ description: 'Whether the money for this line has been posted: posted early by "post reconciled lines", or posted by finishing the reconciliation batch. Independent from the reconciliation state.' }) posted!: boolean
   @ApiProperty({ type: [SlhBillLineChargeDto] }) charges!: SlhBillLineChargeDto[]
 }
 

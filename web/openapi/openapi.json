@@ -155549,6 +155549,10 @@
             ],
             "description": "Reconciliation state of this line; RECONCILED once it has been reconciled."
           },
+          "posted": {
+            "type": "boolean",
+            "description": "Whether the money for this line has been posted: posted early by \"post reconciled lines\", or posted by finishing the reconciliation batch. Independent from the reconciliation state."
+          },
           "charges": {
             "type": "array",
             "items": {
@@ -155570,6 +155574,7 @@
           "codAmountTwd",
           "ntdSurchargeAmountTwd",
           "reconciliationStatus",
+          "posted",
           "charges"
         ]
       },
@@ -155844,6 +155849,10 @@
             ],
             "description": "Reconciliation state of this line; RECONCILED once it has been reconciled."
           },
+          "posted": {
+            "type": "boolean",
+            "description": "Whether the money for this line has been posted: posted early by \"post reconciled lines\", or posted by finishing the reconciliation batch. Independent from the reconciliation state."
+          },
           "charges": {
             "type": "array",
             "items": {
@@ -155877,6 +155886,7 @@
           "codAmountTwd",
           "ntdSurchargeAmountTwd",
           "reconciliationStatus",
+          "posted",
           "charges",
           "findings",
           "errors"
@@ -157357,6 +157367,10 @@
             ],
             "description": "Reconciliation state of this line; RECONCILED once it has been reconciled."
           },
+          "posted": {
+            "type": "boolean",
+            "description": "Whether the money for this line has been posted: posted early by \"post reconciled lines\", or posted by finishing the reconciliation batch. Independent from the reconciliation state."
+          },
           "charges": {
             "type": "array",
             "items": {
@@ -157491,6 +157505,7 @@
           "codAmountTwd",
           "ntdSurchargeAmountTwd",
           "reconciliationStatus",
+          "posted",
           "charges",
           "id",
           "lineId",

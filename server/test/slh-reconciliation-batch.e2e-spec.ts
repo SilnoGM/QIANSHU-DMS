@@ -100,6 +100,7 @@ interface BatchDetail {
     reconciledAt: string | null
     settlementOrigin?: string | null
     fundPostedAt?: string | null
+    posted?: boolean
   }>
   reconciledMemberCount: number
   heldMemberCount: number
@@ -2813,7 +2814,8 @@ describe('slh reconciliation batches with isolated PostgreSQL', () => {
       await signOrderWithShipments(firstOrderId)
       const detail = (await browser.get(`${BASE}/${prepared.batchId}`).expect(200)).body as BatchDetail
       const first = detail.members.find(member => member.id === prepared.memberIds[0])
-      if (first === undefined) throw new Error('two-order batch member missing')
+      const second = detail.members.find(member => member.id === prepared.memberIds[1])
+      if (first === undefined || second === undefined) throw new Error('two-order batch member missing')
       await settleMemberFromBillLine(prepared.batchId, first, '500.00')
 
       const executed = (await postReconciled(prepared.batchId, { dryRun: false }).expect(200)).body as PostReconciledResult
@@ -2825,6 +2827,31 @@ describe('slh reconciliation batches with isolated PostgreSQL', () => {
       // 第二个订单组仍未核对，批次因此保持进行中。
       expect(((await browser.get(`${BASE}/${prepared.batchId}`).expect(200)).body as BatchDetail).status)
         .toBe('IN_PROGRESS')
+
+      // 账单明细：入账的行显示已入账，同批未入账的行仍为未入账。
+      const billLines = await h.prisma.slhBillLine.findMany({
+        where: { id: { in: [first.lineId, second.lineId] } },
+        select: { id: true, billId: true, lineNumber: true },
+      })
+      const firstBillLine = billLines.find(row => row.id === first.lineId)
+      const secondBillLine = billLines.find(row => row.id === second.lineId)
+      if (firstBillLine === undefined || secondBillLine === undefined) throw new Error('bill lines missing')
+      const linesPage = (await browser.get(`/api/slh-bills/${firstBillLine.billId}/lines`).query({ pageSize: 50 }).expect(200))
+        .body as { items: Array<{ lineNumber: number, posted: boolean }> }
+      expect(linesPage.items.find(item => item.lineNumber === firstBillLine.lineNumber)?.posted).toBe(true)
+      expect(linesPage.items.find(item => item.lineNumber === secondBillLine.lineNumber)?.posted).toBe(false)
+
+      // 装柜明细行：不再等批次完成，入账后本行立即变为已对账。
+      const container = await h.prisma.containerBatch.findFirstOrThrow({
+        where: { containerBatchName: '0624-01柜' }, select: { id: true },
+      })
+      const containerReader = (await h.browserWithPermissions(['container-batches:read'])).browser
+      const containerItems = (await containerReader.get(`/api/container-batches/${container.id}/items`).query({ pageSize: 100 }).expect(200))
+        .body as { items: Array<{ oceanShippingMarkText: string | null, reconciliationStatus: string | null }> }
+      expect(containerItems.items.find(item => item.oceanShippingMarkText === 'MP-0624-1')?.reconciliationStatus)
+        .toBe('RECONCILED')
+      expect(containerItems.items.find(item => item.oceanShippingMarkText === 'MP-0624-2')?.reconciliationStatus)
+        .toBe('PENDING')
     })
 
     it('完成批次跳过已入账组，只回填未入账行且不重复收款', async () => {
@@ -2840,6 +2867,11 @@ describe('slh reconciliation batches with isolated PostgreSQL', () => {
       const completed = (await browser.post(`${BASE}/${prepared.batchId}/complete`)
         .set(packagingHeaders).send({}).expect(200)).body as BatchDetail
       expect(completed.status).toBe('COMPLETED')
+      // 完成批次入账的行没有 fund_posted_at，但账单行同样是已入账：只认提前入账标记会漏掉这一半。
+      const completedSecond = completed.members.find(member => member.id === second.id)
+      if (completedSecond === undefined) throw new Error('completed member missing')
+      expect(completedSecond.fundPostedAt ?? null).toBeNull()
+      expect(completedSecond.posted).toBe(true)
       expect(await h.prisma.salesOrderPayment.count({
         where: { salesOrderId: prepared.salesOrderIds[0], paymentMethod: 'BILL_COD_SETTLEMENT' },
       })).toBe(1)

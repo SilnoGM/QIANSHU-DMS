@@ -220,6 +220,7 @@
       "recipientInfo": "收货人信息",
       "remark": "备注",
       "reconciliationStatus": "对账状态",
+      "postedStatus": "入账状态",
       "charges": "费用明细",
       "lineNumberValue": "第 {line} 行"
     },
@@ -239,6 +240,10 @@
     "parseFailed": "账单解析失败",
     "parsingHint": "核对差异与告警后再确认入库",
     "periodRange": "账单期间范围",
+    "postedStatus": {
+      "PENDING": "未入账",
+      "POSTED": "已入账"
+    },
     "previewIssues": "行内问题",
     "previewLines": "明细预览",
     "pricingBasis": {

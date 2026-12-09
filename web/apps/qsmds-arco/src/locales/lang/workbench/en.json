@@ -204,6 +204,7 @@
       "recipientInfo": "Recipient",
       "remark": "Remark",
       "reconciliationStatus": "Reconciliation status",
+      "postedStatus": "Posting status",
       "charges": "Charges",
       "lineNumberValue": "Line {line}"
     },
@@ -223,6 +224,10 @@
     "parseFailed": "Failed to parse the statement",
     "parsingHint": "Review differences and warnings before storing",
     "periodRange": "Bill period range",
+    "postedStatus": {
+      "PENDING": "Not posted",
+      "POSTED": "Posted"
+    },
     "previewIssues": "Line issues",
     "previewLines": "Line preview",
     "pricingBasis": {

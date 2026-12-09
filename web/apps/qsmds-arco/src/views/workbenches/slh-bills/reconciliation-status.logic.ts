@@ -32,6 +32,29 @@ export function resolveSlhBillReconciliationLabelKey(status: SlhBillAnyReconcili
   return `slhBill.reconciliationStatus.${status}`
 }
 
+/**
+ * 入账状态与对账状态是两个维度：对账看「核对过」，入账看「钱已入账」
+ * （提前入账或随批次完成入账）。映射同样只放在本模块，详情页明细行共用。
+ */
+export type SlhBillLinePostedStatus = 'PENDING' | 'POSTED'
+
+const POSTED_TONE_CLASSES: Readonly<Record<SlhBillLinePostedStatus, string>> = {
+  PENDING: 'border-muted-foreground/30 text-muted-foreground',
+  POSTED: 'border-emerald-500/40 text-emerald-700 dark:text-emerald-300',
+}
+
+export function resolveSlhBillLinePostedStatus(posted: boolean): SlhBillLinePostedStatus {
+  return posted ? 'POSTED' : 'PENDING'
+}
+
+export function resolveSlhBillLinePostedTone(posted: boolean): string {
+  return POSTED_TONE_CLASSES[resolveSlhBillLinePostedStatus(posted)]
+}
+
+export function resolveSlhBillLinePostedLabelKey(posted: boolean): string {
+  return `slhBill.postedStatus.${resolveSlhBillLinePostedStatus(posted)}`
+}
+
 /** 列表操作列的对账入口动作：开始新一轮，或继续那条进行中的批次。 */
 export type SlhBillReconciliationEntryAction = 'START' | 'CONTINUE'
 
