@@ -193,7 +193,7 @@ function close(): void {
       <FaIcon name="i-lucide:calculator" class="text-primary size-4" aria-hidden="true" />
     </template>
 
-    <div ref="modalBody" class="space-y-5">
+    <div ref="modalBody" class="space-y-6">
       <FaAlert v-if="loadError" variant="destructive" :description="loadError" />
 
       <div v-if="loading" class="space-y-4">
@@ -210,9 +210,9 @@ function close(): void {
           class="border rounded-2xl overflow-hidden"
           :class="data.closeout === undefined ? 'border-border' : 'border-primary/30'"
         >
-          <div class="px-4 py-4 border-b border-border/60 bg-muted/20 sm:px-5">
-            <div class="gap-x-5 gap-y-3 grid grid-cols-2 sm:grid-cols-4">
-              <div class="min-w-0">
+          <div class="px-4 py-4 border-b border-border/60 bg-muted/20 sm:px-6">
+            <div class="gap-x-6 gap-y-4 grid grid-cols-2 sm:grid-cols-4">
+              <div class="min-w-0 space-y-1">
                 <p class="qs-type-compact-label m-0">
                   订单
                 </p>
@@ -220,7 +220,7 @@ function close(): void {
                   {{ data.order.orderNo }}
                 </p>
               </div>
-              <div class="min-w-0">
+              <div class="min-w-0 space-y-1">
                 <p class="qs-type-compact-label m-0">
                   客户
                 </p>
@@ -228,7 +228,7 @@ function close(): void {
                   {{ data.order.customerName }}
                 </p>
               </div>
-              <div class="min-w-0">
+              <div class="min-w-0 space-y-1">
                 <p class="qs-type-compact-label m-0">
                   出单 / 完成
                 </p>
@@ -238,7 +238,7 @@ function close(): void {
                   <DateTimeDisplay :value="data.order.completedAt" class="!text-muted-foreground" />
                 </p>
               </div>
-              <div class="min-w-0">
+              <div class="min-w-0 space-y-1">
                 <p class="qs-type-compact-label m-0">
                   状态
                 </p>
@@ -252,9 +252,9 @@ function close(): void {
             </div>
           </div>
 
-          <div v-if="data.closeout" class="px-4 py-5 bg-primary/5 space-y-5 sm:px-5">
+          <div v-if="data.closeout" class="px-4 py-5 bg-primary/5 space-y-6 sm:px-6 sm:py-6">
             <div class="flex flex-wrap gap-4 items-start justify-between">
-              <div class="min-w-0">
+              <div class="min-w-0 space-y-1">
                 <div class="flex gap-2 items-center">
                   <span class="rounded-full bg-primary h-3.5 w-1" aria-hidden="true" />
                   <p class="qs-type-compact-label m-0">
@@ -267,7 +267,7 @@ function close(): void {
                     currency="CNY"
                     :currencies="currencies"
                     :show-code="false"
-                    class="!text-3xl !font-semibold"
+                    class="mt-1 !text-3xl !font-semibold"
                     :class="grossTone === 'positive' ? '!text-primary' : grossTone === 'negative' ? '!text-destructive' : ''"
                   />
                   <p class="qs-type-meta m-0 flex flex-wrap gap-x-1.5 items-baseline">
@@ -287,7 +287,7 @@ function close(): void {
                   </p>
                 </template>
               </div>
-              <div v-if="data.closeout.convertible" class="px-3 py-2.5 rounded-lg bg-card sm:text-right">
+              <div v-if="data.closeout.convertible" class="px-3.5 py-3 rounded-lg bg-card sm:text-right">
                 <p class="qs-type-compact-label m-0">
                   折算汇率
                 </p>
@@ -306,7 +306,7 @@ function close(): void {
               <div
                 v-for="row in costRows"
                 :key="row.id"
-                class="px-3 py-2.5 rounded-lg bg-card"
+                class="px-3.5 py-3 rounded-lg bg-card space-y-1"
                 :class="row.id === 'fee' ? 'col-span-2 xl:col-span-1' : ''"
               >
                 <p class="qs-type-compact-label m-0">
@@ -343,10 +343,10 @@ function close(): void {
           :list="tabItems"
           class="closeout-tabs"
           list-class="w-full rounded-none bg-background"
-          content-class="pt-5 min-w-0"
+          content-class="pt-6 min-w-0"
         >
           <template #sales>
-            <div class="space-y-4">
+            <div class="space-y-6">
               <p class="qs-type-meta m-0">
                 订单币种 {{ currencyCode }}；金额按订单原币展示，收入按约定总额核算。
               </p>
@@ -354,7 +354,7 @@ function close(): void {
                 <div
                   v-for="row in salesRows"
                   :key="row.id"
-                  class="px-4 py-3 flex gap-4 items-baseline justify-between"
+                  class="px-4 py-3.5 flex gap-4 items-baseline justify-between"
                   :class="row.emphasis ? 'bg-primary/5' : ''"
                 >
                   <dt :class="row.emphasis ? 'qs-type-body-medium' : 'qs-type-description'">
@@ -375,15 +375,15 @@ function close(): void {
           </template>
 
           <template #purchases>
-            <div v-if="data.purchases" class="space-y-5">
+            <div v-if="data.purchases" class="space-y-6">
               <div class="gap-3 grid sm:grid-cols-2">
-                <div class="px-4 py-3.5 rounded-xl bg-muted/40">
+                <div class="px-4 py-4 rounded-xl bg-muted/40 space-y-1">
                   <p class="qs-type-compact-label m-0">
                     本单货件采购成本（CNY）
                   </p>
                   <AmountDisplay :value="data.purchases.totals.ownedCostAmount" currency="CNY" :currencies="currencies" :show-code="false" class="!text-xl !font-semibold" />
                 </div>
-                <div class="px-4 py-3.5 rounded-xl bg-muted/40">
+                <div class="px-4 py-4 rounded-xl bg-muted/40 space-y-1">
                   <p class="qs-type-compact-label m-0">
                     所属采购单整单已付 / 未付（CNY）
                   </p>
@@ -402,7 +402,7 @@ function close(): void {
                 :description="`${data.purchases.costIncompleteShipmentCount} 件货件缺少采购行分配，采购成本可能低估。`"
               />
 
-              <section class="space-y-2.5">
+              <section class="space-y-4">
                 <div class="flex flex-wrap gap-2 items-baseline justify-between">
                   <h4 class="qs-type-compact-title m-0">
                     采购单（{{ data.purchases.orders.length }}）
@@ -415,7 +415,7 @@ function close(): void {
                   <div
                     v-for="purchase in data.purchases.orders"
                     :key="purchase.id"
-                    class="px-4 py-3 space-y-2"
+                    class="px-4 py-3.5 space-y-3"
                   >
                     <div class="flex flex-wrap gap-2 items-center justify-between">
                       <span class="qs-type-data-emphasis">{{ purchase.orderNo }}</span>
@@ -443,21 +443,21 @@ function close(): void {
                       <AmountDisplay :value="purchase.outstandingAmount" currency="CNY" :currencies="currencies" :show-code="false" class="!text-xs" />
                     </p>
                   </div>
-                  <p v-if="data.purchases.orders.length === 0" class="qs-type-description m-0 px-4 py-4">
+                  <p v-if="data.purchases.orders.length === 0" class="qs-type-description m-0 px-4 py-5">
                     本单没有当前归属的有效货件。
                   </p>
                 </div>
               </section>
 
               <details v-if="data.purchases.shipments.length > 0" class="border border-border rounded-xl bg-card">
-                <summary class="qs-type-description px-4 py-3 cursor-pointer select-none">
+                <summary class="qs-type-description px-4 py-3.5 cursor-pointer select-none">
                   货件成本明细（{{ data.purchases.shipments.length }} 票）
                 </summary>
                 <div class="border-t border-border divide-border divide-y">
                   <div
                     v-for="shipment in data.purchases.shipments"
                     :key="shipment.id"
-                    class="px-4 py-2.5 flex gap-3 items-center justify-between"
+                    class="px-4 py-3 flex gap-3 items-center justify-between"
                   >
                     <span class="qs-type-description min-w-0 truncate">
                       {{ shipment.shipmentNo ?? '未编号' }}
@@ -468,7 +468,7 @@ function close(): void {
                 </div>
               </details>
 
-              <section class="space-y-2.5">
+              <section class="space-y-4">
                 <div class="flex flex-wrap gap-2 items-baseline justify-between">
                   <h4 class="qs-type-compact-title m-0">
                     包装费
@@ -485,7 +485,7 @@ function close(): void {
                   <div
                     v-for="cost in data.purchases.packagingCosts"
                     :key="cost.id"
-                    class="px-4 py-2.5 flex gap-3 items-center justify-between"
+                    class="px-4 py-3 flex gap-3 items-center justify-between"
                   >
                     <span class="qs-type-description min-w-0 truncate">
                       {{ cost.shipmentNo ?? '未编号' }} · {{ cost.packagingTypeName }}
@@ -501,7 +501,7 @@ function close(): void {
                       <AmountDisplay :value="cost.amount" currency="CNY" :currencies="currencies" :show-code="false" class="!text-sm" />
                     </span>
                   </div>
-                  <p v-if="data.purchases.packagingCosts.length === 0" class="qs-type-description m-0 px-4 py-4">
+                  <p v-if="data.purchases.packagingCosts.length === 0" class="qs-type-description m-0 px-4 py-5">
                     没有包装费记录。
                   </p>
                 </div>
@@ -510,21 +510,21 @@ function close(): void {
           </template>
 
           <template #receipts>
-            <div class="space-y-5">
+            <div class="space-y-6">
               <div class="gap-2.5 grid grid-cols-3">
-                <div class="px-3.5 py-3 rounded-xl bg-muted/40">
+                <div class="px-3.5 py-3.5 rounded-xl bg-muted/40 space-y-1">
                   <p class="qs-type-compact-label m-0">
                     已收
                   </p>
                   <AmountDisplay :value="data.receipts.receivedAmount" :currency="currencyCode" :currencies="currencies" :show-code="false" class="!text-base !font-semibold" />
                 </div>
-                <div class="px-3.5 py-3 rounded-xl bg-muted/40">
+                <div class="px-3.5 py-3.5 rounded-xl bg-muted/40 space-y-1">
                   <p class="qs-type-compact-label m-0">
                     待收
                   </p>
                   <AmountDisplay :value="data.receipts.outstandingAmount" :currency="currencyCode" :currencies="currencies" :show-code="false" class="!text-base !font-semibold" />
                 </div>
-                <div class="px-3.5 py-3 rounded-xl bg-muted/40">
+                <div class="px-3.5 py-3.5 rounded-xl bg-muted/40 space-y-1">
                   <p class="qs-type-compact-label m-0">
                     在途（{{ data.receipts.inFlightCount }} 笔）
                   </p>
@@ -532,7 +532,7 @@ function close(): void {
                 </div>
               </div>
 
-              <p v-if="data.receipts.inFlightCount > 0" class="text-xs text-amber-700 leading-relaxed m-0 flex gap-1.5 items-start dark:text-amber-300">
+              <p v-if="data.receipts.inFlightCount > 0" class="text-xs text-amber-700 leading-relaxed m-0 px-4 py-3 rounded-lg bg-amber-500/8 flex gap-2 items-start dark:text-amber-300">
                 <FaIcon name="i-lucide:info" aria-hidden="true" class="mt-0.5 shrink-0 size-3.5" />
                 <span>在途表外收款：待发群 {{ data.receipts.inFlightStatusCounts.PENDING_REVIEW }} / 待确认 {{ data.receipts.inFlightStatusCounts.PENDING_CONFIRM }} / 待入账 {{ data.receipts.inFlightStatusCounts.PENDING_POSTING }}；不计入已收，也不抵扣待收。</span>
               </p>
@@ -541,9 +541,9 @@ function close(): void {
                 <div
                   v-for="payment in paymentSplit.valid"
                   :key="payment.id"
-                  class="px-4 py-3 flex gap-3 items-center justify-between"
+                  class="px-4 py-3.5 flex gap-3 items-center justify-between"
                 >
-                  <div class="min-w-0">
+                  <div class="min-w-0 space-y-1">
                     <p class="qs-type-body-medium m-0 truncate">
                       {{ describePaymentType(payment.paymentType) }}
                       <span class="qs-type-meta">· {{ describePaymentOrigin(payment.origin) }}</span>
@@ -554,7 +554,7 @@ function close(): void {
                   </div>
                   <AmountDisplay :value="payment.amount" :currency="currencyCode" :currencies="currencies" :show-code="false" class="!text-sm !font-semibold" />
                 </div>
-                <p v-if="paymentSplit.valid.length === 0" class="qs-type-description m-0 px-4 py-4">
+                <p v-if="paymentSplit.valid.length === 0" class="qs-type-description m-0 px-4 py-5">
                   暂无有效收款。
                 </p>
               </div>
@@ -566,27 +566,27 @@ function close(): void {
           </template>
 
           <template #settlements>
-            <div class="space-y-5">
+            <div class="space-y-6">
               <div class="gap-2.5 grid grid-cols-2 sm:grid-cols-4">
-                <div class="px-3.5 py-3 rounded-xl bg-muted/40">
+                <div class="px-3.5 py-3.5 rounded-xl bg-muted/40 space-y-1">
                   <p class="qs-type-compact-label m-0">
                     代收（TWD）
                   </p>
                   <AmountDisplay :value="data.settlements.totals.codAmountTwd" currency="TWD" :currencies="currencies" :show-code="false" class="!text-base !font-semibold" />
                 </div>
-                <div class="px-3.5 py-3 rounded-xl bg-muted/40">
+                <div class="px-3.5 py-3.5 rounded-xl bg-muted/40 space-y-1">
                   <p class="qs-type-compact-label m-0">
                     NTD 杂费（TWD）
                   </p>
                   <AmountDisplay :value="data.settlements.totals.ntdSurchargeAmountTwd" currency="TWD" :currencies="currencies" :show-code="false" class="!text-base !font-semibold" />
                 </div>
-                <div class="px-3.5 py-3 rounded-xl bg-muted/40">
+                <div class="px-3.5 py-3.5 rounded-xl bg-muted/40 space-y-1">
                   <p class="qs-type-compact-label m-0">
                     应付（CNY）
                   </p>
                   <AmountDisplay :value="data.settlements.totals.payableAmountCny" currency="CNY" :currencies="currencies" :show-code="false" class="!text-base !font-semibold" />
                 </div>
-                <div class="px-3.5 py-3 rounded-xl bg-muted/40">
+                <div class="px-3.5 py-3.5 rounded-xl bg-muted/40 space-y-1">
                   <p class="qs-type-compact-label m-0">
                     结算金额（CNY）
                   </p>
@@ -594,18 +594,18 @@ function close(): void {
                 </div>
               </div>
 
-              <div class="px-4 py-3 rounded-xl bg-muted/40 flex gap-3 items-baseline justify-between">
+              <div class="px-4 py-3.5 rounded-xl bg-muted/40 flex gap-3 items-baseline justify-between">
                 <p class="qs-type-compact-label m-0">
                   金流费（CNY，整单一次）
                 </p>
                 <AmountDisplay :value="data.settlements.paymentFeeOnceCny" currency="CNY" :currencies="currencies" :show-code="false" class="!text-sm !font-semibold" />
               </div>
 
-              <p class="qs-type-meta leading-relaxed m-0">
+              <p class="qs-type-meta leading-relaxed m-0 px-4 py-3 rounded-lg bg-muted/40">
                 结算金额是顺联航结回的净现金，不重复计入成本；金流费整单只计一次，行内费用不可横向相加。
               </p>
 
-              <section class="space-y-2.5">
+              <section class="space-y-4">
                 <h4 class="qs-type-compact-title m-0">
                   有效结算记录（{{ settlementSplit.active.length }}）
                 </h4>
@@ -613,7 +613,7 @@ function close(): void {
                   <div
                     v-for="settlement in settlementSplit.active"
                     :key="settlement.id"
-                    class="px-4 py-3.5 space-y-2.5"
+                    class="px-4 py-4 space-y-3"
                   >
                     <div class="flex flex-wrap gap-2 items-center justify-between">
                       <span class="qs-type-data-emphasis">{{ settlement.slhBillNo }}</span>
@@ -630,7 +630,7 @@ function close(): void {
                       <div
                         v-for="amount in buildSettlementAmountRows(settlement)"
                         :key="amount.id"
-                        class="px-3 py-2 rounded-lg bg-muted/40"
+                        class="px-3 py-2.5 rounded-lg bg-muted/40 space-y-1"
                       >
                         <p class="qs-type-compact-label m-0">
                           {{ amount.label }}（{{ amount.currencyCode }}）
@@ -642,21 +642,21 @@ function close(): void {
                       汇率 1 CNY = {{ settlement.foreignUnitsPerCny }} TWD（{{ describeRateSource(settlement.rateSource) }}）
                     </p>
                   </div>
-                  <p v-if="settlementSplit.active.length === 0" class="qs-type-description m-0 px-4 py-4">
+                  <p v-if="settlementSplit.active.length === 0" class="qs-type-description m-0 px-4 py-5">
                     没有有效结算记录。
                   </p>
                 </div>
               </section>
 
               <details v-if="settlementSplit.superseded.length > 0" class="border border-border rounded-xl bg-card">
-                <summary class="qs-type-description px-4 py-3 cursor-pointer select-none">
+                <summary class="qs-type-description px-4 py-3.5 cursor-pointer select-none">
                   历史结算记录（{{ settlementSplit.superseded.length }} 条，已被取代）
                 </summary>
                 <div class="border-t border-border divide-border divide-y">
                   <div
                     v-for="settlement in settlementSplit.superseded"
                     :key="settlement.id"
-                    class="px-4 py-3 space-y-1"
+                    class="px-4 py-3.5 space-y-1.5"
                   >
                     <div class="flex flex-wrap gap-2 items-center justify-between">
                       <span class="qs-type-data-emphasis">{{ settlement.slhBillNo }}</span>
