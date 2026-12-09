@@ -5,6 +5,7 @@ import { SalesOrderCompletionBackfillService } from './sales-order-completion-ba
 const ACTOR_ID = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
 const ORDER_A = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'
 const ORDER_B = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc'
+const ORDER_C = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd'
 
 function candidate(id: string, orderNo: string, orderStatus: 'CONFIRMED' | 'PENDING_RECONCILIATION' = 'CONFIRMED') {
   return { id, orderNo, orderStatus }
@@ -60,7 +61,11 @@ describe('SalesOrderCompletionBackfillService', () => {
 
   it('previews the planned outcome without writing in dry-run mode', async () => {
     const fixture = setup({
-      candidates: [candidate(ORDER_A, 'SO-1'), candidate(ORDER_B, 'SO-2', 'PENDING_RECONCILIATION')],
+      candidates: [
+        candidate(ORDER_A, 'SO-1'),
+        candidate(ORDER_B, 'SO-2', 'PENDING_RECONCILIATION'),
+        candidate(ORDER_C, 'SO-3'),
+      ],
       coverageRows: [{
         settlements: [{ salesOrderId: ORDER_A }],
         matchedLoadingItem: { shipment: null },
@@ -68,13 +73,16 @@ describe('SalesOrderCompletionBackfillService', () => {
     })
     await expect(fixture.service.run({ actorUserId: ACTOR_ID })).resolves.toMatchObject({
       mode: 'DRY_RUN',
-      candidates: 2,
+      candidates: 3,
       completed: 1,
       advancedToReconciliation: 1,
-      skipped: 0,
+      skipped: 1,
       items: [
         { salesOrderId: ORDER_A, covered: true, outcome: 'COMPLETED' },
-        { salesOrderId: ORDER_B, covered: false, outcome: 'PENDING_RECONCILIATION' },
+        // 已待对账且未覆盖：执行时不会产生状态变化，预览同样按跳过。
+        { salesOrderId: ORDER_B, covered: false, outcome: 'SKIPPED' },
+        // 已确认且未覆盖：会推进到待对账。
+        { salesOrderId: ORDER_C, covered: false, outcome: 'PENDING_RECONCILIATION' },
       ],
     })
     expect(fixture.prisma.$transaction).not.toHaveBeenCalled()

@@ -101,12 +101,17 @@ export class SalesOrderCompletionBackfillService {
     if (!apply) {
       for (const order of candidates) {
         const covered = coverage.get(order.id)?.covered === true
+        // 预览必须与执行同口径：已待对账且未覆盖的订单不会产生状态变化（执行时是 SKIPPED），
+        // 只有「已确认且未覆盖」才会被推进到待对账。
+        const outcome: SalesOrderCompletionBackfillOutcome = covered
+          ? 'COMPLETED'
+          : order.orderStatus === 'CONFIRMED' ? 'PENDING_RECONCILIATION' : 'SKIPPED'
         items.push({
           salesOrderId: order.id,
           orderNo: order.orderNo,
           fromStatus: order.orderStatus,
           covered,
-          outcome: covered ? 'COMPLETED' : 'PENDING_RECONCILIATION',
+          outcome,
         })
       }
       return this.summarize('DRY_RUN', items)
