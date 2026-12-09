@@ -8,13 +8,16 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 
 import {
-  buildCloseoutProfitRows,
+  buildCloseoutCostRows,
+  buildSettlementAmountRows,
   describePaymentOrigin,
   describeRateNote,
   describeRateSource,
+  resolveCloseoutAmountTone,
   resolveCloseoutDifference,
   splitCloseoutPayments,
   splitCloseoutSettlements,
+  sumCloseoutCostCny,
 } from '../../src/views/operations/sales-orders/sales-order-closeout.logic'
 
 function payment(overrides: Partial<SalesOrderCloseoutPaymentDto> = {}): SalesOrderCloseoutPaymentDto {
@@ -87,7 +90,7 @@ test('结算记录拆分为当前有效与历史，合计只由有效行承担',
   assert.deepEqual(split.superseded.map(row => row.id), ['old-1'])
 })
 
-test('核算汇总按收入、成本、毛利的固定顺序输出，结算金额不出现在成本行', () => {
+test('核算成本行按固定顺序输出，结算金额不出现，金流费只出现一次', () => {
   const profit: SalesOrderCloseoutProfitDto = {
     convertible: true,
     rateNote: null,
@@ -102,20 +105,46 @@ test('核算汇总按收入、成本、毛利的固定顺序输出，结算金�
     grossProfitCny: '17999.80',
     purchaseCostIncomplete: false,
   }
-  const rows = buildCloseoutProfitRows(profit)
-  assert.deepEqual(rows.map(row => row.id), [
-    'revenue',
-    'purchase',
-    'packaging',
-    'freight',
-    'surcharge',
-    'fee',
-    'gross',
-  ])
-  assert.equal(rows[0]?.kind, 'revenue')
-  assert.equal(rows.at(-1)?.value, '17999.80')
-  assert.equal(rows.some(row => row.id === 'settlement'), false)
+  const rows = buildCloseoutCostRows(profit)
+  assert.deepEqual(rows.map(row => row.id), ['purchase', 'packaging', 'freight', 'surcharge', 'fee'])
+  assert.equal(rows.some(row => row.id === ('settlement' as never)), false)
   assert.equal(rows.filter(row => row.id === 'fee').length, 1)
+  assert.equal(sumCloseoutCostCny(profit), '13730.97')
+})
+
+test('不可折算时成本行不含台币杂费，成本合计同步排除', () => {
+  const profit: SalesOrderCloseoutProfitDto = {
+    convertible: false,
+    rateNote: 'NO_SETTLEMENT_RATE',
+    rate: null,
+    rateSource: 'SYSTEM',
+    revenueCny: '0.00',
+    purchaseCostCny: '7000.00',
+    packagingCostCny: '800.00',
+    freightPayableCny: '4555.00',
+    ntdSurchargeCny: '0.00',
+    paymentFeeCny: '222.12',
+    grossProfitCny: '0.00',
+    purchaseCostIncomplete: false,
+  }
+  assert.deepEqual(buildCloseoutCostRows(profit).map(row => row.id), ['purchase', 'packaging', 'freight', 'fee'])
+  assert.equal(sumCloseoutCostCny(profit), '12577.12')
+})
+
+test('毛利正负决定汇总卡着色口径', () => {
+  assert.equal(resolveCloseoutAmountTone('17999.80'), 'positive')
+  assert.equal(resolveCloseoutAmountTone('-200.00'), 'negative')
+  assert.equal(resolveCloseoutAmountTone('0.00'), 'neutral')
+})
+
+test('结算行金额按记录成对的币种返回，空值保留为空', () => {
+  const rows = buildSettlementAmountRows(settlement({ payableAmountCny: null }))
+  assert.deepEqual(rows, [
+    { id: 'cod', label: '代收', value: '129000.00', currencyCode: 'TWD' },
+    { id: 'surcharge', label: '杂费', value: '6000.00', currencyCode: 'TWD' },
+    { id: 'payable', label: '应付', value: null, currencyCode: 'CNY' },
+    { id: 'settlement', label: '结算金额', value: '19098.85', currencyCode: 'CNY' },
+  ])
 })
 
 test('折算原因与来源使用业务文案，未知码原样透出', () => {

@@ -17,18 +17,31 @@ test('已完成行的更多菜单提供结单核算，只读角色也有入口',
   assert.match(source, /<SalesOrderCloseoutModal[\s\S]*?v-model="closeoutModalVisible"/u)
 })
 
-test('结单核算弹窗只读调用聚合接口并覆盖四段与核算汇总', async () => {
+test('弹窗结论先行：订单摘要与核算汇总在页签之前，明细进入四个页签', async () => {
+  const source = await readFile(new URL('sales-order-closeout-modal.vue', ROOT), 'utf8')
+  const summaryIndex = source.indexOf('毛利（CNY，参考）')
+  const tabsIndex = source.indexOf('<FaTabs')
+  assert.ok(summaryIndex >= 0, '应存在毛利汇总卡')
+  assert.ok(tabsIndex > summaryIndex, '核算汇总必须排在页签之前')
+  assert.match(source, /<FaTabs[\s\S]*?v-model="activeTab"[\s\S]*?:list="tabItems"/u)
+  assert.match(source, /label: '销售情况'/u)
+  assert.match(source, /label: '采购情况'/u)
+  assert.match(source, /label: '收款情况'/u)
+  assert.match(source, /label: '结算情况'/u)
+  // 切换页签后正文回到顶部，避免新页签从中间开始显示。
+  assert.match(source, /watch\(activeTab, resetBodyScroll/u)
+  // 弹窗只提供一条阅读流，不再在弹窗内部嵌套可滚动付款列表。
+  assert.doesNotMatch(source, /max-h-\d+/u)
+})
+
+test('结单核算弹窗只读调用聚合接口并复用统一金额组件', async () => {
   const source = await readFile(new URL('sales-order-closeout-modal.vue', ROOT), 'utf8')
   assert.match(source, /salesOrdersApi\.closeout\(/u)
   assert.match(source, /title="结单核算"/u)
-  assert.match(source, /销售情况/u)
-  assert.match(source, /收款情况/u)
-  assert.match(source, /采购情况/u)
-  assert.match(source, /结算情况/u)
-  assert.match(source, /核算汇总/u)
-  assert.match(source, /金流费按销售单只计提一次/u)
-  assert.match(source, /结算金额是顺联航结回的净现金，不是费用/u)
   assert.match(source, /resolveCloseoutDifference/u)
+  assert.match(source, /buildCloseoutCostRows/u)
+  assert.match(source, /sumCloseoutCostCny/u)
+  assert.match(source, /resolveCloseoutAmountTone/u)
   // 弹窗是纯只读视图，不允许出现任何写请求。
   assert.doesNotMatch(source, /\.post\(|\.patch\(|\.put\(|\.delete\(/u)
 })
@@ -36,7 +49,15 @@ test('结单核算弹窗只读调用聚合接口并覆盖四段与核算汇总',
 test('采购段展示本单货件成本并标注整单付款口径', async () => {
   const source = await readFile(new URL('sales-order-closeout-modal.vue', ROOT), 'utf8')
   assert.match(source, /本单货件采购成本/u)
-  assert.match(source, /付款为所属采购单整单口径/u)
-  assert.match(source, /整单已付/u)
+  assert.match(source, /整单口径/u)
+  assert.match(source, /所属采购单整单已付/u)
   assert.match(source, /ownedCostAmount/u)
+})
+
+test('结算段不重复展示整单销售额快照，金流费按整单一次呈现', async () => {
+  const source = await readFile(new URL('sales-order-closeout-modal.vue', ROOT), 'utf8')
+  assert.doesNotMatch(source, /整单销售额/u)
+  assert.match(source, /金流费（CNY，整单一次）/u)
+  assert.match(source, /paymentFeeOnceCny/u)
+  assert.match(source, /结算金额是顺联航结回的净现金/u)
 })

@@ -142,24 +142,62 @@ export function splitCloseoutSettlements(
   }
 }
 
-export interface CloseoutProfitRow {
-  readonly id: 'revenue' | 'purchase' | 'packaging' | 'freight' | 'surcharge' | 'fee' | 'gross'
+export type CloseoutCostRowId = 'purchase' | 'packaging' | 'freight' | 'surcharge' | 'fee'
+
+export interface CloseoutCostRow {
+  readonly id: CloseoutCostRowId
   readonly label: string
   readonly value: string
-  readonly kind: 'revenue' | 'cost' | 'total'
 }
 
 /**
- * 核算汇总的展示行。结算金额是净现金，不在成本侧；金流费只出现一次。
+ * 核算汇总的成本构成。结算金额是净现金，不在成本侧；金流费整单只出现一次。
+ * 不可折算时台币杂费没有人民币口径，行内只保留人民币成本项。
  */
-export function buildCloseoutProfitRows(profit: SalesOrderCloseoutProfitDto): CloseoutProfitRow[] {
+export function buildCloseoutCostRows(profit: SalesOrderCloseoutProfitDto): CloseoutCostRow[] {
+  const rows: CloseoutCostRow[] = [
+    { id: 'purchase', label: '货件采购成本', value: profit.purchaseCostCny },
+    { id: 'packaging', label: '包装费', value: profit.packagingCostCny },
+    { id: 'freight', label: '海运应付', value: profit.freightPayableCny },
+  ]
+  if (profit.convertible) {
+    rows.push({ id: 'surcharge', label: '台币杂费（折算）', value: profit.ntdSurchargeCny })
+  }
+  rows.push({ id: 'fee', label: '金流费（整单一次）', value: profit.paymentFeeCny })
+  return rows
+}
+
+/** 成本合计与汇总卡口径一致：不可折算时不计台币杂费。 */
+export function sumCloseoutCostCny(profit: SalesOrderCloseoutProfitDto): string {
+  const total = new Decimal(profit.purchaseCostCny)
+    .plus(profit.packagingCostCny)
+    .plus(profit.freightPayableCny)
+    .plus(profit.paymentFeeCny)
+  return (profit.convertible ? total.plus(profit.ntdSurchargeCny) : total).toFixed(2)
+}
+
+export type CloseoutAmountTone = 'positive' | 'negative' | 'neutral'
+
+export function resolveCloseoutAmountTone(value: string): CloseoutAmountTone {
+  const amount = new Decimal(value)
+  return amount.greaterThan(0) ? 'positive' : amount.lessThan(0) ? 'negative' : 'neutral'
+}
+
+export interface CloseoutSettlementAmountRow {
+  readonly id: 'cod' | 'surcharge' | 'payable' | 'settlement'
+  readonly label: string
+  readonly value: string | null
+  readonly currencyCode: 'TWD' | 'CNY'
+}
+
+/** 单条结算记录的四个金额；币种随记录成对返回，界面不再重复猜币种。 */
+export function buildSettlementAmountRows(
+  settlement: SalesOrderCloseoutSettlementDto,
+): CloseoutSettlementAmountRow[] {
   return [
-    { id: 'revenue', label: '收入（约定总额折算）', value: profit.revenueCny, kind: 'revenue' },
-    { id: 'purchase', label: '货件采购成本', value: profit.purchaseCostCny, kind: 'cost' },
-    { id: 'packaging', label: '包装费', value: profit.packagingCostCny, kind: 'cost' },
-    { id: 'freight', label: '海运应付', value: profit.freightPayableCny, kind: 'cost' },
-    { id: 'surcharge', label: '台币杂费（折算）', value: profit.ntdSurchargeCny, kind: 'cost' },
-    { id: 'fee', label: '金流费（整单一次）', value: profit.paymentFeeCny, kind: 'cost' },
-    { id: 'gross', label: '毛利（参考）', value: profit.grossProfitCny, kind: 'total' },
+    { id: 'cod', label: '代收', value: settlement.codAmountTwd, currencyCode: 'TWD' },
+    { id: 'surcharge', label: '杂费', value: settlement.ntdSurchargeAmountTwd, currencyCode: 'TWD' },
+    { id: 'payable', label: '应付', value: settlement.payableAmountCny, currencyCode: 'CNY' },
+    { id: 'settlement', label: '结算金额', value: settlement.settlementAmountCny, currencyCode: 'CNY' },
   ]
 }
