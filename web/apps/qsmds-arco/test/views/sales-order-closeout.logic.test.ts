@@ -154,5 +154,6 @@ test('折算原因与来源使用业务文案，未知码原样透出', () => {
   assert.equal(describeRateNote('UNKNOWN'), 'UNKNOWN')
   assert.equal(describeRateSource('SYSTEM'), '系统汇率')
   assert.equal(describeRateSource(null), '混合来源')
+  assert.equal(describePaymentOrigin('REVIEWED'), '表外水单')
   assert.equal(describePaymentOrigin('SEA_EXPRESS_COD_SETTLEMENT'), '海快代收')
 })

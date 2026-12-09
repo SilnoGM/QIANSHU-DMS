@@ -24,7 +24,7 @@ const RATE_SOURCE_TEXT: Readonly<Record<string, string>> = {
 
 const PAYMENT_ORIGIN_TEXT: Readonly<Record<string, string>> = {
   LEGACY: '历史收款',
-  REVIEWED: '申请审核',
+  REVIEWED: '表外水单',
   COD_SETTLEMENT: '表内代收',
   SEA_EXPRESS_COD_SETTLEMENT: '海快代收',
 }
