@@ -298,4 +298,70 @@ describe('purchase chain correction over isolated PostgreSQL', () => {
       where: { salesOrderId, dimension: 'FULFILLMENT', fromStatus: 'SIGNED', toStatus: 'PENDING' },
     })).toBe(1)
   })
+
+  it('corrects a completed zero-amount purchase chain without payment rows', async () => {
+    // 0 元采购审核时即为 PAID、入仓即为 COMPLETED；纠正必须先取消再回退履约，
+    // 否则会写出 COMPLETED + PREPARING 触发 purchase_orders_completed_requires_signed_paid_check。
+    const shipment = await h.shipment({ salesLinked: true, zeroAmount: true })
+    const salesOrderId = shipment.source!.id
+    const completed = await h.prisma.purchaseOrder.findUniqueOrThrow({ where: { id: shipment.order.id } })
+    expect(completed).toMatchObject({
+      orderStatus: 'COMPLETED',
+      fulfillmentStatus: 'SIGNED',
+      paymentStatus: 'PAID',
+    })
+    expect(await h.prisma.purchaseOrderPayment.count({ where: { purchaseOrderId: completed.id } })).toBe(0)
+
+    const context = await contextOf(salesOrderId)
+    expect(context.canApply).toBe(true)
+    expect(context.blockers).toEqual([])
+    expect(context.payments).toEqual([])
+    expect(context.totalPaymentAmount).toBe('0.00')
+    expect(context.purchaseOrders).toEqual([
+      expect.objectContaining({ id: completed.id, orderStatus: 'COMPLETED', fulfillmentStatus: 'SIGNED', paymentStatus: 'PAID' }),
+    ])
+
+    const result = (await browser.post('/api/purchase-order-corrections')
+      .set(packagingHeaders)
+      .set('Idempotency-Key', randomUUID())
+      .send({
+        salesOrderId,
+        expectedSalesOrderVersion: context.version,
+        purchaseOrders: context.purchaseOrders.map(purchase => ({
+          purchaseOrderId: purchase.id,
+          expectedVersion: purchase.version,
+        })),
+        reason: '重复补录的 0 元采购链',
+        confirmOrderNo: context.salesOrderNo,
+      })
+      .expect(200)).body as PurchaseCorrectionResultDto
+
+    expect(result).toMatchObject({
+      fulfillmentStatus: 'PENDING',
+      cancelledPurchaseOrders: [{ id: completed.id }],
+      reversedPayments: [],
+      totalReversedAmount: '0.00',
+    })
+    const purchase = await h.prisma.purchaseOrder.findUniqueOrThrow({ where: { id: completed.id } })
+    expect(purchase.orderStatus).toBe('CANCELLED')
+    expect(purchase.fulfillmentStatus).toBe('PREPARING')
+    expect(purchase.paymentStatus).toBe('PAID')
+    expect(await h.prisma.purchaseOrderPayable.count({
+      where: { purchaseOrderId: completed.id, closedAt: null },
+    })).toBe(0)
+    expect(await partFacts(shipment.part.id)).toEqual({
+      status: 'CANCELLED',
+      shippedAt: null,
+      warehouseReceivedAt: null,
+      loadedAt: null,
+      deliveredAt: null,
+    })
+    expect(await h.prisma.salesOrder.findUniqueOrThrow({ where: { id: salesOrderId } })).toMatchObject({
+      orderStatus: 'CONFIRMED',
+      fulfillmentStatus: 'PENDING',
+    })
+    expect(await h.prisma.purchaseChainCorrection.count({
+      where: { salesOrderId, appliedAt: { not: null } },
+    })).toBe(1)
+  })
 })
