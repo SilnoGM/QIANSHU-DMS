@@ -32,6 +32,7 @@
     "fund-batches:backfill-sources": "node dist/commands/fund-source-backfill.js",
     "slh-bills:backfill-recipients": "node dist/commands/slh-bill-recipient-backfill.js",
     "slh-bills:backfill-amounts": "node dist/commands/slh-bill-amount-backfill.js",
+    "sales-orders:backfill-completion": "node dist/commands/sales-order-completion-backfill.js",
     "auth:cleanup": "node dist/commands/auth-cleanup.js",
     "mp-identity:list": "node dist/commands/mp-identity-list.js",
     "mp-identity:reset": "node dist/commands/mp-identity-reset.js",
