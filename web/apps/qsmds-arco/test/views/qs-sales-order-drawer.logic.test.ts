@@ -25,7 +25,7 @@ test('状态与金额变更合并后按时间倒序排列，保留不同类型�
   assert.deepEqual(buildSalesOrderTimeline({ statusHistory: [], amountRevisions: [] }), [])
 })
 
-test('停留原因映射到标签与解释文案：无停留返回空，对账进行中按未核对行数选解释模板', () => {
+test('停留原因映射到标签与解释文案：无停留返回空，历史原因按等待账单对账兜底', () => {
   assert.equal(describeCompletionHold(null), null)
   assert.deepEqual(describeCompletionHold({
     reason: 'PAYMENT_INCOMPLETE',
@@ -36,24 +36,15 @@ test('停留原因映射到标签与解释文案：无停留返回空，对账�
     hintKey: 'salesOrderDrawer.completionHolds.PAYMENT_INCOMPLETE_HINT',
     hintParams: {},
   })
+  // 旧服务端可能仍下发已废弃的历史原因：按「等待账单对账」兜底，不再展示批次计数。
   assert.deepEqual(describeCompletionHold({
     reason: 'RECONCILIATION_IN_PROGRESS',
     pendingBatchCount: 2,
     unreconciledMemberCount: 5,
   }), {
-    labelKey: 'salesOrderDrawer.completionHolds.RECONCILIATION_IN_PROGRESS',
-    hintKey: 'salesOrderDrawer.completionHolds.RECONCILIATION_IN_PROGRESS_HINT',
-    hintParams: { batchCount: 2, lineCount: 5 },
-  })
-  // 批次内所有行都已核对、只等完成批次时，不再提「0 行待核对」。
-  assert.deepEqual(describeCompletionHold({
-    reason: 'RECONCILIATION_IN_PROGRESS',
-    pendingBatchCount: 1,
-    unreconciledMemberCount: 0,
-  }), {
-    labelKey: 'salesOrderDrawer.completionHolds.RECONCILIATION_IN_PROGRESS',
-    hintKey: 'salesOrderDrawer.completionHolds.RECONCILIATION_IN_PROGRESS_HINT_NO_LINES',
-    hintParams: { batchCount: 1 },
+    labelKey: 'salesOrderDrawer.completionHolds.AWAITING_RECONCILIATION_COVERAGE',
+    hintKey: 'salesOrderDrawer.completionHolds.AWAITING_RECONCILIATION_COVERAGE_HINT',
+    hintParams: {},
   })
   assert.deepEqual(describeCompletionHold({
     reason: 'AWAITING_RECONCILIATION_COVERAGE',

@@ -5,8 +5,10 @@ export type SalesOrderTimelineEntry
     | { key: string, kind: 'amount', record: SalesOrderAmountRevisionDto }
 
 /**
- * 停留原因（完成判定见自动状态服务，口径 R3）到文案的描述：标签与解释分开给 i18n 键，
- * 「对账进行中」按是否还有未核对行选两套解释模板；计数只进解释，不进标签。
+ * 停留原因到文案的描述：标签与解释分开给 i18n 键。
+ * 完成口径是「已签收 + 已付清 + 已被账单覆盖」，因此只剩「等待收齐款项」与
+ * 「等待账单对账」两种原因。历史值 `RECONCILIATION_IN_PROGRESS` 若来自旧服务端，
+ * 按「等待账单对账」兜底，不再展示批次/未核对行计数。
  */
 export interface SalesOrderCompletionHoldDescription {
   readonly labelKey: string
@@ -26,22 +28,6 @@ export function describeCompletionHold(
       hintKey: 'salesOrderDrawer.completionHolds.PAYMENT_INCOMPLETE_HINT',
       hintParams: {},
     }
-  }
-  if (hold.reason === 'RECONCILIATION_IN_PROGRESS') {
-    return hold.unreconciledMemberCount > 0
-      ? {
-          labelKey: 'salesOrderDrawer.completionHolds.RECONCILIATION_IN_PROGRESS',
-          hintKey: 'salesOrderDrawer.completionHolds.RECONCILIATION_IN_PROGRESS_HINT',
-          hintParams: {
-            batchCount: hold.pendingBatchCount,
-            lineCount: hold.unreconciledMemberCount,
-          },
-        }
-      : {
-          labelKey: 'salesOrderDrawer.completionHolds.RECONCILIATION_IN_PROGRESS',
-          hintKey: 'salesOrderDrawer.completionHolds.RECONCILIATION_IN_PROGRESS_HINT_NO_LINES',
-          hintParams: { batchCount: hold.pendingBatchCount },
-        }
   }
   return {
     labelKey: 'salesOrderDrawer.completionHolds.AWAITING_RECONCILIATION_COVERAGE',

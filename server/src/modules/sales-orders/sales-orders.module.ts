@@ -26,6 +26,8 @@ import { SalesOrderMutationService } from './sales-order-mutation.service'
 import { SalesOrderTerminationService } from './sales-order-termination.service'
 import { SalesOrderTerminationReversalService } from './sales-order-termination-reversal.service'
 import { SalesOrderProductImageService } from './products/sales-order-product-image.service'
+import { SalesOrderCloseoutQueryService } from './sales-order-closeout-query.service'
+import { SalesOrderCompletionBackfillService } from './sales-order-completion-backfill.service'
 import { SalesOrderQueryService } from './sales-order-query.service'
 import { SalesOrdersController } from './sales-orders.controller'
 
@@ -47,6 +49,7 @@ import { SalesOrdersController } from './sales-orders.controller'
   providers: [
     SalesReceiptService, SalesReceiptQueryService, SalesReceiptVoucherService,
     SalesOrderQueryService,
+    SalesOrderCloseoutQueryService,
     SalesOrderPendingPurchaseQueryService,
     SalesOrderProductEditQueryService,
     SalesOrderProductEditService,
@@ -58,6 +61,7 @@ import { SalesOrdersController } from './sales-orders.controller'
     SalesOrderTerminationReversalService,
     SalesOrderDocumentService,
     SalesOrderProductImageService,
+    SalesOrderCompletionBackfillService,
     {
       provide: SalesOrderDocumentMultipartParser,
       useFactory: (): SalesOrderDocumentMultipartParser =>

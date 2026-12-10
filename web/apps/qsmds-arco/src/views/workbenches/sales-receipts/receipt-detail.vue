@@ -535,6 +535,7 @@ onBeforeUnmount(() => controller?.abort())
         </template>
         <template v-if="action === 'void'">
           <FaAlert :title="t(detail.approvedPayment?.origin === 'LEGACY' ? 'salesReceipt.legacy' : 'salesReceipt.voidHint')" />
+          <FaAlert v-if="detail.salesOrder.orderStatus === 'COMPLETED'" :title="t('salesReceipt.voidReopenHint')" />
           <ReceiptPostingSummary v-if="voidPreview" :snapshot="voidPreview" reversal :currencies="currencyCatalog.currencies.value" />
         </template>
         <FaForm v-if="actionShowsReason" :model="{ reason }" :disabled="busy" @submit="submit">
@@ -610,7 +611,7 @@ onBeforeUnmount(() => controller?.abort())
               {{ t('salesReceipt.prepare') }}
             </FaButton>
           </template>
-          <FaButton v-if="detail?.approvedPayment && !detail.approvedPayment.voidedAt && detail.salesOrder.orderStatus !== 'COMPLETED' && canVoid" variant="outline" :disabled="busy" @click="prepare('void')">
+          <FaButton v-if="detail?.approvedPayment && !detail.approvedPayment.voidedAt && canVoid" variant="outline" :disabled="busy" @click="prepare('void')">
             {{ t('salesReceipt.void') }}
           </FaButton>
         </template>

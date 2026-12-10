@@ -34,6 +34,8 @@ function createFixture() {
       updateMany: jest.fn().mockResolvedValue({ count: 0 }),
       findMany: jest.fn().mockResolvedValue([]),
       upsert: jest.fn().mockResolvedValue({}),
+      create: jest.fn().mockResolvedValue({ id: 'manual-id' }),
+      delete: jest.fn().mockResolvedValue({}),
       count: jest.fn().mockResolvedValue(0),
       update: jest.fn().mockResolvedValue({}),
     },
@@ -129,7 +131,10 @@ describe('ProxyNodeCommandService', () => {
         vendorMissing: 1,
       })
       expect(fixture.transaction.proxyNode.updateMany)
-        .toHaveBeenCalledWith({ data: { vendorMissing: true } })
+        .toHaveBeenCalledWith({
+          where: { source: 'IPFOXY' },
+          data: { vendorMissing: true },
+        })
       expect(fixture.transaction.proxyNode.upsert).toHaveBeenCalledTimes(2)
       expect(firstUpsertArg(fixture.transaction.proxyNode.upsert))
         .toMatchObject({
@@ -439,6 +444,225 @@ describe('ProxyNodeCommandService', () => {
         409,
         'PROXY_NODE_NOT_ASSIGNED',
       )
+    })
+  })
+
+  describe('createManual', () => {
+    const context = { actorUserId: 'actor', requestId: 'request' }
+
+    it('creates a VLESS node with encrypted credentials and audits it', async () => {
+      const fixture = createFixture()
+
+      const result = await fixture.service.createManual({
+        host: ' proxy.example.com ',
+        port: 5001,
+        publicIp: '203.0.113.10',
+        countryCode: 'TW',
+        countryName: '台湾 · 台北',
+        boughtAt: '2026-12-09T00:00:00.000Z',
+        expiresAt: '2027-01-08T00:00:00.000Z',
+        username: 'test-account',
+        password: TEST_PASSWORD,
+        credentialUri: 'vless://test-uuid@proxy.example.com:443',
+        remark: ' 测试节点 ',
+      }, context)
+
+      expect(result).toEqual({ id: 'manual-id' })
+      expect(firstCallArg(fixture.transaction.proxyNode.create)).toMatchObject({
+        data: {
+          providerProxyId: 'manual:proxy.example.com:5001',
+          source: 'MANUAL',
+          host: 'proxy.example.com',
+          ipType: 'MANUAL',
+          ipVersion: 'IPv4',
+          vendorMissing: false,
+          username: 'test-account',
+          passwordCiphertext: `encrypted:${TEST_PASSWORD}`,
+          credentialUriCiphertext: 'encrypted:vless://test-uuid@proxy.example.com:443',
+          vendorCountry: '台湾 · 台北',
+          remark: '测试节点',
+        },
+      })
+      expect(fixture.audit.record).toHaveBeenCalledWith(
+        fixture.transaction,
+        expect.objectContaining({ eventType: 'PROXY_NODE_CREATED' }),
+      )
+    })
+
+    it('rejects VLESS nodes without a link and non-vless links', async () => {
+      const fixture = createFixture()
+
+      await expectApiError(
+        fixture.service.createManual({
+          host: 'proxy.example.com',
+          port: 5001,
+          expiresAt: '2027-01-08T00:00:00.000Z',
+          username: 'test-account',
+          password: TEST_PASSWORD,
+        }, context),
+        422,
+        'PROXY_NODE_INVALID_INPUT',
+      )
+
+      await expectApiError(
+        fixture.service.createManual({
+          host: 'proxy.example.com',
+          port: 5001,
+          expiresAt: '2027-01-08T00:00:00.000Z',
+          credentialUri: 'http://proxy.example.com',
+        }, context),
+        422,
+        'PROXY_NODE_INVALID_INPUT',
+      )
+    })
+
+    it('maps a duplicate manual identity to a stable conflict', async () => {
+      const fixture = createFixture()
+      const input = {
+        host: 'proxy.example.com',
+        port: 5001,
+        expiresAt: '2027-01-08T00:00:00.000Z',
+        credentialUri: 'vless://test-uuid@proxy.example.com:443',
+      }
+      fixture.transaction.proxyNode.create.mockRejectedValue({
+        code: '23505',
+        constraint: 'proxy_nodes_provider_proxy_id_key',
+      })
+
+      await expectApiError(
+        fixture.service.createManual(input, context),
+        409,
+        'PROXY_NODE_ALREADY_EXISTS',
+      )
+
+      // Prisma Client 的约束冲突形状：P2002 + meta.target。
+      fixture.transaction.proxyNode.create.mockRejectedValue({
+        code: 'P2002',
+        meta: { target: ['provider_proxy_id'] },
+      })
+      await expectApiError(
+        fixture.service.createManual(input, context),
+        409,
+        'PROXY_NODE_ALREADY_EXISTS',
+      )
+    })
+  })
+
+  describe('updateManual', () => {
+    const context = { actorUserId: 'actor', requestId: 'request' }
+    const manualRow = {
+      id: 'manual-id',
+      source: 'MANUAL',
+      provider_proxy_id: 'manual:proxy.example.com:5001',
+      host: 'proxy.example.com',
+      port: 5001,
+      protocol: 'VLESS',
+      public_ip: '203.0.113.10',
+      country_code: 'TW',
+      vendor_country: '台湾 · 台北',
+      username: 'test-account',
+      password_ciphertext: `encrypted:${TEST_PASSWORD}`,
+      credential_uri_ciphertext: 'encrypted:vless://test-uuid@proxy.example.com:443',
+      remark: null,
+      bought_at: new Date('2026-12-09T00:00:00.000Z'),
+      expires_at: new Date('2027-01-08T00:00:00.000Z'),
+      assigned_user_id: null,
+    }
+
+    it('updates the expiry and keeps unchanged credentials', async () => {
+      const fixture = createFixture()
+      fixture.transaction.$queryRaw.mockResolvedValue([manualRow])
+
+      const result = await fixture.service.updateManual(
+        manualRow.id,
+        { expiresAt: '2027-02-08T00:00:00.000Z', remark: '续费' },
+        context,
+      )
+
+      expect(result).toEqual({ id: manualRow.id })
+      expect(firstCallArg(fixture.transaction.proxyNode.update)).toMatchObject({
+        where: { id: manualRow.id },
+        data: {
+          providerProxyId: 'manual:proxy.example.com:5001',
+          expiresAt: new Date('2027-02-08T00:00:00.000Z'),
+          passwordCiphertext: `encrypted:${TEST_PASSWORD}`,
+          credentialUriCiphertext: 'encrypted:vless://test-uuid@proxy.example.com:443',
+          remark: '续费',
+        },
+      })
+      expect(fixture.audit.record).toHaveBeenCalledWith(
+        fixture.transaction,
+        expect.objectContaining({ eventType: 'PROXY_NODE_UPDATED' }),
+      )
+    })
+
+    it('rejects vendor-synced nodes and unknown ids', async () => {
+      const fixture = createFixture()
+      fixture.transaction.$queryRaw.mockResolvedValue([
+        { ...manualRow, source: 'IPFOXY' },
+      ])
+      await expectApiError(
+        fixture.service.updateManual(manualRow.id, {}, context),
+        409,
+        'PROXY_NODE_READONLY',
+      )
+
+      fixture.transaction.$queryRaw.mockResolvedValue([])
+      await expectApiError(
+        fixture.service.updateManual(manualRow.id, {}, context),
+        404,
+        'PROXY_NODE_NOT_FOUND',
+      )
+    })
+  })
+
+  describe('deleteManual', () => {
+    const context = { actorUserId: 'actor', requestId: 'request' }
+    const deleteRow = {
+      id: 'manual-id',
+      source: 'MANUAL',
+      provider_proxy_id: 'manual:proxy.example.com:5001',
+      host: 'proxy.example.com',
+      port: 5001,
+      assigned_user_id: null,
+    }
+
+    it('deletes an unassigned manual node and audits it', async () => {
+      const fixture = createFixture()
+      fixture.transaction.$queryRaw.mockResolvedValue([deleteRow])
+
+      const result = await fixture.service.deleteManual(deleteRow.id, context)
+
+      expect(result).toEqual({ id: deleteRow.id })
+      expect(fixture.transaction.proxyNode.delete).toHaveBeenCalledWith({
+        where: { id: deleteRow.id },
+      })
+      expect(fixture.audit.record).toHaveBeenCalledWith(
+        fixture.transaction,
+        expect.objectContaining({ eventType: 'PROXY_NODE_DELETED' }),
+      )
+    })
+
+    it('rejects assigned manual nodes and vendor-synced nodes', async () => {
+      const fixture = createFixture()
+      fixture.transaction.$queryRaw.mockResolvedValue([
+        { ...deleteRow, assigned_user_id: 'user-1' },
+      ])
+      await expectApiError(
+        fixture.service.deleteManual(deleteRow.id, context),
+        409,
+        'PROXY_NODE_ASSIGNED',
+      )
+
+      fixture.transaction.$queryRaw.mockResolvedValue([
+        { ...deleteRow, source: 'IPFOXY' },
+      ])
+      await expectApiError(
+        fixture.service.deleteManual(deleteRow.id, context),
+        409,
+        'PROXY_NODE_READONLY',
+      )
+      expect(fixture.transaction.proxyNode.delete).not.toHaveBeenCalled()
     })
   })
 })

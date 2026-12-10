@@ -8,6 +8,8 @@ import zhTw from '../../src/locales/lang/workbench/zh-tw.json'
 import { buildSlhBillLineColumns } from '../../src/views/workbenches/slh-bills/line-columns.logic'
 import {
   isSlhBillReconciliationStartBlocked,
+  resolveSlhBillLinePostedLabelKey,
+  resolveSlhBillLinePostedTone,
   resolveSlhBillReconciliationEntry,
   resolveSlhBillReconciliationEntryLabelKey,
   resolveSlhBillReconciliationLabelKey,
@@ -92,6 +94,25 @@ test('列表操作列的对账入口按「有没有进行中批次」出现，�
   }
 })
 
+test('入账状态与对账状态分开映射，三语都有译文且颜色按已入账收口', () => {
+  const messages = [zhCn, zhTw, en] as const
+  for (const posted of [true, false]) {
+    const key = resolveSlhBillLinePostedLabelKey(posted)
+    const status = posted ? 'POSTED' : 'PENDING'
+    assert.equal(key, `slhBill.postedStatus.${status}`)
+    for (const message of messages) {
+      const label = (message.slhBill.postedStatus as Record<string, string>)[status]
+      assert.equal(typeof label, 'string')
+      assert.notEqual(label.trim(), '')
+      // 明细列表头文案也要有：入账状态与对账状态并排展示。
+      assert.equal(typeof message.slhBill.line.postedStatus, 'string')
+      assert.notEqual(message.slhBill.line.postedStatus.trim(), '')
+    }
+  }
+  assert.match(resolveSlhBillLinePostedTone(true), /text-emerald-700/u)
+  assert.match(resolveSlhBillLinePostedTone(false), /text-muted-foreground/u)
+})
+
 test('账单列表把服务端派生的三态直接渲染成标签，列紧跟账单期间', async () => {
   const source = await readPageSource('index.vue')
   assert.match(source, /\{ id: 'reconciliationStatus'[\s\S]{0,120}accessorKey: 'reconciliationStatus'/u)
@@ -106,13 +127,16 @@ test('账单列表把服务端派生的三态直接渲染成标签，列紧跟�
   assert.match(source, /:status="row\.reconciliationStatus"/u)
 })
 
-test('详情页在共用的明细列之后追加对账状态并右固定，导入预览不受影响', async () => {
+test('详情页在共用的明细列之后追加对账与入账状态并右固定，导入预览不受影响', async () => {
   const detailSource = await readPageSource('detail.vue')
   assert.match(detailSource, /\.\.\.buildSlhBillLineColumns\(t\)/u)
-  // 对账状态是明细表最后一列且固定在右侧；本表没有操作列，它就是最右一列。
+  // 对账与入账是并列的两个维度，都固定在右侧（本表没有操作列）。
   assert.match(detailSource, /id: 'reconciliationStatus'[\s\S]{0,260}fixed: 'right'/u)
+  assert.match(detailSource, /id: 'postedStatus'[\s\S]{0,260}fixed: 'right'/u)
   assert.match(detailSource, /#cell-reconciliationStatus="\{ row \}"[\s\S]{0,160}:status="row\.original\.reconciliationStatus"/u)
-  // 共用列定义（导入预览也在用）里不能出现对账状态：预览行尚未入库，没有这个字段。
+  assert.match(detailSource, /#cell-postedStatus="\{ row \}"[\s\S]{0,160}:posted="row\.original\.posted"/u)
+  // 共用列定义（导入预览也在用）里不能出现对账/入账状态：预览行尚未入库，没有这些字段。
   const sharedIds = buildSlhBillLineColumns(key => key).map(column => column.id)
   assert.equal(sharedIds.includes('reconciliationStatus'), false)
+  assert.equal(sharedIds.includes('postedStatus'), false)
 })

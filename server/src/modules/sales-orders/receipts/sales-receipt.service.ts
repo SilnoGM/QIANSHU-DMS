@@ -22,6 +22,7 @@ import { FundCalculationError } from '../../fund-accounts/domain/fund-calculatio
 import { truncateFundSourceText } from '../../fund-accounts/application/fund-source-snapshot'
 import { normalizePositiveSalesOrderAmount, deriveSalesOrderPaymentStatus } from '../domain/sales-order-decimal'
 import { createSalesOrderDocumentTitle } from '../domain/sales-order-document-title'
+import { assertSalesOrderCompletionReopen } from '../domain/sales-order-state-machine'
 import { SalesOrderAutomaticStateService } from '../sales-order-automatic-state.service'
 import { parseSalesOrderIdempotencyKey } from '../sales-order-command.normalizer'
 import type { SalesOrderMutationContext } from '../sales-order-mutation.service'
@@ -131,12 +132,61 @@ export class SalesReceiptService {
   private fundContext(context: SalesOrderMutationContext, action: 'APPROVE' | 'VOID'): FundBusinessTransactionContext {
     return { ...context, sourceCode: 'SALES_RECEIPT', consumerCode: `SALES_RECEIPT.${action}` }
   }
-  private async updatePaymentStatus(tx: Tx, context: SalesOrderMutationContext, order: { id: string, agreedTotalAmount: Prisma.Decimal, paymentStatus: string }, advance: boolean, changeReason: string) {
+  /**
+   * 重算并写入付款状态。已完成订单作废收款后不再付清时，回退必须与付款状态写在
+   * 同一条 UPDATE：数据库约束 `sales_orders_completed_requires_signed_paid_check`
+   * 拒绝「已完成 + 未付清」的中间态，分两次写会直接 23514。
+   */
+  private async updatePaymentStatus(
+    tx: Tx,
+    context: SalesOrderMutationContext,
+    order: { id: string, agreedTotalAmount: Prisma.Decimal, paymentStatus: string, orderStatus: string },
+    options: { readonly advance: boolean, readonly reopenCompleted?: boolean },
+    changeReason: string,
+  ): Promise<string> {
     const paid = await tx.salesOrderPayment.aggregate({ where: { salesOrderId: order.id, voidedAt: null }, _sum: { amount: true } })
     const paymentStatus = deriveSalesOrderPaymentStatus(order.agreedTotalAmount.toFixed(2), paid._sum.amount?.toFixed(2) ?? '0.00')
-    await tx.salesOrder.update({ where: { id: order.id }, data: { paymentStatus, version: { increment: 1 } } })
+    const reopen = options.reopenCompleted === true
+      && order.orderStatus === 'COMPLETED'
+      && paymentStatus !== 'PAID'
+    if (reopen) assertSalesOrderCompletionReopen('COMPLETED', 'PENDING_RECONCILIATION')
+    await tx.salesOrder.update({
+      where: { id: order.id },
+      data: {
+        paymentStatus,
+        ...(reopen ? { orderStatus: 'PENDING_RECONCILIATION' as const } : {}),
+        version: { increment: 1 },
+      },
+    })
     if (paymentStatus !== order.paymentStatus) await tx.salesOrderStatusHistory.create({ data: { salesOrderId: order.id, dimension: 'PAYMENT', fromStatus: order.paymentStatus, toStatus: paymentStatus, reason: changeReason, changedByUserId: context.actorUserId } })
-    if (advance) await this.automatic.advanceWhenEligible(tx, context, order.id, 'PAYMENT')
+    if (reopen) {
+      // 已完成是派生状态：作废后不再付清就回退待对账；仍付清（作废的是超收部分）保持已完成。
+      await tx.salesOrderStatusHistory.create({ data: {
+        salesOrderId: order.id,
+        dimension: 'ORDER',
+        fromStatus: 'COMPLETED',
+        toStatus: 'PENDING_RECONCILIATION',
+        reason: '作废收款后订单不再付清，系统回退待对账',
+        changedByUserId: context.actorUserId,
+      } })
+      await this.audit.record(tx, {
+        eventType: AuditEventType.SALES_ORDER_ORDER_STATUS_CHANGED,
+        outcome: AuditOutcome.SUCCESS,
+        actorType: AuditActorType.USER,
+        actorUserId: context.actorUserId,
+        requestId: context.requestId,
+        targetType: 'SALES_ORDER',
+        targetId: order.id,
+        metadata: {
+          automatic: true,
+          trigger: 'PAYMENT_VOID',
+          fromStatus: 'COMPLETED',
+          toStatus: 'PENDING_RECONCILIATION',
+        },
+      })
+    }
+    if (options.advance) await this.automatic.advanceWhenEligible(tx, context, order.id, 'PAYMENT')
+    return paymentStatus
   }
   private async rate(tx: Tx, currencyCode: string) {
     // 与汇率写入端保持 Currency → ExchangeRate 的确定锁序，不依赖 JOIN 执行计划。
@@ -315,7 +365,7 @@ export class SalesReceiptService {
           origin: 'REVIEWED', fundPostingBatchId: posting.batchId, exchangeRateId: rate.id, exchangeRateVersionSnapshot: rate.version, foreignUnitsPerCnySnapshot: rate.rate, exchangeRateCapturedAt: now } })
         await tx.salesOrderDocument.create({ data: { salesOrderId: order.id, paymentId: payment.id, mediaAssetId: row.voucherMediaAssetId, documentType: 'PAYMENT_VOUCHER', title: row.voucherTitle, createdByUserId: context.actorUserId } })
         await tx.salesReceiptRequest.update({ where: { id }, data: { status: 'APPROVED', reviewedByUserId: context.actorUserId, reviewedAt: now, reviewRemark, approvedPaymentId: payment.id, version: { increment: 1 } } })
-        await this.updatePaymentStatus(tx, context, order, true, reviewRemark ?? '收款审核通过，系统重新计算付款状态')
+        await this.updatePaymentStatus(tx, context, order, { advance: true }, reviewRemark ?? '收款审核通过，系统重新计算付款状态')
         await this.auditEvent(tx, context, AuditEventType.SALES_RECEIPT_APPROVED, id, order.id, { fromStatus: row.status })
         const submitterName = await this.submitterName(tx, row.submittedByUserId)
         await this.notifications.publish({
@@ -517,7 +567,16 @@ export class SalesReceiptService {
         if (!payment) receiptFailure('SALES_ORDER_PAYMENT_NOT_FOUND', '收款记录不存在', HttpStatus.NOT_FOUND)
         if (payment.voidedAt && payment.voidedByUserId === context.actorUserId && payment.voidReason === voidReason) return
         if (payment.voidedAt || order.version !== input.expectedOrderVersion) receiptFailure('SALES_RECEIPT_STATE_CHANGED', '订单或收款记录已变化，请刷新后重试', HttpStatus.CONFLICT)
-        if (order.orderStatus === 'COMPLETED') receiptFailure('SALES_ORDER_COMPLETED', '已完成订单不能作废收款')
+        // 账单代收回填的收款不能从收款侧作废：结算的资金入账在顺联航对账域，这里没有
+        // 对应的冲正路径，作废只会让「收款已作废、结算资金仍在账上」。
+        if (payment.origin === 'COD_SETTLEMENT') {
+          receiptFailure(
+            'SALES_RECEIPT_VOID_COD_SETTLEMENT_UNSUPPORTED',
+            '账单代收回填收款不能在收款侧作废，请在对账侧处理',
+            HttpStatus.CONFLICT,
+          )
+        }
+        const wasCompleted = order.orderStatus === 'COMPLETED'
         let fundReversalBatchId: string | null = null
         if (payment.origin === 'REVIEWED') {
           if (!payment.fundPostingBatch) receiptFailure('SALES_RECEIPT_REVERSAL_CONFLICT', '表外收款缺少原入账记录', HttpStatus.CONFLICT)
@@ -526,7 +585,13 @@ export class SalesReceiptService {
         }
         const now = new Date()
         await tx.salesOrderPayment.update({ where: { id: paymentId }, data: { voidedAt: now, voidedByUserId: context.actorUserId, voidReason, fundReversalBatchId } })
-        await this.updatePaymentStatus(tx, context, order, false, voidReason)
+        await this.updatePaymentStatus(
+          tx,
+          context,
+          order,
+          { advance: false, reopenCompleted: wasCompleted },
+          voidReason,
+        )
         await this.auditEvent(tx, context, AuditEventType.SALES_ORDER_PAYMENT_VOIDED, paymentId, salesOrderId)
       })
     } catch (error) { return mapError(error) }

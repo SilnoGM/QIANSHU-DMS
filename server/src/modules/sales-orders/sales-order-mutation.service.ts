@@ -251,6 +251,14 @@ export class SalesOrderMutationService {
         salesOrderId,
         trusted.actorUserId,
       )
+      // 已完成是终态：唯一合法回退是「作废收款后不再付清」并由收款服务重开，
+      // 手工流转一律拒绝（不能借状态机之外的回退能力重开已封单的订单）。
+      if (order.orderStatus === 'COMPLETED') {
+        return salesOrderRuleFailure(
+          'SALES_ORDER_COMPLETED_IS_FINAL',
+          '已完成订单不能手工流转状态',
+        )
+      }
       const receivedAmount = await this.readReceivedAmount(transaction, salesOrderId)
       if ((toStatus === 'CANCELLED' || toStatus === 'TERMINATED')
         && await transaction.salesReceiptRequest.count({ where: { salesOrderId, status: { in: [...SALES_RECEIPT_IN_FLIGHT_STATUSES] } } }) > 0) {

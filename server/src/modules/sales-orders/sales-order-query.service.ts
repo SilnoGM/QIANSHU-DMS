@@ -26,7 +26,7 @@ import {
   sumSalesOrderReceivedUnits,
 } from './domain/sales-order-decimal'
 import {
-  readSalesOrderReconciliationStates,
+  readSalesOrderReconciliationCoverage,
   resolveSalesOrderCompletionHold,
   type SalesOrderCompletionHold,
 } from './domain/sales-order-reconciliation-state'
@@ -1023,9 +1023,9 @@ export class SalesOrderQueryService {
       mapCurrencySummary('TWD', twdOrders, twdStandardSubtotalUnits, twdPayments),
       mapCurrencySummary('MYR', myrOrders, myrStandardSubtotalUnits, myrPayments),
     ].filter(summary => summary !== null)
-    // 停留原因只对待对账订单有意义：一次读取当页全部待对账订单的对账状态（口径 R3），
+    // 停留原因只对待对账订单有意义：一次读取当页全部待对账订单的账单覆盖情况，
     // 避免逐行查询；其它状态的订单不参与读取。
-    const reconciliationStates = await readSalesOrderReconciliationStates(
+    const reconciliationStates = await readSalesOrderReconciliationCoverage(
       this.prisma,
       rows
         .filter(row => row.orderStatus === 'PENDING_RECONCILIATION')
@@ -1342,8 +1342,8 @@ export class SalesOrderQueryService {
         '销售订单不存在',
       )
     }
-    // 非待对账订单不读取对账状态（读取器对空入参直接返回空 Map）。
-    const reconciliationStates = await readSalesOrderReconciliationStates(
+    // 非待对账订单不读取覆盖情况（读取器对空入参直接返回空 Map）。
+    const reconciliationStates = await readSalesOrderReconciliationCoverage(
       this.prisma,
       row.orderStatus === 'PENDING_RECONCILIATION' ? [salesOrderId] : [],
     )

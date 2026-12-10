@@ -211,6 +211,59 @@ describe('sales receipt atomic posting in isolated PostgreSQL', () => {
     expect(noMatch.statusCounts).toEqual({ PENDING_REVIEW: 0, PENDING_CONFIRM: 0, PENDING_POSTING: 0, APPROVED: 0, REJECTED: 0, VOIDED: 0 })
 
   })
+  it('作废已完成订单的收款后回退待对账，并写状态历史与审计', async () => {
+    const f = await fixture()
+    const reviewer = (await fixture()).userId
+    const submitted = await service.submit(context(f.userId), f.salesOrderId, f.input, randomUUID())
+    await advanceToPosting(submitted.id, reviewer)
+    const preview = await service.approvalContext(context(reviewer), submitted.id)
+    const approved = await service.approve(context(reviewer), submitted.id, {
+      expectedVersion: 3,
+      expectedContext: preview.expectedContext,
+    })
+    const payment = approved.approvedPayment!
+    // 夹具订单没有货件：空订单置为已签收不违反签收联动触发器；已完成是派生状态，
+    // 这里直接落库，只为验证作废后的回退分支。
+    await prisma.salesOrder.update({
+      where: { id: f.salesOrderId },
+      data: { fulfillmentStatus: 'SIGNED', orderStatus: 'COMPLETED' },
+    })
+    const before = await prisma.salesOrder.findUniqueOrThrow({
+      where: { id: f.salesOrderId },
+      select: { version: true, paymentStatus: true },
+    })
+    expect(before.paymentStatus).toBe('PAID')
+
+    await service.voidPayment(context(reviewer), f.salesOrderId, payment.id, {
+      reason: '录错收款金额',
+      expectedOrderVersion: before.version,
+    })
+
+    const after = await prisma.salesOrder.findUniqueOrThrow({
+      where: { id: f.salesOrderId },
+      select: { orderStatus: true, paymentStatus: true },
+    })
+    expect(after).toMatchObject({ orderStatus: 'PENDING_RECONCILIATION', paymentStatus: 'UNPAID' })
+    const orderHistory = await prisma.salesOrderStatusHistory.findFirst({
+      where: { salesOrderId: f.salesOrderId, dimension: 'ORDER', toStatus: 'PENDING_RECONCILIATION' },
+      select: { fromStatus: true, reason: true },
+    })
+    expect(orderHistory).toMatchObject({
+      fromStatus: 'COMPLETED',
+      reason: '作废收款后订单不再付清，系统回退待对账',
+    })
+    const audit = await prisma.auditEvent.findFirst({
+      where: { targetId: f.salesOrderId, eventType: 'SALES_ORDER_ORDER_STATUS_CHANGED' },
+      orderBy: { occurredAt: 'desc' },
+      select: { metadata: true },
+    })
+    expect(audit?.metadata).toMatchObject({
+      automatic: true,
+      trigger: 'PAYMENT_VOID',
+      fromStatus: 'COMPLETED',
+      toStatus: 'PENDING_RECONCILIATION',
+    })
+  })
   it('reserves pending, rejects with evidence, and resubmits the same voucher as a new request', async () => {
     const f = await fixture()
     const request = await service.submit(context(f.userId), f.salesOrderId, f.input, randomUUID())

@@ -47,8 +47,32 @@ export const slhBillListInclude = {
 export type SlhBillRow = Prisma.SlhBillGetPayload<{ include: typeof slhBillRateInclude }>
 export type SlhBillListRow = Prisma.SlhBillGetPayload<{ include: typeof slhBillListInclude }>
 
-/** 账单原值的逐行差异在入库后不再重算：账单已冻结，明细只读出已落库的事实。 */
-export function serializeSlhBillLine(row: Prisma.SlhBillLineGetPayload<{ include: { charges: true } }>): SlhBillLineDto {
+/**
+ * 明细行读取：费用之外再带 ACTIVE 结算对应的批次行入账事实。
+ * `posted` 与「对账状态」是两个维度——对账看 `reconciled_at`，入账看结算所在批次行。
+ */
+export const slhBillLineReadInclude = {
+  charges: true,
+  reconciliationSettlements: {
+    where: { status: 'ACTIVE' },
+    select: {
+      status: true,
+      batchLine: {
+        select: { fundPostedAt: true, batch: { select: { completedAt: true } } },
+      },
+    },
+  },
+} satisfies Prisma.SlhBillLineInclude
+
+/**
+ * 账单原值的逐行差异在入库后不再重算：账单已冻结，明细只读出已落库的事实。
+ * `posted` 由调用方按「批次行已入账」口径算好传入：账单明细页从 ACTIVE 结算取，
+ * 批次详情从成员行与批次完成事实取，预览行尚未入库固定为 false。
+ */
+export function serializeSlhBillLine(
+  row: Prisma.SlhBillLineGetPayload<{ include: { charges: true } }>,
+  posted: boolean,
+): SlhBillLineDto {
   const volumeDifference = row.volumeCai !== null && row.reportedVolumeCai !== null
     ? row.volumeCai.minus(row.reportedVolumeCai).toFixed(2)
     : null
@@ -87,6 +111,7 @@ export function serializeSlhBillLine(row: Prisma.SlhBillLineGetPayload<{ include
     recipientAddress: row.recipientAddress,
     remark: row.remark,
     reconciliationStatus: resolveSlhBillLineReconciliationStatus(row.reconciledAt) as SlhBillLineReconciliationStatusDto,
+    posted,
     charges: row.charges.map(charge => ({
       id: charge.id,
       chargeType: charge.chargeType as SlhBillChargeTypeDto,
@@ -133,6 +158,7 @@ export function serializeSlhBillPreviewLine(line: ParsedSlhBillLine, findings: r
     remark: line.remark,
     // 预览行尚未入库，按定义就是未对账；入库后该值改由行的对账时刻决定。
     reconciliationStatus: 'PENDING' as SlhBillLineReconciliationStatusDto,
+    posted: false,
     charges: line.charges.map(charge => ({
       id: null,
       chargeType: charge.chargeType as SlhBillChargeTypeDto,

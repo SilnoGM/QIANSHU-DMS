@@ -8,6 +8,7 @@ import {
   countProxyNodes,
   filterProxyNodes,
   formatProxyNodeCountdown,
+  isProxyNodeCredentialAvailable,
   resolveProxyNodeCountryLabel,
   resolveProxyNodeProtocolLabel,
   resolveProxyNodeStatus,
@@ -28,6 +29,7 @@ function node(overrides: Partial<ProxyNodeDto> = {}): ProxyNodeDto {
   return {
     id: '00000000-0000-4000-8000-000000000001',
     providerProxyId: 'i14isvi',
+    source: 'IPFOXY',
     host: '203.0.113.10',
     publicIp: '203.0.113.10',
     port: 45001,
@@ -43,6 +45,8 @@ function node(overrides: Partial<ProxyNodeDto> = {}): ProxyNodeDto {
     lastRenewedAt: '2026-11-01T00:00:00.000Z',
     username: 'example-user',
     password: TEST_PASSWORD,
+    credentialUri: null,
+    remark: null,
     credentialUnavailable: false,
     status: 'ACTIVE',
     assignedUser: null,
@@ -143,9 +147,57 @@ test('type and protocol labels are stable', () => {
   assert.equal(resolveProxyNodeTypeLabel('STATIC_DATACENTER'), '静态数据中心')
   assert.equal(resolveProxyNodeTypeLabel('STATIC_ISP'), '静态住宅')
   assert.equal(resolveProxyNodeTypeLabel('STATIC_ISP_PRO'), '静态住宅 Pro')
+  assert.equal(resolveProxyNodeTypeLabel('MANUAL'), '手动维护')
   assert.equal(resolveProxyNodeProtocolLabel('SOCKS5'), 'SOCKS5')
   assert.equal(resolveProxyNodeProtocolLabel('HTTP'), 'HTTP')
   assert.equal(resolveProxyNodeProtocolLabel('SSH'), 'SSH')
+  assert.equal(resolveProxyNodeProtocolLabel('VLESS'), 'VLESS')
+})
+
+test('manual nodes keep the full region name instead of the TW override', () => {
+  assert.equal(
+    resolveProxyNodeCountryLabel(node({
+      source: 'MANUAL',
+      countryCode: 'TW',
+      countryName: '台湾 · 台北',
+    })),
+    '台湾 · 台北',
+  )
+  assert.equal(
+    resolveProxyNodeCountryLabel(node({
+      source: 'MANUAL',
+      countryCode: 'TW',
+      countryName: null,
+    })),
+    'TW-中国台湾',
+  )
+})
+
+test('copy text prefers the VLESS link over the account shape', () => {
+  const credentialUri = 'vless://test-uuid@proxy.example.com:443?security=reality'
+  assert.equal(
+    buildProxyNodeCopyText(node({ protocol: 'VLESS', credentialUri })),
+    credentialUri,
+  )
+  assert.equal(
+    buildProxyNodeCopyText(node({ protocol: 'VLESS', credentialUri: null })),
+    `vless://203.0.113.10:45001:example-user:${TEST_PASSWORD}`,
+  )
+  assert.equal(
+    isProxyNodeCredentialAvailable(node({ credentialUri })),
+    true,
+  )
+  assert.equal(
+    isProxyNodeCredentialAvailable(node({
+      password: null,
+      credentialUri: null,
+    })),
+    false,
+  )
+  assert.equal(
+    isProxyNodeCredentialAvailable(node({ credentialUnavailable: true })),
+    false,
+  )
 })
 
 test('copy text uses the agreed protocol://host:port:user:pass shape', () => {

@@ -53,10 +53,13 @@ describe('container batch reconciliation filter', () => {
     ]))
   })
 
-  it('only counts members whose batch is completed, including the reconciled-at guard', () => {
+  it('counts members that are reconciled and posted, whether early-posted or posted by a completed batch', () => {
     expect(CONTAINER_RECONCILED_MEMBER_WHERE).toEqual({
       reconciledAt: { not: null },
-      batch: { completedAt: { not: null } },
+      OR: [
+        { fundPostedAt: { not: null } },
+        { batch: { completedAt: { not: null } } },
+      ],
     })
   })
 

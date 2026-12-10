@@ -265,7 +265,10 @@ export const SALES_ORDER_COMPLETION_HOLD_REASONS = [
   'AWAITING_RECONCILIATION_COVERAGE',
 ] as const
 
-/** 待对账订单停留在「待对账」的原因（完成判定见自动状态服务，口径 R3）。 */
+/**
+ * 待对账订单停留在「待对账」的原因（完成判定见自动状态服务：已签收 + 已付清 +
+ * 已被账单覆盖）。`RECONCILIATION_IN_PROGRESS` 仅为历史契约保留，新口径下不再下发。
+ */
 export class SalesOrderCompletionHoldDto {
   @ApiProperty({ enum: SALES_ORDER_COMPLETION_HOLD_REASONS })
   readonly reason!: typeof SALES_ORDER_COMPLETION_HOLD_REASONS[number]

@@ -4,7 +4,8 @@ import { slhBillFailure } from './slh-bill-calculation'
 import { buildSlhBillLineWhere } from './slh-bill-line-filter'
 import { buildSlhBillListWhere, withSlhBillReconciliationStatus, withSlhBillState } from './slh-bill-list-filter'
 import { slhBillUuid } from './slh-bill.normalizer'
-import { serializeSlhBill, serializeSlhBillLine, serializeSlhBillListItem, slhBillListInclude, slhBillRateInclude } from './slh-bill.serializer'
+import { resolveSlhBillLinePosted } from './slh-bill-reconciliation'
+import { serializeSlhBill, serializeSlhBillLine, serializeSlhBillListItem, slhBillLineReadInclude, slhBillListInclude, slhBillRateInclude } from './slh-bill.serializer'
 import { SlhBillListStateDto, SlhBillReconciliationFilterDto } from './slh-bill.dto'
 import type { SlhBillDto, SlhBillLineListQueryDto, SlhBillLinePageDto, SlhBillListQueryDto, SlhBillPageDto, SlhBillStatusCountsDto, SlhBillStatusCountsQueryDto } from './slh-bill.dto'
 
@@ -73,9 +74,14 @@ export class SlhBillQueryService {
     // 列表与总数必须共用同一份条件，否则筛选后会出现"有数据但总数为 0"。
     const where = buildSlhBillLineWhere(id, { containerBatchName: query.containerBatchName, keyword: query.keyword })
     const [items, total] = await this.prisma.$transaction([
-      this.prisma.slhBillLine.findMany({ where, include: { charges: true }, orderBy: { lineNumber: 'asc' }, skip: (page - 1) * pageSize, take: pageSize }),
+      this.prisma.slhBillLine.findMany({ where, include: slhBillLineReadInclude, orderBy: { lineNumber: 'asc' }, skip: (page - 1) * pageSize, take: pageSize }),
       this.prisma.slhBillLine.count({ where }),
     ])
-    return { items: items.map(serializeSlhBillLine), total, page, pageSize }
+    return {
+      items: items.map(row => serializeSlhBillLine(row, resolveSlhBillLinePosted(row.reconciliationSettlements))),
+      total,
+      page,
+      pageSize,
+    }
   }
 }

@@ -7,12 +7,13 @@ import QsGenericTable from '@/components/business/QsGenericTable/index.vue'
 import { containerFailure } from '../containers/use-container-resource'
 import { collectSlhBillFlaggedRowNumbers, countSlhBillFindings, pageForSlhBillLine, SLH_BILL_FLAGGED_ROW_CLASS } from './comparison.logic'
 import { buildSlhBillLineColumns } from './line-columns.logic'
-import { resolveSlhBillReconciliationLabelKey } from './reconciliation-status.logic'
+import { resolveSlhBillLinePostedLabelKey, resolveSlhBillReconciliationLabelKey } from './reconciliation-status.logic'
 import SlhBillCharges from './slh-bill-charges.vue'
 import SlhBillComparison from './slh-bill-comparison.vue'
 import SlhBillConclusion from './slh-bill-conclusion.vue'
 import SlhBillInfo from './slh-bill-info.vue'
 import SlhBillOverflowText from './slh-bill-overflow-text.vue'
+import SlhBillPostedStatusTag from './slh-bill-posted-status-tag.vue'
 import SlhBillPricingBasisTag from './slh-bill-pricing-basis-tag.vue'
 import SlhBillRecipient from './slh-bill-recipient.vue'
 import SlhBillReconciliationStatusTag from './slh-bill-reconciliation-status-tag.vue'
@@ -91,6 +92,16 @@ const columns = computed<QsGenericTableColumn<SlhBillLineDto>[]>(() => [
     minWidth: 130,
     maxWidth: 130,
     // 明细表很宽，对账状态要一直看得见：固定在最右侧（本表没有操作列，它就是最右一列）。
+    fixed: 'right',
+  },
+  {
+    id: 'postedStatus',
+    title: t('slhBill.line.postedStatus'),
+    accessorFn: line => t(resolveSlhBillLinePostedLabelKey(line.posted)),
+    width: 110,
+    minWidth: 110,
+    maxWidth: 110,
+    // 入账与对账是两个维度，并排固定在右侧：部分入账时能看到「已对账 + 已入账」的组合。
     fixed: 'right',
   },
 ])
@@ -356,6 +367,9 @@ onBeforeUnmount(() => {
             </template>
             <template #cell-reconciliationStatus="{ row }">
               <SlhBillReconciliationStatusTag :status="row.original.reconciliationStatus" />
+            </template>
+            <template #cell-postedStatus="{ row }">
+              <SlhBillPostedStatusTag :posted="row.original.posted" />
             </template>
           </QsGenericTable>
         </FaPageMain>

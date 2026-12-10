@@ -6,6 +6,7 @@ import { AuditService } from '../audit/audit.service'
 import { PrismaService } from '../../infrastructure/database/prisma.service'
 import { deriveSalesOrderPaymentStatus } from '../sales-orders/domain/sales-order-decimal'
 import { SALES_RECEIPT_IN_FLIGHT_STATUSES } from '../sales-orders/receipts/sales-receipt-status'
+import { SalesOrderAutomaticStateService } from '../sales-orders/sales-order-automatic-state.service'
 import {
   SlhReconciliationLoadingItemFixDto, SlhReconciliationLoadingItemFixResultDto,
   SlhReconciliationSalesAmountAdjustDto, SlhReconciliationSalesAmountResultDto,
@@ -54,6 +55,7 @@ export class SlhReconciliationExceptionService {
     private readonly prisma: PrismaService,
     private readonly access: AccessControlService,
     private readonly audit: AuditService,
+    private readonly salesOrderStates: SalesOrderAutomaticStateService,
   ) {}
 
   /**
@@ -345,6 +347,9 @@ export class SlhReconciliationExceptionService {
             supersededSettlementCount: activeSettlements.length,
           },
         })
+        // 金额修正可能刚好抹平付款差额（无 COD、无在途的单）：与入账同一条重算链路，
+        // 满足「已签收 + 已付清 + 已被账单覆盖」就推进到已完成。
+        await this.salesOrderStates.advanceWhenEligible(tx, context, salesOrderId, 'RECONCILIATION')
         return {
           salesOrderId,
           orderNo: order.orderNo,

@@ -20,6 +20,7 @@ import {
 import { ApiBody, ApiConsumes, ApiHeader, ApiTags } from '@nestjs/swagger'
 
 import { ImmutableMediaContentCache } from '../../infrastructure/http/private-no-store.interceptor'
+import { ApiException } from '../../infrastructure/http/api.exception'
 import { getRequestId } from '../../infrastructure/http/request-id.middleware'
 import { ApiApplicationContract } from '../../openapi/api-contract.decorator'
 import { ApiContractResponse } from '../../openapi/contract-response.decorator'
@@ -34,6 +35,7 @@ import {
   SalesOrderTemporaryDocumentDto,
 } from './dto/sales-order-document.dto'
 import { CreateSalesOrderRequestDto } from './dto/sales-order-create.dto'
+import { SalesOrderCloseoutDto } from './dto/sales-order-closeout.dto'
 import { SalesOrderInfoUpdateRequestDto } from './dto/sales-order-edit.dto'
 import {
   SalesOrderFulfillmentStatusRequestDto,
@@ -82,6 +84,7 @@ import {
   type SalesOrderProductsUpdateResult,
 } from './sales-order-product-edit.service'
 import { SalesOrderCommandService } from './sales-order-command.service'
+import { SalesOrderCloseoutQueryService } from './sales-order-closeout-query.service'
 import { parseSalesOrderIdempotencyKey } from './sales-order-command.normalizer'
 import { SalesOrderMutationService } from './sales-order-mutation.service'
 import { SalesOrderTerminationService } from './sales-order-termination.service'
@@ -158,6 +161,8 @@ export class SalesOrdersController {
     private readonly edit?: SalesOrderEditService,
     @Optional()
     private readonly terminationReversal?: SalesOrderTerminationReversalService,
+    @Optional()
+    private readonly closeout?: SalesOrderCloseoutQueryService,
   ) {}
 
   @Get()
@@ -862,6 +867,37 @@ export class SalesOrdersController {
     return this.queries.getById(params.salesOrderId, actorUserId)
   }
 
+  @Get(':salesOrderId/closeout')
+  @RequirePermissions('sales-orders:read')
+  @ApiContractResponse({ status: HttpStatus.OK, type: SalesOrderCloseoutDto })
+  @ApiApplicationContract({
+    operationId: 'sales_orders_get_closeout',
+    session: 'required',
+    authorization: true,
+    badRequest: true,
+    resourceLocator: true,
+    validation: true,
+    privateNoStore: true,
+    errors: [
+      { status: 403, codes: [...COMMON_FORBIDDEN_ERRORS] },
+      { status: 404, codes: ['SALES_ORDER_NOT_FOUND'] },
+      { status: 422, codes: ['VALIDATION_FAILED'] },
+    ],
+  })
+  getCloseout(
+    @Param() params: SalesOrderIdParamDto,
+    @CurrentUserId() actorUserId: string = resolveDataScopeActor(),
+  ): Promise<SalesOrderCloseoutDto> {
+    if (this.closeout === undefined) {
+      throw new ApiException(
+        HttpStatus.SERVICE_UNAVAILABLE,
+        'SALES_ORDER_CLOSEOUT_UNAVAILABLE',
+        '结单核算服务不可用',
+      )
+    }
+    return this.closeout.get(params.salesOrderId, actorUserId)
+  }
+
   @Patch(':salesOrderId/order-status')
   @RequirePermissions('sales-orders:update')
   @ApiContractResponse({ status: HttpStatus.OK, type: SalesOrderDetailDto })
@@ -877,6 +913,7 @@ export class SalesOrdersController {
         'SALES_ORDER_CANCEL_HAS_PAYMENTS',
         'SALES_ORDER_CANCEL_HAS_PURCHASE_ORDERS',
         'SALES_ORDER_CANCEL_SIGNED',
+        'SALES_ORDER_COMPLETED_IS_FINAL',
         'SALES_ORDER_COMPLETION_IS_AUTOMATIC',
         'SALES_ORDER_RECONCILIATION_CONDITIONS_NOT_MET',
         'SALES_ORDER_STATUS_TRANSITION_INVALID',
@@ -1005,14 +1042,13 @@ export class SalesOrdersController {
     session: 'required', authorization: true, csrf: true, badRequest: true,
     resourceLocator: true, conflict: true, validation: true, privateNoStore: true,
     errors: [
-      { status: 409, codes: ['SALES_RECEIPT_STATE_CHANGED', 'SALES_RECEIPT_REVERSAL_CONFLICT'] },
+      { status: 409, codes: ['SALES_RECEIPT_STATE_CHANGED', 'SALES_RECEIPT_REVERSAL_CONFLICT', 'SALES_RECEIPT_VOID_COD_SETTLEMENT_UNSUPPORTED'] },
       { status: 403, codes: [...COMMON_MUTATION_FORBIDDEN_ERRORS] },
       { status: 404, codes: [
         'SALES_ORDER_NOT_FOUND',
         'SALES_ORDER_PAYMENT_NOT_FOUND',
       ] },
       { status: 422, codes: [
-        'SALES_ORDER_COMPLETED',
         'SALES_RECEIPT_POSTING_UNAVAILABLE',
         'SALES_ORDER_PAYMENT_ALREADY_VOIDED',
         'VALIDATION_FAILED',

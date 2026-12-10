@@ -1,4 +1,4 @@
-import { ProxyIpType, ProxyProtocol } from '../../generated/prisma/enums'
+import { ProxyIpType, ProxyNodeSource, ProxyProtocol } from '../../generated/prisma/enums'
 import type {
   RawIpfoxyAreaRecord,
   RawIpfoxyProxyRecord,
@@ -217,19 +217,25 @@ export function mapIpfoxyProxy(
 }
 
 /**
- * 展示用国家名：TW/HK 固定按业务口径覆盖，其余优先使用 area-list 返回的名称。
+ * 展示用国家名：IPFoxy 的 TW/HK 固定按业务口径覆盖，其余优先使用 area-list 返回的名称。
+ * 手动维护节点保留录入的地区名（例如「台湾 · 台北」），不被国家码覆盖。
  * 名称缺失时返回 null，由前端回退到国家码。
  */
 export function resolveProxyCountryLabel(
   countryCode: string | null,
   vendorCountry: string | null,
+  source: ProxyNodeSource = ProxyNodeSource.IPFOXY,
 ): string | null {
+  const country = vendorCountry?.trim()
+  if (source === ProxyNodeSource.MANUAL && country && country.length > 0) {
+    return country
+  }
+
   const code = countryCode?.trim().toUpperCase() ?? ''
   const override = COUNTRY_OVERRIDES[code]
   if (override) {
     return override
   }
 
-  const country = vendorCountry?.trim()
   return country && country.length > 0 ? country : null
 }

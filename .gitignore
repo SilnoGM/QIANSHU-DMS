@@ -13,3 +13,5 @@ server/src/generated/prisma/
 web/apps/qsmds-arco/src/api/generated/
 .worktrees/
 .mimosa/
+# 运维调账脚本、逐笔 payload 与核对 SQL 只留在本机执行，不进入版本库
+deploy/ops/slh-rate-adjustment/

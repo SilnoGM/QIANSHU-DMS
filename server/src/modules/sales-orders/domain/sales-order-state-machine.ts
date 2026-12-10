@@ -82,6 +82,23 @@ export function assertSalesOrderStatusTransition(
   }
 }
 
+/**
+ * 已完成回退：只允许「已完成 → 待对账」，且只能由收款作废链路在「作废后不再付清」时调用。
+ * 不复用 `assertSalesOrderStatusTransition`——它要求待对账必须已付清，回退场景必然不满足；
+ * 也不把这条边放进 ORDER_TRANSITIONS，手工入口因此无法借它重开已完成订单。
+ */
+export function assertSalesOrderCompletionReopen(
+  from: SalesOrderStatus,
+  to: SalesOrderStatus,
+): void {
+  if (from !== 'COMPLETED' || to !== 'PENDING_RECONCILIATION') {
+    return salesOrderRuleFailure(
+      'SALES_ORDER_STATUS_TRANSITION_INVALID',
+      '订单状态流转无效',
+    )
+  }
+}
+
 export function assertSalesOrderFulfillmentTransition(
   from: SalesOrderFulfillmentStatus,
   to: SalesOrderFulfillmentStatus,

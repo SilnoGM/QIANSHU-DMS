@@ -33,6 +33,16 @@ test('QsSearchInput 保留 Enter、按钮与清空三种提交入口', () => {
   assert.match(source, /enterkeyhint="search"/u)
 })
 
+test('QsSearchInput 搜索按钮不得成为所在表单的隐式提交按钮', () => {
+  const source = readRelativeSource(
+    '../../src/components/business/QsSearchInput/index.vue',
+  )
+
+  // 组件会被放进 FaForm（渲染原生 form）内，未声明 type 的 FaButton 默认是 submit，
+  // 点搜索或按 Enter 会触发外层表单保存。
+  assert.match(source, /<FaButton[^>]*\stype="button"[^>]*@click="submit"/u)
+})
+
 test('QsSearchInput 支持提交式、防抖式与逐键式三种时序', () => {
   const source = readRelativeSource(
     '../../src/components/business/QsSearchInput/index.vue',

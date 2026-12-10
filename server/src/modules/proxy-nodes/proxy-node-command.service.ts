@@ -1,9 +1,16 @@
 import { Injectable } from '@nestjs/common'
 
 import type { Prisma } from '../../generated/prisma/client'
-import { UserStatus } from '../../generated/prisma/enums'
+import {
+  ProxyIpType,
+  ProxyNodeSource,
+  ProxyProtocol,
+  UserStatus,
+} from '../../generated/prisma/enums'
 import {
   hasPersistenceCode,
+  hasPersistenceConstraint,
+  hasPersistenceTarget,
   readPersistenceErrorFacts,
 } from '../../infrastructure/database/persistence-error-facts'
 import { ApiException } from '../../infrastructure/http/api.exception'
@@ -11,9 +18,12 @@ import { AuditService, AuditWriteFailedError } from '../audit/audit.service'
 import { PrismaService } from '../../infrastructure/database/prisma.service'
 import type {
   AssignProxyNodeRequestDto,
+  CreateManualProxyNodeRequestDto,
   ProxyNodeAssignmentResultDto,
+  ProxyNodeMutationResultDto,
   ProxyNodeReleaseResultDto,
   SyncProxyNodesResultDto,
+  UpdateManualProxyNodeRequestDto,
 } from './proxy-node.dto'
 import {
   IpfoxyClient,
@@ -45,8 +55,45 @@ interface LockedProxyNodeRow {
   readonly vendor_missing: boolean
 }
 
+interface LockedManualProxyNodeRow {
+  readonly id: string
+  readonly source: ProxyNodeSource
+  readonly provider_proxy_id: string
+  readonly host: string
+  readonly port: number
+  readonly protocol: ProxyProtocol
+  readonly public_ip: string | null
+  readonly country_code: string | null
+  readonly vendor_country: string | null
+  readonly username: string | null
+  readonly password_ciphertext: string | null
+  readonly credential_uri_ciphertext: string | null
+  readonly remark: string | null
+  readonly bought_at: Date | null
+  readonly expires_at: Date
+  readonly assigned_user_id: string | null
+}
+
+interface ManualNodeDraft {
+  readonly host: string
+  readonly port: number
+  readonly protocol: ProxyProtocol
+  readonly publicIp: string | null
+  readonly countryCode: string | null
+  readonly countryName: string | null
+  readonly boughtAt: Date | null
+  readonly expiresAt: Date
+  readonly username: string | null
+  readonly password: string | null
+  readonly credentialUri: string | null
+  readonly remark: string | null
+}
+
 const CONFLICT_CODES = ['P2034', '40001', '40P01', '55P03', '57014'] as const
 const MAX_WARNINGS = 10
+const MANUAL_PROVIDER_PREFIX = 'manual:'
+const PROVIDER_PROXY_ID_MAX_LENGTH = 191
+const CREDENTIAL_URI_PREFIX = 'vless://'
 
 function mapIpfoxyFailure(error: IpfoxyClientError): ApiException {
   switch (error.kind) {
@@ -80,6 +127,243 @@ function mapIpfoxyFailure(error: IpfoxyClientError): ApiException {
         'PROXY_PROVIDER_UNAVAILABLE',
         'IPFoxy 暂时不可用，请稍后重试',
       )
+  }
+}
+
+function mapManualMutationConflict(error: unknown): unknown {
+  if (error instanceof ApiException) {
+    return error
+  }
+
+  const facts = readPersistenceErrorFacts(error)
+  // Prisma Client 用 P2002 + meta.target，driver adapter 用 23505 + 约束名；
+  // 两种形状都要收敛到同一个业务错误码。
+  const uniqueViolation = hasPersistenceCode(facts, '23505')
+    || hasPersistenceCode(facts, 'P2002')
+  const providerIdentity = hasPersistenceConstraint(
+    facts,
+    'proxy_nodes_provider_proxy_id_key',
+  ) || hasPersistenceTarget(facts, 'providerProxyId')
+  if (uniqueViolation && providerIdentity) {
+    return new ApiException(
+      409,
+      'PROXY_NODE_ALREADY_EXISTS',
+      '相同连接地址和端口的节点已存在',
+    )
+  }
+
+  return mapStateConflict(error)
+}
+
+function mapManualSecretError(error: unknown): unknown {
+  if (error instanceof ProxyNodeSecretUnavailableError) {
+    return new ApiException(
+      503,
+      'PROXY_NODE_SECRET_UNAVAILABLE',
+      '静态节点加密密钥未配置',
+    )
+  }
+  return mapManualMutationConflict(error)
+}
+
+function normalizeOptionalText(value: string | undefined): string | null {
+  if (value === undefined) {
+    return null
+  }
+  const text = value.trim()
+  return text === '' ? null : text
+}
+
+function buildManualProviderId(host: string, port: number): string {
+  const providerProxyId = `${MANUAL_PROVIDER_PREFIX}${host}:${port}`
+  if (providerProxyId.length > PROVIDER_PROXY_ID_MAX_LENGTH) {
+    throw new ApiException(
+      422,
+      'PROXY_NODE_INVALID_INPUT',
+      '连接地址过长，无法生成节点标识',
+    )
+  }
+  return providerProxyId
+}
+
+function readManualDate(value: string, field: string): Date {
+  const date = new Date(value)
+  if (!Number.isFinite(date.getTime())) {
+    throw new ApiException(
+      422,
+      'PROXY_NODE_INVALID_INPUT',
+      `${field} 不是有效时间`,
+    )
+  }
+  return date
+}
+
+/**
+ * 凭据组合校验：VLESS 必须带专用链接，其余协议至少要有成对的账号密码。
+ * 同时提供账号密码和链接是允许的（部分供应商两种接入方式并存）。
+ */
+function assertManualCredentials(
+  protocol: ProxyProtocol,
+  hasUsername: boolean,
+  hasPassword: boolean,
+  hasCredentialUri: boolean,
+  providedCredentialUri: string | null,
+): void {
+  if (hasUsername !== hasPassword) {
+    throw new ApiException(
+      422,
+      'PROXY_NODE_INVALID_INPUT',
+      '账号和密码必须同时提供',
+    )
+  }
+
+  if (
+    providedCredentialUri !== null
+    && !providedCredentialUri.startsWith(CREDENTIAL_URI_PREFIX)
+  ) {
+    throw new ApiException(
+      422,
+      'PROXY_NODE_INVALID_INPUT',
+      '专用链接必须是 vless:// 开头',
+    )
+  }
+
+  if (protocol === ProxyProtocol.VLESS) {
+    if (!hasCredentialUri) {
+      throw new ApiException(
+        422,
+        'PROXY_NODE_INVALID_INPUT',
+        'VLESS 节点必须提供 VLESS 专用链接',
+      )
+    }
+    return
+  }
+
+  if (!hasUsername && !hasCredentialUri) {
+    throw new ApiException(
+      422,
+      'PROXY_NODE_INVALID_INPUT',
+      '至少提供账号密码或专用链接中的一种凭据',
+    )
+  }
+}
+
+function buildManualDraft(
+  input: CreateManualProxyNodeRequestDto,
+): ManualNodeDraft {
+  const host = input.host.trim()
+  if (host === '') {
+    throw new ApiException(422, 'PROXY_NODE_INVALID_INPUT', '连接地址不能为空')
+  }
+
+  const protocol = input.protocol ?? ProxyProtocol.VLESS
+  const username = normalizeOptionalText(input.username)
+  // 密码与供应商同步口径一致：不做 trim，仅把空串视为未提供。
+  const password = input.password === undefined || input.password === ''
+    ? null
+    : input.password
+  const credentialUri = normalizeOptionalText(input.credentialUri)
+  assertManualCredentials(
+    protocol,
+    username !== null,
+    password !== null,
+    credentialUri !== null,
+    credentialUri,
+  )
+
+  return {
+    host,
+    port: input.port,
+    protocol,
+    publicIp: normalizeOptionalText(input.publicIp),
+    countryCode: normalizeOptionalText(input.countryCode)?.toUpperCase() ?? null,
+    countryName: normalizeOptionalText(input.countryName),
+    boughtAt: input.boughtAt === undefined
+      ? null
+      : readManualDate(input.boughtAt, '购买时间'),
+    expiresAt: readManualDate(input.expiresAt, '到期时间'),
+    username,
+    password,
+    credentialUri,
+    remark: normalizeOptionalText(input.remark),
+  }
+}
+
+interface ManualUpdateDraft {
+  readonly host: string
+  readonly port: number
+  readonly protocol: ProxyProtocol
+  readonly publicIp: string | null
+  readonly countryCode: string | null
+  readonly countryName: string | null
+  readonly boughtAt: Date | null
+  readonly expiresAt: Date
+  readonly username: string | null
+  readonly passwordCiphertext: string | null
+  readonly credentialUriCiphertext: string | null
+  readonly remark: string | null
+}
+
+function buildManualUpdateDraft(
+  node: LockedManualProxyNodeRow,
+  input: UpdateManualProxyNodeRequestDto,
+  encrypt: (plaintext: string) => string,
+): ManualUpdateDraft {
+  const host = input.host === undefined ? node.host : input.host.trim()
+  if (host === '') {
+    throw new ApiException(422, 'PROXY_NODE_INVALID_INPUT', '连接地址不能为空')
+  }
+
+  const protocol = input.protocol ?? node.protocol
+  const username = input.username === undefined
+    ? node.username
+    : normalizeOptionalText(input.username)
+  const password = input.password === undefined || input.password === ''
+    ? null
+    : input.password
+  const hasPassword = password !== null || node.password_ciphertext !== null
+  const credentialUri = normalizeOptionalText(input.credentialUri)
+  const hasCredentialUri = credentialUri !== null
+    || node.credential_uri_ciphertext !== null
+
+  // 只有本次提供了新链接时才校验格式；沿用旧链接时它已在入库时校验过。
+  assertManualCredentials(
+    protocol,
+    username !== null,
+    hasPassword,
+    hasCredentialUri,
+    credentialUri,
+  )
+
+  return {
+    host,
+    port: input.port ?? node.port,
+    protocol,
+    publicIp: input.publicIp === undefined
+      ? node.public_ip
+      : normalizeOptionalText(input.publicIp),
+    countryCode: input.countryCode === undefined
+      ? node.country_code
+      : input.countryCode.trim().toUpperCase(),
+    countryName: input.countryName === undefined
+      ? node.vendor_country
+      : normalizeOptionalText(input.countryName),
+    boughtAt: input.boughtAt === undefined
+      ? node.bought_at
+      : readManualDate(input.boughtAt, '购买时间'),
+    expiresAt: input.expiresAt === undefined
+      ? node.expires_at
+      : readManualDate(input.expiresAt, '到期时间'),
+    username,
+    passwordCiphertext: password === null
+      ? node.password_ciphertext
+      : encrypt(password),
+    credentialUriCiphertext: credentialUri === null
+      ? node.credential_uri_ciphertext
+      : encrypt(credentialUri),
+    remark: input.remark === undefined
+      ? node.remark
+      : normalizeOptionalText(input.remark),
   }
 }
 
@@ -136,7 +420,9 @@ export class ProxyNodeCommandService {
 
       // 供应商偶尔会返回空的成功响应；在已有本地节点时不能把整表标记为缺失。
       if (proxies.length === 0) {
-        const existingCount = await this.prisma.proxyNode.count()
+        const existingCount = await this.prisma.proxyNode.count({
+          where: { source: ProxyNodeSource.IPFOXY },
+        })
         if (existingCount > 0) {
           throw new ApiException(
             503,
@@ -200,12 +486,15 @@ export class ProxyNodeCommandService {
           )
         }
 
+        // 只标记 IPFoxy 同步源；手动维护节点永远不参与供应商缺失判定。
         await transaction.proxyNode.updateMany({
+          where: { source: ProxyNodeSource.IPFOXY },
           data: { vendorMissing: true },
         })
 
         const existing = await transaction.proxyNode.findMany({
           where: {
+            source: ProxyNodeSource.IPFOXY,
             providerProxyId: {
               in: normalized.map(node => node.providerProxyId),
             },
@@ -244,6 +533,7 @@ export class ProxyNodeCommandService {
             where: { providerProxyId: node.providerProxyId },
             create: {
               ...base,
+              source: ProxyNodeSource.IPFOXY,
               providerProxyId: node.providerProxyId,
               vendorCountry: node.vendorCountry,
             },
@@ -255,7 +545,10 @@ export class ProxyNodeCommandService {
         }
 
         const vendorMissing = await transaction.proxyNode.count({
-          where: { vendorMissing: true },
+          where: {
+            source: ProxyNodeSource.IPFOXY,
+            vendorMissing: true,
+          },
         })
         const created = normalized.filter(
           node => !existingIds.has(node.providerProxyId),
@@ -464,6 +757,220 @@ export class ProxyNodeCommandService {
     }
     catch (error) {
       throw mapStateConflict(error)
+    }
+  }
+
+  async createManual(
+    input: CreateManualProxyNodeRequestDto,
+    context: ProxyNodeCommandContext,
+  ): Promise<ProxyNodeMutationResultDto> {
+    const now = new Date()
+    const draft = buildManualDraft(input)
+    const providerProxyId = buildManualProviderId(draft.host, draft.port)
+
+    try {
+      const passwordCiphertext = draft.password === null
+        ? null
+        : this.secret.encrypt(draft.password)
+      const credentialUriCiphertext = draft.credentialUri === null
+        ? null
+        : this.secret.encrypt(draft.credentialUri)
+
+      return await this.prisma.$transaction(async (transaction) => {
+        const node = await transaction.proxyNode.create({
+          data: {
+            providerProxyId,
+            source: ProxyNodeSource.MANUAL,
+            host: draft.host,
+            publicIp: draft.publicIp,
+            port: draft.port,
+            protocol: draft.protocol,
+            countryCode: draft.countryCode,
+            vendorCountry: draft.countryName,
+            ipType: ProxyIpType.MANUAL,
+            ipVersion: draft.host.includes(':') ? 'IPv6' : 'IPv4',
+            autoExtend: false,
+            boughtAt: draft.boughtAt,
+            expiresAt: draft.expiresAt,
+            username: draft.username,
+            passwordCiphertext,
+            credentialUriCiphertext,
+            remark: draft.remark,
+            vendorMissing: false,
+            lastSyncedAt: now,
+          },
+          select: { id: true },
+        })
+
+        await this.audit.record(transaction, {
+          eventType: 'PROXY_NODE_CREATED',
+          outcome: 'SUCCESS',
+          actorType: 'USER',
+          actorUserId: context.actorUserId,
+          requestId: context.requestId,
+          targetType: 'PROXY_NODE',
+          targetId: node.id,
+          metadata: {
+            providerProxyId,
+            host: draft.host,
+            port: draft.port,
+            protocol: draft.protocol,
+            expiresAt: draft.expiresAt.toISOString(),
+          },
+        })
+
+        return { id: node.id }
+      }, { timeout: 15_000 })
+    }
+    catch (error) {
+      throw mapManualSecretError(error)
+    }
+  }
+
+  async updateManual(
+    id: string,
+    input: UpdateManualProxyNodeRequestDto,
+    context: ProxyNodeCommandContext,
+  ): Promise<ProxyNodeMutationResultDto> {
+    const now = new Date()
+
+    try {
+      return await this.prisma.$transaction(async (transaction) => {
+        const rows = await transaction.$queryRaw<LockedManualProxyNodeRow[]>`
+          SELECT id, source, provider_proxy_id, host, port, protocol,
+                 public_ip, country_code, vendor_country, username,
+                 password_ciphertext, credential_uri_ciphertext, remark,
+                 bought_at, expires_at, assigned_user_id
+          FROM proxy_nodes
+          WHERE id = ${id}::uuid
+          FOR UPDATE
+        `
+        const node = rows[0]
+        if (node === undefined) {
+          throw new ApiException(404, 'PROXY_NODE_NOT_FOUND', '静态节点不存在')
+        }
+        if (node.source !== ProxyNodeSource.MANUAL) {
+          throw new ApiException(
+            409,
+            'PROXY_NODE_READONLY',
+            'IPFoxy 节点由供应商同步维护，不能手动修改',
+          )
+        }
+
+        const draft = buildManualUpdateDraft(
+          node,
+          input,
+          plaintext => this.secret.encrypt(plaintext),
+        )
+        const providerProxyId = buildManualProviderId(draft.host, draft.port)
+
+        await transaction.proxyNode.update({
+          where: { id: node.id },
+          data: {
+            providerProxyId,
+            host: draft.host,
+            publicIp: draft.publicIp,
+            port: draft.port,
+            protocol: draft.protocol,
+            countryCode: draft.countryCode,
+            vendorCountry: draft.countryName,
+            ipVersion: draft.host.includes(':') ? 'IPv6' : 'IPv4',
+            boughtAt: draft.boughtAt,
+            expiresAt: draft.expiresAt,
+            username: draft.username,
+            passwordCiphertext: draft.passwordCiphertext,
+            credentialUriCiphertext: draft.credentialUriCiphertext,
+            remark: draft.remark,
+            lastSyncedAt: now,
+          },
+        })
+
+        await this.audit.record(transaction, {
+          eventType: 'PROXY_NODE_UPDATED',
+          outcome: 'SUCCESS',
+          actorType: 'USER',
+          actorUserId: context.actorUserId,
+          requestId: context.requestId,
+          targetType: 'PROXY_NODE',
+          targetId: node.id,
+          metadata: {
+            providerProxyId,
+            previousProviderProxyId: node.provider_proxy_id,
+            host: draft.host,
+            port: draft.port,
+            protocol: draft.protocol,
+            expiresAt: draft.expiresAt.toISOString(),
+          },
+        })
+
+        return { id: node.id }
+      }, { timeout: 15_000 })
+    }
+    catch (error) {
+      throw mapManualSecretError(error)
+    }
+  }
+
+  async deleteManual(
+    id: string,
+    context: ProxyNodeCommandContext,
+  ): Promise<ProxyNodeMutationResultDto> {
+    try {
+      return await this.prisma.$transaction(async (transaction) => {
+        const rows = await transaction.$queryRaw<Array<{
+          readonly id: string
+          readonly source: ProxyNodeSource
+          readonly provider_proxy_id: string
+          readonly host: string
+          readonly port: number
+          readonly assigned_user_id: string | null
+        }>>`
+          SELECT id, source, provider_proxy_id, host, port, assigned_user_id
+          FROM proxy_nodes
+          WHERE id = ${id}::uuid
+          FOR UPDATE
+        `
+        const node = rows[0]
+        if (node === undefined) {
+          throw new ApiException(404, 'PROXY_NODE_NOT_FOUND', '静态节点不存在')
+        }
+        if (node.source !== ProxyNodeSource.MANUAL) {
+          throw new ApiException(
+            409,
+            'PROXY_NODE_READONLY',
+            'IPFoxy 节点由供应商同步维护，不能手动删除',
+          )
+        }
+        if (node.assigned_user_id !== null) {
+          throw new ApiException(
+            409,
+            'PROXY_NODE_ASSIGNED',
+            '该节点已绑定用户，请先解绑再删除',
+          )
+        }
+
+        await transaction.proxyNode.delete({ where: { id: node.id } })
+
+        await this.audit.record(transaction, {
+          eventType: 'PROXY_NODE_DELETED',
+          outcome: 'SUCCESS',
+          actorType: 'USER',
+          actorUserId: context.actorUserId,
+          requestId: context.requestId,
+          targetType: 'PROXY_NODE',
+          targetId: node.id,
+          metadata: {
+            providerProxyId: node.provider_proxy_id,
+            host: node.host,
+            port: node.port,
+          },
+        })
+
+        return { id: node.id }
+      }, { timeout: 15_000 })
+    }
+    catch (error) {
+      throw mapManualMutationConflict(error)
     }
   }
 }

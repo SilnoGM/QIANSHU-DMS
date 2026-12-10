@@ -6,30 +6,29 @@ import type {
 } from '../../../generated/prisma/enums'
 
 /**
- * 订单级对账状态（口径 R3）：订单被对账覆盖（存在冻结进批次的成员行）且
- * 没有任何成员行处于进行中的批次，才算「对账已完结」——从未被账单覆盖的订单
- * （账单未导入或匹配失败）视为未完结，停在对账前等待，直到账单完成对账。
+ * 订单级对账覆盖：订单是否出现在任何顺联航对账批次的成员行里。
  *
- * `unreconciledMemberCount` 只用于停留原因展示（进行中批次里还有多少行没核对）；
- * 完成判定只依赖 `settled`：批次能结束就说明其成员全部已核对，这是完成批次的服务端门禁
- * 保证的硬不变量。
+ * 归属规则必须与入账归组（`postingOrderIdOf`）同源，否则调货（货件归属转移）后会出现
+ * 「钱记给了 B、覆盖却算在 A」：
+ * 1. 成员行已有有效结算（ACTIVE）→ 取结算记录上的 `sales_order_id`（核对当时冻结的归属）；
+ * 2. 成员行还没有结算 → 取货件的当前销售归属（`ownership_current`，owner_type 为 SALES_ORDER）。
+ *
+ * 判定与入账归组（`postingOrderIdOf`）逐字一致：对账域不读归属事件状态，这里也不读，
+ * 否则同一条成员行会在「入账记给谁」和「算不算被覆盖」上给出不同答案。
  */
-export interface SalesOrderReconciliationState {
-  readonly memberCount: number
-  readonly pendingBatchCount: number
-  readonly unreconciledMemberCount: number
-  readonly settled: boolean
+export interface SalesOrderReconciliationCoverage {
+  readonly covered: boolean
 }
 
-/** 待对账订单停在「待对账」的可见原因（完成判定见自动状态服务，口径 R3）。 */
+/** 待对账订单停在「待对账」的可见原因（完成判定见自动状态服务）。 */
 export type SalesOrderCompletionHoldReason
   = | 'AWAITING_RECONCILIATION_COVERAGE'
     | 'PAYMENT_INCOMPLETE'
-    | 'RECONCILIATION_IN_PROGRESS'
 
 /**
- * `pendingBatchCount` / `unreconciledMemberCount` 只在原因与对账相关时才有信息量，
- * 「款项未收齐」也一并带上，前端可组合成更具体的提示文案。
+ * `pendingBatchCount` / `unreconciledMemberCount` 是历史契约字段：口径改为
+ * 「已签收 + 已付清 + 被批次覆盖」后不再统计进行中批次，两个计数恒为 0，
+ * 保留字段只为不破坏列表/详情的前端读取。
  */
 export interface SalesOrderCompletionHold {
   readonly reason: SalesOrderCompletionHoldReason
@@ -37,18 +36,20 @@ export interface SalesOrderCompletionHold {
   readonly unreconciledMemberCount: number
 }
 
-const NO_COVERAGE: SalesOrderReconciliationState = Object.freeze({
-  memberCount: 0,
+const NO_COVERAGE: SalesOrderReconciliationCoverage = Object.freeze({
+  covered: false,
+})
+
+const HOLD_COUNTS = Object.freeze({
   pendingBatchCount: 0,
   unreconciledMemberCount: 0,
-  settled: false,
 })
 
 /**
- * 停留原因与自动状态服务的完成判定共用同一份对账状态，保证「为什么没自动完成」的
- * 展示口径与推进口径不漂移：先看付清前置（完成要求已签收且已付清），再看对账完备性
- * （口径 R3：有覆盖且没有进行中的批次）。
- * 「对账已完结」正常会被自动推进到已完成，这里兜底返回 null，不显示误导性原因。
+ * 停留原因与自动状态服务的完成判定共用同一份覆盖事实，保证「为什么没自动完成」的
+ * 展示口径与推进口径不漂移：先看付清前置（完成要求已签收且已付清），再看覆盖
+ * （从未被账单覆盖的订单视为未完结，停在待对账等待账单）。
+ * 已被覆盖的待对账订单正常会被自动推进到已完成，这里兜底返回 null，不显示误导性原因。
  */
 export function resolveSalesOrderCompletionHold(
   order: {
@@ -56,85 +57,99 @@ export function resolveSalesOrderCompletionHold(
     readonly fulfillmentStatus: SalesOrderFulfillmentStatus
     readonly paymentStatus: SalesOrderPaymentStatus
   },
-  state: SalesOrderReconciliationState | undefined,
+  state: SalesOrderReconciliationCoverage | undefined,
 ): SalesOrderCompletionHold | null {
   if (order.orderStatus !== 'PENDING_RECONCILIATION') {
     return null
   }
-  const counts = {
-    pendingBatchCount: state?.pendingBatchCount ?? 0,
-    unreconciledMemberCount: state?.unreconciledMemberCount ?? 0,
-  }
   if (order.fulfillmentStatus !== 'SIGNED' || order.paymentStatus !== 'PAID') {
-    return { reason: 'PAYMENT_INCOMPLETE', ...counts }
+    return { reason: 'PAYMENT_INCOMPLETE', ...HOLD_COUNTS }
   }
-  if (state === undefined || state.settled) {
+  // 读取缺失按未覆盖处理：宁可提示「等待账单对账」，也不要把没被覆盖的订单显示成
+  // 即将自动完成。
+  if (state !== undefined && state.covered) {
     return null
   }
-  if (state.pendingBatchCount > 0) {
-    return { reason: 'RECONCILIATION_IN_PROGRESS', ...counts }
-  }
-  return { reason: 'AWAITING_RECONCILIATION_COVERAGE', ...counts }
+  return { reason: 'AWAITING_RECONCILIATION_COVERAGE', ...HOLD_COUNTS }
 }
 
 /**
- * 批量读取订单级对账状态：列表页一次覆盖当页全部待对账订单，详情页传单个主键。
+ * 批量读取订单级覆盖状态：列表页一次覆盖当页全部待对账订单，详情页传单个主键。
  * 调用方可以传事务客户端（自动状态服务在持锁事务内）或常规客户端（读路径）。
  */
-export async function readSalesOrderReconciliationStates(
+export async function readSalesOrderReconciliationCoverage(
   client: Prisma.TransactionClient,
   salesOrderIds: readonly string[],
-): Promise<ReadonlyMap<string, SalesOrderReconciliationState>> {
+): Promise<ReadonlyMap<string, SalesOrderReconciliationCoverage>> {
   if (salesOrderIds.length === 0) {
     return new Map()
   }
+  const ids = [...salesOrderIds]
   const rows = await client.slhReconciliationBatchLine.findMany({
     where: {
-      matchedLoadingItem: { shipment: { purchaseOrder: { salesOrderId: { in: [...salesOrderIds] } } } },
+      OR: [
+        // 已有有效结算：按结算归属判定。
+        { settlements: { some: { status: 'ACTIVE', salesOrderId: { in: ids } } } },
+        // 尚未结算：按当前销售归属判定。
+        {
+          settlements: { none: { status: 'ACTIVE' } },
+          matchedLoadingItem: {
+            shipment: {
+              ownershipCurrent: {
+                ownerType: 'SALES_ORDER',
+                ownerSalesOrderId: { in: ids },
+              },
+            },
+          },
+        },
+      ],
     },
     select: {
-      batchId: true,
-      reconciledAt: true,
-      batch: { select: { completedAt: true } },
+      settlements: { where: { status: 'ACTIVE' }, select: { salesOrderId: true } },
       matchedLoadingItem: {
-        select: { shipment: { select: { purchaseOrder: { select: { salesOrderId: true } } } } },
+        select: {
+          shipment: {
+            select: {
+              ownershipCurrent: {
+                select: { ownerType: true, ownerSalesOrderId: true },
+              },
+            },
+          },
+        },
       },
     },
   })
-  const pendingBatchIdsByOrder = new Map<string, Set<string>>()
-  const totals = new Map<string, { memberCount: number, unreconciledMemberCount: number }>()
+  const requested = new Set(ids)
+  const covered = new Set<string>()
   for (const row of rows) {
-    // 备货采购（无来源销售订单）的货件不会被归到任何订单，直接跳过。
-    const salesOrderId = row.matchedLoadingItem.shipment?.purchaseOrder.salesOrderId
-    if (salesOrderId === undefined || salesOrderId === null) {
+    const settledOrderIds = row.settlements
+      .map(settlement => settlement.salesOrderId)
+      .filter(salesOrderId => requested.has(salesOrderId))
+    if (settledOrderIds.length > 0) {
+      for (const salesOrderId of settledOrderIds) {
+        covered.add(salesOrderId)
+      }
       continue
     }
-    const totalsEntry = totals.get(salesOrderId) ?? { memberCount: 0, unreconciledMemberCount: 0 }
-    totalsEntry.memberCount += 1
-    if (row.reconciledAt === null) {
-      totalsEntry.unreconciledMemberCount += 1
+    // 有结算但归属不在本次集合：这一行已经归属别人的订单，不回落到当前归属。
+    if (row.settlements.length > 0) {
+      continue
     }
-    totals.set(salesOrderId, totalsEntry)
-    if (row.batch.completedAt === null) {
-      const pending = pendingBatchIdsByOrder.get(salesOrderId) ?? new Set<string>()
-      pending.add(row.batchId)
-      pendingBatchIdsByOrder.set(salesOrderId, pending)
+    const ownership = row.matchedLoadingItem.shipment?.ownershipCurrent
+    if (ownership === null || ownership === undefined) {
+      continue
+    }
+    if (ownership.ownerType !== 'SALES_ORDER') {
+      continue
+    }
+    const ownerSalesOrderId = ownership.ownerSalesOrderId
+    if (ownerSalesOrderId !== null && requested.has(ownerSalesOrderId)) {
+      covered.add(ownerSalesOrderId)
     }
   }
-  const states = new Map<string, SalesOrderReconciliationState>()
-  for (const salesOrderId of salesOrderIds) {
-    const totalsEntry = totals.get(salesOrderId)
-    if (totalsEntry === undefined) {
-      states.set(salesOrderId, NO_COVERAGE)
-      continue
-    }
-    const pendingBatchCount = pendingBatchIdsByOrder.get(salesOrderId)?.size ?? 0
-    states.set(salesOrderId, {
-      memberCount: totalsEntry.memberCount,
-      pendingBatchCount,
-      unreconciledMemberCount: totalsEntry.unreconciledMemberCount,
-      settled: pendingBatchCount === 0,
-    })
+  const states = new Map<string, SalesOrderReconciliationCoverage>()
+  for (const salesOrderId of ids) {
+    states.set(salesOrderId, covered.has(salesOrderId) ? { covered: true } : NO_COVERAGE)
   }
   return states
 }

@@ -149,24 +149,31 @@ export function resolveProxyNodeWarningClass(
 }
 
 export function resolveProxyNodeCountryLabel(node: ProxyNodeDto): string {
-  const code = node.countryCode?.trim().toUpperCase() ?? ''
-  const name = COUNTRY_OVERRIDES[code]
-    ?? node.countryName?.trim()
-    ?? ''
+  const name = node.countryName?.trim() ?? ''
+  // 手动维护节点保留录入的完整地区名（例如「台湾 · 台北」），不被国家码覆盖。
+  if (node.source === 'MANUAL' && name !== '') {
+    return name
+  }
 
-  if (code !== '' && name !== '') {
-    return `${code}-${name}`
+  const code = node.countryCode?.trim().toUpperCase() ?? ''
+  const label = COUNTRY_OVERRIDES[code] ?? name
+
+  if (code !== '' && label !== '') {
+    return `${code}-${label}`
   }
   if (code !== '') {
     return code
   }
-  if (name !== '') {
-    return name
+  if (label !== '') {
+    return label
   }
   return '—'
 }
 
 export function resolveProxyNodeTypeLabel(ipType: ProxyNodeDto['ipType']): string {
+  if (ipType === 'MANUAL') {
+    return '手动维护'
+  }
   if (ipType === 'STATIC_DATACENTER') {
     return '静态数据中心'
   }
@@ -191,11 +198,19 @@ export function resolveProxyNodePublicIpLabel(node: ProxyNodeDto): string | null
 }
 
 export function buildProxyNodeCopyText(node: ProxyNodeDto): string {
-  return `${node.protocol.toLowerCase()}://${node.host}:${node.port}:${node.username}:${node.password}`
+  // VLESS 等专用链接优先：它才是客户端可直接导入的完整配置。
+  const credentialUri = node.credentialUri?.trim() ?? ''
+  if (credentialUri !== '') {
+    return credentialUri
+  }
+  return `${node.protocol.toLowerCase()}://${node.host}:${node.port}:${node.username ?? ''}:${node.password ?? ''}`
 }
 
 export function isProxyNodeCredentialAvailable(node: ProxyNodeDto): boolean {
-  return !node.credentialUnavailable && node.password.length > 0
+  if (node.credentialUnavailable) {
+    return false
+  }
+  return (node.credentialUri?.length ?? 0) > 0 || (node.password?.length ?? 0) > 0
 }
 
 /**
@@ -219,7 +234,8 @@ function createNodeMatcher(keyword: string): (node: ProxyNodeDto) => boolean {
   return node => matcher([
     node.host,
     node.providerProxyId,
-    node.username,
+    node.username ?? '',
+    node.remark ?? '',
     node.countryCode ?? '',
     node.countryName ?? '',
     node.assignedUser?.displayName ?? '',

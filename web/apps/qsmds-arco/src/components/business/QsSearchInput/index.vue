@@ -141,7 +141,7 @@ defineExpose({ blur, focus })
         <FaIcon name="i-lucide:loader-circle" class="animate-spin" />
       </template>
     </FaInput>
-    <FaButton v-if="props.showButton" variant="outline" class="shrink-0 min-h-11 md:min-h-9" :disabled="props.disabled" @click="submit">
+    <FaButton v-if="props.showButton" type="button" variant="outline" class="shrink-0 min-h-11 md:min-h-9" :disabled="props.disabled" @click="submit">
       {{ props.buttonLabel }}
     </FaButton>
   </div>

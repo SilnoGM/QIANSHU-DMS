@@ -204,6 +204,7 @@
       "recipientInfo": "收貨人資訊",
       "remark": "備註",
       "reconciliationStatus": "對帳狀態",
+      "postedStatus": "入帳狀態",
       "charges": "費用明細",
       "lineNumberValue": "第 {line} 行"
     },
@@ -223,6 +224,10 @@
     "parseFailed": "帳單解析失敗",
     "parsingHint": "比對差異與告警後再確認入庫",
     "periodRange": "帳單期間範圍",
+    "postedStatus": {
+      "PENDING": "未入帳",
+      "POSTED": "已入帳"
+    },
     "previewIssues": "行內問題",
     "previewLines": "明細預覽",
     "pricingBasis": {

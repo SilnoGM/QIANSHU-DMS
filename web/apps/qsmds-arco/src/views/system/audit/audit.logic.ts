@@ -69,6 +69,9 @@ export const AUDIT_EVENT_TYPES = [
   'PROXY_NODE_SYNCED',
   'PROXY_NODE_ASSIGNED',
   'PROXY_NODE_RELEASED',
+  'PROXY_NODE_CREATED',
+  'PROXY_NODE_UPDATED',
+  'PROXY_NODE_DELETED',
 ] as const satisfies readonly AuditEventType[]
 
 const AUDIT_EVENT_TYPE_SET = new Set<string>(AUDIT_EVENT_TYPES)

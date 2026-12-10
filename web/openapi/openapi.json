@@ -44771,6 +44771,246 @@
         }
       }
     },
+    "/api/sales-orders/{salesOrderId}/closeout": {
+      "get": {
+        "operationId": "sales_orders_get_closeout",
+        "parameters": [
+          {
+            "name": "salesOrderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalesOrderCloseoutDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "sales-orders"
+        ],
+        "x-qianshu-contract": {
+          "kind": "application",
+          "authentication": true,
+          "authorization": true,
+          "resourceLocator": true,
+          "conflict": false,
+          "validation": true,
+          "session": "required",
+          "privateNoStore": true,
+          "errors": [
+            {
+              "status": 403,
+              "codes": [
+                "FORBIDDEN",
+                "PASSWORD_CHANGE_REQUIRED"
+              ]
+            },
+            {
+              "status": 404,
+              "codes": [
+                "SALES_ORDER_NOT_FOUND"
+              ]
+            },
+            {
+              "status": 422,
+              "codes": [
+                "VALIDATION_FAILED"
+              ]
+            }
+          ]
+        }
+      }
+    },
     "/api/sales-orders/{salesOrderId}/order-status": {
       "patch": {
         "operationId": "sales_orders_update_order_status",
@@ -45062,6 +45302,7 @@
                 "SALES_ORDER_CANCEL_HAS_PAYMENTS",
                 "SALES_ORDER_CANCEL_HAS_PURCHASE_ORDERS",
                 "SALES_ORDER_CANCEL_SIGNED",
+                "SALES_ORDER_COMPLETED_IS_FINAL",
                 "SALES_ORDER_COMPLETION_IS_AUTOMATIC",
                 "SALES_ORDER_RECONCILIATION_CONDITIONS_NOT_MET",
                 "SALES_ORDER_STATUS_TRANSITION_INVALID",
@@ -46260,13 +46501,13 @@
               "status": 409,
               "codes": [
                 "SALES_RECEIPT_REVERSAL_CONFLICT",
-                "SALES_RECEIPT_STATE_CHANGED"
+                "SALES_RECEIPT_STATE_CHANGED",
+                "SALES_RECEIPT_VOID_COD_SETTLEMENT_UNSUPPORTED"
               ]
             },
             {
               "status": 422,
               "codes": [
-                "SALES_ORDER_COMPLETED",
                 "SALES_ORDER_PAYMENT_ALREADY_VOIDED",
                 "SALES_RECEIPT_POSTING_UNAVAILABLE",
                 "VALIDATION_FAILED"
@@ -90183,6 +90424,9 @@
                 "PROXY_NODE_SYNCED",
                 "PROXY_NODE_ASSIGNED",
                 "PROXY_NODE_RELEASED",
+                "PROXY_NODE_CREATED",
+                "PROXY_NODE_UPDATED",
+                "PROXY_NODE_DELETED",
                 "PURCHASE_SHIPMENT_LOAD_GROUP_CREATED",
                 "PURCHASE_SHIPMENT_LOAD_GROUP_RELEASED",
                 "MACHINE_VIEWING_APPOINTMENT_CREATED",
@@ -121712,6 +121956,901 @@
         }
       }
     },
+    "/api/proxy-nodes/manual": {
+      "post": {
+        "operationId": "proxy_nodes_manual_create",
+        "parameters": [
+          {
+            "name": "X-Qianshu-CSRF",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateManualProxyNodeRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProxyNodeMutationResultDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "proxy-nodes"
+        ],
+        "x-qianshu-contract": {
+          "kind": "application",
+          "authentication": true,
+          "authorization": true,
+          "resourceLocator": false,
+          "conflict": false,
+          "validation": true,
+          "session": "required",
+          "csrf": true,
+          "privateNoStore": true,
+          "errors": [
+            {
+              "status": 403,
+              "codes": [
+                "CSRF_REJECTED",
+                "FORBIDDEN",
+                "PASSWORD_CHANGE_REQUIRED"
+              ]
+            },
+            {
+              "status": 409,
+              "codes": [
+                "PROXY_NODE_ALREADY_EXISTS"
+              ]
+            },
+            {
+              "status": 422,
+              "codes": [
+                "PROXY_NODE_INVALID_INPUT",
+                "VALIDATION_FAILED"
+              ]
+            },
+            {
+              "status": 503,
+              "codes": [
+                "PROXY_NODE_SECRET_UNAVAILABLE"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "/api/proxy-nodes/{id}/manual": {
+      "patch": {
+        "operationId": "proxy_nodes_manual_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Qianshu-CSRF",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateManualProxyNodeRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProxyNodeMutationResultDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "proxy-nodes"
+        ],
+        "x-qianshu-contract": {
+          "kind": "application",
+          "authentication": true,
+          "authorization": true,
+          "resourceLocator": false,
+          "conflict": false,
+          "validation": true,
+          "session": "required",
+          "csrf": true,
+          "privateNoStore": true,
+          "errors": [
+            {
+              "status": 403,
+              "codes": [
+                "CSRF_REJECTED",
+                "FORBIDDEN",
+                "PASSWORD_CHANGE_REQUIRED"
+              ]
+            },
+            {
+              "status": 404,
+              "codes": [
+                "PROXY_NODE_NOT_FOUND"
+              ]
+            },
+            {
+              "status": 409,
+              "codes": [
+                "PROXY_NODE_ALREADY_EXISTS",
+                "PROXY_NODE_READONLY",
+                "PROXY_NODE_STATE_CHANGED"
+              ]
+            },
+            {
+              "status": 422,
+              "codes": [
+                "PROXY_NODE_INVALID_INPUT",
+                "VALIDATION_FAILED"
+              ]
+            },
+            {
+              "status": 503,
+              "codes": [
+                "PROXY_NODE_SECRET_UNAVAILABLE"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "/api/proxy-nodes/{id}": {
+      "delete": {
+        "operationId": "proxy_nodes_manual_delete",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Qianshu-CSRF",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "proxy-nodes"
+        ],
+        "x-qianshu-contract": {
+          "kind": "application",
+          "authentication": true,
+          "authorization": true,
+          "resourceLocator": false,
+          "conflict": false,
+          "validation": true,
+          "session": "required",
+          "csrf": true,
+          "privateNoStore": true,
+          "errors": [
+            {
+              "status": 403,
+              "codes": [
+                "CSRF_REJECTED",
+                "FORBIDDEN",
+                "PASSWORD_CHANGE_REQUIRED"
+              ]
+            },
+            {
+              "status": 404,
+              "codes": [
+                "PROXY_NODE_NOT_FOUND"
+              ]
+            },
+            {
+              "status": 409,
+              "codes": [
+                "PROXY_NODE_ASSIGNED",
+                "PROXY_NODE_READONLY",
+                "PROXY_NODE_STATE_CHANGED"
+              ]
+            },
+            {
+              "status": 422,
+              "codes": [
+                "VALIDATION_FAILED"
+              ]
+            }
+          ]
+        }
+      }
+    },
     "/api/proxy-nodes/{id}/assign": {
       "post": {
         "operationId": "proxy_nodes_assign",
@@ -139424,6 +140563,719 @@
           "appliedAt"
         ]
       },
+      "SalesOrderCloseoutActorDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "avatarUrl": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "displayName",
+          "avatarUrl"
+        ]
+      },
+      "SalesOrderCloseoutOrderDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "orderNo": {
+            "type": "string"
+          },
+          "orderDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "currencyCode": {
+            "type": "string",
+            "enum": [
+              "TWD",
+              "MYR"
+            ]
+          },
+          "customerName": {
+            "type": "string"
+          },
+          "issuer": {
+            "$ref": "#/components/schemas/SalesOrderCloseoutActorDto"
+          },
+          "orderStatus": {
+            "type": "string",
+            "enum": [
+              "DRAFT",
+              "CONFIRMED",
+              "PENDING_RECONCILIATION",
+              "COMPLETED",
+              "CANCELLED",
+              "TERMINATED"
+            ]
+          },
+          "completedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "orderNo",
+          "orderDate",
+          "currencyCode",
+          "customerName",
+          "issuer",
+          "orderStatus",
+          "completedAt"
+        ]
+      },
+      "SalesOrderCloseoutSalesDto": {
+        "type": "object",
+        "properties": {
+          "standardSubtotalAmount": {
+            "type": "string"
+          },
+          "lineSubtotalAmount": {
+            "type": "string"
+          },
+          "agreedTotalAmount": {
+            "type": "string"
+          },
+          "depositDueAmount": {
+            "type": "string"
+          },
+          "balanceDueAmount": {
+            "type": "string"
+          },
+          "receivedAmount": {
+            "type": "string"
+          },
+          "outstandingAmount": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "standardSubtotalAmount",
+          "lineSubtotalAmount",
+          "agreedTotalAmount",
+          "depositDueAmount",
+          "balanceDueAmount",
+          "receivedAmount",
+          "outstandingAmount"
+        ]
+      },
+      "SalesOrderCloseoutPurchaseOrderDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "orderNo": {
+            "type": "string"
+          },
+          "purchaseType": {
+            "type": "string",
+            "enum": [
+              "SALES_LINKED",
+              "STOCK"
+            ]
+          },
+          "orderStatus": {
+            "type": "string",
+            "enum": [
+              "PENDING_REVIEW",
+              "CONFIRMED",
+              "COMPLETED",
+              "CANCELLED"
+            ]
+          },
+          "paymentStatus": {
+            "type": "string",
+            "enum": [
+              "UNPAID",
+              "PARTIALLY_PAID",
+              "PAID"
+            ]
+          },
+          "purchaseTotalAmount": {
+            "type": "string",
+            "description": "整单采购总额（CNY），不是本单分摊额。"
+          },
+          "paidAmount": {
+            "type": "string",
+            "description": "整单有效采购付款合计（CNY），不是本单分摊额。"
+          },
+          "outstandingAmount": {
+            "type": "string",
+            "description": "整单未付（CNY），不是本单分摊额。"
+          },
+          "ownedShipmentCount": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "当前归属本单的有效货件数。"
+          },
+          "ownedCostAmount": {
+            "type": "string",
+            "description": "当前归属本单的货件采购成本合计（CNY）。"
+          }
+        },
+        "required": [
+          "id",
+          "orderNo",
+          "purchaseType",
+          "orderStatus",
+          "paymentStatus",
+          "purchaseTotalAmount",
+          "paidAmount",
+          "outstandingAmount",
+          "ownedShipmentCount",
+          "ownedCostAmount"
+        ]
+      },
+      "SalesOrderCloseoutShipmentDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "shipmentNo": {
+            "type": "string",
+            "nullable": true
+          },
+          "purchaseOrderId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "purchaseOrderNo": {
+            "type": "string"
+          },
+          "costAmount": {
+            "type": "string",
+            "nullable": true,
+            "description": "缺少采购行分配时为 null，不按 0 计。"
+          }
+        },
+        "required": [
+          "id",
+          "shipmentNo",
+          "purchaseOrderId",
+          "purchaseOrderNo",
+          "costAmount"
+        ]
+      },
+      "SalesOrderCloseoutPurchaseTotalsDto": {
+        "type": "object",
+        "properties": {
+          "ownedCostAmount": {
+            "type": "string",
+            "description": "本单货件采购成本合计（CNY）。"
+          },
+          "purchaseTotalAmount": {
+            "type": "string",
+            "description": "所属采购单整单总额合计（CNY），仅供付款跟进。"
+          },
+          "paidAmount": {
+            "type": "string",
+            "description": "所属采购单整单已付合计（CNY），仅供付款跟进。"
+          },
+          "outstandingAmount": {
+            "type": "string",
+            "description": "所属采购单整单未付合计（CNY），仅供付款跟进。"
+          }
+        },
+        "required": [
+          "ownedCostAmount",
+          "purchaseTotalAmount",
+          "paidAmount",
+          "outstandingAmount"
+        ]
+      },
+      "SalesOrderCloseoutPackagingCostDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "shipmentNo": {
+            "type": "string",
+            "nullable": true
+          },
+          "packagingTypeName": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "string",
+            "description": "CNY 金额。"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING_PAYMENT",
+              "PAID",
+              "CANCELLED"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "shipmentNo",
+          "packagingTypeName",
+          "amount",
+          "status"
+        ]
+      },
+      "SalesOrderCloseoutPackagingTotalsDto": {
+        "type": "object",
+        "properties": {
+          "amount": {
+            "type": "string"
+          },
+          "pendingAmount": {
+            "type": "string",
+            "description": "待付款金额（PENDING_PAYMENT）。"
+          }
+        },
+        "required": [
+          "amount",
+          "pendingAmount"
+        ]
+      },
+      "SalesOrderCloseoutPurchasesDto": {
+        "type": "object",
+        "properties": {
+          "orders": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SalesOrderCloseoutPurchaseOrderDto"
+            }
+          },
+          "shipments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SalesOrderCloseoutShipmentDto"
+            }
+          },
+          "totals": {
+            "$ref": "#/components/schemas/SalesOrderCloseoutPurchaseTotalsDto"
+          },
+          "costIncompleteShipmentCount": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "缺少采购行分配、成本不可用的货件数。"
+          },
+          "packagingCosts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SalesOrderCloseoutPackagingCostDto"
+            }
+          },
+          "packagingTotals": {
+            "$ref": "#/components/schemas/SalesOrderCloseoutPackagingTotalsDto"
+          }
+        },
+        "required": [
+          "orders",
+          "shipments",
+          "totals",
+          "costIncompleteShipmentCount",
+          "packagingCosts",
+          "packagingTotals"
+        ]
+      },
+      "SalesOrderCloseoutPaymentDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "paymentType": {
+            "type": "string",
+            "enum": [
+              "DEPOSIT",
+              "PROGRESS",
+              "INVOICE_TAX",
+              "BALANCE",
+              "OTHER",
+              "COD_BALANCE"
+            ]
+          },
+          "origin": {
+            "type": "string",
+            "enum": [
+              "LEGACY",
+              "REVIEWED",
+              "COD_SETTLEMENT",
+              "SEA_EXPRESS_COD_SETTLEMENT"
+            ]
+          },
+          "amount": {
+            "type": "string",
+            "description": "订单币种金额。"
+          },
+          "receivedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "paymentMethod": {
+            "type": "string",
+            "nullable": true
+          },
+          "remark": {
+            "type": "string",
+            "nullable": true
+          },
+          "voidedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "voidReason": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "paymentType",
+          "origin",
+          "amount",
+          "receivedAt",
+          "paymentMethod",
+          "remark",
+          "voidedAt",
+          "voidReason"
+        ]
+      },
+      "SalesOrderCloseoutReceiptStatusCountsDto": {
+        "type": "object",
+        "properties": {
+          "PENDING_REVIEW": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "PENDING_CONFIRM": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "PENDING_POSTING": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "PENDING_REVIEW",
+          "PENDING_CONFIRM",
+          "PENDING_POSTING"
+        ]
+      },
+      "SalesOrderCloseoutReceiptsDto": {
+        "type": "object",
+        "properties": {
+          "payments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SalesOrderCloseoutPaymentDto"
+            }
+          },
+          "receivedAmount": {
+            "type": "string"
+          },
+          "outstandingAmount": {
+            "type": "string"
+          },
+          "inFlightCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "inFlightAmount": {
+            "type": "string",
+            "description": "三态在途收款申请金额合计（订单币种）。"
+          },
+          "inFlightStatusCounts": {
+            "$ref": "#/components/schemas/SalesOrderCloseoutReceiptStatusCountsDto"
+          }
+        },
+        "required": [
+          "payments",
+          "receivedAmount",
+          "outstandingAmount",
+          "inFlightCount",
+          "inFlightAmount",
+          "inFlightStatusCounts"
+        ]
+      },
+      "SalesOrderCloseoutSettlementDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ACTIVE",
+              "SUPERSEDED"
+            ]
+          },
+          "slhBillNo": {
+            "type": "string"
+          },
+          "containerBatchNo": {
+            "type": "string"
+          },
+          "shipmentNo": {
+            "type": "string",
+            "nullable": true
+          },
+          "purchaseOrderNo": {
+            "type": "string"
+          },
+          "codAmountTwd": {
+            "type": "string",
+            "nullable": true
+          },
+          "ntdSurchargeAmountTwd": {
+            "type": "string",
+            "nullable": true
+          },
+          "payableAmountCny": {
+            "type": "string",
+            "nullable": true
+          },
+          "settlementAmountCny": {
+            "type": "string",
+            "nullable": true
+          },
+          "salesAmount": {
+            "type": "string",
+            "nullable": true,
+            "description": "整单销售总额快照；展示用，不可横向求和。"
+          },
+          "salesCurrency": {
+            "type": "string"
+          },
+          "paymentFeeAmountCny": {
+            "type": "string",
+            "nullable": true
+          },
+          "foreignUnitsPerCny": {
+            "type": "string"
+          },
+          "rateSource": {
+            "type": "string",
+            "enum": [
+              "SYSTEM",
+              "EMBEDDED",
+              "MANUAL"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "slhBillNo",
+          "containerBatchNo",
+          "shipmentNo",
+          "purchaseOrderNo",
+          "codAmountTwd",
+          "ntdSurchargeAmountTwd",
+          "payableAmountCny",
+          "settlementAmountCny",
+          "salesAmount",
+          "salesCurrency",
+          "paymentFeeAmountCny",
+          "foreignUnitsPerCny",
+          "rateSource",
+          "createdAt"
+        ]
+      },
+      "SalesOrderCloseoutSettlementTotalsDto": {
+        "type": "object",
+        "properties": {
+          "codAmountTwd": {
+            "type": "string"
+          },
+          "ntdSurchargeAmountTwd": {
+            "type": "string"
+          },
+          "payableAmountCny": {
+            "type": "string"
+          },
+          "settlementAmountCny": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "codAmountTwd",
+          "ntdSurchargeAmountTwd",
+          "payableAmountCny",
+          "settlementAmountCny"
+        ]
+      },
+      "SalesOrderCloseoutSettlementsDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SalesOrderCloseoutSettlementDto"
+            }
+          },
+          "totals": {
+            "description": "仅累计 ACTIVE 行。",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SalesOrderCloseoutSettlementTotalsDto"
+              }
+            ]
+          },
+          "supersededCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "paymentFeeOnceCny": {
+            "type": "string",
+            "description": "整单只计提一次的金流费（CNY）；不可与逐行费用相加。"
+          }
+        },
+        "required": [
+          "items",
+          "totals",
+          "supersededCount",
+          "paymentFeeOnceCny"
+        ]
+      },
+      "SalesOrderCloseoutProfitDto": {
+        "type": "object",
+        "properties": {
+          "convertible": {
+            "type": "boolean",
+            "description": "是否具备折算与核算条件（台币单且有有效结算汇率）。"
+          },
+          "rateNote": {
+            "type": "string",
+            "enum": [
+              "COD_WEIGHTED",
+              "LATEST_SETTLEMENT",
+              "MIXED_RATE_SOURCE",
+              "NO_SETTLEMENT_RATE",
+              "NON_TWD_ORDER"
+            ],
+            "nullable": true
+          },
+          "rate": {
+            "type": "string",
+            "nullable": true
+          },
+          "rateSource": {
+            "type": "string",
+            "enum": [
+              "SYSTEM",
+              "EMBEDDED",
+              "MANUAL"
+            ],
+            "nullable": true
+          },
+          "revenueCny": {
+            "type": "string"
+          },
+          "purchaseCostCny": {
+            "type": "string"
+          },
+          "packagingCostCny": {
+            "type": "string"
+          },
+          "freightPayableCny": {
+            "type": "string"
+          },
+          "ntdSurchargeCny": {
+            "type": "string"
+          },
+          "paymentFeeCny": {
+            "type": "string",
+            "description": "整单只计提一次的金流费（CNY）。"
+          },
+          "grossProfitCny": {
+            "type": "string"
+          },
+          "purchaseCostIncomplete": {
+            "type": "boolean",
+            "description": "存在缺少采购行分配的货件，采购成本可能低估。"
+          }
+        },
+        "required": [
+          "convertible",
+          "rateNote",
+          "rate",
+          "rateSource",
+          "revenueCny",
+          "purchaseCostCny",
+          "packagingCostCny",
+          "freightPayableCny",
+          "ntdSurchargeCny",
+          "paymentFeeCny",
+          "grossProfitCny",
+          "purchaseCostIncomplete"
+        ]
+      },
+      "SalesOrderCloseoutDto": {
+        "type": "object",
+        "properties": {
+          "order": {
+            "$ref": "#/components/schemas/SalesOrderCloseoutOrderDto"
+          },
+          "sales": {
+            "$ref": "#/components/schemas/SalesOrderCloseoutSalesDto"
+          },
+          "purchases": {
+            "description": "调用者缺少采购读取权限时不返回。",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SalesOrderCloseoutPurchasesDto"
+              }
+            ]
+          },
+          "receipts": {
+            "$ref": "#/components/schemas/SalesOrderCloseoutReceiptsDto"
+          },
+          "settlements": {
+            "$ref": "#/components/schemas/SalesOrderCloseoutSettlementsDto"
+          },
+          "closeout": {
+            "description": "缺少采购权限或不可折算时不返回。",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SalesOrderCloseoutProfitDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "order",
+          "sales",
+          "receipts",
+          "settlements"
+        ]
+      },
       "SalesOrderStatusRequestDto": {
         "type": "object",
         "properties": {
@@ -150602,6 +152454,9 @@
               "PROXY_NODE_SYNCED",
               "PROXY_NODE_ASSIGNED",
               "PROXY_NODE_RELEASED",
+              "PROXY_NODE_CREATED",
+              "PROXY_NODE_UPDATED",
+              "PROXY_NODE_DELETED",
               "PURCHASE_SHIPMENT_LOAD_GROUP_CREATED",
               "PURCHASE_SHIPMENT_LOAD_GROUP_RELEASED",
               "MACHINE_VIEWING_APPOINTMENT_CREATED",
@@ -154595,6 +156450,10 @@
             ],
             "description": "Reconciliation state of this line; RECONCILED once it has been reconciled."
           },
+          "posted": {
+            "type": "boolean",
+            "description": "Whether the money for this line has been posted: posted early by \"post reconciled lines\", or posted by finishing the reconciliation batch. Independent from the reconciliation state."
+          },
           "charges": {
             "type": "array",
             "items": {
@@ -154616,6 +156475,7 @@
           "codAmountTwd",
           "ntdSurchargeAmountTwd",
           "reconciliationStatus",
+          "posted",
           "charges"
         ]
       },
@@ -154890,6 +156750,10 @@
             ],
             "description": "Reconciliation state of this line; RECONCILED once it has been reconciled."
           },
+          "posted": {
+            "type": "boolean",
+            "description": "Whether the money for this line has been posted: posted early by \"post reconciled lines\", or posted by finishing the reconciliation batch. Independent from the reconciliation state."
+          },
           "charges": {
             "type": "array",
             "items": {
@@ -154923,6 +156787,7 @@
           "codAmountTwd",
           "ntdSurchargeAmountTwd",
           "reconciliationStatus",
+          "posted",
           "charges",
           "findings",
           "errors"
@@ -156403,6 +158268,10 @@
             ],
             "description": "Reconciliation state of this line; RECONCILED once it has been reconciled."
           },
+          "posted": {
+            "type": "boolean",
+            "description": "Whether the money for this line has been posted: posted early by \"post reconciled lines\", or posted by finishing the reconciliation batch. Independent from the reconciliation state."
+          },
           "charges": {
             "type": "array",
             "items": {
@@ -156537,6 +158406,7 @@
           "codAmountTwd",
           "ntdSurchargeAmountTwd",
           "reconciliationStatus",
+          "posted",
           "charges",
           "id",
           "lineId",
@@ -159485,7 +161355,15 @@
           },
           "providerProxyId": {
             "type": "string",
-            "description": "IPFoxy 代理 ID"
+            "description": "IPFoxy 代理 ID；手动节点统一为 manual:<host>:<port>"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "IPFOXY",
+              "MANUAL"
+            ],
+            "description": "IPFOXY 为供应商自动同步，MANUAL 为管理员手动维护"
           },
           "host": {
             "type": "string"
@@ -159504,7 +161382,8 @@
             "enum": [
               "SOCKS5",
               "HTTP",
-              "SSH"
+              "SSH",
+              "VLESS"
             ]
           },
           "countryCode": {
@@ -159514,7 +161393,7 @@
           "countryName": {
             "type": "string",
             "nullable": true,
-            "description": "展示用国家名，TW/HK 已按业务口径覆盖"
+            "description": "展示用地区名；手动节点优先使用录入的地区名"
           },
           "areaId": {
             "type": "string",
@@ -159525,7 +161404,8 @@
             "enum": [
               "STATIC_DATACENTER",
               "STATIC_ISP",
-              "STATIC_ISP_PRO"
+              "STATIC_ISP_PRO",
+              "MANUAL"
             ]
           },
           "ipVersion": {
@@ -159549,15 +161429,27 @@
             "nullable": true
           },
           "username": {
-            "type": "string"
+            "type": "string",
+            "nullable": true
           },
           "password": {
             "type": "string",
+            "nullable": true,
             "description": "仅本人或管理权限可读；服务端静态加密存储"
+          },
+          "credentialUri": {
+            "type": "string",
+            "nullable": true,
+            "description": "VLESS 等协议的专用链接，仅本人或管理权限可读；服务端静态加密存储"
+          },
+          "remark": {
+            "type": "string",
+            "nullable": true,
+            "description": "手动维护备注"
           },
           "credentialUnavailable": {
             "type": "boolean",
-            "description": "密文损坏或密钥不匹配时为 true，密码字段为空"
+            "description": "任一凭据密文损坏或密钥不匹配时为 true，凭据字段为空"
           },
           "status": {
             "type": "string",
@@ -159588,12 +161480,14 @@
           },
           "lastSyncedAt": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "description": "IPFoxy 节点为最后同步时间；手动节点为最后维护时间"
           }
         },
         "required": [
           "id",
           "providerProxyId",
+          "source",
           "host",
           "publicIp",
           "port",
@@ -159609,6 +161503,8 @@
           "lastRenewedAt",
           "username",
           "password",
+          "credentialUri",
+          "remark",
           "credentialUnavailable",
           "status",
           "assignedUser",
@@ -159634,7 +161530,8 @@
           "lastSyncedAt": {
             "type": "string",
             "format": "date-time",
-            "nullable": true
+            "nullable": true,
+            "description": "IPFoxy 节点的最后同步时间；手动节点不参与"
           }
         },
         "required": [
@@ -159717,6 +161614,149 @@
           "lastSyncedAt",
           "warnings"
         ]
+      },
+      "CreateManualProxyNodeRequestDto": {
+        "type": "object",
+        "properties": {
+          "host": {
+            "type": "string",
+            "maxLength": 255,
+            "description": "连接地址，IP 或域名"
+          },
+          "port": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 65535
+          },
+          "protocol": {
+            "type": "string",
+            "enum": [
+              "SOCKS5",
+              "HTTP",
+              "SSH",
+              "VLESS"
+            ],
+            "default": "VLESS"
+          },
+          "publicIp": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "出口 IP"
+          },
+          "countryCode": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 2,
+            "description": "两位大写国家码"
+          },
+          "countryName": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "展示用地区名，例如 台湾 · 台北"
+          },
+          "boughtAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "username": {
+            "type": "string",
+            "maxLength": 128
+          },
+          "password": {
+            "type": "string",
+            "maxLength": 512
+          },
+          "credentialUri": {
+            "type": "string",
+            "maxLength": 4096,
+            "description": "VLESS 等协议专用链接"
+          },
+          "remark": {
+            "type": "string",
+            "maxLength": 255
+          }
+        },
+        "required": [
+          "host",
+          "port",
+          "expiresAt"
+        ]
+      },
+      "ProxyNodeMutationResultDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "UpdateManualProxyNodeRequestDto": {
+        "type": "object",
+        "properties": {
+          "host": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "port": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 65535
+          },
+          "protocol": {
+            "type": "string",
+            "enum": [
+              "SOCKS5",
+              "HTTP",
+              "SSH",
+              "VLESS"
+            ]
+          },
+          "publicIp": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "countryCode": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 2
+          },
+          "countryName": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "boughtAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "username": {
+            "type": "string",
+            "maxLength": 128
+          },
+          "password": {
+            "type": "string",
+            "maxLength": 512
+          },
+          "credentialUri": {
+            "type": "string",
+            "maxLength": 4096
+          },
+          "remark": {
+            "type": "string",
+            "maxLength": 255
+          }
+        }
       },
       "AssignProxyNodeRequestDto": {
         "type": "object",

@@ -102,7 +102,7 @@ export function resolveSalesOrderModalCancelAction(
 export interface SalesOrderPaymentDraft {
   readonly amount: null | string
   readonly paymentMethod: string
-  readonly paymentType: SalesOrderPaymentRequestDto['paymentType']
+  readonly paymentType: null | SalesOrderPaymentRequestDto['paymentType']
   readonly receivedAt: string
   readonly remark: string
   readonly voucherMediaAssetId: null | string
@@ -155,7 +155,10 @@ export function buildSalesOrderPaymentRequest(
   now: Date = new Date(),
 ): BuildSalesOrderPaymentRequestResult {
   const fieldErrors: Record<string, string> = {}
-  if (!PAYMENT_TYPES.has(draft.paymentType)) {
+  const paymentType = draft.paymentType !== null && PAYMENT_TYPES.has(draft.paymentType)
+    ? draft.paymentType
+    : null
+  if (paymentType === null) {
     fieldErrors.paymentType = '请选择收款类型'
   }
   const minimumAmount = precision === 0 ? '1' : `0.${'0'.repeat(precision - 1)}1`
@@ -187,7 +190,7 @@ export function buildSalesOrderPaymentRequest(
     fieldErrors.voucher = '每笔收款必须上传且只能上传一份凭证'
   }
 
-  if (Object.keys(fieldErrors).length > 0 || paymentMethod === null) {
+  if (paymentType === null || Object.keys(fieldErrors).length > 0 || paymentMethod === null) {
     return { valid: false, fieldErrors }
   }
   return {
@@ -195,7 +198,7 @@ export function buildSalesOrderPaymentRequest(
     request: {
       amount: amountResult.normalizedValue as string,
       paymentMethod,
-      paymentType: draft.paymentType,
+      paymentType,
       receivedAt: receivedAt as string,
       remark,
       voucher: { mediaAssetId: draft.voucherMediaAssetId as string },

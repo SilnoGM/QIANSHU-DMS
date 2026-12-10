@@ -465,6 +465,12 @@ test('销售订单记录弹窗按需读取详情并分开展示收款、凭证�
   assert.match(source, /target === 'payment' \? 'PAYMENT_VOUCHER' : 'DELIVERY_RECEIPT'/u)
   assert.match(source, /buildSalesOrderPaymentRequest/u)
   assert.match(source, /buildSalesOrderDeliveryReceiptRequest/u)
+  // 新增表外收款不预填收款类型与收款时间，两项都必须由用户主动选择。
+  assert.match(source, /const paymentType = ref<SalesOrderPaymentDraft\['paymentType'\]>\(null\)/u)
+  assert.doesNotMatch(source, /paymentType\.value = 'DEPOSIT'/u)
+  assert.doesNotMatch(source, /currentDateTimeValue\('minute'\)/u)
+  assert.match(source, /placeholder="请选择收款类型"/u)
+  assert.match(source, /placeholder="请选择收款时间"/u)
   assert.match(source, /payment\.voucher\.contentUrl/u)
   assert.match(source, /class="qs-type-data-emphasis text-primary font-semibold/u)
   // 表内代收的收款：类型与来源标签固定，且没有凭证文件时走「无凭证」分支。
