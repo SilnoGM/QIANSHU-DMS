@@ -108,6 +108,7 @@ const EVENT_LABELS: Readonly<Record<AuditEventDto['eventType'], string>> = {
   SALES_RECEIPT_SUBMITTED: '销售收款申请已提交',
   SALES_RECEIPT_VOUCHER_SENT: '表外水单已发送到财务群',
   SALES_RECEIPT_VOUCHER_SKIPPED: '销售收款已过流程（未发水单）',
+  SALES_RECEIPT_VOUCHER_REOPENED: '销售收款已退回待发群',
   SALES_RECEIPT_CONFIRMED: '销售收款已确认到账',
   SALES_RECEIPT_APPROVED: '销售收款审核已通过',
   SALES_RECEIPT_REJECTED: '销售收款申请已驳回',

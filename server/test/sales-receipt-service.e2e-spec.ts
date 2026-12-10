@@ -543,6 +543,55 @@ describe('sales receipt atomic posting in isolated PostgreSQL', () => {
       .rejects.toMatchObject({ code: 'SALES_RECEIPT_STATE_CHANGED' })
     expect(await prisma.notification.count({ where: { eventType: 'SALES_RECEIPT_VOUCHER_SENT', sourceId: skippedRequest.id } })).toBe(0)
   })
+  it('reopens a pending confirmation back to pending send and clears the voucher evidence', async () => {
+    const f = await fixture()
+    const submitted = await service.submit(context(f.userId), f.salesOrderId, f.input, randomUUID())
+    await service.skipVoucher(context(f.userId), submitted.id, { expectedVersion: 1 })
+    const reopened = await service.reopenVoucher(context(f.userId), submitted.id, { expectedVersion: 2 })
+    expect(reopened.status).toBe('PENDING_REVIEW')
+    expect(reopened.version).toBe(3)
+    expect(reopened.voucherSendSkipped).toBe(false)
+    expect(reopened.voucherSentBy).toBeNull()
+    expect(reopened.voucherSentAt).toBeNull()
+    expect(await prisma.auditEvent.count({ where: { eventType: 'SALES_RECEIPT_VOUCHER_REOPENED', targetId: submitted.id } })).toBe(1)
+    // 审计保留退回前的处理方式，便于追溯是发群还是过流程被退回。
+    const audit = await prisma.auditEvent.findFirstOrThrow({ where: { eventType: 'SALES_RECEIPT_VOUCHER_REOPENED', targetId: submitted.id } })
+    expect(audit.metadata).toMatchObject({ fromStatus: 'PENDING_CONFIRM', skipped: true })
+
+    // 网络重放返回当前状态，不重复推进或重复写审计。
+    const replay = await service.reopenVoucher(context(f.userId), submitted.id, { expectedVersion: 2 })
+    expect(replay.status).toBe('PENDING_REVIEW')
+    expect(replay.version).toBe(3)
+    expect(await prisma.auditEvent.count({ where: { eventType: 'SALES_RECEIPT_VOUCHER_REOPENED', targetId: submitted.id } })).toBe(1)
+
+    // 退回后可以重新发群，版本继续递增；确认与入账仍走原链路。
+    const resent = await service.sendVoucher(context(f.userId), submitted.id, { expectedVersion: 3 })
+    expect(resent.status).toBe('PENDING_CONFIRM')
+    expect(resent.version).toBe(4)
+    const confirmed = await service.confirm(context(f.userId), submitted.id, { expectedVersion: 4 })
+    expect(confirmed.status).toBe('PENDING_POSTING')
+    // 已进入待入账后不能再退回待发群。
+    await expect(service.reopenVoucher(context(f.userId), submitted.id, { expectedVersion: 5 }))
+      .rejects.toMatchObject({ code: 'SALES_RECEIPT_STATE_CHANGED' })
+    const preview = await service.approvalContext(context(f.userId), submitted.id)
+    const approved = await service.approve(context(f.userId), submitted.id, { expectedVersion: 5, expectedContext: preview.expectedContext })
+    expect(approved.status).toBe('APPROVED')
+  })
+  it('reopens a real group send without publishing another notification', async () => {
+    const f = await fixture()
+    const submitted = await service.submit(context(f.userId), f.salesOrderId, f.input, randomUUID())
+    await expect(service.reopenVoucher(context(f.userId), submitted.id, { expectedVersion: 1 }))
+      .rejects.toMatchObject({ code: 'SALES_RECEIPT_STATE_CHANGED' })
+    await service.sendVoucher(context(f.userId), submitted.id, { expectedVersion: 1 })
+    const reopened = await service.reopenVoucher(context(f.userId), submitted.id, { expectedVersion: 2 })
+    expect(reopened.status).toBe('PENDING_REVIEW')
+    expect(reopened.voucherSentBy).toBeNull()
+    expect(reopened.voucherSentAt).toBeNull()
+    // 退回只清证据，不会重发或撤销已投递的群消息。
+    expect(await prisma.notification.count({ where: { eventType: 'SALES_RECEIPT_VOUCHER_SENT', sourceId: submitted.id } })).toBe(1)
+    await expect(service.confirm(context(f.userId), submitted.id, { expectedVersion: 3 }))
+      .rejects.toMatchObject({ code: 'SALES_RECEIPT_STATE_CHANGED' })
+  })
   it('fails closed when the group notification is not configured and leaves the request in pending-send', async () => {
     const f = await fixture()
     const submitted = await service.submit(context(f.userId), f.salesOrderId, f.input, randomUUID())

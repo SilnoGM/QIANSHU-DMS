@@ -560,6 +560,33 @@ export class SalesReceiptService {
   }
 
   /**
+   * 待确认退回待发群：清除发群/过流程证据，重新进入待发群。
+   *
+   * 不发送通知。退回后可以重新发群或再次过流程；version 继续递增，数据库状态约束不再
+   * 要求待发群固定为 version = 1。与驳回不同：驳回要求原因并结束本次申请，退回保留申请。
+   */
+  async reopenVoucher(context: SalesOrderMutationContext, id: string, input: SalesReceiptActionDto) {
+    try {
+      await this.prisma.$transaction(async tx => {
+        await applyTransactionTimeouts(tx)
+        await this.authorize(tx, context, ['sales-receipts:review'])
+        const { order, row } = await this.lockRequest(tx, id, context.actorUserId)
+        // 网络重试：已经回到待发群且版本只前进一次，视为成功；退回不保留处理人字段。
+        if (row.status === SALES_RECEIPT_ENTRY_STATUS && row.version === input.expectedVersion + 1) return
+        if (row.status !== 'PENDING_CONFIRM' || row.version !== input.expectedVersion) receiptFailure('SALES_RECEIPT_STATE_CHANGED', '申请已变化，请刷新后重试', HttpStatus.CONFLICT)
+        this.assertOpen(order)
+        await tx.salesReceiptRequest.update({ where: { id },
+          data: { status: 'PENDING_REVIEW', voucherSentByUserId: null, voucherSentAt: null, voucherSendSkipped: false, version: { increment: 1 } } })
+        await this.auditEvent(tx, context, AuditEventType.SALES_RECEIPT_VOUCHER_REOPENED, id, order.id, {
+          fromStatus: row.status,
+          skipped: row.voucherSendSkipped,
+        })
+      })
+    } catch (error) { return mapError(error) }
+    return this.query.getById(id, context.actorUserId)
+  }
+
+  /**
    * 第二步：财务确认款项已经到账。
    *
    * 只推进状态与证据，不生成正式收款、不改订单付款状态；金额与入账规则仍在第三步核对。

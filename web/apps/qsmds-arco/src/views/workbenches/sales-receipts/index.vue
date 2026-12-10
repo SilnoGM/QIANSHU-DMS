@@ -97,61 +97,73 @@ function statusClass(item: SalesReceiptRequestDetailDto): string {
 function voucherUrl(item: SalesReceiptRequestDetailDto): string {
   return `/api/sales-receipt-requests/${encodeURIComponent(item.id)}/voucher`
 }
-const skipVisible = ref(false)
-const skipTarget = shallowRef<SalesReceiptRequestDetailDto | null>(null)
-const skipBusy = ref(false)
-const skipError = ref('')
-let skipController: AbortController | null = null
-/** 过流程不可退回待发群；先确认再提交，避免把待发群记录误推进。 */
-function requestSkip(item: SalesReceiptRequestDetailDto): void {
-  skipTarget.value = item
-  skipError.value = ''
-  skipVisible.value = true
+type RowAction = 'skip' | 'reopen'
+const rowAction = ref<RowAction | null>(null)
+const rowActionTarget = shallowRef<SalesReceiptRequestDetailDto | null>(null)
+const rowActionBusy = ref(false)
+const rowActionError = ref('')
+let rowActionController: AbortController | null = null
+const rowActionTitle = computed(() => t(rowAction.value === 'reopen' ? 'salesReceipt.reopenVoucher' : 'salesReceipt.skipVoucher'))
+const rowActionDescription = computed(() => t(rowAction.value === 'reopen' ? 'salesReceipt.reopenVoucherIntro' : 'salesReceipt.skipVoucherIntro'))
+const rowActionWarning = computed(() => t(rowAction.value === 'reopen' ? 'salesReceipt.reopenVoucherWarning' : 'salesReceipt.skipVoucherIrreversible'))
+const rowActionConfirmLabel = computed(() => t(rowAction.value === 'reopen' ? 'salesReceipt.reopenVoucherConfirm' : 'salesReceipt.skipVoucherConfirm'))
+/** 过流程不可退回待发群；退回会清除本次处理证据。两者都先确认再提交。 */
+function requestRowAction(action: RowAction, item: SalesReceiptRequestDetailDto): void {
+  rowAction.value = action
+  rowActionTarget.value = item
+  rowActionError.value = ''
 }
-function setSkipVisible(value: boolean): void {
-  if (!value && skipBusy.value) {
+function setRowActionVisible(value: boolean): void {
+  if (!value && rowActionBusy.value) {
     return
   }
-  skipVisible.value = value
   if (!value) {
-    skipError.value = ''
-    skipTarget.value = null
+    rowAction.value = null
+    rowActionTarget.value = null
+    rowActionError.value = ''
   }
 }
-async function submitSkip(): Promise<void> {
-  const item = skipTarget.value
-  if (!item || skipBusy.value) {
+async function submitRowAction(): Promise<void> {
+  const item = rowActionTarget.value
+  const action = rowAction.value
+  if (!item || !action || rowActionBusy.value) {
     return
   }
-  skipController?.abort()
+  rowActionController?.abort()
   const current = new AbortController()
-  skipController = current
-  skipBusy.value = true
-  skipError.value = ''
+  rowActionController = current
+  rowActionBusy.value = true
+  rowActionError.value = ''
   try {
-    await salesReceiptsApi.skipVoucher(item.id, { expectedVersion: item.version }, current.signal)
+    const payload = { expectedVersion: item.version }
+    if (action === 'reopen') {
+      await salesReceiptsApi.reopenVoucher(item.id, payload, current.signal)
+    }
+    else {
+      await salesReceiptsApi.skipVoucher(item.id, payload, current.signal)
+    }
     if (current.signal.aborted) {
       return
     }
     // 先释放提交态再关窗：QsGenericModal 在 submitting 期间拒绝受控关闭。
-    skipBusy.value = false
-    setSkipVisible(false)
+    rowActionBusy.value = false
+    setRowActionVisible(false)
     toast.success(t('salesReceipt.saved'))
     refreshAfterAction()
   }
   catch (failure) {
     if (!current.signal.aborted) {
-      skipError.value = getSalesOrderApiFailure(failure).message
+      rowActionError.value = getSalesOrderApiFailure(failure).message
     }
   }
   finally {
-    if (skipController === current) {
-      skipController = null
-      skipBusy.value = false
+    if (rowActionController === current) {
+      rowActionController = null
+      rowActionBusy.value = false
     }
   }
 }
-/** 过流程后当前行会离开待发群；最后一页只剩一行时回退一页，避免停在空页。 */
+/** 过流程/退回后当前行会离开当前视图；最后一页只剩一行时回退一页，避免停在空页。 */
 function refreshAfterAction(): void {
   if (items.value.length === 1 && page.value > 1) {
     page.value -= 1
@@ -208,7 +220,7 @@ watch(() => [canRead.value, accountStore.authEpoch], () => {
 }, { immediate: true })
 onBeforeUnmount(() => {
   controller?.abort()
-  skipController?.abort()
+  rowActionController?.abort()
 })
 </script>
 
@@ -226,7 +238,7 @@ onBeforeUnmount(() => {
         v-model:search="keyword"
         v-model:filters="filters"
         row-key="id"
-        table-class="min-w-[2240px]"
+        table-class="min-w-[2300px]"
         :show-row-number="false"
         :columns="columns"
         :data="items"
@@ -238,7 +250,7 @@ onBeforeUnmount(() => {
         :search-placeholder="t('salesReceipt.search')"
         :page-size-options="[20, 50, 100]"
         :empty-title="t('salesReceipt.empty')"
-        :action-column="{ fixed: 'right', minWidth: 140, width: 140 }"
+        :action-column="{ fixed: 'right', minWidth: 200, width: 200 }"
         @search="search"
         @filter-change="search"
         @pagination-change="load"
@@ -353,11 +365,22 @@ onBeforeUnmount(() => {
             type="button"
             variant="ghost"
             size="sm"
-            class="min-h-11 sm:min-h-8"
+            class="min-h-11 whitespace-nowrap sm:min-h-8"
             :aria-label="`${row.collectionNo || row.salesOrder.orderNo} · ${t('salesReceipt.skipVoucher')}`"
-            @click="requestSkip(row)"
+            @click="requestRowAction('skip', row)"
           >
             {{ t('salesReceipt.skipVoucher') }}
+          </FaButton>
+          <FaButton
+            v-else-if="row.status === 'PENDING_CONFIRM' && canReview"
+            type="button"
+            variant="ghost"
+            size="sm"
+            class="min-h-11 whitespace-nowrap sm:min-h-8"
+            :aria-label="`${row.collectionNo || row.salesOrder.orderNo} · ${t('salesReceipt.reopenVoucher')}`"
+            @click="requestRowAction('reopen', row)"
+          >
+            {{ t('salesReceipt.reopenVoucher') }}
           </FaButton>
         </template>
         <template #mobile-row="{ row }">
@@ -486,27 +509,31 @@ onBeforeUnmount(() => {
     </FaPageMain>
     <ReceiptDetail :request-id="selectedId" @close="selectedId = null" @changed="search" />
     <QsGenericModal
-      :model-value="skipVisible"
-      :title="t('salesReceipt.skipVoucher')"
-      :description="t('salesReceipt.skipVoucherIntro')"
+      :model-value="rowAction !== null"
+      :title="rowActionTitle"
+      :description="rowActionDescription"
       size="sm"
-      :submitting="skipBusy"
-      @update:model-value="setSkipVisible"
+      :submitting="rowActionBusy"
+      @update:model-value="setRowActionVisible"
     >
       <div class="space-y-4">
-        <p v-if="skipTarget" class="qs-type-body m-0">
-          <span class="qs-type-data-emphasis break-all">{{ skipTarget.collectionNo || t('salesReceipt.unnumbered') }}</span>
-          <span> · {{ skipTarget.salesOrder.orderNo }} · {{ skipTarget.salesOrder.customerName }}</span>
+        <p v-if="rowActionTarget" class="qs-type-body m-0">
+          <span class="qs-type-data-emphasis break-all">{{ rowActionTarget.collectionNo || t('salesReceipt.unnumbered') }}</span>
+          <span> · {{ rowActionTarget.salesOrder.orderNo }} · {{ rowActionTarget.salesOrder.customerName }}</span>
         </p>
-        <FaAlert variant="destructive" :title="t('salesReceipt.skipVoucherIrreversible')" />
-        <FaAlert v-if="skipError" variant="destructive" :title="skipError" role="alert" />
+        <FaAlert
+          :variant="rowAction === 'reopen' ? 'default' : 'destructive'"
+          :class="rowAction === 'reopen' ? 'text-amber-800 border-amber-500/30 bg-amber-500/5' : undefined"
+          :title="rowActionWarning"
+        />
+        <FaAlert v-if="rowActionError" variant="destructive" :title="rowActionError" role="alert" />
       </div>
       <template #footer>
-        <FaButton type="button" variant="outline" :disabled="skipBusy" @click="setSkipVisible(false)">
+        <FaButton type="button" variant="outline" :disabled="rowActionBusy" @click="setRowActionVisible(false)">
           {{ t('salesReceipt.cancel') }}
         </FaButton>
-        <FaButton type="button" :loading="skipBusy" :disabled="skipBusy" @click="submitSkip">
-          {{ t('salesReceipt.skipVoucherConfirm') }}
+        <FaButton type="button" :loading="rowActionBusy" :disabled="rowActionBusy" @click="submitRowAction">
+          {{ rowActionConfirmLabel }}
         </FaButton>
       </template>
     </QsGenericModal>

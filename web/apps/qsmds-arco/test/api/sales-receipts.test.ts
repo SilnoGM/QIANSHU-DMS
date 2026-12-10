@@ -23,6 +23,9 @@ test('申请提交保留原幂等键与快照，审批携带已确认上下文�
   // 过流程与发群一样是写请求，不自动重试且携带预期版本。
   await api.skipVoucher('request/id', { expectedVersion: 1 }, signal)
   assert.deepEqual(calls[3], ['sales-receipt-requests/request%2Fid/skip-voucher', { expectedVersion: 1 }, { errorPresentation: 'local', retry: false, signal }])
+  // 退回待发群同样是写请求，不自动重试且携带预期版本。
+  await api.reopenVoucher('request/id', { expectedVersion: 2 }, signal)
+  assert.deepEqual(calls[4], ['sales-receipt-requests/request%2Fid/reopen-voucher', { expectedVersion: 2 }, { errorPresentation: 'local', retry: false, signal }])
 })
 
 test('未知提交冻结凭证及原始字段，网络与服务端错误保留重放，明确拒绝允许修改', async () => {

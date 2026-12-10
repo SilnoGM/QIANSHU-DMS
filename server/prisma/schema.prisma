@@ -298,6 +298,8 @@ enum AuditEventType {
   SHIPMENT_STORAGE_VOIDED
   /// 表外收款过流程：不发送企业微信群通知，直接推进到待确认。追加在末尾。
   SALES_RECEIPT_VOUCHER_SKIPPED
+  /// 表外收款待确认退回待发群：清除发群/过流程证据并重新排队。追加在末尾。
+  SALES_RECEIPT_VOUCHER_REOPENED
 
   @@map("audit_event_type")
 }

@@ -273,7 +273,7 @@ describe('dictionary management database schema', () => {
     // 看机预约、通知中心、采购审核自动托管、小程序身份绑定与首页六区块会在后续 append-only migration 扩展审计类型；
     // 字典测试锁定当前全量基线，同时只要求字典 migration 对自身八个类型负责；
     // 新增 append-only 审计事件时同步提升该基线。
-    expect(auditEventTypes).toHaveLength(215)
+    expect(auditEventTypes).toHaveLength(216)
     expect(auditEventTypes).toEqual(expect.arrayContaining([
       'AD_ACCOUNT_SYNCED',
       'AD_ACCOUNT_ASSIGNED',

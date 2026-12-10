@@ -30,7 +30,7 @@ const error = ref('')
 const contextError = ref('')
 const reason = ref('')
 const actionSection = ref<HTMLElement | null>(null)
-const action = ref<'send' | 'skip' | 'confirmReceipt' | 'approve' | 'reject' | 'void' | null>(null)
+const action = ref<'send' | 'skip' | 'reopen' | 'confirmReceipt' | 'approve' | 'reject' | 'void' | null>(null)
 let controller: AbortController | null = null
 /** 水单必须是图片；PDF 凭证不能发群，只能驳回重传或直接过流程。 */
 const canSendVoucher = computed(() => detail.value?.voucher.mediaType === 'IMAGE')
@@ -42,9 +42,11 @@ const actionIcon = computed(() => action.value === 'approve'
       ? 'i-lucide:send'
       : action.value === 'skip'
         ? 'i-lucide:chevron-right'
-        : action.value === 'confirmReceipt'
-          ? 'i-lucide:circle-check'
-          : 'i-lucide:undo-2')
+        : action.value === 'reopen'
+          ? 'i-lucide:arrow-left'
+          : action.value === 'confirmReceipt'
+            ? 'i-lucide:circle-check'
+            : 'i-lucide:undo-2')
 const actionIntro = computed(() => action.value === 'approve'
   ? t('salesReceipt.previewIntro')
   : action.value === 'reject'
@@ -53,9 +55,11 @@ const actionIntro = computed(() => action.value === 'approve'
       ? t('salesReceipt.sendVoucherIntro')
       : action.value === 'skip'
         ? t('salesReceipt.skipVoucherIntro')
-        : action.value === 'confirmReceipt'
-          ? t('salesReceipt.confirmReceiptIntro')
-          : t('salesReceipt.voidIntro'))
+        : action.value === 'reopen'
+          ? t('salesReceipt.reopenVoucherIntro')
+          : action.value === 'confirmReceipt'
+            ? t('salesReceipt.confirmReceiptIntro')
+            : t('salesReceipt.voidIntro'))
 const actionShowsReason = computed(() => action.value === 'approve' || action.value === 'reject' || action.value === 'void')
 const actionNeedsReason = computed(() => action.value === 'reject' || action.value === 'void')
 const actionSubmitLabel = computed(() => {
@@ -64,6 +68,9 @@ const actionSubmitLabel = computed(() => {
   }
   if (action.value === 'skip') {
     return t('salesReceipt.skipVoucher')
+  }
+  if (action.value === 'reopen') {
+    return t('salesReceipt.reopenVoucher')
   }
   if (action.value === 'confirmReceipt') {
     return t('salesReceipt.confirmReceipt')
@@ -209,7 +216,7 @@ async function load(): Promise<void> {
     }
   }
 }
-async function prepare(next: 'send' | 'skip' | 'confirmReceipt' | 'approve' | 'reject' | 'void'): Promise<void> {
+async function prepare(next: 'send' | 'skip' | 'reopen' | 'confirmReceipt' | 'approve' | 'reject' | 'void'): Promise<void> {
   if (!detail.value || busy.value) {
     return
   }
@@ -264,6 +271,9 @@ async function submit(): Promise<void> {
     else if (operation === 'skip') {
       await salesReceiptsApi.skipVoucher(item.id, { expectedVersion: item.version }, current.signal)
     }
+    else if (operation === 'reopen') {
+      await salesReceiptsApi.reopenVoucher(item.id, { expectedVersion: item.version }, current.signal)
+    }
     else if (operation === 'confirmReceipt') {
       await salesReceiptsApi.confirm(item.id, { expectedVersion: item.version }, current.signal)
     }
@@ -281,7 +291,7 @@ async function submit(): Promise<void> {
     }
     toast.success(t('salesReceipt.saved'))
     emit('changed')
-    if (operation === 'send' || operation === 'skip' || operation === 'approve' || operation === 'void') {
+    if (operation === 'send' || operation === 'skip' || operation === 'reopen' || operation === 'approve' || operation === 'void') {
       // 成功关闭由业务流程发出，不走提交期间禁止手动关闭的 visible setter。
       emit('close')
     }
@@ -534,6 +544,7 @@ onBeforeUnmount(() => controller?.abort())
         </header>
         <FaAlert v-if="contextError" variant="destructive" :title="contextError" role="alert" />
         <FaAlert v-if="action === 'skip'" variant="destructive" :title="t('salesReceipt.skipVoucherIrreversible')" />
+        <FaAlert v-if="action === 'reopen'" variant="default" class="text-amber-800 border-amber-500/30 bg-amber-500/5" :title="t('salesReceipt.reopenVoucherWarning')" />
         <template v-if="action === 'approve' && context">
           <ReceiptPostingSummary :snapshot="context" :currencies="currencyCatalog.currencies.value" />
           <div class="p-3 border border-border rounded-lg bg-muted/15 space-y-2">
@@ -613,6 +624,9 @@ onBeforeUnmount(() => controller?.abort())
           <template v-else-if="detail?.status === 'PENDING_CONFIRM' && canReview">
             <FaButton variant="destructive" :disabled="busy" @click="prepare('reject')">
               {{ t('salesReceipt.reject') }}
+            </FaButton>
+            <FaButton type="button" variant="outline" :disabled="busy" @click="prepare('reopen')">
+              {{ t('salesReceipt.reopenVoucher') }}
             </FaButton>
             <FaButton :disabled="busy" @click="prepare('confirmReceipt')">
               {{ t('salesReceipt.confirmReceipt') }}
