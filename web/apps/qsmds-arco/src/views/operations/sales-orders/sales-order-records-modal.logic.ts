@@ -14,6 +14,16 @@ export type SalesOrderModalOrigin = 'records' | 'table-action'
 export type SalesOrderPaymentStatusReasonTone
   = 'default' | 'outstanding' | 'received'
 
+/**
+ * 订单收款弹窗只需要订单身份与标题；详情由弹窗按 id 自行加载。
+ * 对账页因此可以传最小对象，不必伪造一份完整的销售订单列表项。
+ */
+export interface SalesOrderRecordsOrderRef {
+  readonly id: string
+  readonly orderNo: string
+  readonly customerName: string
+}
+
 export interface SalesOrderPaymentStatusReasonSegment {
   readonly text: string
   readonly tone: SalesOrderPaymentStatusReasonTone

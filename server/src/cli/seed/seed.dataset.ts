@@ -215,6 +215,7 @@ export const SEED_ROLES: readonly SeedRole[] = [
       'packaging-costs:pay',
       'packaging-costs:read',
       'purchase-orders:payment',
+      'sales-orders:read',
       'sales-performance:read',
       'sales-performance:read-team',
       'sales-receipts:read',

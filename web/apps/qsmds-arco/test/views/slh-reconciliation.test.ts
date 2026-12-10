@@ -35,6 +35,7 @@ import {
   buildSlhReconciliationOrderSections,
   buildSlhSalesAmountDraft,
   buildSlhSalesAmountPreview,
+  isSlhOrderAmountClickable,
   isSlhReconciliationMemberReconciled,
   resolveSlhReconciliationSelectedMember,
   SLH_RECONCILIATION_LINE_TONES,
@@ -662,7 +663,8 @@ test('详情页成员区：切换器独立成面板，核对焦点在下、三�
   assert.match(page, /v-if="field\.lines && field\.lines\.length > 0"/u)
   assert.doesNotMatch(page, /field\.chip/u)
   // 金额统一走 AmountDisplay（缺失时回落占位符文本）；等宽数据字体用于所有非金额值。
-  assert.match(orderSection, /v-if="field\.amount"[\s\S]{0,300}?:currencies="currencyCatalog\.currencies\.value"/u)
+  // 实际已收款外层包了可点击按钮，距离比纯展示分支更长。
+  assert.match(orderSection, /v-if="field\.amount"[\s\S]{0,800}?:currencies="currencyCatalog\.currencies\.value"/u)
   assert.match(orderSection, /class="m-0 text-right"/u)
   // 非金额值保持等宽数据字体，两条分支都带样式类。
   assert.match(page, /<span v-else class="qs-type-data">/u)
@@ -1861,11 +1863,28 @@ test('销售与采购区块：单号＋三枚状态徽章、关键字段行、�
   // 总额行始终带标记；余额行非零时带标记（模板据此放大加粗、染红）。
   assert.deepEqual(sales.amountFields.map(field => field.emphasis), ['total', undefined, undefined, undefined, 'balance'])
   assert.deepEqual(purchase.amountFields.map(field => field.emphasis), ['total', undefined, undefined, undefined, 'balance'])
+  // 只有销售段的「实际已收款」可点击查看收款明细；采购段与其它金额行保持纯展示。
+  assert.equal(sales.salesOrderId, 'so-1')
+  assert.equal(purchase.salesOrderId, null)
+  assert.equal(isSlhOrderAmountClickable(sales, 'receivedAmount'), true)
+  assert.equal(isSlhOrderAmountClickable(sales, 'outstandingAmount'), false)
+  assert.equal(isSlhOrderAmountClickable(purchase, 'receivedAmount'), false)
   for (const section of sections) {
     for (const field of [...section.fields, section.orderNo, ...section.amountFields]) {
       assert.notEqual(field.label.trim(), '', `${section.id}.${field.id} 缺少字段名`)
     }
   }
+})
+
+test('缺少销售单的历史行：实际已收款保持纯展示，不构造可点击入口', () => {
+  const sections = buildSlhReconciliationOrderSections(memberFixture({
+    purchaseOrder: purchaseOrderFixture(),
+    salesOrder: null,
+  }), echoKey)
+  const sales = sections.find(section => section.id === 'sales')
+  assert.ok(sales !== undefined)
+  assert.equal(sales.salesOrderId, null)
+  assert.equal(isSlhOrderAmountClickable(sales, 'receivedAmount'), false)
 })
 
 test('对账详情截断文本：只在真的被截断时才给悬停提示', async () => {

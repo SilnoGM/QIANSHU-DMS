@@ -232,6 +232,8 @@ export interface SlhReconciliationOrderSection {
   readonly id: 'purchase' | 'sales'
   /** 已翻译的区块标题。 */
   readonly label: string
+  /** 销售段对应的销售单 ID；采购段为 null。实际收款金额据此打开订单收款弹窗。 */
+  readonly salesOrderId: string | null
   /** 信息块第一行：订单单号。 */
   readonly orderNo: SlhReconciliationLineField
   /** 信息块第二行：状态徽章，取值缺失的维度不出现。 */
@@ -242,6 +244,21 @@ export interface SlhReconciliationOrderSection {
   readonly amountFields: readonly SlhReconciliationLineField[]
   /** 核对焦点块：销售段的金额块恒定开流光边框（采购段不开）。 */
   readonly beam?: true
+}
+
+/**
+ * 「实际已收款」金额是否可点击查看收款明细。
+ *
+ * 只有销售段且能定位到销售单时才可点；采购段和缺失销售单的历史行保持纯展示，
+ * 避免打开一个没有订单 ID 的弹窗。
+ */
+export function isSlhOrderAmountClickable(
+  section: SlhReconciliationOrderSection,
+  fieldId: string,
+): boolean {
+  return section.id === 'sales'
+    && fieldId === 'receivedAmount'
+    && section.salesOrderId !== null
 }
 
 /**
@@ -662,6 +679,7 @@ export function buildSlhReconciliationOrderSections(
     {
       id: 'sales',
       label: translate('slhReconciliation.detail.salesGroup'),
+      salesOrderId: sales?.id ?? null,
       // 销售金额块是核对焦点之一（尾款要跟装柜/账单两侧对），恒定开流光边框。
       beam: true,
       orderNo: { id: 'salesOrderNo', label: translate('slhReconciliation.detail.salesOrderNo'), value: text(sales?.orderNo) },
@@ -687,6 +705,7 @@ export function buildSlhReconciliationOrderSections(
     {
       id: 'purchase',
       label: translate('slhReconciliation.detail.purchaseGroup'),
+      salesOrderId: null,
       orderNo: { id: 'purchaseOrderNo', label: translate('slhReconciliation.detail.purchaseOrderNo'), value: text(purchase?.orderNo) },
       states: states('slhReconciliation.detail.purchaseOrderStatus', 'purchaseOrderDrawer', PURCHASE_STATUS_TONES, purchase),
       fields: [

@@ -7,13 +7,13 @@ import type {
   SalesOrderReceiptTab,
   SalesOrderRecordsInitialAction,
   SalesOrderRecordsKind,
+  SalesOrderRecordsOrderRef,
 } from './sales-order-records-modal.logic'
 
 import type {
   SalesOrderAmountRevisionDto,
   SalesOrderDetailDto,
   SalesOrderDocumentDto,
-  SalesOrderListItemDto,
   SalesOrderPaymentDto,
   SalesOrderStatusHistoryDto,
   SalesOrderTemporaryDocumentDto,
@@ -67,7 +67,7 @@ const props = defineProps<{
   initialReceiptTab: SalesOrderReceiptTab
   kind: SalesOrderRecordsKind
   modelValue: boolean
-  order: SalesOrderListItemDto | null
+  order: SalesOrderRecordsOrderRef | null
 }>()
 
 const emit = defineEmits<{
