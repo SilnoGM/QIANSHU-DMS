@@ -4,6 +4,8 @@ import type { QsGenericTableColumn, QsGenericTableFilterDefinition, QsGenericTab
 import salesReceiptsApi from '@/api/modules/sales-receipts'
 import AmountDisplay from '@/components/base/AmountDisplay/index.vue'
 import DateTimeDisplay from '@/components/base/DateTimeDisplay/index.vue'
+import { useQsToast } from '@/components/base/QsToast/useQsToast'
+import QsGenericModal from '@/components/business/QsGenericModal/index.vue'
 import QsGenericTable from '@/components/business/QsGenericTable/index.vue'
 import QsCopyableText from '@/components/business/QsGenericTable/QsCopyableText.vue'
 import QsTableStackedCell from '@/components/business/QsGenericTable/QsTableStackedCell.vue'
@@ -20,6 +22,7 @@ const { t } = useI18n()
 const currencyCatalog = useCurrencyCatalog()
 const { auth } = useAppAuth()
 const accountStore = useAppAccountStore()
+const toast = useQsToast()
 const status = ref<SalesReceiptRequestDetailDto['status'] | 'VOIDED'>('PENDING_REVIEW')
 const keyword = ref('')
 const filters = ref<QsGenericTableFilterValues>({})
@@ -33,6 +36,7 @@ const error = ref('')
 const selectedId = ref<string | null>(null)
 let controller: AbortController | null = null
 const canRead = computed(() => auth('sales-receipts:read'))
+const canReview = computed(() => auth('sales-receipts:review'))
 const tabs = computed(() => (['PENDING_REVIEW', 'PENDING_CONFIRM', 'PENDING_POSTING', 'APPROVED', 'REJECTED', 'VOIDED'] as const).map(value => ({ value, label: t(`salesReceipt.status.${value}`), count: counts.value[value] })))
 const filterDefinitions = computed<QsGenericTableFilterDefinition[]>(() => [{
   key: 'currencyCode',
@@ -93,6 +97,67 @@ function statusClass(item: SalesReceiptRequestDetailDto): string {
 function voucherUrl(item: SalesReceiptRequestDetailDto): string {
   return `/api/sales-receipt-requests/${encodeURIComponent(item.id)}/voucher`
 }
+const skipVisible = ref(false)
+const skipTarget = shallowRef<SalesReceiptRequestDetailDto | null>(null)
+const skipBusy = ref(false)
+const skipError = ref('')
+let skipController: AbortController | null = null
+/** 过流程不可退回待发群；先确认再提交，避免把待发群记录误推进。 */
+function requestSkip(item: SalesReceiptRequestDetailDto): void {
+  skipTarget.value = item
+  skipError.value = ''
+  skipVisible.value = true
+}
+function setSkipVisible(value: boolean): void {
+  if (!value && skipBusy.value) {
+    return
+  }
+  skipVisible.value = value
+  if (!value) {
+    skipError.value = ''
+    skipTarget.value = null
+  }
+}
+async function submitSkip(): Promise<void> {
+  const item = skipTarget.value
+  if (!item || skipBusy.value) {
+    return
+  }
+  skipController?.abort()
+  const current = new AbortController()
+  skipController = current
+  skipBusy.value = true
+  skipError.value = ''
+  try {
+    await salesReceiptsApi.skipVoucher(item.id, { expectedVersion: item.version }, current.signal)
+    if (current.signal.aborted) {
+      return
+    }
+    // 先释放提交态再关窗：QsGenericModal 在 submitting 期间拒绝受控关闭。
+    skipBusy.value = false
+    setSkipVisible(false)
+    toast.success(t('salesReceipt.saved'))
+    refreshAfterAction()
+  }
+  catch (failure) {
+    if (!current.signal.aborted) {
+      skipError.value = getSalesOrderApiFailure(failure).message
+    }
+  }
+  finally {
+    if (skipController === current) {
+      skipController = null
+      skipBusy.value = false
+    }
+  }
+}
+/** 过流程后当前行会离开待发群；最后一页只剩一行时回退一页，避免停在空页。 */
+function refreshAfterAction(): void {
+  if (items.value.length === 1 && page.value > 1) {
+    page.value -= 1
+  }
+  void load()
+}
 async function load(): Promise<void> {
   controller?.abort()
   if (!canRead.value) {
@@ -141,7 +206,10 @@ watch(() => [canRead.value, accountStore.authEpoch], () => {
   selectedId.value = null
   void load()
 }, { immediate: true })
-onBeforeUnmount(() => controller?.abort())
+onBeforeUnmount(() => {
+  controller?.abort()
+  skipController?.abort()
+})
 </script>
 
 <template>
@@ -158,7 +226,7 @@ onBeforeUnmount(() => controller?.abort())
         v-model:search="keyword"
         v-model:filters="filters"
         row-key="id"
-        table-class="min-w-[2180px]"
+        table-class="min-w-[2240px]"
         :show-row-number="false"
         :columns="columns"
         :data="items"
@@ -170,7 +238,7 @@ onBeforeUnmount(() => controller?.abort())
         :search-placeholder="t('salesReceipt.search')"
         :page-size-options="[20, 50, 100]"
         :empty-title="t('salesReceipt.empty')"
-        :action-column="{ fixed: 'right', minWidth: 84, width: 84 }"
+        :action-column="{ fixed: 'right', minWidth: 140, width: 140 }"
         @search="search"
         @filter-change="search"
         @pagination-change="load"
@@ -279,6 +347,17 @@ onBeforeUnmount(() => controller?.abort())
         <template #actions="{ row }">
           <FaButton variant="ghost" size="sm" class="min-h-11 sm:min-h-8" :aria-label="`${row.collectionNo || row.salesOrder.orderNo} · ${actionLabel(row)}`" @click="selectedId = row.id">
             {{ actionShortLabel(row) }}
+          </FaButton>
+          <FaButton
+            v-if="row.status === 'PENDING_REVIEW' && canReview"
+            type="button"
+            variant="ghost"
+            size="sm"
+            class="min-h-11 sm:min-h-8"
+            :aria-label="`${row.collectionNo || row.salesOrder.orderNo} · ${t('salesReceipt.skipVoucher')}`"
+            @click="requestSkip(row)"
+          >
+            {{ t('salesReceipt.skipVoucher') }}
           </FaButton>
         </template>
         <template #mobile-row="{ row }">
@@ -406,5 +485,30 @@ onBeforeUnmount(() => controller?.abort())
       </QsGenericTable>
     </FaPageMain>
     <ReceiptDetail :request-id="selectedId" @close="selectedId = null" @changed="search" />
+    <QsGenericModal
+      :model-value="skipVisible"
+      :title="t('salesReceipt.skipVoucher')"
+      :description="t('salesReceipt.skipVoucherIntro')"
+      size="sm"
+      :submitting="skipBusy"
+      @update:model-value="setSkipVisible"
+    >
+      <div class="space-y-4">
+        <p v-if="skipTarget" class="qs-type-body m-0">
+          <span class="qs-type-data-emphasis break-all">{{ skipTarget.collectionNo || t('salesReceipt.unnumbered') }}</span>
+          <span> · {{ skipTarget.salesOrder.orderNo }} · {{ skipTarget.salesOrder.customerName }}</span>
+        </p>
+        <FaAlert variant="destructive" :title="t('salesReceipt.skipVoucherIrreversible')" />
+        <FaAlert v-if="skipError" variant="destructive" :title="skipError" role="alert" />
+      </div>
+      <template #footer>
+        <FaButton type="button" variant="outline" :disabled="skipBusy" @click="setSkipVisible(false)">
+          {{ t('salesReceipt.cancel') }}
+        </FaButton>
+        <FaButton type="button" :loading="skipBusy" :disabled="skipBusy" @click="submitSkip">
+          {{ t('salesReceipt.skipVoucherConfirm') }}
+        </FaButton>
+      </template>
+    </QsGenericModal>
   </div>
 </template>

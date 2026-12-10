@@ -27,6 +27,7 @@ export function createSalesReceiptsApi(client: AxiosInstance) {
     detail: (id: string, signal: AbortSignal) => client.get<SalesReceiptRequestDetailDto>(path(id), { errorPresentation: 'local', signal }),
     approvalContext: (id: string, signal: AbortSignal) => client.get<SalesReceiptApprovalContextDto>(`${path(id)}/approval-context`, { errorPresentation: 'local', signal }),
     sendVoucher: (id: string, data: SalesReceiptActionDto, signal: AbortSignal) => client.post<SalesReceiptRequestDetailDto>(`${path(id)}/send-voucher`, data, { errorPresentation: 'local', retry: false, signal }),
+    skipVoucher: (id: string, data: SalesReceiptActionDto, signal: AbortSignal) => client.post<SalesReceiptRequestDetailDto>(`${path(id)}/skip-voucher`, data, { errorPresentation: 'local', retry: false, signal }),
     confirm: (id: string, data: SalesReceiptActionDto, signal: AbortSignal) => client.post<SalesReceiptRequestDetailDto>(`${path(id)}/confirm`, data, { errorPresentation: 'local', retry: false, signal }),
     approve: (id: string, data: SalesReceiptApproveDto, signal: AbortSignal) => client.post<SalesReceiptRequestDetailDto>(`${path(id)}/approve`, data, { errorPresentation: 'local', retry: false, signal }),
     reject: (id: string, data: SalesReceiptRejectDto, signal: AbortSignal) => client.post<SalesReceiptRequestDetailDto>(`${path(id)}/reject`, data, { errorPresentation: 'local', retry: false, signal }),

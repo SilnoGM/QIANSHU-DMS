@@ -30,9 +30,9 @@ const error = ref('')
 const contextError = ref('')
 const reason = ref('')
 const actionSection = ref<HTMLElement | null>(null)
-const action = ref<'send' | 'confirmReceipt' | 'approve' | 'reject' | 'void' | null>(null)
+const action = ref<'send' | 'skip' | 'confirmReceipt' | 'approve' | 'reject' | 'void' | null>(null)
 let controller: AbortController | null = null
-/** 水单必须是图片；PDF 凭证只能驳回后重新上传，前端提前禁用并给出原因。 */
+/** 水单必须是图片；PDF 凭证不能发群，只能驳回重传或直接过流程。 */
 const canSendVoucher = computed(() => detail.value?.voucher.mediaType === 'IMAGE')
 const actionIcon = computed(() => action.value === 'approve'
   ? 'i-lucide:badge-check'
@@ -40,23 +40,30 @@ const actionIcon = computed(() => action.value === 'approve'
     ? 'i-lucide:message-square-warning'
     : action.value === 'send'
       ? 'i-lucide:send'
-      : action.value === 'confirmReceipt'
-        ? 'i-lucide:circle-check'
-        : 'i-lucide:undo-2')
+      : action.value === 'skip'
+        ? 'i-lucide:chevron-right'
+        : action.value === 'confirmReceipt'
+          ? 'i-lucide:circle-check'
+          : 'i-lucide:undo-2')
 const actionIntro = computed(() => action.value === 'approve'
   ? t('salesReceipt.previewIntro')
   : action.value === 'reject'
     ? t('salesReceipt.rejectIntro')
     : action.value === 'send'
       ? t('salesReceipt.sendVoucherIntro')
-      : action.value === 'confirmReceipt'
-        ? t('salesReceipt.confirmReceiptIntro')
-        : t('salesReceipt.voidIntro'))
+      : action.value === 'skip'
+        ? t('salesReceipt.skipVoucherIntro')
+        : action.value === 'confirmReceipt'
+          ? t('salesReceipt.confirmReceiptIntro')
+          : t('salesReceipt.voidIntro'))
 const actionShowsReason = computed(() => action.value === 'approve' || action.value === 'reject' || action.value === 'void')
 const actionNeedsReason = computed(() => action.value === 'reject' || action.value === 'void')
 const actionSubmitLabel = computed(() => {
   if (action.value === 'send') {
     return t('salesReceipt.sendVoucher')
+  }
+  if (action.value === 'skip') {
+    return t('salesReceipt.skipVoucher')
   }
   if (action.value === 'confirmReceipt') {
     return t('salesReceipt.confirmReceipt')
@@ -69,7 +76,7 @@ const statusHint = computed(() => {
     return t('salesReceipt.awaitingVoucherSend')
   }
   if (detail.value?.status === 'PENDING_CONFIRM') {
-    return t('salesReceipt.awaitingConfirm')
+    return t(detail.value.voucherSendSkipped ? 'salesReceipt.awaitingConfirmSkipped' : 'salesReceipt.awaitingConfirm')
   }
   if (detail.value?.status === 'PENDING_POSTING') {
     return t('salesReceipt.awaitingPosting')
@@ -90,7 +97,8 @@ const progressSteps = computed<ReceiptProgressStep[]>(() => {
   }
   return [
     { id: 'submitted', label: t('salesReceipt.progress.submitted'), person: item.submittedBy, at: item.submittedAt },
-    { id: 'voucherSent', label: t('salesReceipt.progress.voucherSent'), person: item.voucherSentBy, at: item.voucherSentAt },
+    // 过流程与发群共用处理人/时间，标签必须按标记区分，避免把「未发群」显示成已发送。
+    { id: 'voucherSent', label: t(item.voucherSendSkipped ? 'salesReceipt.progress.voucherSkipped' : 'salesReceipt.progress.voucherSent'), person: item.voucherSentBy, at: item.voucherSentAt },
     { id: 'confirmed', label: t('salesReceipt.progress.confirmed'), person: item.confirmedBy, at: item.confirmedAt },
     // 驳回发生在哪一步都会写 reviewed_*，标签必须区分「入账」与「驳回」，避免把驳回人显示成入账人。
     { id: 'posted', label: t(item.status === 'REJECTED' ? 'salesReceipt.progress.rejected' : 'salesReceipt.progress.posted'), person: item.reviewedBy, at: item.reviewedAt },
@@ -201,7 +209,7 @@ async function load(): Promise<void> {
     }
   }
 }
-async function prepare(next: 'send' | 'confirmReceipt' | 'approve' | 'reject' | 'void'): Promise<void> {
+async function prepare(next: 'send' | 'skip' | 'confirmReceipt' | 'approve' | 'reject' | 'void'): Promise<void> {
   if (!detail.value || busy.value) {
     return
   }
@@ -253,6 +261,9 @@ async function submit(): Promise<void> {
     if (operation === 'send') {
       await salesReceiptsApi.sendVoucher(item.id, { expectedVersion: item.version }, current.signal)
     }
+    else if (operation === 'skip') {
+      await salesReceiptsApi.skipVoucher(item.id, { expectedVersion: item.version }, current.signal)
+    }
     else if (operation === 'confirmReceipt') {
       await salesReceiptsApi.confirm(item.id, { expectedVersion: item.version }, current.signal)
     }
@@ -270,7 +281,7 @@ async function submit(): Promise<void> {
     }
     toast.success(t('salesReceipt.saved'))
     emit('changed')
-    if (operation === 'send' || operation === 'approve' || operation === 'void') {
+    if (operation === 'send' || operation === 'skip' || operation === 'approve' || operation === 'void') {
       // 成功关闭由业务流程发出，不走提交期间禁止手动关闭的 visible setter。
       emit('close')
     }
@@ -522,6 +533,7 @@ onBeforeUnmount(() => controller?.abort())
           </div>
         </header>
         <FaAlert v-if="contextError" variant="destructive" :title="contextError" role="alert" />
+        <FaAlert v-if="action === 'skip'" variant="destructive" :title="t('salesReceipt.skipVoucherIrreversible')" />
         <template v-if="action === 'approve' && context">
           <ReceiptPostingSummary :snapshot="context" :currencies="currencyCatalog.currencies.value" />
           <div class="p-3 border border-border rounded-lg bg-muted/15 space-y-2">
@@ -588,11 +600,14 @@ onBeforeUnmount(() => controller?.abort())
             {{ t('salesReceipt.close') }}
           </FaButton>
           <template v-if="detail?.status === 'PENDING_REVIEW' && canReview">
-            <FaButton v-if="canSendVoucher" :disabled="busy" @click="prepare('send')">
-              {{ t('salesReceipt.sendVoucher') }}
-            </FaButton>
             <FaButton variant="destructive" :disabled="busy" @click="prepare('reject')">
               {{ t('salesReceipt.reject') }}
+            </FaButton>
+            <FaButton type="button" variant="outline" :disabled="busy" @click="prepare('skip')">
+              {{ t('salesReceipt.skipVoucher') }}
+            </FaButton>
+            <FaButton v-if="canSendVoucher" :disabled="busy" @click="prepare('send')">
+              {{ t('salesReceipt.sendVoucher') }}
             </FaButton>
           </template>
           <template v-else-if="detail?.status === 'PENDING_CONFIRM' && canReview">

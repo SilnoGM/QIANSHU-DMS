@@ -511,7 +511,8 @@ export class SalesReceiptService {
         await this.authorize(tx, context, ['sales-receipts:review'])
         const { order, row } = await this.lockRequest(tx, id, context.actorUserId)
         // 同一操作者的网络重试：状态已经推进到下一步即视为成功，不重复播报。
-        if (row.status === 'PENDING_CONFIRM' && row.voucherSentByUserId === context.actorUserId && row.version === input.expectedVersion + 1) return
+        // 必须排除过流程记录，否则会把「未发群」误判成「已发群」而真正漏发群消息。
+        if (row.status === 'PENDING_CONFIRM' && row.voucherSentByUserId === context.actorUserId && !row.voucherSendSkipped && row.version === input.expectedVersion + 1) return
         if (row.status !== SALES_RECEIPT_ENTRY_STATUS || row.version !== input.expectedVersion) receiptFailure('SALES_RECEIPT_STATE_CHANGED', '申请已变化，请刷新后重试', HttpStatus.CONFLICT)
         this.assertOpen(order)
         await tx.$queryRaw(Prisma.sql`SELECT id FROM media_assets WHERE id = ${row.voucherMediaAssetId}::uuid FOR SHARE`)
@@ -525,6 +526,34 @@ export class SalesReceiptService {
           data: { status: 'PENDING_CONFIRM', voucherSentByUserId: context.actorUserId, voucherSentAt: now, version: { increment: 1 } } })
         await this.auditEvent(tx, context, AuditEventType.SALES_RECEIPT_VOUCHER_SENT, id, order.id, { fromStatus: row.status })
         await this.publishVoucherToGroup(tx, context, next, order)
+      })
+    } catch (error) { return mapError(error) }
+    return this.query.getById(id, context.actorUserId)
+  }
+
+  /**
+   * 第一步旁路：过流程，直接把申请推进到待确认。
+   *
+   * 不发送企业微信群通知，也不校验凭证图片类型（PDF 可过流程）；群里的水单由线下或其他
+   * 渠道完成。与发群共用 voucher_sent_* 作为「水单已处理」证据，用 voucher_send_skipped
+   * 标记本次未真正发群，供详情与审计区分。待确认只能继续确认或驳回，无法退回待发群，
+   * 因此该动作不可逆。
+   */
+  async skipVoucher(context: SalesOrderMutationContext, id: string, input: SalesReceiptActionDto) {
+    try {
+      await this.prisma.$transaction(async tx => {
+        await applyTransactionTimeouts(tx)
+        await this.authorize(tx, context, ['sales-receipts:review'])
+        const { order, row } = await this.lockRequest(tx, id, context.actorUserId)
+        // 同一操作者的网络重试：已经过流程到下一步即视为成功，不重复写审计。
+        if (row.status === 'PENDING_CONFIRM' && row.voucherSentByUserId === context.actorUserId
+          && row.voucherSendSkipped && row.version === input.expectedVersion + 1) return
+        if (row.status !== SALES_RECEIPT_ENTRY_STATUS || row.version !== input.expectedVersion) receiptFailure('SALES_RECEIPT_STATE_CHANGED', '申请已变化，请刷新后重试', HttpStatus.CONFLICT)
+        this.assertOpen(order)
+        const now = new Date()
+        await tx.salesReceiptRequest.update({ where: { id },
+          data: { status: 'PENDING_CONFIRM', voucherSentByUserId: context.actorUserId, voucherSentAt: now, voucherSendSkipped: true, version: { increment: 1 } } })
+        await this.auditEvent(tx, context, AuditEventType.SALES_RECEIPT_VOUCHER_SKIPPED, id, order.id, { fromStatus: row.status })
       })
     } catch (error) { return mapError(error) }
     return this.query.getById(id, context.actorUserId)

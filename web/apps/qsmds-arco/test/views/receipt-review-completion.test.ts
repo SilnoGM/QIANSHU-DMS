@@ -38,6 +38,11 @@ function fixture(fails = false, operation = 'approve') {
           throw new Error('request failed')
         }
       },
+      skipVoucher: async () => {
+        if (fails) {
+          throw new Error('request failed')
+        }
+      },
     },
     salesOrdersApi: { voidPayment: async () => {
       if (fails) {
@@ -83,6 +88,23 @@ test('发送水单成功关闭详情并通知列表刷新，不重新加载详�
 
 test('发送水单失败保留弹窗并显示失败原因', async () => {
   const state = fixture(true, 'send')
+  await state.run()
+  assert.deepEqual(state.events, [])
+  assert.match(state.contextError.value, /request failed/u)
+  assert.equal(state.busy.value, false)
+})
+
+test('过流程成功关闭详情并通知列表刷新，不重新加载详情', async () => {
+  const state = fixture(false, 'skip')
+  await state.run()
+  assert.ok(state.events.includes('close'))
+  assert.ok(state.events.includes('changed'))
+  assert.ok(!state.events.includes('reload-detail'))
+  assert.equal(state.busy.value, false)
+})
+
+test('过流程失败保留弹窗并显示失败原因', async () => {
+  const state = fixture(true, 'skip')
   await state.run()
   assert.deepEqual(state.events, [])
   assert.match(state.contextError.value, /request failed/u)

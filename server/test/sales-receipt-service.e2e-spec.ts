@@ -501,6 +501,48 @@ describe('sales receipt atomic posting in isolated PostgreSQL', () => {
     expect(approved.approvedPayment?.id).toBeTruthy()
     expect((await prisma.salesOrder.findUniqueOrThrow({ where: { id: f.salesOrderId } })).paymentStatus).toBe('PAID')
   })
+  it('skips the group send and advances to pending confirmation without any outbound notification', async () => {
+    const f = await fixture()
+    const submitted = await service.submit(context(f.userId), f.salesOrderId, f.input, randomUUID())
+    const skipped = await service.skipVoucher(context(f.userId), submitted.id, { expectedVersion: 1 })
+    expect(skipped.status).toBe('PENDING_CONFIRM')
+    expect(skipped.voucherSendSkipped).toBe(true)
+    expect(skipped.voucherSentBy?.id).toBe(f.userId)
+    expect(skipped.voucherSentAt).toEqual(expect.any(String))
+    expect(skipped.confirmedAt).toBeNull()
+    // 过流程仍然只是表外收款申请，不生成正式收款或资金分录。
+    expect(await prisma.salesOrderPayment.count({ where: { salesOrderId: f.salesOrderId } })).toBe(0)
+    // 不发布任何群通知：通知行、企业微信投递与附件队列都没有新增。
+    expect(await prisma.notification.count({ where: { eventType: 'SALES_RECEIPT_VOUCHER_SENT', sourceId: submitted.id } })).toBe(0)
+    expect(await prisma.wecomDelivery.count({ where: { notification: { eventType: 'SALES_RECEIPT_VOUCHER_SENT', sourceId: submitted.id } } })).toBe(0)
+    expect(await prisma.auditEvent.count({ where: { eventType: 'SALES_RECEIPT_VOUCHER_SKIPPED', targetId: submitted.id } })).toBe(1)
+
+    // 同一操作者重放返回当前状态，不重复推进或重复写审计。
+    const replay = await service.skipVoucher(context(f.userId), submitted.id, { expectedVersion: 1 })
+    expect(replay.status).toBe('PENDING_CONFIRM')
+    expect(replay.version).toBe(2)
+    expect(await prisma.auditEvent.count({ where: { eventType: 'SALES_RECEIPT_VOUCHER_SKIPPED', targetId: submitted.id } })).toBe(1)
+
+    // 过流程之后仍按正常第二步确认到账，再进入待入账。
+    const confirmed = await service.confirm(context(f.userId), submitted.id, { expectedVersion: 2 })
+    expect(confirmed.status).toBe('PENDING_POSTING')
+    expect(confirmed.voucherSendSkipped).toBe(true)
+  })
+  it('keeps send and skip mutually exclusive on the same transition', async () => {
+    const sentFixture = await fixture()
+    const sentRequest = await service.submit(context(sentFixture.userId), sentFixture.salesOrderId, sentFixture.input, randomUUID())
+    await service.sendVoucher(context(sentFixture.userId), sentRequest.id, { expectedVersion: 1 })
+    await expect(service.skipVoucher(context(sentFixture.userId), sentRequest.id, { expectedVersion: 1 }))
+      .rejects.toMatchObject({ code: 'SALES_RECEIPT_STATE_CHANGED' })
+
+    const skippedFixture = await fixture()
+    const skippedRequest = await service.submit(context(skippedFixture.userId), skippedFixture.salesOrderId, skippedFixture.input, randomUUID())
+    await service.skipVoucher(context(skippedFixture.userId), skippedRequest.id, { expectedVersion: 1 })
+    // 过流程记录不能再走发群：否则会绕过 voucher_send_skipped 标记把未发群伪装成已发群。
+    await expect(service.sendVoucher(context(skippedFixture.userId), skippedRequest.id, { expectedVersion: 1 }))
+      .rejects.toMatchObject({ code: 'SALES_RECEIPT_STATE_CHANGED' })
+    expect(await prisma.notification.count({ where: { eventType: 'SALES_RECEIPT_VOUCHER_SENT', sourceId: skippedRequest.id } })).toBe(0)
+  })
   it('fails closed when the group notification is not configured and leaves the request in pending-send', async () => {
     const f = await fixture()
     const submitted = await service.submit(context(f.userId), f.salesOrderId, f.input, randomUUID())
@@ -537,6 +579,11 @@ describe('sales receipt atomic posting in isolated PostgreSQL', () => {
     const current = await query.getById(requestId)
     expect(current.status).toBe('PENDING_REVIEW')
     expect(current.voucher.mediaType).toBe('DOCUMENT')
+    // 过流程不发送图片，因此 PDF 凭证可以跳过发群直接进入待确认。
+    const skipped = await service.skipVoucher(context(f.userId), requestId, { expectedVersion: 1 })
+    expect(skipped.status).toBe('PENDING_CONFIRM')
+    expect(skipped.voucherSendSkipped).toBe(true)
+    expect(await prisma.notification.count({ where: { eventType: 'SALES_RECEIPT_VOUCHER_SENT', sourceId: requestId } })).toBe(0)
   })
   it('rejects from every in-flight stage and releases the reserved amount', async () => {
     const entry = await fixture()

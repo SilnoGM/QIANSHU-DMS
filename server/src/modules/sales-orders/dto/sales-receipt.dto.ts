@@ -113,6 +113,7 @@ export class SalesReceiptRequestDetailDto {
   @ApiProperty({ nullable: true, type: 'string' }) remark!: string | null
   @ApiProperty({ enum: SalesReceiptStatusDto }) status!: SalesReceiptStatusDto
   @ApiProperty({ format: 'date-time' }) submittedAt!: string
+  @ApiProperty({ description: '过流程：未发送企业微信水单，直接推进到待确认' }) voucherSendSkipped!: boolean
   @ApiProperty({ nullable: true, type: 'string', format: 'date-time' }) voucherSentAt!: string | null
   @ApiProperty({ nullable: true, type: 'string', format: 'date-time' }) confirmedAt!: string | null
   @ApiProperty({ nullable: true, type: 'string', format: 'date-time' }) reviewedAt!: string | null
