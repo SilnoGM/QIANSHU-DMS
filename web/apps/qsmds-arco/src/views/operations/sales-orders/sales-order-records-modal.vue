@@ -29,7 +29,6 @@ import DateTimeDisplay from '@/components/base/DateTimeDisplay/index.vue'
 import MoneyInput from '@/components/base/MoneyInput/index.vue'
 import { useQsToast } from '@/components/base/QsToast/useQsToast'
 import QsDateTimeField from '@/components/business/QsDateTimeField/index.vue'
-import { currentDateTimeValue } from '@/components/business/QsDateTimeField/logic'
 import QsDictionarySelect from '@/components/business/QsDictionarySelect/index.vue'
 import QsGenericModal from '@/components/business/QsGenericModal/index.vue'
 import QsPersonDisplay from '@/components/business/QsPersonDisplay/index.vue'
@@ -129,7 +128,7 @@ const actionUploading = ref(false)
 const actionError = ref('')
 const paymentErrors = shallowRef<SalesOrderPaymentDraftErrors>({})
 const receiptErrors = shallowRef<SalesOrderPaymentDraftErrors>({})
-const paymentType = ref<SalesOrderPaymentDraft['paymentType']>('DEPOSIT')
+const paymentType = ref<SalesOrderPaymentDraft['paymentType']>(null)
 const paymentAmount = ref<null | string>(null)
 const paymentReceivedAt = ref('')
 const paymentMethod = ref<string | null>(null)
@@ -257,7 +256,7 @@ const {
 const paymentCurrencies = computed(() => props.currencies.map(currency => ({ ...currency, minorUnit: 2 as const })))
 const paymentTypeOptions: Array<{
   label: string
-  value: SalesOrderPaymentDraft['paymentType']
+  value: NonNullable<SalesOrderPaymentDraft['paymentType']>
 }> = [
   { label: '定金', value: 'DEPOSIT' },
   { label: '过程款', value: 'PROGRESS' },
@@ -413,9 +412,9 @@ function resetPaymentForm(): void {
   receiptUnknown.value = false
   resubmittedFromId.value = null
   releaseUploadedVoucher(paymentVoucher.value)
-  paymentType.value = 'DEPOSIT'
+  paymentType.value = null
   paymentAmount.value = null
-  paymentReceivedAt.value = currentDateTimeValue('minute')
+  paymentReceivedAt.value = ''
   paymentMethod.value = null
   paymentRemark.value = ''
   paymentVoucher.value = null
@@ -1575,6 +1574,7 @@ onBeforeUnmount(() => {
             <FaSelect
               v-model="paymentType"
               :options="paymentTypeOptions"
+              placeholder="请选择收款类型"
               class="min-h-11 w-full sm:min-h-9"
               @update:model-value="clearPaymentError('paymentType')"
             />
@@ -1601,6 +1601,7 @@ onBeforeUnmount(() => {
               v-model="paymentReceivedAt"
               precision="minute"
               disable-future
+              placeholder="请选择收款时间"
               aria-label="收款时间"
               @change="clearPaymentError('receivedAt')"
             />

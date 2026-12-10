@@ -68,6 +68,23 @@ test('实际收款硬拦截零金额、未来时间和缺失凭证', () => {
   )
 })
 
+test('未选择收款类型时不得提交', () => {
+  const now = new Date(2026, 7, 25, 14, 30, 0)
+  const result = buildSalesOrderPaymentRequest({
+    amount: '100',
+    paymentMethod: 'BANK_TRANSFER',
+    paymentType: null,
+    receivedAt: new Date(2026, 7, 25, 13, 20, 0).toISOString(),
+    remark: '',
+    voucherMediaAssetId: VOUCHER_ID,
+  }, 2, now)
+
+  assert.equal(result.valid, false)
+  if (!result.valid) {
+    assert.deepEqual(result.fieldErrors, { paymentType: '请选择收款类型' })
+  }
+})
+
 test('销售订单操作先确定唯一弹窗视图，并按来源决定取消行为', () => {
   assert.deepEqual(resolveSalesOrderModalInitialState(null), {
     origin: 'records',
