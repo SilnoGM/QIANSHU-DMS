@@ -84,10 +84,10 @@
 #### Acceptance Criteria
 
 1. 当订单明细变化时，销售订单系统应在服务端重新计算 `lineSubtotalAmount`，不信任客户端计算结果。
-2. 当 `agreedTotalAmount != lineSubtotalAmount` 时，销售订单系统应硬拦截保存。
+2. 当创建订单或产品编辑后 `agreedTotalAmount != lineSubtotalAmount` 时，销售订单系统应硬拦截保存；已确认订单通过「修改收款约定」调整应收总额时，允许两者不等（差额作为价外调整/折让），但仍须满足 `agreedTotalAmount = depositDueAmount + balanceDueAmount`。
 3. 当 `agreedTotalAmount != depositDueAmount + balanceDueAmount` 时，销售订单系统应硬拦截保存。
 4. 当任一约定金额为负数或币种与订单币种不一致时，销售订单系统应硬拦截保存。
-5. 当已确认订单调整定金或尾款约定时，销售订单系统应要求修改原因，并保存修改前后金额快照。
+5. 当已确认订单调整应收总额、定金或尾款约定时，销售订单系统应要求修改原因，并保存修改前后金额快照。
 
 ### R6 - 实际收款记录
 

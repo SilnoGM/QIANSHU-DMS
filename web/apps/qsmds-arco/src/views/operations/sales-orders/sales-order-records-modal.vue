@@ -47,6 +47,7 @@ import { freezeReceiptSubmission, isReceiptResultUnknown } from '../../workbench
 import { getSalesOrderApiFailure, isSalesOrderAbortError } from './sales-order-create.logic'
 import {
   buildSalesOrderPaymentTermsRequest,
+  salesOrderPaymentTermsAdjustment,
   salesOrderPaymentTermsBalance,
   salesOrderPaymentTermsDraftChanged,
 } from './sales-order-payment-terms.logic'
@@ -137,6 +138,7 @@ const paymentVoucher = shallowRef<UploadedVoucher | null>(null)
 const deliveryReceipt = shallowRef<UploadedVoucher | null>(null)
 const deliveryReceiptRemark = ref('')
 const paymentTermsEditing = ref(false)
+const paymentTermsTotal = ref<string | null>(null)
 const paymentTermsDeposit = ref<string | null>(null)
 const paymentTermsReason = ref('')
 const paymentTermsErrors = shallowRef<Record<string, string>>({})
@@ -207,15 +209,33 @@ const canEditPaymentTerms = computed(() => (
 const paymentTermsBalance = computed(() => detail.value === null
   ? null
   : salesOrderPaymentTermsBalance(
-      detail.value.amounts.agreedTotalAmount,
+      paymentTermsTotal.value ?? '',
       paymentTermsDeposit.value,
     ))
+const paymentTermsAdjustment = computed(() => detail.value === null
+  ? null
+  : salesOrderPaymentTermsAdjustment(
+      detail.value.amounts.lineSubtotalAmount,
+      paymentTermsTotal.value,
+    ))
+const paymentTermsAdjustmentLabel = computed(() => {
+  switch (paymentTermsAdjustment.value?.kind) {
+    case 'SURCHARGE': return '加收'
+    case 'DISCOUNT': return '折让'
+    default: return '无差额'
+  }
+})
 const paymentTermsChanged = computed(() => detail.value === null
   ? false
-  : salesOrderPaymentTermsDraftChanged(detail.value.amounts.depositDueAmount, {
-      depositDueAmount: paymentTermsDeposit.value,
-      reason: paymentTermsReason.value,
-    }))
+  : salesOrderPaymentTermsDraftChanged(
+      detail.value.amounts.agreedTotalAmount,
+      detail.value.amounts.depositDueAmount,
+      {
+        agreedTotalAmount: paymentTermsTotal.value,
+        depositDueAmount: paymentTermsDeposit.value,
+        reason: paymentTermsReason.value,
+      },
+    ))
 const actionLocked = computed(() => actionSubmitting.value || actionUploading.value)
 const paymentLocked = computed(() => (
   actionLocked.value || receiptUnknown.value || paymentTermsSubmitting.value
@@ -858,6 +878,7 @@ function cancelPaymentTermsEdit(): void {
   paymentTermsAbortController?.abort()
   paymentTermsAbortController = null
   paymentTermsEditing.value = false
+  paymentTermsTotal.value = null
   paymentTermsDeposit.value = null
   paymentTermsReason.value = ''
   paymentTermsErrors.value = {}
@@ -871,6 +892,7 @@ function startPaymentTermsEdit(): void {
     return
   }
   paymentTermsEditing.value = true
+  paymentTermsTotal.value = current.amounts.agreedTotalAmount
   paymentTermsDeposit.value = current.amounts.depositDueAmount
   paymentTermsReason.value = ''
   paymentTermsErrors.value = {}
@@ -878,8 +900,8 @@ function startPaymentTermsEdit(): void {
 }
 
 /**
- * 约定总价由产品明细决定，这里只调整定金与尾款分配；尾款随定金变化实时重算，
- * 保存后服务端会写金额变更记录并重算付款状态。
+ * 应收总额可以高于或低于产品小计；尾款随总额与定金实时重算，保存后服务端会
+ * 写金额变更记录、重算付款状态，并在总额变化时作废进行中批次的对账结算。
  */
 async function submitPaymentTerms(): Promise<void> {
   const current = detail.value
@@ -888,9 +910,10 @@ async function submitPaymentTerms(): Promise<void> {
     return
   }
   const built = buildSalesOrderPaymentTermsRequest({
-    agreedTotalAmount: current.amounts.agreedTotalAmount,
-    currentDepositDueAmount: current.amounts.depositDueAmount,
+    receivedAmount: current.amounts.receivedAmount,
+    pendingReceiptAmount: pendingReceiptAmount.value,
     draft: {
+      agreedTotalAmount: paymentTermsTotal.value,
       depositDueAmount: paymentTermsDeposit.value,
       reason: paymentTermsReason.value,
     },
@@ -1097,18 +1120,54 @@ onBeforeUnmount(() => {
               修改收款约定
             </h3>
             <p class="qs-type-meta text-muted-foreground m-0 mt-1">
-              约定总价等于产品明细小计，不在此处修改；这里只调整定金与尾款的分配，保存后写入金额变更记录并重算付款状态。
+              约定总价是订单应收总额，可以高于或低于产品小计（加收/折让）；尾款自动按总额减定金重算。
+              应收总额不能低于已收款与待审核收款合计；保存后写入金额变更记录并重算付款状态。
             </p>
           </div>
           <div class="gap-4 grid sm:grid-cols-3">
             <div class="min-w-0">
-              <span class="qs-type-meta text-muted-foreground block">约定总价（只读）</span>
+              <span class="qs-type-meta text-muted-foreground block">产品小计（只读）</span>
               <AmountDisplay
-                :value="detail.amounts.agreedTotalAmount"
+                :value="detail.amounts.lineSubtotalAmount"
                 :currency="detail.currencyCode"
                 :currencies="currencies"
                 class="mt-1"
               />
+            </div>
+            <div class="min-w-0">
+              <span class="qs-type-meta text-muted-foreground block">约定总价（应收总额）</span>
+              <MoneyInput
+                v-model="paymentTermsTotal"
+                class="mt-1"
+                :currency="detail.currencyCode"
+                :currencies="paymentCurrencies"
+                :currency-selectable="false"
+                :disabled="paymentTermsSubmitting"
+                min="0"
+                @update:model-value="delete paymentTermsErrors.agreedTotalAmount"
+              />
+              <p v-if="paymentTermsErrors.agreedTotalAmount" class="text-xs text-destructive m-0 mt-1" role="alert">
+                {{ paymentTermsErrors.agreedTotalAmount }}
+              </p>
+            </div>
+            <div class="min-w-0">
+              <span class="qs-type-meta text-muted-foreground block">调整额（自动）</span>
+              <div v-if="paymentTermsAdjustment" class="mt-1 flex flex-wrap gap-x-2 gap-y-1 items-baseline">
+                <span
+                  class="qs-type-meta"
+                  :class="paymentTermsAdjustment.kind === 'SURCHARGE' ? 'text-primary' : 'text-muted-foreground'"
+                >
+                  {{ paymentTermsAdjustmentLabel }}
+                </span>
+                <AmountDisplay
+                  v-if="paymentTermsAdjustment.kind !== 'NONE'"
+                  :value="paymentTermsAdjustment.amount"
+                  :currency="detail.currencyCode"
+                  :currencies="currencies"
+                  :class="paymentTermsAdjustment.kind === 'SURCHARGE' ? 'text-primary' : ''"
+                />
+              </div>
+              <span v-else class="qs-type-body-medium text-muted-foreground mt-1 block">—</span>
             </div>
             <div class="min-w-0">
               <span class="qs-type-meta text-muted-foreground block">约定定金</span>

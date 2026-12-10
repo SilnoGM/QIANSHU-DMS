@@ -48,25 +48,39 @@ async function expectConstraintRejection(
   client: Client,
   action: () => Promise<unknown>,
   constraint: string,
-  savepointIndex: number,
+  _savepointIndex: number,
 ): Promise<void> {
-  const savepoint = `expected_sales_order_rejection_${savepointIndex}`
-  await client.query(`SAVEPOINT ${savepoint}`)
+  void _savepointIndex
+  await client.query('SAVEPOINT expected_sales_order_rejection')
   try {
     await action()
   }
   catch (error) {
     const databaseError = readDatabaseError(error)
-    await client.query(`ROLLBACK TO SAVEPOINT ${savepoint}`)
-    await client.query(`RELEASE SAVEPOINT ${savepoint}`)
+    await client.query('ROLLBACK TO SAVEPOINT expected_sales_order_rejection')
+    await client.query('RELEASE SAVEPOINT expected_sales_order_rejection')
     expect(databaseError.code).toBe('23514')
     expect(databaseError.constraint).toBe(constraint)
     return
   }
 
-  await client.query(`ROLLBACK TO SAVEPOINT ${savepoint}`)
-  await client.query(`RELEASE SAVEPOINT ${savepoint}`)
+  await client.query('ROLLBACK TO SAVEPOINT expected_sales_order_rejection')
+  await client.query('RELEASE SAVEPOINT expected_sales_order_rejection')
   throw new Error(`Expected database constraint ${constraint} to reject input`)
+}
+
+async function expectAccepted(
+  client: Client,
+  action: () => Promise<unknown>,
+): Promise<void> {
+  await client.query('SAVEPOINT expected_sales_order_acceptance')
+  try {
+    await action()
+  }
+  finally {
+    await client.query('ROLLBACK TO SAVEPOINT expected_sales_order_acceptance')
+    await client.query('RELEASE SAVEPOINT expected_sales_order_acceptance')
+  }
 }
 
 describe('sales order schema with isolated PostgreSQL', () => {
@@ -195,14 +209,45 @@ describe('sales order schema with isolated PostgreSQL', () => {
         VALUES ($1, 1, 'CUSTOM', '临时产品', 2, 500, 1000)
       `, [salesOrderId])
 
+      // 2026-12-10：已确认订单的应收总额可以偏离产品小计（加收/折让），
+      // 只保留「应收总额 = 定金 + 尾款」；产品小计仍由延迟触发器锁定为行合计。
+      await expectAccepted(client, () => client.query(`
+        UPDATE "sales_orders"
+        SET "agreed_total_amount" = 1200,
+            "deposit_due_amount" = 300,
+            "balance_due_amount" = 900
+        WHERE "id" = $1
+      `, [salesOrderId]))
+      await expectAccepted(client, () => client.query(`
+        UPDATE "sales_orders"
+        SET "agreed_total_amount" = 800,
+            "deposit_due_amount" = 300,
+            "balance_due_amount" = 500
+        WHERE "id" = $1
+      `, [salesOrderId]))
+      await expectAccepted(client, () => client.query(`
+        INSERT INTO "sales_order_amount_revisions" (
+          "sales_order_id", "old_line_subtotal_amount", "old_agreed_total_amount",
+          "old_deposit_due_amount", "old_balance_due_amount",
+          "new_line_subtotal_amount", "new_agreed_total_amount",
+          "new_deposit_due_amount", "new_balance_due_amount",
+          "reason", "changed_by_user_id"
+        )
+        VALUES ($1, 1000, 1000, 300, 700, 1000, 1200, 300, 900, '测试加收', $2)
+      `, [salesOrderId, userId]))
       await expectConstraintRejection(
         client,
         () => client.query(`
-          UPDATE "sales_orders"
-          SET "agreed_total_amount" = 999
-          WHERE "id" = $1
-        `, [salesOrderId]),
-        'sales_orders_agreed_total_matches_lines_check',
+          INSERT INTO "sales_order_amount_revisions" (
+            "sales_order_id", "old_line_subtotal_amount", "old_agreed_total_amount",
+            "old_deposit_due_amount", "old_balance_due_amount",
+            "new_line_subtotal_amount", "new_agreed_total_amount",
+            "new_deposit_due_amount", "new_balance_due_amount",
+            "reason", "changed_by_user_id"
+          )
+          VALUES ($1, 1000, 1000, 300, 700, 1000, 1200, 300, 800, '测试不平', $2)
+        `, [salesOrderId, userId]),
+        'sales_order_amount_revisions_new_sum_check',
         1,
       )
       await expectConstraintRejection(

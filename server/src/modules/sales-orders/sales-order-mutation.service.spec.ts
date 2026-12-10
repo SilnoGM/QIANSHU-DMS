@@ -86,6 +86,17 @@ function setup() {
     salesOrderAmountRevision: {
       create: jest.fn<Promise<unknown>, [unknown]>().mockResolvedValue({}),
     },
+    slhReconciliationSettlement: {
+      findFirst: jest.fn<Promise<unknown>, [unknown]>().mockResolvedValue(null),
+      findMany: jest.fn<Promise<unknown[]>, [unknown]>().mockResolvedValue([]),
+      updateMany: jest.fn<Promise<unknown>, [unknown]>().mockResolvedValue({ count: 0 }),
+    },
+    slhReconciliationBatchLine: {
+      updateMany: jest.fn<Promise<unknown>, [unknown]>().mockResolvedValue({ count: 0 }),
+    },
+    slhBillLine: {
+      updateMany: jest.fn<Promise<unknown>, [unknown]>().mockResolvedValue({ count: 0 }),
+    },
     purchaseOrderPart: {
       findMany: jest.fn<Promise<unknown[]>, [unknown]>().mockResolvedValue([{
         id: 'part-1',
@@ -362,6 +373,191 @@ describe('SalesOrderMutationService', () => {
         )
     },
   )
+
+  it('allows raising the agreed total without touching the product subtotal', async () => {
+    const fixture = setup()
+
+    await expect(fixture.service.updatePaymentTerms(context, ORDER_ID, {
+      agreedTotalAmount: '120',
+      depositDueAmount: '30',
+      balanceDueAmount: '90',
+      reason: '客户补开票税金',
+    })).resolves.toEqual(fixture.detail)
+
+    expect(fixture.transaction.salesOrderAmountRevision.create).toHaveBeenCalledWith({
+      data: {
+        salesOrderId: ORDER_ID,
+        oldLineSubtotalAmount: '100.00',
+        oldAgreedTotalAmount: '100.00',
+        oldDepositDueAmount: '30.00',
+        oldBalanceDueAmount: '70.00',
+        newLineSubtotalAmount: '100.00',
+        newAgreedTotalAmount: '120.00',
+        newDepositDueAmount: '30.00',
+        newBalanceDueAmount: '90.00',
+        reason: '客户补开票税金',
+        changedByUserId: ACTOR_ID,
+      },
+    })
+    expect(fixture.transaction.salesOrder.update).toHaveBeenCalledWith({
+      where: { id: ORDER_ID },
+      data: {
+        agreedTotalAmount: '120.00',
+        depositDueAmount: '30.00',
+        balanceDueAmount: '90.00',
+        paymentStatus: 'UNPAID',
+        version: { increment: 1 },
+      },
+    })
+    const auditInput = fixture.audit.record.mock.calls[0]?.[1] as {
+      readonly metadata: Readonly<Record<string, unknown>>
+    } | undefined
+    expect(auditInput?.metadata).toMatchObject({
+      oldAgreedTotalAmount: '100.00',
+      newAgreedTotalAmount: '120.00',
+      adjustmentAmount: '20.00',
+      supersededSettlementCount: 0,
+    })
+  })
+
+  it('allows lowering the agreed total down to the received and pending receipts floor', async () => {
+    const fixture = setup()
+    fixture.transaction.salesOrderPayment.aggregate.mockResolvedValue({
+      _sum: { amount: decimal('60.00') },
+    })
+    fixture.transaction.salesReceiptRequest.aggregate.mockResolvedValue({
+      _sum: { amount: decimal('20.00') },
+    })
+
+    await expect(fixture.service.updatePaymentTerms(context, ORDER_ID, {
+      agreedTotalAmount: '80',
+      depositDueAmount: '20',
+      balanceDueAmount: '60',
+      reason: '发货后折让',
+    })).resolves.toEqual(fixture.detail)
+
+    expect(fixture.transaction.salesOrder.update).toHaveBeenCalledWith({
+      where: { id: ORDER_ID },
+      data: {
+        agreedTotalAmount: '80.00',
+        depositDueAmount: '20.00',
+        balanceDueAmount: '60.00',
+        paymentStatus: 'PARTIALLY_PAID',
+        version: { increment: 1 },
+      },
+    })
+  })
+
+  it('rejects lowering the agreed total below received plus pending receipts', async () => {
+    const fixture = setup()
+    fixture.transaction.salesOrderPayment.aggregate.mockResolvedValue({
+      _sum: { amount: decimal('60.00') },
+    })
+    fixture.transaction.salesReceiptRequest.aggregate.mockResolvedValue({
+      _sum: { amount: decimal('20.00') },
+    })
+
+    await expect(fixture.service.updatePaymentTerms(context, ORDER_ID, {
+      agreedTotalAmount: '79.99',
+      depositDueAmount: '19.99',
+      balanceDueAmount: '60',
+      reason: '发货后折让',
+    })).rejects.toMatchObject({
+      code: 'SALES_RECEIPT_AMOUNT_EXCEEDS_AVAILABLE',
+    })
+    expect(fixture.transaction.salesOrderAmountRevision.create)
+      .not.toHaveBeenCalled()
+    expect(fixture.transaction.salesOrder.update).not.toHaveBeenCalled()
+  })
+
+  it('rejects changing the agreed total when a completed or posted settlement exists', async () => {
+    const fixture = setup()
+    fixture.transaction.slhReconciliationSettlement.findFirst
+      .mockResolvedValue({ id: 'settlement-1' })
+
+    await expect(fixture.service.updatePaymentTerms(context, ORDER_ID, {
+      agreedTotalAmount: '120',
+      depositDueAmount: '30',
+      balanceDueAmount: '90',
+      reason: '客户补开票税金',
+    })).rejects.toMatchObject({
+      code: 'SALES_ORDER_PAYMENT_TERMS_SETTLEMENT_LOCKED',
+    })
+    expect(fixture.transaction.salesOrderAmountRevision.create)
+      .not.toHaveBeenCalled()
+    expect(fixture.transaction.salesOrder.update).not.toHaveBeenCalled()
+  })
+
+  it('supersedes active settlements in in-progress batches when the total changes', async () => {
+    const fixture = setup()
+    fixture.transaction.slhReconciliationSettlement.findMany.mockResolvedValue([
+      { id: 'settlement-1', batchLineId: 'batch-line-1', billLineId: 'bill-line-1' },
+      { id: 'settlement-2', batchLineId: 'batch-line-1', billLineId: 'bill-line-2' },
+    ])
+
+    await expect(fixture.service.updatePaymentTerms(context, ORDER_ID, {
+      agreedTotalAmount: '120',
+      depositDueAmount: '30',
+      balanceDueAmount: '90',
+      reason: '客户补开票税金',
+    })).resolves.toEqual(fixture.detail)
+
+    expect(fixture.transaction.slhReconciliationSettlement.updateMany)
+      .toHaveBeenCalledWith({
+        where: { id: { in: ['settlement-1', 'settlement-2'] } },
+        data: { status: 'SUPERSEDED' },
+      })
+    expect(fixture.transaction.slhReconciliationBatchLine.updateMany)
+      .toHaveBeenCalledWith({
+        where: { id: { in: ['batch-line-1'] } },
+        data: { reconciledAt: null, reconciledById: null },
+      })
+    expect(fixture.transaction.slhBillLine.updateMany)
+      .toHaveBeenCalledWith({
+        where: { id: { in: ['bill-line-1', 'bill-line-2'] } },
+        data: { reconciledAt: null },
+      })
+    const auditInput = fixture.audit.record.mock.calls[0]?.[1] as {
+      readonly metadata: Readonly<Record<string, unknown>>
+    } | undefined
+    expect(auditInput?.metadata).toMatchObject({
+      supersededSettlementCount: 2,
+    })
+  })
+
+  it('does not touch reconciliation settlements when only the payment split changes', async () => {
+    const fixture = setup()
+
+    await expect(fixture.service.updatePaymentTerms(context, ORDER_ID, {
+      agreedTotalAmount: '100',
+      depositDueAmount: '40',
+      balanceDueAmount: '60',
+      reason: '客户调整付款计划',
+    })).resolves.toEqual(fixture.detail)
+
+    expect(fixture.transaction.slhReconciliationSettlement.findFirst)
+      .not.toHaveBeenCalled()
+    expect(fixture.transaction.slhReconciliationSettlement.findMany)
+      .not.toHaveBeenCalled()
+    expect(fixture.transaction.slhReconciliationSettlement.updateMany)
+      .not.toHaveBeenCalled()
+  })
+
+  it('rejects a payment terms request that changes no amount', async () => {
+    const fixture = setup()
+
+    await expect(fixture.service.updatePaymentTerms(context, ORDER_ID, {
+      agreedTotalAmount: '100',
+      depositDueAmount: '30',
+      balanceDueAmount: '70',
+      reason: '只改原因',
+    })).rejects.toMatchObject({
+      code: 'SALES_ORDER_PAYMENT_TERMS_UNCHANGED',
+    })
+    expect(fixture.transaction.salesOrderAmountRevision.create)
+      .not.toHaveBeenCalled()
+    expect(fixture.transaction.salesOrder.update).not.toHaveBeenCalled()
+  })
 
   it('blocks cancellation when effective payments exist', async () => {
     const fixture = setup()

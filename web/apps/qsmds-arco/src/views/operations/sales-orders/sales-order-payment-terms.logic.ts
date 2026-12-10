@@ -1,6 +1,7 @@
 import type { SalesOrderPaymentTermsRequestDto } from '@/api/generated/types.gen'
 
 export interface SalesOrderPaymentTermsDraft {
+  readonly agreedTotalAmount: string | null
   readonly depositDueAmount: string | null
   readonly reason: string
 }
@@ -9,7 +10,13 @@ export type SalesOrderPaymentTermsBuildResult
   = | { readonly valid: true, readonly request: SalesOrderPaymentTermsRequestDto }
     | { readonly valid: false, readonly fieldErrors: Readonly<Record<string, string>> }
 
+export interface SalesOrderPaymentTermsAdjustment {
+  readonly kind: 'SURCHARGE' | 'DISCOUNT' | 'NONE'
+  readonly amount: string
+}
+
 const AMOUNT_PATTERN = /^(?:0|[1-9]\d{0,25})(?:\.\d{1,2})?$/u
+const SERVER_AMOUNT_PATTERN = /^(?:0|[1-9]\d{0,25})(?:\.\d{1,4})?$/u
 const AMOUNT_SCALE = 2n
 
 function amountUnits(value: string): bigint | null {
@@ -20,27 +27,71 @@ function amountUnits(value: string): bigint | null {
   return BigInt(whole) * 10n ** AMOUNT_SCALE + BigInt(fraction.padEnd(2, '0'))
 }
 
+/**
+ * 服务端金额（已收款/待审核）当前按两位小数落库，但接口历史上有四位小数字符串。
+ * 后两位非零时向上取整到分，保证客户端算出的下限不会低于服务端容量校验的口径。
+ */
+function serverAmountUnits(value: string): bigint | null {
+  if (!SERVER_AMOUNT_PATTERN.test(value)) {
+    return null
+  }
+  const [whole = '0', fraction = ''] = value.split('.')
+  const padded = fraction.padEnd(4, '0')
+  const remainder = BigInt(padded.slice(2))
+  return BigInt(whole) * 10n ** AMOUNT_SCALE
+    + BigInt(padded.slice(0, 2))
+    + (remainder > 0n ? 1n : 0n)
+}
+
 function formatUnits(units: bigint): string {
   const scale = 10n ** AMOUNT_SCALE
   return `${units / scale}.${(units % scale).toString().padStart(2, '0')}`
 }
 
 /**
- * 约定总价由产品明细决定，页面只允许调整定金与尾款的分配：
- * 尾款始终按「总价 − 定金」重算，避免出现三项金额不自洽的请求。
+ * 应收总额 = 产品小计 + 价外调整。正数为加收，负数为折让；只用于展示，
+ * 请求仍只提交应收总额、定金与尾款三项自洽金额。
+ */
+export function salesOrderPaymentTermsAdjustment(
+  lineSubtotalAmount: string,
+  agreedTotalAmount: string | null,
+): SalesOrderPaymentTermsAdjustment | null {
+  const lineUnits = amountUnits(lineSubtotalAmount)
+  const agreedUnits = amountUnits((agreedTotalAmount ?? '').trim())
+  if (lineUnits === null || agreedUnits === null) {
+    return null
+  }
+  const difference = agreedUnits - lineUnits
+  if (difference === 0n) {
+    return { kind: 'NONE', amount: '0.00' }
+  }
+  return difference > 0n
+    ? { kind: 'SURCHARGE', amount: formatUnits(difference) }
+    : { kind: 'DISCOUNT', amount: formatUnits(-difference) }
+}
+
+/**
+ * 已确认订单的收款约定：应收总额可以高于或低于产品小计，尾款始终按
+ * 「应收总额 − 定金」重算。下限是已收款 + 待审核收款，服务端另有同一道容量校验。
  */
 export function buildSalesOrderPaymentTermsRequest(input: {
-  readonly agreedTotalAmount: string
-  readonly currentDepositDueAmount: string
+  readonly receivedAmount: string
+  readonly pendingReceiptAmount: string
   readonly draft: SalesOrderPaymentTermsDraft
 }): SalesOrderPaymentTermsBuildResult {
   const fieldErrors: Record<string, string> = {}
-  const agreedUnits = amountUnits(input.agreedTotalAmount)
-  if (agreedUnits === null) {
-    return { valid: false, fieldErrors: { agreedTotalAmount: '销售总价不可用，请刷新后重试' } }
-  }
+  const agreedText = (input.draft.agreedTotalAmount ?? '').trim()
   const depositText = (input.draft.depositDueAmount ?? '').trim()
   const reason = input.draft.reason.trim()
+
+  if (agreedText.length === 0) {
+    fieldErrors.agreedTotalAmount = '请填写约定总价'
+  }
+  const agreedUnits = amountUnits(agreedText)
+  if (agreedText.length > 0 && agreedUnits === null) {
+    fieldErrors.agreedTotalAmount = '请填写有效金额（最多两位小数）'
+  }
+
   if (depositText.length === 0) {
     fieldErrors.depositDueAmount = '请填写约定定金'
   }
@@ -48,9 +99,22 @@ export function buildSalesOrderPaymentTermsRequest(input: {
   if (depositText.length > 0 && depositUnits === null) {
     fieldErrors.depositDueAmount = '请填写有效金额（最多两位小数）'
   }
-  else if (depositUnits !== null && depositUnits > agreedUnits) {
-    fieldErrors.depositDueAmount = '约定定金不能超过销售总价'
+  else if (depositUnits !== null && agreedUnits !== null && depositUnits > agreedUnits) {
+    fieldErrors.depositDueAmount = '约定定金不能超过应收总额'
   }
+
+  if (agreedUnits !== null) {
+    const receivedUnits = serverAmountUnits(input.receivedAmount)
+    const pendingUnits = serverAmountUnits(input.pendingReceiptAmount)
+    if (
+      receivedUnits !== null
+      && pendingUnits !== null
+      && agreedUnits < receivedUnits + pendingUnits
+    ) {
+      fieldErrors.agreedTotalAmount = '应收总额不能低于已收款与待审核收款合计'
+    }
+  }
+
   if (reason.length === 0) {
     fieldErrors.reason = '请填写本次修改原因'
   }
@@ -58,7 +122,11 @@ export function buildSalesOrderPaymentTermsRequest(input: {
     fieldErrors.reason = '修改原因不能超过 500 个字符'
   }
 
-  if (Object.keys(fieldErrors).length > 0 || depositUnits === null) {
+  if (
+    Object.keys(fieldErrors).length > 0
+    || agreedUnits === null
+    || depositUnits === null
+  ) {
     return { valid: false, fieldErrors }
   }
   return {
@@ -72,7 +140,7 @@ export function buildSalesOrderPaymentTermsRequest(input: {
   }
 }
 
-/** 表单回显用：尾款 = 约定总价 − 当前输入的定金；输入不合法时返回 null。 */
+/** 表单回显用：尾款 = 应收总额 − 当前输入的定金；输入不合法时返回 null。 */
 export function salesOrderPaymentTermsBalance(
   agreedTotalAmount: string,
   depositDueAmount: string | null,
@@ -89,15 +157,24 @@ export function salesOrderPaymentTermsBalance(
   return formatUnits(agreedUnits - depositUnits)
 }
 
-/** 只比较金额；仅填写原因不构成可保存变更。 */
+/** 只比较应收总额与定金；仅填写原因不构成可保存变更。 */
 export function salesOrderPaymentTermsDraftChanged(
+  currentAgreedTotalAmount: string,
   currentDepositDueAmount: string,
   draft: SalesOrderPaymentTermsDraft,
 ): boolean {
-  const currentUnits = amountUnits(currentDepositDueAmount)
-  const draftUnits = amountUnits((draft.depositDueAmount ?? '').trim())
-  if (currentUnits === null || draftUnits === null) {
+  const currentAgreedUnits = amountUnits(currentAgreedTotalAmount)
+  const currentDepositUnits = amountUnits(currentDepositDueAmount)
+  const draftAgreedUnits = amountUnits((draft.agreedTotalAmount ?? '').trim())
+  const draftDepositUnits = amountUnits((draft.depositDueAmount ?? '').trim())
+  if (
+    currentAgreedUnits === null
+    || currentDepositUnits === null
+    || draftAgreedUnits === null
+    || draftDepositUnits === null
+  ) {
     return false
   }
-  return currentUnits !== draftUnits
+  return currentAgreedUnits !== draftAgreedUnits
+    || currentDepositUnits !== draftDepositUnits
 }

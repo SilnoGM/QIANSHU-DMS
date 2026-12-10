@@ -152,6 +152,35 @@ export function validateSalesOrderAgreedAmounts(
   })
 }
 
+/**
+ * 已确认订单的收款约定调整：应收总额可以偏离产品小计（价外加收或折让），
+ * 但定金与尾款仍必须精确拆完应收总额。产品小计只作为当前值回显，不参与差额约束；
+ * 应收总额的下限（已收 + 在途）由收款容量校验负责。
+ */
+export function validateSalesOrderPaymentTermsAmounts(
+  input: SalesOrderAgreedAmountsInput,
+): SalesOrderAgreedAmounts {
+  const lineSubtotalUnits = parseSalesOrderAmountUnits(input.lineSubtotalAmount)
+  const agreedTotalUnits = parseSalesOrderAmountUnits(input.agreedTotalAmount)
+  const depositDueUnits = parseSalesOrderAmountUnits(input.depositDueAmount)
+  const balanceDueUnits = parseSalesOrderAmountUnits(input.balanceDueAmount)
+
+  if (depositDueUnits + balanceDueUnits !== agreedTotalUnits) {
+    return salesOrderRuleFailure(
+      'SALES_ORDER_PAYMENT_TERMS_MISMATCH',
+      '约定定金与尾款之和必须等于销售总价',
+      'balanceDueAmount',
+    )
+  }
+
+  return Object.freeze({
+    lineSubtotalAmount: formatSalesOrderAmountUnits(lineSubtotalUnits),
+    agreedTotalAmount: formatSalesOrderAmountUnits(agreedTotalUnits),
+    depositDueAmount: formatSalesOrderAmountUnits(depositDueUnits),
+    balanceDueAmount: formatSalesOrderAmountUnits(balanceDueUnits),
+  })
+}
+
 export function deriveSalesOrderPaymentStatus(
   agreedTotalAmount: unknown,
   activeReceivedAmount: unknown,
