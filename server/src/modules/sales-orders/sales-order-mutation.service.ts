@@ -32,7 +32,7 @@ import {
 } from '../media/media-asset.service'
 import {
   deriveSalesOrderPaymentStatus,
-  validateSalesOrderAgreedAmounts,
+  validateSalesOrderPaymentTermsAmounts,
 } from './domain/sales-order-decimal'
 import {
   salesOrderRuleFailure,
@@ -516,6 +516,9 @@ export class SalesOrderMutationService {
     const reason = requireText(body.reason, 'reason', 500)
     await this.prisma.$transaction(async transaction => {
       await applyTransactionTimeouts(transaction)
+      // 先锁该订单已有结算所属的对账批次，再锁订单：与对账完成/确认结算的
+      // 「批次 → 销售订单」锁序一致，避免改总额与并发的批次入账互相绕过。
+      await this.lockPaymentTermsSettlementBatches(transaction, salesOrderId)
       const order = await this.lockOrder(
         transaction,
         salesOrderId,
@@ -527,23 +530,45 @@ export class SalesOrderMutationService {
           '只有已确认订单可以修改约定收款',
         )
       }
-      const amounts = validateSalesOrderAgreedAmounts({
+      const amounts = validateSalesOrderPaymentTermsAmounts({
         lineSubtotalAmount: fixed2(order.lineSubtotalAmount),
         agreedTotalAmount: body.agreedTotalAmount,
         depositDueAmount: body.depositDueAmount,
         balanceDueAmount: body.balanceDueAmount,
       })
+      const currentAgreedTotalAmount = fixed2(order.agreedTotalAmount)
+      const totalChanged = amounts.agreedTotalAmount !== currentAgreedTotalAmount
+      if (
+        !totalChanged
+        && amounts.depositDueAmount === fixed2(order.depositDueAmount)
+        && amounts.balanceDueAmount === fixed2(order.balanceDueAmount)
+      ) {
+        return salesOrderRuleFailure(
+          'SALES_ORDER_PAYMENT_TERMS_UNCHANGED',
+          '收款约定没有变化，无需保存',
+        )
+      }
       const receivedAmount = await this.readReceivedAmount(transaction, salesOrderId)
       const pending = await transaction.salesReceiptRequest.aggregate({ where: { salesOrderId, status: { in: [...SALES_RECEIPT_IN_FLIGHT_STATUSES] } }, _sum: { amount: true } })
       assertReceiptCapacity(amounts.agreedTotalAmount, receivedAmount, pending._sum.amount?.toFixed(2) ?? '0.00')
+      let supersededSettlementCount = 0
+      if (totalChanged) {
+        supersededSettlementCount = await this.supersedeActiveSettlementsForPaymentTerms(
+          transaction,
+          salesOrderId,
+        )
+      }
       const newPaymentStatus = deriveSalesOrderPaymentStatus(
         amounts.agreedTotalAmount,
         receivedAmount,
       )
+      const adjustmentAmount = new Prisma.Decimal(amounts.agreedTotalAmount)
+        .minus(fixed2(order.lineSubtotalAmount))
+        .toFixed(2)
       await transaction.salesOrderAmountRevision.create({ data: {
         salesOrderId,
         oldLineSubtotalAmount: fixed2(order.lineSubtotalAmount),
-        oldAgreedTotalAmount: fixed2(order.agreedTotalAmount),
+        oldAgreedTotalAmount: currentAgreedTotalAmount,
         oldDepositDueAmount: fixed2(order.depositDueAmount),
         oldBalanceDueAmount: fixed2(order.balanceDueAmount),
         newLineSubtotalAmount: amounts.lineSubtotalAmount,
@@ -576,7 +601,16 @@ export class SalesOrderMutationService {
       await this.recordAudit(transaction, trusted, {
         eventType: AuditEventType.SALES_ORDER_PAYMENT_TERMS_UPDATED,
         targetId: salesOrderId,
-        metadata: { reasonProvided: true },
+        metadata: {
+          reasonProvided: true,
+          oldAgreedTotalAmount: currentAgreedTotalAmount,
+          newAgreedTotalAmount: amounts.agreedTotalAmount,
+          lineSubtotalAmount: amounts.lineSubtotalAmount,
+          adjustmentAmount,
+          oldDepositDueAmount: fixed2(order.depositDueAmount),
+          newDepositDueAmount: amounts.depositDueAmount,
+          supersededSettlementCount,
+        },
       })
       await this.automaticState.advanceWhenEligible(
         transaction,
@@ -677,6 +711,79 @@ export class SalesOrderMutationService {
       _sum: { amount: true },
     })
     return effectiveReceivedAmount(aggregate)
+  }
+
+  /**
+   * 锁定该订单已有结算所属的对账批次。对账完成与确认结算都会先锁批次、再动
+   * 销售订单；这里沿用同一锁序，避免改总额与并发的批次入账互相看到半成品状态。
+   */
+  private async lockPaymentTermsSettlementBatches(
+    transaction: Prisma.TransactionClient,
+    salesOrderId: string,
+  ): Promise<void> {
+    await transaction.$queryRaw(Prisma.sql`
+      SELECT b."id"
+      FROM "slh_reconciliation_batches" b
+      WHERE b."id" IN (
+        SELECT DISTINCT s."batch_id"
+        FROM "slh_reconciliation_settlements" s
+        WHERE s."sales_order_id" = CAST(${salesOrderId} AS uuid)
+      )
+      ORDER BY b."id"
+      FOR UPDATE OF b
+    `)
+  }
+
+  /**
+   * 调整应收总额会改变该订单在所有进行中批次的超收判定与结算销售额快照。
+   * 已完成批次或已入账结算不可回退，直接拒绝；进行中批次的有效结算统一作废并
+   * 清掉核对标记，要求财务按新总额重新核对。只调整定金/尾款时不触发这里。
+   */
+  private async supersedeActiveSettlementsForPaymentTerms(
+    transaction: Prisma.TransactionClient,
+    salesOrderId: string,
+  ): Promise<number> {
+    const locked = await transaction.slhReconciliationSettlement.findFirst({
+      where: {
+        salesOrderId,
+        OR: [
+          { batch: { completedAt: { not: null } } },
+          { batchLine: { is: { fundPostedAt: { not: null } } } },
+        ],
+      },
+      select: { id: true },
+    })
+    if (locked !== null) {
+      throw new ApiException(
+        HttpStatus.CONFLICT,
+        'SALES_ORDER_PAYMENT_TERMS_SETTLEMENT_LOCKED',
+        '该订单已有完成批次或已入账的对账结算，不能调整约定总价',
+      )
+    }
+    const active = await transaction.slhReconciliationSettlement.findMany({
+      where: {
+        salesOrderId,
+        status: 'ACTIVE',
+        batch: { completedAt: null },
+      },
+      select: { id: true, batchLineId: true, billLineId: true },
+    })
+    if (active.length === 0) {
+      return 0
+    }
+    await transaction.slhReconciliationSettlement.updateMany({
+      where: { id: { in: active.map(settlement => settlement.id) } },
+      data: { status: 'SUPERSEDED' },
+    })
+    await transaction.slhReconciliationBatchLine.updateMany({
+      where: { id: { in: [...new Set(active.map(settlement => settlement.batchLineId))] } },
+      data: { reconciledAt: null, reconciledById: null },
+    })
+    await transaction.slhBillLine.updateMany({
+      where: { id: { in: [...new Set(active.map(settlement => settlement.billLineId))] } },
+      data: { reconciledAt: null },
+    })
+    return active.length
   }
 
   private async writePaymentStatus(

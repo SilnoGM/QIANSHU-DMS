@@ -3,6 +3,7 @@ import type {
   SlhReconciliationBillAmountRow,
 } from './detail.logic'
 import type { SlhReconciliationBatchDetailDto } from '@/api/generated/types.gen'
+import type { SalesOrderRecordsOrderRef } from '@/views/operations/sales-orders/sales-order-records-modal.logic'
 import exchangeRatesApi from '@/api/modules/exchange-rates'
 import slhBillsApi from '@/api/modules/slh-bills'
 import slhReconciliationBatchesApi from '@/api/modules/slh-reconciliation-batches'
@@ -12,6 +13,7 @@ import QsGenericModal from '@/components/business/QsGenericModal/index.vue'
 import QsReconciliationLineSwitcher from '@/components/business/QsReconciliationLineSwitcher/index.vue'
 import { useCurrencyCatalog } from '@/currency-catalog/use-currency-catalog'
 import { resolveStatusTagToneClass } from '@/utils/status-tag-tone'
+import SalesOrderRecordsModal from '@/views/operations/sales-orders/sales-order-records-modal.vue'
 import { containerFailure } from '../containers/use-container-resource'
 import SlhReconciliationAutoReconcileModal from './auto-reconcile-modal.vue'
 import {
@@ -176,6 +178,7 @@ const originSalesSection = computed(() => {
   return {
     id: section.id,
     label: section.label,
+    salesOrderId: section.salesOrderId,
     orderNo: section.orderNo,
     states: section.states,
     fields: section.fields,
@@ -218,6 +221,22 @@ watch(members, (list) => {
 const { auth } = useAppAuth()
 const canFixLoading = computed(() => auth('slh-reconciliation:fix-loading-item'))
 const canAdjustSales = computed(() => auth('slh-reconciliation:adjust-sales-amount'))
+
+/** 订单收款弹窗：从销售段的「实际已收款」进入，弹窗按销售单 ID 自行加载收款明细。 */
+const paymentsModalVisible = ref(false)
+const paymentsOrder = ref<SalesOrderRecordsOrderRef | null>(null)
+
+function openOrderPayments(salesOrderId: string): void {
+  const member = selectedMember.value
+  const candidate = [member?.currentSalesOrder, member?.salesOrder]
+    .find(order => order?.id === salesOrderId) ?? null
+  paymentsOrder.value = {
+    id: salesOrderId,
+    orderNo: candidate?.orderNo ?? t('slhBill.valueMissing'),
+    customerName: candidate?.customerName ?? '',
+  }
+  paymentsModalVisible.value = true
+}
 
 async function load(): Promise<void> {
   controller?.abort()
@@ -661,6 +680,7 @@ onBeforeUnmount(() => {
             :transfer="transferRecord"
             :origin-order-no="originOrderNo"
             :current-order-no="currentOrderNo"
+            @amount-click="openOrderPayments"
           />
           <FaPageMain v-else class="m-0 min-w-0">
             <template v-for="(section, sectionIndex) in orderSections" :key="section.id">
@@ -670,7 +690,7 @@ onBeforeUnmount(() => {
                 class="my-3 border-t border-border"
                 aria-hidden="true"
               />
-              <SlhOrderSection :section="section" />
+              <SlhOrderSection :section="section" @amount-click="openOrderPayments" />
             </template>
           </FaPageMain>
           <!-- 装柜明细行：顶部信息块（入仓单号 + 匹配依据标签）＋货物明细＋代收货款块＋收货与备注。 -->
@@ -1112,6 +1132,16 @@ onBeforeUnmount(() => {
       v-model="recordsOpen"
       :batch-id="batchId"
       :member="selectedMember"
+    />
+
+    <!-- 订单收款：销售段「实际已收款」进入，财务可查看该销售单收了哪些钱。 -->
+    <SalesOrderRecordsModal
+      v-model="paymentsModalVisible"
+      kind="payments"
+      :initial-action="null"
+      initial-receipt-tab="payments"
+      :order="paymentsOrder"
+      :currencies="currencyCatalog.currencies.value"
     />
 
     <!-- 重新核对确认：确认后照常打开「对账信息」弹窗，留痕由后端按取代规则处理。 -->

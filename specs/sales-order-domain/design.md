@@ -71,7 +71,7 @@ SalesOrderStatusDimension: ORDER | FULFILLMENT | PAYMENT
 - `orderNo` 唯一；只存编号结果，不在订单表复制编号规则配置。
 - 幂等 Key 只保存 SHA-256；同一 Hash 唯一。
 - `currencyCode IN ('TWD', 'MYR')`。
-- 所有金额非负，`agreedTotalAmount = lineSubtotalAmount`，且 `agreedTotalAmount = depositDueAmount + balanceDueAmount`。
+- 所有金额非负；创建订单与产品编辑时 `agreedTotalAmount = lineSubtotalAmount`；已确认订单通过收款约定调整后允许应收总额偏离产品小计（正为加收、负为折让）；无论何时 `agreedTotalAmount = depositDueAmount + balanceDueAmount`。
 - 三级地区均为外键；服务层在事务内锁定/读取并校验完整父子链。
 - 地址详细值和完整值不得包含 Unicode 空白字符。
 - 地区分析索引按 `currencyCode + status + regionId + orderDate` 建立国家、省州和城市三组索引。
@@ -151,7 +151,7 @@ sequenceDiagram
 | `POST` | `/sales-orders` | `sales-orders:create` | 幂等正式保存订单 |
 | `PATCH` | `/sales-orders/:salesOrderId/order-status` | `sales-orders:update` | 订单状态流转 |
 | `PATCH` | `/sales-orders/:salesOrderId/fulfillment-status` | `sales-orders:update` | 履约状态流转 |
-| `PATCH` | `/sales-orders/:salesOrderId/payment-terms` | `sales-orders:update` | 受控修改定金/尾款 |
+| `PATCH` | `/sales-orders/:salesOrderId/payment-terms` | `sales-orders:update` | 受控修改应收总额/定金/尾款 |
 | `POST` | `/sales-orders/:salesOrderId/payments` | `sales-orders:payment` | 新增实际收款 |
 | `POST` | `/sales-orders/:salesOrderId/payments/:paymentId/void` | `sales-orders:payment` | 作废实际收款 |
 | `POST` | `/sales-orders/document-uploads` | `sales-orders:document` | 上传未关联临时凭证，不发号 |
@@ -176,7 +176,7 @@ sequenceDiagram
 - 列表页“新增销售订单”先打开 `QsGenericModal` 选择币种。
 - 创建页固定币种，分为基础信息、客户地址、产品明细、凭证和备注五个区块。
 - 产品明细支持数据库产品搜索和临时产品行，价格与数量变化立即更新展示汇总，但最终以服务端校验为准。
-- 右侧摘要展示明细汇总、约定总价、定金、尾款及等式状态。
+- 右侧摘要展示明细汇总、约定总价、定金、尾款及等式状态（创建时约定总价必须等于明细汇总）。
 - 全部订单的操作列提供“取消订单”入口：仅对满足取消门禁的订单显示，确认弹窗必填原因，成功后刷新列表与状态计数。
 - 日期上限为今天；出单人只读显示当前用户。
 - 未保存离开使用明确确认，不依赖浏览器 history 返回。

@@ -38,6 +38,7 @@ function mapDetail(row: DetailRow): SalesReceiptRequestDetailDto {
     amount: row.amount.toFixed(2), currencyCode: row.currencyCode, receivedAt: row.receivedAt.toISOString(),
     paymentMethod: row.paymentMethod, paymentMethodNameSnapshot: row.paymentMethodNameSnapshot,
     remark: row.remark, status: row.status as SalesReceiptStatusDto, submittedAt: row.submittedAt.toISOString(),
+    voucherSendSkipped: row.voucherSendSkipped,
     voucherSentAt: row.voucherSentAt?.toISOString() ?? null, confirmedAt: row.confirmedAt?.toISOString() ?? null,
     reviewedAt: row.reviewedAt?.toISOString() ?? null, reviewRemark: row.reviewRemark, version: row.version,
     resubmittedFromId: row.resubmittedFromId, salesOrder: row.salesOrder,

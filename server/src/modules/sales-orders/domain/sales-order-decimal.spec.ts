@@ -4,6 +4,7 @@ import {
   normalizeSalesOrderAmount,
   normalizeSalesOrderQuantity,
   validateSalesOrderAgreedAmounts,
+  validateSalesOrderPaymentTermsAmounts,
 } from './sales-order-decimal'
 
 describe('sales order decimal rules', () => {
@@ -76,6 +77,41 @@ describe('sales order decimal rules', () => {
       code: 'SALES_ORDER_TOTAL_MISMATCH',
     }))
     expect(() => validateSalesOrderAgreedAmounts({
+      lineSubtotalAmount: '100',
+      agreedTotalAmount: '100',
+      depositDueAmount: '30',
+      balanceDueAmount: '69',
+    })).toThrow(expect.objectContaining({
+      code: 'SALES_ORDER_PAYMENT_TERMS_MISMATCH',
+    }))
+  })
+
+  it('allows payment terms to diverge from the product subtotal', () => {
+    expect(validateSalesOrderPaymentTermsAmounts({
+      lineSubtotalAmount: '100.00',
+      agreedTotalAmount: '120',
+      depositDueAmount: '30',
+      balanceDueAmount: '90',
+    })).toEqual({
+      lineSubtotalAmount: '100.00',
+      agreedTotalAmount: '120.00',
+      depositDueAmount: '30.00',
+      balanceDueAmount: '90.00',
+    })
+
+    expect(validateSalesOrderPaymentTermsAmounts({
+      lineSubtotalAmount: '100.00',
+      agreedTotalAmount: '80',
+      depositDueAmount: '30',
+      balanceDueAmount: '50',
+    })).toEqual({
+      lineSubtotalAmount: '100.00',
+      agreedTotalAmount: '80.00',
+      depositDueAmount: '30.00',
+      balanceDueAmount: '50.00',
+    })
+
+    expect(() => validateSalesOrderPaymentTermsAmounts({
       lineSubtotalAmount: '100',
       agreedTotalAmount: '100',
       depositDueAmount: '30',

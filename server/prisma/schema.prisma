@@ -296,6 +296,10 @@ enum AuditEventType {
   /// 撤销误终止：重开销售单并作废终止释放的寄仓记录。
   SALES_ORDER_TERMINATION_REVERSED
   SHIPMENT_STORAGE_VOIDED
+  /// 表外收款过流程：不发送企业微信群通知，直接推进到待确认。追加在末尾。
+  SALES_RECEIPT_VOUCHER_SKIPPED
+  /// 表外收款待确认退回待发群：清除发群/过流程证据并重新排队。追加在末尾。
+  SALES_RECEIPT_VOUCHER_REOPENED
 
   @@map("audit_event_type")
 }
@@ -3008,6 +3012,8 @@ model SalesReceiptRequest {
   /// 三步流转的前两步处理人与时间；第三步（核对入账）复用 reviewed_*。
   voucherSentByUserId String? @map("voucher_sent_by_user_id") @db.Uuid
   voucherSentAt DateTime? @map("voucher_sent_at") @db.Timestamptz(6)
+  /// 过流程：未发送企业微信水单、直接推进到待确认；共用 voucher_sent_* 记录处理人与时间。
+  voucherSendSkipped Boolean @default(false) @map("voucher_send_skipped")
   confirmedByUserId String? @map("confirmed_by_user_id") @db.Uuid
   confirmedAt DateTime? @map("confirmed_at") @db.Timestamptz(6)
   reviewedByUserId String? @map("reviewed_by_user_id") @db.Uuid

@@ -976,12 +976,13 @@ export class SalesOrdersController {
     errors: [
       { status: 403, codes: [...COMMON_MUTATION_FORBIDDEN_ERRORS] },
       { status: 404, codes: ['SALES_ORDER_NOT_FOUND'] },
+      { status: 409, codes: ['SALES_ORDER_PAYMENT_TERMS_SETTLEMENT_LOCKED'] },
       { status: 422, codes: [
         'SALES_ORDER_PAYMENT_EXCEEDS_TOTAL',
-        'SALES_RECEIPT_AMOUNT_EXCEEDS_AVAILABLE',
         'SALES_ORDER_PAYMENT_TERMS_MISMATCH',
         'SALES_ORDER_PAYMENT_TERMS_NOT_EDITABLE',
-        'SALES_ORDER_TOTAL_MISMATCH',
+        'SALES_ORDER_PAYMENT_TERMS_UNCHANGED',
+        'SALES_RECEIPT_AMOUNT_EXCEEDS_AVAILABLE',
         'VALIDATION_FAILED',
       ] },
     ],

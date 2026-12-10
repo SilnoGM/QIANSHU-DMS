@@ -4,6 +4,7 @@ import AmountDisplay from '@/components/base/AmountDisplay/index.vue'
 import QsPersonDisplay from '@/components/business/QsPersonDisplay/index.vue'
 import { useCurrencyCatalog } from '@/currency-catalog/use-currency-catalog'
 import { resolveStatusTagToneClass } from '@/utils/status-tag-tone'
+import { isSlhOrderAmountClickable } from './detail.logic'
 import SlhReconciliationOverflowText from './overflow-text.vue'
 
 /**
@@ -14,11 +15,30 @@ import SlhReconciliationOverflowText from './overflow-text.vue'
  */
 defineOptions({ name: 'SlhOrderSection' })
 
-defineProps<{
+const props = defineProps<{
   readonly section: SlhReconciliationOrderSection
 }>()
 
+const emit = defineEmits<{
+  amountClick: [salesOrderId: string]
+}>()
+
+const { auth } = useAppAuth()
 const currencyCatalog = useCurrencyCatalog()
+
+/** 可点击的金额行返回销售单 ID；只有「实际已收款」在销售段且订单存在、且当前用户能读销售单时可点。 */
+function clickableOrderId(field: SlhReconciliationLineField): string | null {
+  return auth('sales-orders:read') && isSlhOrderAmountClickable(props.section, field.id)
+    ? props.section.salesOrderId
+    : null
+}
+
+function clickAmount(field: SlhReconciliationLineField): void {
+  const salesOrderId = clickableOrderId(field)
+  if (salesOrderId !== null) {
+    emit('amountClick', salesOrderId)
+  }
+}
 
 /** 金额行间距：总额行之后用一条虚线分开，其余行只靠行距区分。 */
 function amountRowClass(index: number): string {
@@ -116,14 +136,31 @@ function amountClass(field: SlhReconciliationLineField): string {
           {{ field.label }}
         </dt>
         <dd class="m-0 text-right">
-          <!-- 金额统一走 AmountDisplay（符号、千分位与币种精度）；右对齐由本行给定。 -->
-          <AmountDisplay
-            v-if="field.amount"
-            :value="field.amount.value"
-            :currency="field.amount.currency"
-            :currencies="currencyCatalog.currencies.value"
-            :class="amountClass(field)"
-          />
+          <template v-if="field.amount">
+            <!-- 实际已收款可点开订单收款明细；其余金额行保持纯展示。 -->
+            <button
+              v-if="clickableOrderId(field)"
+              type="button"
+              class="qs-order-amount-link rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+              :aria-label="`${field.label}：查看订单收款`"
+              @click="clickAmount(field)"
+            >
+              <AmountDisplay
+                :value="field.amount.value"
+                :currency="field.amount.currency"
+                :currencies="currencyCatalog.currencies.value"
+                :class="amountClass(field)"
+              />
+            </button>
+            <!-- 金额统一走 AmountDisplay（符号、千分位与币种精度）；右对齐由本行给定。 -->
+            <AmountDisplay
+              v-else
+              :value="field.amount.value"
+              :currency="field.amount.currency"
+              :currencies="currencyCatalog.currencies.value"
+              :class="amountClass(field)"
+            />
+          </template>
           <span v-else class="qs-type-data">
             {{ field.value }}
           </span>
@@ -132,3 +169,24 @@ function amountClass(field: SlhReconciliationLineField): string {
     </dl>
   </section>
 </template>
+
+<style scoped>
+/* 可点击的金额行：保留右对齐与大号金额排版，只补链接语义的视觉反馈。 */
+.qs-order-amount-link {
+  display: inline-flex;
+  justify-content: flex-end;
+  max-width: 100%;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+  border-radius: 0.25rem;
+}
+
+.qs-order-amount-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+</style>

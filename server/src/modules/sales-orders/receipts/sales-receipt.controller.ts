@@ -45,6 +45,10 @@ export class SalesReceiptController {
   preview(@Param() params: SalesReceiptIdDto, @Req() request: object) { return this.commands.approvalContext(context(request), params.id) }
   @Post(':id/send-voucher') @HttpCode(HttpStatus.OK) @RequirePermissions('sales-receipts:review') @ApiContractResponse({ status: 200, type: SalesReceiptRequestDetailDto }) @contract('sales_receipts_send_voucher', true)
   sendVoucher(@Param() params: SalesReceiptIdDto, @Body() body: SalesReceiptActionDto, @Req() request: object) { return this.commands.sendVoucher(context(request), params.id, body) }
+  @Post(':id/skip-voucher') @HttpCode(HttpStatus.OK) @RequirePermissions('sales-receipts:review') @ApiContractResponse({ status: 200, type: SalesReceiptRequestDetailDto }) @contract('sales_receipts_skip_voucher', true)
+  skipVoucher(@Param() params: SalesReceiptIdDto, @Body() body: SalesReceiptActionDto, @Req() request: object) { return this.commands.skipVoucher(context(request), params.id, body) }
+  @Post(':id/reopen-voucher') @HttpCode(HttpStatus.OK) @RequirePermissions('sales-receipts:review') @ApiContractResponse({ status: 200, type: SalesReceiptRequestDetailDto }) @contract('sales_receipts_reopen_voucher', true)
+  reopenVoucher(@Param() params: SalesReceiptIdDto, @Body() body: SalesReceiptActionDto, @Req() request: object) { return this.commands.reopenVoucher(context(request), params.id, body) }
   @Post(':id/confirm') @HttpCode(HttpStatus.OK) @RequirePermissions('sales-receipts:review') @ApiContractResponse({ status: 200, type: SalesReceiptRequestDetailDto }) @contract('sales_receipts_confirm', true)
   confirm(@Param() params: SalesReceiptIdDto, @Body() body: SalesReceiptActionDto, @Req() request: object) { return this.commands.confirm(context(request), params.id, body) }
   @Post(':id/approve') @HttpCode(HttpStatus.OK) @RequirePermissions('sales-receipts:review') @ApiContractResponse({ status: 200, type: SalesReceiptRequestDetailDto }) @contract('sales_receipts_approve', true)

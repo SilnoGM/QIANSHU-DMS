@@ -21,6 +21,10 @@ const props = defineProps<{
   readonly currentOrderNo: string | null
 }>()
 
+const emit = defineEmits<{
+  amountClick: [salesOrderId: string]
+}>()
+
 const { t } = useI18n()
 const router = useRouter()
 const { auth } = useAppAuth()
@@ -81,7 +85,7 @@ function toggle(): void {
           :aria-hidden="flipped ? 'true' : undefined"
           :inert="flipped ? true : undefined"
         >
-          <SlhOrderSection :section="frontSales" />
+          <SlhOrderSection :section="frontSales" @amount-click="emit('amountClick', $event)" />
           <div class="my-3 border-t border-border" aria-hidden="true" />
           <SlhTransferRecord
             v-if="transfer"
@@ -100,7 +104,7 @@ function toggle(): void {
           :aria-hidden="!flipped ? 'true' : undefined"
           :inert="!flipped ? true : undefined"
         >
-          <SlhOrderSection :section="backSales" />
+          <SlhOrderSection :section="backSales" @amount-click="emit('amountClick', $event)" />
           <div class="my-3 border-t border-border" aria-hidden="true" />
           <SlhOrderSection :section="purchase" />
         </div>

@@ -20,6 +20,7 @@ import {
 import { ApiException } from '../../infrastructure/http/api.exception'
 import { DataScopeService, dataScopeFallback, resolveDataScopeActor } from '../access-control/data-scope.service'
 import { salesOrderScopeWhere } from './sales-order-access'
+import { SALES_RECEIPT_IN_FLIGHT_STATUSES } from './receipts/sales-receipt-status'
 import {
   formatSalesOrderAmountUnits,
   parseSalesOrderAmountUnits,
@@ -121,9 +122,9 @@ const SALES_ORDER_LIST_SELECT = {
       payments: true,
       statusHistory: true,
       amountRevisions: true,
-      // 列表只展示仍在审核中的收款申请数量；已审结申请由弹窗明细承担。
+      // 列表「待审」与弹窗「处理中」同口径：待发群、待确认、待入账都算在途。
       receiptRequests: {
-        where: { status: 'PENDING_REVIEW' },
+        where: { status: { in: [...SALES_RECEIPT_IN_FLIGHT_STATUSES] } },
       },
       // 取消资格只统计未取消的销售关联采购单；已取消采购单属于历史记录。
       purchaseOrders: {
