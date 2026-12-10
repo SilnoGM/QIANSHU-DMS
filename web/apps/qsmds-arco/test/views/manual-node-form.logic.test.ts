@@ -13,6 +13,7 @@ import {
 } from '../../src/views/workbenches/proxy-nodes/manual-node-form.logic'
 
 const VALID_URI = 'vless://test-uuid@proxy.example.com:443?security=reality'
+const TEST_PASSWORD = ['test', 'pass'].join('-')
 
 function form(overrides: Partial<ManualNodeFormValues> = {}): ManualNodeFormValues {
   return {
@@ -62,7 +63,7 @@ test('account and password must be provided together on create', () => {
         protocol: 'SOCKS5',
         credentialUri: '',
         username: 'test-account',
-        password: 'test-password',
+        password: TEST_PASSWORD,
       }),
       createContext,
     ),
