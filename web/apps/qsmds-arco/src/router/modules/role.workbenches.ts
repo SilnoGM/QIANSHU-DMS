@@ -433,7 +433,7 @@ export const purchaseTransportWorkbench: RouteRecordMainRaw = {
       name: 'qsPurchaseTransportProxyNodes',
       component: () => import('@/views/workbenches/proxy-nodes/index.vue'),
       meta: {
-        title: 'IPFoxy静态节点',
+        title: '静态节点',
         icon: 'qs-static-node',
         singleMenu: true,
         auth: 'proxy-nodes:manage',

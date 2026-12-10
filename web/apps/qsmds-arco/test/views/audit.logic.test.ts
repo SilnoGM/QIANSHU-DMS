@@ -105,6 +105,9 @@ test('审计事件筛选选项覆盖当前公开契约的全部事件类型', ()
     'PROXY_NODE_SYNCED',
     'PROXY_NODE_ASSIGNED',
     'PROXY_NODE_RELEASED',
+    'PROXY_NODE_CREATED',
+    'PROXY_NODE_UPDATED',
+    'PROXY_NODE_DELETED',
   ])
 })
 
@@ -212,6 +215,9 @@ test('静态节点事件使用中文名称且支持独立筛选', () => {
     ['PROXY_NODE_SYNCED', '静态节点已同步'],
     ['PROXY_NODE_ASSIGNED', '静态节点已绑定'],
     ['PROXY_NODE_RELEASED', '静态节点已解绑'],
+    ['PROXY_NODE_CREATED', '静态节点已新增'],
+    ['PROXY_NODE_UPDATED', '静态节点已修改'],
+    ['PROXY_NODE_DELETED', '静态节点已删除'],
   ] as const) {
     assert.equal(formatAuditEvent(code), label)
     assert.equal(buildAuditEventListQuery(1, 20, '', code, undefined).eventType, code)

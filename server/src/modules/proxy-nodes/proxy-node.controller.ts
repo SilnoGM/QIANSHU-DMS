@@ -1,11 +1,13 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   HttpCode,
   HttpStatus,
   Param,
   ParseUUIDPipe,
+  Patch,
   Post,
   Query,
   Req,
@@ -23,11 +25,14 @@ import {
   AssignableUserDto,
   AssignableUsersQueryDto,
   AssignProxyNodeRequestDto,
+  CreateManualProxyNodeRequestDto,
   ProxyNodeAssignmentResultDto,
   ProxyNodeExpirySummaryDto,
   ProxyNodeListDto,
+  ProxyNodeMutationResultDto,
   ProxyNodeReleaseResultDto,
   SyncProxyNodesResultDto,
+  UpdateManualProxyNodeRequestDto,
 } from './proxy-node.dto'
 import { ProxyNodeCommandService } from './proxy-node-command.service'
 import { ProxyNodeQueryService } from './proxy-node-query.service'
@@ -136,6 +141,77 @@ export class ProxyNodeController {
   ])
   sync(@Req() request: object): Promise<SyncProxyNodesResultDto> {
     return this.commands.sync({
+      actorUserId: getRequestAuthContext(request).userId,
+      requestId: getRequestId(request),
+    })
+  }
+
+  @Post('manual')
+  @HttpCode(HttpStatus.CREATED)
+  @RequirePermissions('proxy-nodes:manage')
+  @ApiContractResponse({ status: HttpStatus.CREATED, type: ProxyNodeMutationResultDto })
+  @contract('proxy_nodes_manual_create', true, [
+    { status: 409, codes: ['PROXY_NODE_ALREADY_EXISTS'] },
+    { status: 422, codes: ['PROXY_NODE_INVALID_INPUT'] },
+    { status: 503, codes: ['PROXY_NODE_SECRET_UNAVAILABLE'] },
+  ])
+  createManual(
+    @Body() input: CreateManualProxyNodeRequestDto,
+    @Req() request: object,
+  ): Promise<ProxyNodeMutationResultDto> {
+    return this.commands.createManual(input, {
+      actorUserId: getRequestAuthContext(request).userId,
+      requestId: getRequestId(request),
+    })
+  }
+
+  @Patch(':id/manual')
+  @RequirePermissions('proxy-nodes:manage')
+  @ApiContractResponse({ status: HttpStatus.OK, type: ProxyNodeMutationResultDto })
+  @contract('proxy_nodes_manual_update', true, [
+    { status: 404, codes: ['PROXY_NODE_NOT_FOUND'] },
+    {
+      status: 409,
+      codes: [
+        'PROXY_NODE_ALREADY_EXISTS',
+        'PROXY_NODE_READONLY',
+        'PROXY_NODE_STATE_CHANGED',
+      ],
+    },
+    { status: 422, codes: ['PROXY_NODE_INVALID_INPUT'] },
+    { status: 503, codes: ['PROXY_NODE_SECRET_UNAVAILABLE'] },
+  ])
+  updateManual(
+    @Param('id', PROXY_NODE_ID_PIPE) id: string,
+    @Body() input: UpdateManualProxyNodeRequestDto,
+    @Req() request: object,
+  ): Promise<ProxyNodeMutationResultDto> {
+    return this.commands.updateManual(id, input, {
+      actorUserId: getRequestAuthContext(request).userId,
+      requestId: getRequestId(request),
+    })
+  }
+
+  @Delete(':id')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @RequirePermissions('proxy-nodes:manage')
+  @ApiContractResponse({ status: HttpStatus.NO_CONTENT })
+  @contract('proxy_nodes_manual_delete', true, [
+    { status: 404, codes: ['PROXY_NODE_NOT_FOUND'] },
+    {
+      status: 409,
+      codes: [
+        'PROXY_NODE_ASSIGNED',
+        'PROXY_NODE_READONLY',
+        'PROXY_NODE_STATE_CHANGED',
+      ],
+    },
+  ])
+  async deleteManual(
+    @Param('id', PROXY_NODE_ID_PIPE) id: string,
+    @Req() request: object,
+  ): Promise<void> {
+    await this.commands.deleteManual(id, {
       actorUserId: getRequestAuthContext(request).userId,
       requestId: getRequestId(request),
     })

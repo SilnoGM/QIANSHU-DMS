@@ -30,6 +30,8 @@ const props = withDefaults(defineProps<{
 const emit = defineEmits<{
   assign: []
   release: []
+  edit: []
+  delete: []
 }>()
 
 const toast = useQsToast()
@@ -55,7 +57,7 @@ const actionDisabledReason = computed(() => (
   ?? resolveProxyNodeActionDisabledReason(props.node)
 ))
 const copyDisabledReason = computed(() => (
-  canCopy.value ? null : '凭证解密失败，请重新同步'
+  canCopy.value ? null : '凭据不可用，请重新维护或同步'
 ))
 const expiresAtLabel = computed(() => {
   const text = formatDateTime(props.node.expiresAt, 'datetime')
@@ -134,6 +136,27 @@ async function copy(): Promise<void> {
           :avatar-url="node.assignedUser.avatarUrl"
           size="sm"
         />
+
+        <template v-if="node.source === 'MANUAL'">
+          <button
+            type="button"
+            class="qs-proxy-node-card__link text-sky-600 inline-flex gap-1 items-center dark:text-sky-400"
+            :disabled="busy"
+            @click="emit('edit')"
+          >
+            <FaIcon name="i-lucide:pencil" class="size-3.5" aria-hidden="true" />
+            编辑
+          </button>
+          <button
+            type="button"
+            class="qs-proxy-node-card__link text-destructive inline-flex gap-1 items-center"
+            :disabled="busy"
+            @click="emit('delete')"
+          >
+            <FaIcon name="i-lucide:trash-2" class="size-3.5" aria-hidden="true" />
+            删除
+          </button>
+        </template>
 
         <FaTooltip v-if="actionDisabledReason" :text="actionDisabledReason">
           <span class="inline-flex" tabindex="0">
@@ -228,7 +251,9 @@ async function copy(): Promise<void> {
       </div>
       <div class="text-xs text-muted-foreground ml-auto inline-flex flex-wrap gap-1.5 items-center">
         <FaIcon name="i-lucide:refresh-cw" class="size-3.5" aria-hidden="true" />
-        <time :datetime="node.lastSyncedAt" class="tabular-nums">同步于 {{ synchronizedAtLabel }}</time>
+        <time :datetime="node.lastSyncedAt" class="tabular-nums">
+          {{ node.source === 'MANUAL' ? '更新于' : '同步于' }} {{ synchronizedAtLabel }}
+        </time>
       </div>
     </footer>
   </FaCard>

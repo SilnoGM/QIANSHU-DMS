@@ -85,7 +85,7 @@ onUnmounted(() => controller?.abort())
   <div class="min-w-0">
     <FaPageHeader
       title="静态节点"
-      description="查看分配给本人的 IPFoxy 静态代理，复制配置后填入浏览器或指纹浏览器。"
+      description="查看分配给本人的静态代理，复制配置后填入浏览器或指纹浏览器。"
     />
 
     <FaPageMain class="min-w-0">

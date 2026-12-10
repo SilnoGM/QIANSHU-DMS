@@ -212,6 +212,10 @@ enum AuditEventType {
   PROXY_NODE_SYNCED
   PROXY_NODE_ASSIGNED
   PROXY_NODE_RELEASED
+  /// 手动维护静态节点的新增、修改与删除。
+  PROXY_NODE_CREATED
+  PROXY_NODE_UPDATED
+  PROXY_NODE_DELETED
   /// 装柜合并组的创建与释放。追加在末尾与数据库枚举顺序一致。
   PURCHASE_SHIPMENT_LOAD_GROUP_CREATED
   PURCHASE_SHIPMENT_LOAD_GROUP_RELEASED
@@ -2167,6 +2171,7 @@ enum ProxyProtocol {
   SOCKS5
   HTTP
   SSH
+  VLESS
 
   @@map("proxy_protocol")
 }
@@ -2175,38 +2180,51 @@ enum ProxyIpType {
   STATIC_DATACENTER
   STATIC_ISP
   STATIC_ISP_PRO
+  /// 手动维护节点没有供应商 IP 类型，展示为「手动维护」。
+  MANUAL
 
   @@map("proxy_ip_type")
 }
 
-/// IPFoxy 静态代理节点。供应商是数据源，本表是绑定关系的唯一真相源。
-/// 同步只 upsert、不删除；供应商侧本次未返回的记录标记 vendorMissing。
-/// 密码以 AES-256-GCM 密文落库，接口只在本人或管理权限下返回明文。
+/// 节点来源：IPFOXY 由供应商同步覆盖，MANUAL 由管理员手动维护。
+enum ProxyNodeSource {
+  IPFOXY
+  MANUAL
+
+  @@map("proxy_node_source")
+}
+
+/// 静态代理节点。IPFoxy 供应商是自动同步源，手动维护节点与它们共用绑定与到期视图。
+/// 同步只 upsert、不删除；供应商侧本次未返回的 IPFoxy 记录标记 vendorMissing。
+/// 密码与 VLESS 链接以 AES-256-GCM 密文落库，接口只在本人或管理权限下返回明文。
 model ProxyNode {
-  id                 String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  providerProxyId    String        @unique(map: "proxy_nodes_provider_proxy_id_key") @map("provider_proxy_id") @db.VarChar(64)
-  host               String        @db.VarChar(255)
-  publicIp           String?       @map("public_ip") @db.VarChar(64)
+  id                 String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  providerProxyId    String           @unique(map: "proxy_nodes_provider_proxy_id_key") @map("provider_proxy_id") @db.VarChar(191)
+  source             ProxyNodeSource  @default(IPFOXY)
+  host               String           @db.VarChar(255)
+  publicIp           String?          @map("public_ip") @db.VarChar(64)
   port               Int
   protocol           ProxyProtocol
-  countryCode        String?       @map("country_code") @db.VarChar(2)
-  areaId             String?       @map("area_id") @db.VarChar(32)
-  vendorCountry      String?       @map("vendor_country") @db.VarChar(64)
-  ipType             ProxyIpType   @map("ip_type")
-  ipVersion          String        @map("ip_version") @db.VarChar(8)
-  autoExtend         Boolean       @default(false) @map("auto_extend")
-  boughtAt           DateTime?     @map("bought_at") @db.Timestamptz(6)
-  expiresAt          DateTime      @map("expires_at") @db.Timestamptz(6)
-  lastRenewedAt      DateTime?     @map("last_renewed_at") @db.Timestamptz(6)
-  username           String        @db.VarChar(128)
-  passwordCiphertext String        @map("password_ciphertext") @db.Text
-  assignedUserId     String?       @map("assigned_user_id") @db.Uuid
-  assignedAt         DateTime?     @map("assigned_at") @db.Timestamptz(6)
-  assignedByUserId   String?       @map("assigned_by_user_id") @db.Uuid
-  vendorMissing      Boolean       @default(false) @map("vendor_missing")
-  lastSyncedAt       DateTime      @map("last_synced_at") @db.Timestamptz(6)
-  createdAt          DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt          DateTime      @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  countryCode        String?          @map("country_code") @db.VarChar(2)
+  areaId             String?          @map("area_id") @db.VarChar(32)
+  vendorCountry      String?          @map("vendor_country") @db.VarChar(64)
+  ipType             ProxyIpType      @map("ip_type")
+  ipVersion          String           @map("ip_version") @db.VarChar(8)
+  autoExtend         Boolean          @default(false) @map("auto_extend")
+  boughtAt           DateTime?        @map("bought_at") @db.Timestamptz(6)
+  expiresAt          DateTime         @map("expires_at") @db.Timestamptz(6)
+  lastRenewedAt      DateTime?        @map("last_renewed_at") @db.Timestamptz(6)
+  username           String?          @db.VarChar(128)
+  passwordCiphertext String?          @map("password_ciphertext") @db.Text
+  credentialUriCiphertext String?     @map("credential_uri_ciphertext") @db.Text
+  remark             String?          @db.VarChar(255)
+  assignedUserId     String?          @map("assigned_user_id") @db.Uuid
+  assignedAt         DateTime?        @map("assigned_at") @db.Timestamptz(6)
+  assignedByUserId   String?          @map("assigned_by_user_id") @db.Uuid
+  vendorMissing      Boolean          @default(false) @map("vendor_missing")
+  lastSyncedAt       DateTime         @map("last_synced_at") @db.Timestamptz(6)
+  createdAt          DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime         @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   assignedUser   User? @relation("ProxyNodeAssignee", fields: [assignedUserId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   assignedByUser User? @relation("ProxyNodeAssigner", fields: [assignedByUserId], references: [id], onDelete: Restrict, onUpdate: Restrict)

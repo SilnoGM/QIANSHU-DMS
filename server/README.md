@@ -79,7 +79,7 @@ allowBuilds:
 | `MEDIA_COS_SECRET_KEY` | 同一子账号的 SecretKey；`cos` 驱动必填，只在创建时可见 | 模板保持为空 |
 | `IPFOXY_API_ID` | IPFoxy 开放接口用户 ID；与 Token 必须同时提供 | 模板保持为空 |
 | `IPFOXY_API_TOKEN` | IPFoxy 开放接口 Token；与 ID 必须同时提供，具备购买/续费权限 | 模板保持为空 |
-| `PROXY_NODE_SECRET_KEY` | 静态节点密码 AES-256-GCM 密钥；启用 IPFoxy 时必填，32-byte canonical base64url | 模板保持为空 |
+| `PROXY_NODE_SECRET_KEY` | 静态节点密码与 VLESS 链接的 AES-256-GCM 密钥；启用 IPFoxy 或手动维护节点时必填，32-byte canonical base64url | 模板保持为空 |
 | `CHEETAHGO_APPID` | 猎豹 CheetahGo 开放平台 appid；与 secret 必须同时提供 | 模板保持为空 |
 | `CHEETAHGO_SECRET` | 猎豹 CheetahGo 开放平台 secret；与 appid 必须同时提供，缺省时广告账户同步任务跳过 | 模板保持为空 |
 | `WECOM_APP_SECRET_KEY` | 企业微信应用 Secret 与群 webhook key 的 AES-256-GCM 静态加密密钥；32-byte canonical base64url，未配置时无法保存 WECOM Secret | 模板保持为空 |

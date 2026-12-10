@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common'
 
 import type { Prisma } from '../../generated/prisma/client'
-import { UserStatus } from '../../generated/prisma/enums'
+import { ProxyNodeSource, UserStatus } from '../../generated/prisma/enums'
 import { PrismaService } from '../../infrastructure/database/prisma.service'
 import { ApiException } from '../../infrastructure/http/api.exception'
 import { buildKeywordSearch, keywordContains } from '../../infrastructure/search/keyword-search'
@@ -123,11 +123,17 @@ export class ProxyNodeQueryService {
   }
 
   private toDto(row: ProxyNodeRow, now: Date): ProxyNodeDto {
-    let password = ''
+    let password: string | null = null
+    let credentialUri: string | null = null
     let credentialUnavailable = false
 
     try {
-      password = this.secret.decrypt(row.passwordCiphertext)
+      password = row.passwordCiphertext === null
+        ? null
+        : this.secret.decrypt(row.passwordCiphertext)
+      credentialUri = row.credentialUriCiphertext === null
+        ? null
+        : this.secret.decrypt(row.credentialUriCiphertext)
     }
     catch (error) {
       if (error instanceof ProxyNodeSecretUnavailableError) {
@@ -139,6 +145,8 @@ export class ProxyNodeQueryService {
       }
       if (error instanceof ProxyNodeSecretInvalidError) {
         credentialUnavailable = true
+        password = null
+        credentialUri = null
       }
       else {
         throw error
@@ -148,12 +156,17 @@ export class ProxyNodeQueryService {
     return {
       id: row.id,
       providerProxyId: row.providerProxyId,
+      source: row.source,
       host: row.host,
       publicIp: row.publicIp,
       port: row.port,
       protocol: row.protocol,
       countryCode: row.countryCode,
-      countryName: resolveProxyCountryLabel(row.countryCode, row.vendorCountry),
+      countryName: resolveProxyCountryLabel(
+        row.countryCode,
+        row.vendorCountry,
+        row.source,
+      ),
       areaId: row.areaId,
       ipType: row.ipType,
       ipVersion: row.ipVersion,
@@ -163,6 +176,8 @@ export class ProxyNodeQueryService {
       lastRenewedAt: row.lastRenewedAt?.toISOString() ?? null,
       username: row.username,
       password,
+      credentialUri,
+      remark: row.remark,
       credentialUnavailable,
       status: resolveProxyNodeStatus(row.expiresAt, now),
       assignedUser: row.assignedUser === null
@@ -181,12 +196,14 @@ export class ProxyNodeQueryService {
 }
 
 function latestSync(rows: readonly ProxyNodeRow[]): string | null {
-  if (rows.length === 0) {
+  // 手动节点的 lastSyncedAt 是最后维护时间，不能污染「IPFoxy 最后同步」展示。
+  const vendorRows = rows.filter(row => row.source === ProxyNodeSource.IPFOXY)
+  if (vendorRows.length === 0) {
     return null
   }
 
-  let latest = rows[0].lastSyncedAt.getTime()
-  for (const row of rows) {
+  let latest = vendorRows[0].lastSyncedAt.getTime()
+  for (const row of vendorRows) {
     latest = Math.max(latest, row.lastSyncedAt.getTime())
   }
   return new Date(latest).toISOString()

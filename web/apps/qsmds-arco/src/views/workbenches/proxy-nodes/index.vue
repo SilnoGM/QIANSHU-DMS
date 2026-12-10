@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import type {
   AssignableUserDto,
+  CreateManualProxyNodeRequestDto,
   ProxyNodeDto,
   SyncProxyNodesResultDto,
+  UpdateManualProxyNodeRequestDto,
 } from '@/api/generated/types.gen'
 import type { ProxyNodeStatusFilter } from '@/components/business/QsProxyNodeCard/logic'
 import { getApiClientFailureMessage } from '@/api/errors'
@@ -22,6 +24,7 @@ import QsStatusSwitchToolbar from '@/components/business/QsStatusSwitchToolbar/i
 import { useNowTicker } from '@/composables/app/use-now-ticker'
 import { useProxyNodeBadgeStore } from '@/store/modules/app/proxy-node-badge'
 import { recordServerClockSample, serverNowEpochMs } from '@/utils/server-clock'
+import ManualNodeFormModal from './manual-node-form-modal.vue'
 
 defineOptions({ name: 'QsPurchaseTransportProxyNodes' })
 
@@ -84,6 +87,16 @@ const releaseOpen = ref(false)
 const releaseTarget = ref<ProxyNodeDto | null>(null)
 const releaseSubmitting = ref(false)
 const releaseError = ref('')
+
+const manualFormOpen = ref(false)
+const manualFormTarget = ref<ProxyNodeDto | null>(null)
+const manualFormSubmitting = ref(false)
+const manualFormError = ref('')
+
+const deleteOpen = ref(false)
+const deleteTarget = ref<ProxyNodeDto | null>(null)
+const deleteSubmitting = ref(false)
+const deleteError = ref('')
 
 async function load(): Promise<void> {
   if (!canManage.value) {
@@ -256,6 +269,90 @@ async function submitRelease(): Promise<void> {
   }
 }
 
+function openCreate(): void {
+  manualFormTarget.value = null
+  manualFormError.value = ''
+  manualFormOpen.value = true
+}
+
+function openEdit(node: ProxyNodeDto): void {
+  manualFormTarget.value = node
+  manualFormError.value = ''
+  manualFormOpen.value = true
+}
+
+async function submitManualForm(
+  payload: CreateManualProxyNodeRequestDto | UpdateManualProxyNodeRequestDto,
+): Promise<void> {
+  if (manualFormSubmitting.value) {
+    return
+  }
+
+  manualFormSubmitting.value = true
+  manualFormError.value = ''
+  const target = manualFormTarget.value
+
+  try {
+    if (target === null) {
+      await proxyNodesApi.createManual(
+        payload as CreateManualProxyNodeRequestDto,
+        new AbortController().signal,
+      )
+      toast.success('手动节点已创建')
+    }
+    else {
+      await proxyNodesApi.updateManual(
+        target.id,
+        payload as UpdateManualProxyNodeRequestDto,
+        new AbortController().signal,
+      )
+      toast.success('手动节点已更新')
+    }
+    // 先释放 submitting，再关闭；QsGenericModal 在提交期会拒绝受控关闭。
+    manualFormSubmitting.value = false
+    manualFormOpen.value = false
+    await load()
+  }
+  catch (failure) {
+    manualFormError.value = getApiClientFailureMessage(failure, '保存手动节点失败')
+    void load()
+  }
+  finally {
+    manualFormSubmitting.value = false
+  }
+}
+
+function openDelete(node: ProxyNodeDto): void {
+  deleteTarget.value = node
+  deleteError.value = ''
+  deleteOpen.value = true
+}
+
+async function submitDelete(): Promise<void> {
+  const target = deleteTarget.value
+  if (target === null) {
+    return
+  }
+
+  deleteSubmitting.value = true
+  deleteError.value = ''
+
+  try {
+    await proxyNodesApi.remove(target.id, new AbortController().signal)
+    toast.success('手动节点已删除')
+    deleteSubmitting.value = false
+    deleteOpen.value = false
+    await load()
+  }
+  catch (failure) {
+    deleteError.value = getApiClientFailureMessage(failure, '删除手动节点失败')
+    void load()
+  }
+  finally {
+    deleteSubmitting.value = false
+  }
+}
+
 onMounted(load)
 onUnmounted(() => {
   controller?.abort()
@@ -266,17 +363,26 @@ onUnmounted(() => {
 
 <template>
   <div class="min-w-0">
-    <FaPageHeader title="IPFoxy静态节点" description="">
+    <FaPageHeader
+      title="静态节点"
+      description="IPFoxy 自动同步节点与手动维护节点统一管理。"
+    >
       <template #description>
         <span v-if="lastSyncedAt">
           最后同步 <DateTimeDisplay :value="lastSyncedAt" format="datetime" />
         </span>
-        <span v-else>尚未同步，点击右上角从 IPFoxy 拉取已购静态节点。</span>
+        <span v-else>尚未同步 IPFoxy；可点击右上角拉取，或手动新增节点。</span>
       </template>
-      <FaButton :loading="syncing" :disabled="!canManage" @click="sync">
-        <FaIcon name="i-lucide:refresh-cw" class="size-4" aria-hidden="true" />
-        同步 IPFoxy
-      </FaButton>
+      <div class="flex flex-wrap gap-2 items-center">
+        <FaButton variant="outline" :disabled="!canManage" @click="openCreate">
+          <FaIcon name="i-lucide:plus" class="size-4" aria-hidden="true" />
+          新增节点
+        </FaButton>
+        <FaButton :loading="syncing" :disabled="!canManage" @click="sync">
+          <FaIcon name="i-lucide:refresh-cw" class="size-4" aria-hidden="true" />
+          同步 IPFoxy
+        </FaButton>
+      </div>
     </FaPageHeader>
 
     <FaPageMain class="min-w-0">
@@ -366,7 +472,7 @@ onUnmounted(() => {
           v-else-if="!rows.length"
           icon="i-lucide:server"
           title="尚未同步静态节点"
-          description="点击右上角「同步 IPFoxy」拉取已购代理。"
+          description="点击右上角「同步 IPFoxy」拉取已购代理，或「新增节点」手动维护。"
           class="py-12"
         />
 
@@ -384,9 +490,11 @@ onUnmounted(() => {
             :key="row.id"
             :node="row"
             mode="management"
-            :busy="assignSubmitting || releaseSubmitting"
+            :busy="assignSubmitting || releaseSubmitting || deleteSubmitting"
             @assign="openAssign(row)"
             @release="openRelease(row)"
+            @edit="openEdit(row)"
+            @delete="openDelete(row)"
           />
         </div>
       </template>
@@ -519,6 +627,49 @@ onUnmounted(() => {
           @click="submitRelease"
         >
           确认解绑
+        </FaButton>
+      </template>
+    </QsGenericModal>
+
+    <ManualNodeFormModal
+      v-model="manualFormOpen"
+      :record="manualFormTarget"
+      :submitting="manualFormSubmitting"
+      :error="manualFormError"
+      @submit="submitManualForm"
+    />
+
+    <QsGenericModal
+      v-model="deleteOpen"
+      title="删除手动节点"
+      description="删除后不可恢复；已绑定的节点需要先解绑。"
+      size="sm"
+      error-title="删除失败"
+      :error="deleteError || null"
+      :submitting="deleteSubmitting"
+    >
+      <p class="text-sm m-0">
+        确定删除
+        <span class="font-mono">{{ deleteTarget?.host }}:{{ deleteTarget?.port }}</span>
+        吗？
+      </p>
+
+      <template #footer>
+        <FaButton
+          type="button"
+          variant="outline"
+          :disabled="deleteSubmitting"
+          @click="deleteOpen = false"
+        >
+          取消
+        </FaButton>
+        <FaButton
+          type="button"
+          variant="destructive"
+          :loading="deleteSubmitting"
+          @click="submitDelete"
+        >
+          确认删除
         </FaButton>
       </template>
     </QsGenericModal>

@@ -130,7 +130,7 @@ test('采运柜次按渠道分为顺联航与优集两组，组内页面继续�
   assert.equal(storage?.meta?.title, '寄仓管理')
   assert.match(String(storage?.component), /workbenches\/purchase-storage\/index\.vue/u)
   assert.equal(proxyNodes?.meta?.auth, 'proxy-nodes:manage')
-  assert.equal(proxyNodes?.meta?.title, 'IPFoxy静态节点')
+  assert.equal(proxyNodes?.meta?.title, '静态节点')
   assert.equal(proxyNodes?.meta?.icon, 'qs-static-node')
   assert.match(String(proxyNodes?.component), /workbenches\/proxy-nodes\/index\.vue/u)
   const adAccounts = routes.find(route => route.name === 'qsPurchaseTransportLeopardAdAccounts')
