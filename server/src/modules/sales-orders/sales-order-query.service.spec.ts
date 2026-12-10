@@ -302,6 +302,17 @@ describe('SalesOrderQueryService list summaries', () => {
       orderBy: { orderNo: 'desc' },
       take: 20,
     }))
+    // 列表「待审」与弹窗「处理中」同口径：待发群、待确认、待入账都算在途。
+    const listSelect = (fixture.salesOrder.findMany.mock.calls[0] as [
+      { select?: { _count?: { select?: { receiptRequests?: unknown } } } },
+    ] | undefined)?.[0]?.select
+    expect(listSelect?._count?.select?.receiptRequests).toEqual({
+      where: {
+        status: {
+          in: ['PENDING_REVIEW', 'PENDING_CONFIRM', 'PENDING_POSTING'],
+        },
+      },
+    })
     expect(fixture.salesOrder.aggregate).toHaveBeenCalledTimes(2)
     expect(fixture.salesOrderLine.findMany).not.toHaveBeenCalled()
     expect(fixture.salesOrderPayment.aggregate).toHaveBeenCalledTimes(2)
