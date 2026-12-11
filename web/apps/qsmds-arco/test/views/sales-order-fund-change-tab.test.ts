@@ -29,6 +29,10 @@ test('资金账户变更页签把账户分录折叠在批次内，并保留备�
   assert.match(source, /原单转出参考（不计入本单账户）/u)
   assert.match(source, /原单出单人姓名与金额/u)
   assert.match(source, /describeFundChangeReversal/u)
+  assert.match(source, /账户分录/u)
+  assert.match(source, /来源信息/u)
+  assert.match(source, /冲正原因/u)
+  assert.match(source, /directionAccent/u)
 })
 
 test('资金账户变更页签只读、懒加载并在切走时取消请求', async () => {
