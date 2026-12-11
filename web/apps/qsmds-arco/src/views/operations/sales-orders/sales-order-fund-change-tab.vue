@@ -1,0 +1,477 @@
+<script setup lang="ts">
+import type {
+  FundChangeCategoryFilter,
+  FundChangeDirectionFilter,
+} from './sales-order-fund-change.logic'
+import type {
+  SalesOrderFundChangeItemDto,
+  SalesOrderFundChangePageDto,
+} from '@/api/generated/types.gen'
+import type { CurrencyDescriptor } from '@/components/base/currency'
+
+import salesOrdersApi from '@/api/modules/sales-orders'
+import AmountDisplay from '@/components/base/AmountDisplay/index.vue'
+import DateTimeDisplay from '@/components/base/DateTimeDisplay/index.vue'
+import QsPersonDisplay from '@/components/business/QsPersonDisplay/index.vue'
+import { getSalesOrderApiFailure, isSalesOrderAbortError } from './sales-order-create.logic'
+import {
+  buildFundChangeQuery,
+  buildHiddenCategoryMessage,
+  describeFundChangeAccountSummary,
+  describeFundChangeCategory,
+  describeFundChangeDirection,
+  describeFundChangeReversal,
+  describeFundChangeSourceRole,
+  FUND_CHANGE_CATEGORY_OPTIONS,
+  FUND_CHANGE_DIRECTION_OPTIONS,
+  resolveFundChangeAmountTone,
+  resolveFundChangeTone,
+} from './sales-order-fund-change.logic'
+
+defineOptions({ name: 'SalesOrderFundChangeTab' })
+
+const props = defineProps<{
+  active: boolean
+  currencies: readonly CurrencyDescriptor[]
+  issuerDisplayName?: string
+  orderId: string
+}>()
+
+const PAGE_SIZE = 20
+const data = shallowRef<SalesOrderFundChangePageDto | null>(null)
+const items = shallowRef<readonly SalesOrderFundChangeItemDto[]>([])
+const page = ref(1)
+const total = ref(0)
+const loading = ref(false)
+const loadingMore = ref(false)
+const loaded = ref(false)
+const loadError = ref('')
+const category = ref<FundChangeCategoryFilter>('ALL')
+const direction = ref<FundChangeDirectionFilter>('ALL')
+const expanded = ref<ReadonlySet<string>>(new Set())
+let controller: AbortController | null = null
+
+const hiddenMessage = computed(() => data.value === null
+  ? null
+  : buildHiddenCategoryMessage(data.value.hiddenCategories))
+const personalTone = computed(() => data.value === null
+  ? 'neutral'
+  : resolveFundChangeAmountTone(data.value.totals.personal.netCny))
+const businessTone = computed(() => data.value === null
+  ? 'neutral'
+  : resolveFundChangeAmountTone(data.value.totals.business.netCny))
+const showLoadMore = computed(() => items.value.length < total.value)
+
+function toneClass(tone: 'positive' | 'negative' | 'neutral'): string {
+  return tone === 'positive' ? '!text-primary' : tone === 'negative' ? '!text-destructive' : ''
+}
+
+function entryTone(entry: SalesOrderFundChangeItemDto['entries'][number]): 'positive' | 'negative' {
+  return entry.direction === 'CREDIT' ? 'positive' : 'negative'
+}
+
+function reset(): void {
+  controller?.abort()
+  controller = null
+  data.value = null
+  items.value = []
+  page.value = 1
+  total.value = 0
+  loading.value = false
+  loadingMore.value = false
+  loaded.value = false
+  loadError.value = ''
+  expanded.value = new Set()
+}
+
+async function load(resetPage: boolean, targetPage: number = page.value): Promise<void> {
+  if (props.orderId === '') {
+    return
+  }
+  const requestPage = resetPage ? 1 : targetPage
+  controller?.abort()
+  const request = new AbortController()
+  controller = request
+  if (resetPage) {
+    page.value = 1
+    items.value = []
+    data.value = null
+    loaded.value = false
+    loading.value = true
+    loadingMore.value = false
+  }
+  else {
+    loadingMore.value = true
+  }
+  loadError.value = ''
+  try {
+    const response = await salesOrdersApi.fundChanges(
+      props.orderId,
+      buildFundChangeQuery(category.value, direction.value, requestPage, PAGE_SIZE),
+      request.signal,
+    )
+    if (request.signal.aborted) {
+      return
+    }
+    data.value = response.data
+    total.value = response.data.total
+    items.value = resetPage
+      ? response.data.items
+      : [...items.value, ...response.data.items]
+    page.value = requestPage
+    loaded.value = true
+  }
+  catch (failure) {
+    if (request.signal.aborted || isSalesOrderAbortError(failure)) {
+      return
+    }
+    const parsed = getSalesOrderApiFailure(failure)
+    loadError.value = parsed.requestId === undefined
+      ? parsed.message
+      : `${parsed.message}（requestId: ${parsed.requestId}）`
+  }
+  finally {
+    if (controller === request) {
+      controller = null
+      loading.value = false
+      loadingMore.value = false
+    }
+  }
+}
+
+function loadMore(): void {
+  if (!showLoadMore.value || loading.value || loadingMore.value) {
+    return
+  }
+  // 页码只在请求成功后推进；失败重试不会跳过当前页。
+  void load(false, page.value + 1)
+}
+
+function setCategory(value: FundChangeCategoryFilter): void {
+  if (category.value === value) {
+    return
+  }
+  category.value = value
+  if (props.active) {
+    void load(true)
+  }
+}
+
+function setDirection(value: FundChangeDirectionFilter): void {
+  if (direction.value === value) {
+    return
+  }
+  direction.value = value
+  if (props.active) {
+    void load(true)
+  }
+}
+
+function isExpanded(batchId: string): boolean {
+  return expanded.value.has(batchId)
+}
+
+function toggle(batchId: string): void {
+  const next = new Set(expanded.value)
+  if (next.has(batchId)) {
+    next.delete(batchId)
+  }
+  else {
+    next.add(batchId)
+  }
+  expanded.value = next
+}
+
+watch(() => props.active, (active) => {
+  if (active && !loaded.value && !loading.value) {
+    void load(true)
+  }
+  if (!active && controller !== null) {
+    controller.abort()
+    controller = null
+    loading.value = false
+    loadingMore.value = false
+  }
+}, { immediate: true })
+
+watch(() => props.orderId, () => {
+  reset()
+  if (props.active) {
+    void load(true)
+  }
+})
+
+onBeforeUnmount(reset)
+</script>
+
+<template>
+  <div class="space-y-4">
+    <FaAlert v-if="loadError" variant="destructive" :description="loadError" />
+
+    <div v-if="loading" class="space-y-3" aria-hidden="true">
+      <div class="rounded-xl bg-muted h-28 motion-safe:animate-pulse motion-reduce:animate-none" />
+      <div class="rounded-xl bg-muted h-20 motion-safe:animate-pulse motion-reduce:animate-none" />
+      <div class="rounded-xl bg-muted h-32 motion-safe:animate-pulse motion-reduce:animate-none" />
+    </div>
+
+    <template v-else-if="data">
+      <div class="gap-3 grid sm:grid-cols-2">
+        <section class="px-4 py-4 border border-primary/25 rounded-xl bg-primary/5 space-y-2">
+          <p class="qs-type-compact-label">
+            本单出单人个人账户净额
+          </p>
+          <AmountDisplay
+            :value="data.totals.personal.netCny"
+            currency="CNY"
+            :currencies="currencies"
+            :show-code="false"
+            class="!text-2xl !font-semibold"
+            :class="toneClass(personalTone)"
+          />
+          <p class="qs-type-meta flex flex-wrap gap-x-1.5 items-baseline">
+            <span>入账</span>
+            <AmountDisplay :value="data.totals.personal.inflowCny" currency="CNY" :currencies="currencies" :show-code="false" class="!text-xs" />
+            <span class="text-border">·</span>
+            <span>出账</span>
+            <AmountDisplay :value="data.totals.personal.outflowCny" currency="CNY" :currencies="currencies" :show-code="false" class="!text-xs" />
+          </p>
+          <p class="qs-type-meta leading-relaxed">
+            仅统计{{ issuerDisplayName ?? '本单出单人' }}本人账户；不含公司账户、备货采购整单付款、原单转出参考。
+            <template v-if="!data.totals.personal.hasEntries">
+              本单暂无出单人本人账户分录。
+            </template>
+          </p>
+        </section>
+
+        <section class="px-4 py-4 rounded-xl bg-muted/40 space-y-2">
+          <p class="qs-type-compact-label">
+            业务资金净额
+          </p>
+          <AmountDisplay
+            :value="data.totals.business.netCny"
+            currency="CNY"
+            :currencies="currencies"
+            :show-code="false"
+            class="!text-2xl !font-semibold"
+            :class="toneClass(businessTone)"
+          />
+          <p class="qs-type-meta flex flex-wrap gap-x-1.5 items-baseline">
+            <span>入账</span>
+            <AmountDisplay :value="data.totals.business.inflowCny" currency="CNY" :currencies="currencies" :show-code="false" class="!text-xs" />
+            <span class="text-border">·</span>
+            <span>出账</span>
+            <AmountDisplay :value="data.totals.business.outflowCny" currency="CNY" :currencies="currencies" :show-code="false" class="!text-xs" />
+          </p>
+          <p class="qs-type-meta leading-relaxed">
+            含公司账户及其他账户；不含备货采购整单付款、原单转出参考。资金口径不等同于毛利。
+          </p>
+        </section>
+      </div>
+
+      <FaAlert
+        v-if="hiddenMessage"
+        variant="default"
+        icon="i-lucide:triangle-alert"
+        :description="hiddenMessage"
+      />
+
+      <div class="space-y-2">
+        <div class="flex flex-wrap gap-1.5" role="group" aria-label="业务类别筛选">
+          <FaButton
+            v-for="option in FUND_CHANGE_CATEGORY_OPTIONS"
+            :key="option.value"
+            type="button"
+            size="sm"
+            :variant="category === option.value ? 'default' : 'outline'"
+            @click="setCategory(option.value)"
+          >
+            {{ option.label }}
+          </FaButton>
+        </div>
+        <div class="flex flex-wrap gap-1.5" role="group" aria-label="资金方向筛选">
+          <FaButton
+            v-for="option in FUND_CHANGE_DIRECTION_OPTIONS"
+            :key="option.value"
+            type="button"
+            size="sm"
+            :variant="direction === option.value ? 'default' : 'outline'"
+            @click="setDirection(option.value)"
+          >
+            {{ option.label }}
+          </FaButton>
+        </div>
+      </div>
+
+      <div class="space-y-3">
+        <article
+          v-for="item in items"
+          :key="item.batchId"
+          class="border border-border rounded-xl bg-card"
+        >
+          <div class="px-4 py-3.5 space-y-2">
+            <div class="flex flex-wrap gap-3 items-start justify-between">
+              <div class="min-w-0 space-y-1">
+                <div class="flex flex-wrap gap-1.5 items-center">
+                  <DateTimeDisplay :value="item.postedAt" class="!text-xs !text-muted-foreground" />
+                  <FaTag variant="outline" class="!text-[10px]">
+                    {{ describeFundChangeCategory(item.category) }}
+                  </FaTag>
+                  <FaTag v-if="item.sourceRole !== 'GENERAL'" variant="outline" class="!text-[10px]">
+                    {{ describeFundChangeSourceRole(item.sourceRole) }}
+                  </FaTag>
+                  <FaTag
+                    v-if="describeFundChangeReversal(item.reversalStatus)"
+                    variant="outline"
+                    class="text-amber-700 border-amber-500/30 bg-amber-500/10 !text-[10px] dark:text-amber-300"
+                  >
+                    {{ describeFundChangeReversal(item.reversalStatus) }}
+                  </FaTag>
+                </div>
+                <p class="qs-type-body-medium break-words">
+                  {{ item.summary }}
+                </p>
+                <p class="qs-type-meta min-w-0 truncate">
+                  {{ item.source?.headline ?? item.businessNo ?? item.batchNo }}
+                </p>
+              </div>
+              <div class="text-right space-y-0.5">
+                <AmountDisplay
+                  :value="item.signedAmountCny"
+                  currency="CNY"
+                  :currencies="currencies"
+                  :show-code="false"
+                  class="!text-base !font-semibold"
+                  :class="toneClass(resolveFundChangeTone(item.direction))"
+                />
+                <p class="qs-type-meta">
+                  {{ describeFundChangeDirection(item.direction) }} · {{ describeFundChangeAccountSummary(item.accountSummary) }}
+                </p>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap gap-2 items-center justify-between">
+              <p class="qs-type-meta min-w-0 truncate">
+                批次 {{ item.batchNo }}<template v-if="item.businessNo">
+                  · {{ item.businessNo }}
+                </template>
+              </p>
+              <FaButton
+                v-if="item.entries.length > 0"
+                type="button"
+                variant="ghost"
+                size="sm"
+                @click="toggle(item.batchId)"
+              >
+                {{ isExpanded(item.batchId) ? '收起账户分录' : `展开账户分录（${item.entries.length}）` }}
+              </FaButton>
+            </div>
+
+            <div v-if="isExpanded(item.batchId)" class="pt-2 border-t border-border space-y-2">
+              <div
+                v-for="entry in item.entries"
+                :key="entry.entryId"
+                class="flex flex-wrap gap-2 items-center justify-between"
+              >
+                <QsPersonDisplay
+                  v-if="entry.accountTarget === 'USER'"
+                  :display-name="entry.accountDisplayName ?? '未知用户'"
+                  :avatar-url="entry.accountAvatarUrl"
+                  size="sm"
+                />
+                <span v-else class="qs-type-description">公司账户</span>
+                <span class="flex gap-2 items-baseline">
+                  <span class="qs-type-meta">
+                    {{ entry.direction === 'CREDIT' ? '入账' : '出账' }}
+                  </span>
+                  <AmountDisplay
+                    :value="entry.amount"
+                    currency="CNY"
+                    :currencies="currencies"
+                    :show-code="false"
+                    class="!text-sm"
+                    :class="toneClass(entryTone(entry))"
+                  />
+                </span>
+              </div>
+
+              <div v-if="item.source?.details.length" class="space-y-1">
+                <p v-for="detail in item.source.details" :key="detail.label" class="qs-type-meta">
+                  {{ detail.label }}：{{ detail.value }}
+                </p>
+              </div>
+              <p v-if="item.note" class="qs-type-meta">
+                {{ item.note }}
+              </p>
+              <p v-if="item.reversalStatus !== 'NONE' && item.reversalReason" class="qs-type-meta">
+                原因：{{ item.reversalReason }}
+              </p>
+            </div>
+          </div>
+        </article>
+
+        <p v-if="items.length === 0" class="qs-type-description px-4 py-6 text-center rounded-xl bg-muted/40">
+          本单暂无资金账户变动。
+        </p>
+
+        <div v-if="showLoadMore" class="flex justify-center">
+          <FaButton type="button" variant="outline" size="sm" :loading="loadingMore" @click="loadMore">
+            加载更多
+          </FaButton>
+        </div>
+        <p v-else-if="items.length > 0" class="qs-type-meta text-center">
+          已显示全部 {{ total }} 批资金变动
+        </p>
+      </div>
+
+      <section
+        v-if="data.references.sharedPurchases.length > 0 || data.references.originTransfers.length > 0"
+        class="border border-border rounded-xl bg-card divide-border divide-y"
+      >
+        <div v-if="data.references.sharedPurchases.length > 0" class="px-4 py-3.5 space-y-2">
+          <h4 class="qs-type-compact-title">
+            备货采购整单付款（不计入本单净额）
+          </h4>
+          <div
+            v-for="reference in data.references.sharedPurchases"
+            :key="reference.purchaseOrderNo"
+            class="flex flex-wrap gap-2 items-baseline justify-between"
+          >
+            <span class="qs-type-description min-w-0 truncate">
+              {{ reference.purchaseOrderNo }}
+              <span class="qs-type-meta">· {{ reference.paymentCount }} 笔 · 最近 </span>
+              <DateTimeDisplay :value="reference.latestPaidAt" class="!text-xs !text-muted-foreground" />
+            </span>
+            <AmountDisplay :value="reference.paidAmountCny" currency="CNY" :currencies="currencies" :show-code="false" class="!text-sm" />
+          </div>
+          <p class="qs-type-meta">
+            备货采购单可能跨多个销售单共用，金额仅作参考，不计入本单任何净额。
+          </p>
+        </div>
+
+        <div v-if="data.references.originTransfers.length > 0" class="px-4 py-3.5 space-y-2">
+          <h4 class="qs-type-compact-title">
+            原单转出参考（不计入本单账户）
+          </h4>
+          <div
+            v-for="reference in data.references.originTransfers"
+            :key="reference.issuerDisplayName"
+            class="flex flex-wrap gap-2 items-baseline justify-between"
+          >
+            <span class="qs-type-description min-w-0 truncate">
+              {{ reference.issuerDisplayName }}
+              <span class="qs-type-meta">· {{ reference.count }} 笔</span>
+            </span>
+            <AmountDisplay :value="reference.amountCny" currency="CNY" :currencies="currencies" :show-code="false" class="!text-sm" />
+          </div>
+          <p class="qs-type-meta">
+            来自本单结算的分摊结果，仅展示原单出单人姓名与金额，不展示其账户流水。
+          </p>
+        </div>
+      </section>
+    </template>
+
+    <p v-else-if="!loading && !loadError" class="qs-type-description px-4 py-6 text-center rounded-xl bg-muted/40">
+      本单暂无资金账户变动。
+    </p>
+  </div>
+</template>

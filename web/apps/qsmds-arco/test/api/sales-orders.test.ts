@@ -439,3 +439,27 @@ test('编辑上下文与订单信息保存固定使用订单级接口并禁止�
     },
   ])
 })
+
+test('资金账户变更固定使用订单级只读接口、query 与 AbortSignal', async () => {
+  const calls: Call[] = []
+  const api = createSalesOrdersApi(createRecorder(calls))
+  const controller = new AbortController()
+  const query = {
+    page: 2,
+    pageSize: 20,
+    category: 'SLH_SETTLEMENT' as const,
+    direction: 'OUT' as const,
+  }
+
+  await api.fundChanges('order/1', query, controller.signal)
+
+  assert.deepEqual(calls, [{
+    method: 'get',
+    url: 'sales-orders/order%2F1/fund-changes',
+    config: {
+      errorPresentation: 'local',
+      params: query,
+      signal: controller.signal,
+    },
+  }])
+})

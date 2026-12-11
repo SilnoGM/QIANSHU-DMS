@@ -38,6 +38,10 @@ import { CreateSalesOrderRequestDto } from './dto/sales-order-create.dto'
 import { SalesOrderCloseoutDto } from './dto/sales-order-closeout.dto'
 import { SalesOrderInfoUpdateRequestDto } from './dto/sales-order-edit.dto'
 import {
+  SalesOrderFundChangeListQueryDto,
+  SalesOrderFundChangePageDto,
+} from './dto/sales-order-fund-change.dto'
+import {
   SalesOrderFulfillmentStatusRequestDto,
   SalesOrderPaymentRequestDto,
   SalesOrderPaymentTermsRequestDto,
@@ -85,6 +89,7 @@ import {
 } from './sales-order-product-edit.service'
 import { SalesOrderCommandService } from './sales-order-command.service'
 import { SalesOrderCloseoutQueryService } from './sales-order-closeout-query.service'
+import { SalesOrderFundChangeQueryService } from './sales-order-fund-change-query.service'
 import { parseSalesOrderIdempotencyKey } from './sales-order-command.normalizer'
 import { SalesOrderMutationService } from './sales-order-mutation.service'
 import { SalesOrderTerminationService } from './sales-order-termination.service'
@@ -163,6 +168,8 @@ export class SalesOrdersController {
     private readonly terminationReversal?: SalesOrderTerminationReversalService,
     @Optional()
     private readonly closeout?: SalesOrderCloseoutQueryService,
+    @Optional()
+    private readonly fundChanges?: SalesOrderFundChangeQueryService,
   ) {}
 
   @Get()
@@ -896,6 +903,38 @@ export class SalesOrdersController {
       )
     }
     return this.closeout.get(params.salesOrderId, actorUserId)
+  }
+
+  @Get(':salesOrderId/fund-changes')
+  @RequirePermissions('sales-orders:read')
+  @ApiContractResponse({ status: HttpStatus.OK, type: SalesOrderFundChangePageDto })
+  @ApiApplicationContract({
+    operationId: 'sales_orders_get_fund_changes',
+    session: 'required',
+    authorization: true,
+    badRequest: true,
+    resourceLocator: true,
+    validation: true,
+    privateNoStore: true,
+    errors: [
+      { status: 403, codes: [...COMMON_FORBIDDEN_ERRORS] },
+      { status: 404, codes: ['SALES_ORDER_NOT_FOUND'] },
+      { status: 422, codes: ['VALIDATION_FAILED'] },
+    ],
+  })
+  getFundChanges(
+    @Param() params: SalesOrderIdParamDto,
+    @Query() query: SalesOrderFundChangeListQueryDto,
+    @CurrentUserId() actorUserId: string = resolveDataScopeActor(),
+  ): Promise<SalesOrderFundChangePageDto> {
+    if (this.fundChanges === undefined) {
+      throw new ApiException(
+        HttpStatus.SERVICE_UNAVAILABLE,
+        'SALES_ORDER_FUND_CHANGES_UNAVAILABLE',
+        '资金账户变更服务不可用',
+      )
+    }
+    return this.fundChanges.get(params.salesOrderId, query, actorUserId)
   }
 
   @Patch(':salesOrderId/order-status')

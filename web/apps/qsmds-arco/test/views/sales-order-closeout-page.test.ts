@@ -17,7 +17,7 @@ test('已完成行的更多菜单提供结单核算，只读角色也有入口',
   assert.match(source, /<SalesOrderCloseoutModal[\s\S]*?v-model="closeoutModalVisible"/u)
 })
 
-test('弹窗结论先行：订单摘要与核算汇总在页签之前，明细进入四个页签', async () => {
+test('弹窗结论先行：订单摘要与核算汇总在页签之前，明细进入五个页签', async () => {
   const source = await readFile(new URL('sales-order-closeout-modal.vue', ROOT), 'utf8')
   const summaryIndex = source.indexOf('毛利（CNY，参考）')
   const tabsIndex = source.indexOf('<FaTabs')
@@ -63,6 +63,14 @@ test('结算段不重复展示整单销售额快照，金流费按整单一次�
   assert.match(source, /金流费（CNY，整单一次）/u)
   assert.match(source, /paymentFeeOnceCny/u)
   assert.match(source, /结算金额是顺联航结回的净现金/u)
+})
+
+test('结算情况之后提供资金账户变更页签，懒加载独立组件', async () => {
+  const source = await readFile(new URL('sales-order-closeout-modal.vue', ROOT), 'utf8')
+  assert.match(source, /label: '资金账户变更'/u)
+  assert.match(source, /SalesOrderFundChangeTab/u)
+  assert.match(source, /<template #funds>/u)
+  assert.match(source, /:active="activeTab === 'funds'"/u)
 })
 
 test('NTD 杂费、结算金额与台币杂费折算卡展示整行/本单归属提示', async () => {

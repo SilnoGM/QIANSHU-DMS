@@ -12,6 +12,7 @@ import type {
   SalesOrderEditContextDto,
   SalesOrderFactoryShipmentContextDto,
   SalesOrderFactoryShipmentRequestDto,
+  SalesOrderFundChangePageDto,
   SalesOrderInfoUpdateRequestDto,
   SalesOrderIssuerOptionsDto,
   SalesOrderPageDto,
@@ -24,6 +25,7 @@ import type {
   SalesOrderProductsUpdateRequestDto,
   SalesOrderProductsUpdateResultDto,
   SalesOrdersCalendarData,
+  SalesOrdersGetFundChangesData,
   SalesOrdersGetProductEditOptionsData,
   SalesOrdersListData,
   SalesOrdersProductOptionsData,
@@ -45,6 +47,7 @@ import api from '../index'
 
 export type SalesOrderListQuery = NonNullable<SalesOrdersListData['query']>
 export type SalesOrderCalendarQuery = NonNullable<SalesOrdersCalendarData['query']>
+export type SalesOrderFundChangeQuery = NonNullable<SalesOrdersGetFundChangesData['query']>
 export type SalesOrderProductOptionsQuery = NonNullable<
   SalesOrdersProductOptionsData['query']
 >
@@ -215,6 +218,15 @@ export function createSalesOrdersApi(client: AxiosInstance) {
         `sales-orders/${encodeURIComponent(salesOrderId)}/closeout`,
         { errorPresentation: 'local', signal },
       ),
+    /** 资金账户变更：按销售单归集资金批次，只读。 */
+    fundChanges: (
+      salesOrderId: string,
+      query: SalesOrderFundChangeQuery,
+      signal: AbortSignal,
+    ) => client.get<SalesOrderFundChangePageDto>(
+      `sales-orders/${encodeURIComponent(salesOrderId)}/fund-changes`,
+      { errorPresentation: 'local', params: query, signal },
+    ),
     updatePaymentTerms: (
       salesOrderId: string,
       data: SalesOrderPaymentTermsRequestDto,

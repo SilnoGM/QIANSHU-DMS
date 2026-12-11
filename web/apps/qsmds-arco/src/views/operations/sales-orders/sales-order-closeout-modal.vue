@@ -26,6 +26,7 @@ import {
   sumCloseoutCostCny,
 } from './sales-order-closeout.logic'
 import { getSalesOrderApiFailure, isSalesOrderAbortError } from './sales-order-create.logic'
+import SalesOrderFundChangeTab from './sales-order-fund-change-tab.vue'
 
 defineOptions({ name: 'SalesOrderCloseoutModal' })
 
@@ -37,7 +38,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{ 'update:modelValue': [value: boolean] }>()
 
-type CloseoutTab = 'sales' | 'purchases' | 'receipts' | 'settlements'
+type CloseoutTab = 'sales' | 'purchases' | 'receipts' | 'settlements' | 'funds'
 
 const account = useAppAccountStore()
 const data = shallowRef<SalesOrderCloseoutDto | null>(null)
@@ -95,6 +96,7 @@ const tabItems = computed(() => {
     { label: '销售情况', value: 'sales' },
     { label: '收款情况', value: 'receipts' },
     { label: '结算情况', value: 'settlements' },
+    { label: '资金账户变更', value: 'funds' },
   ]
   if (data.value?.purchases !== undefined) {
     items.splice(1, 0, { label: '采购情况', value: 'purchases' })
@@ -730,6 +732,15 @@ function close(): void {
                 </div>
               </details>
             </div>
+          </template>
+
+          <template #funds>
+            <SalesOrderFundChangeTab
+              :active="activeTab === 'funds'"
+              :currencies="currencies"
+              :issuer-display-name="data.order.issuer.displayName"
+              :order-id="data.order.id"
+            />
           </template>
         </FaTabs>
       </template>

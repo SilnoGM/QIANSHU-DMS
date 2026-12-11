@@ -45011,6 +45011,300 @@
         }
       }
     },
+    "/api/sales-orders/{salesOrderId}/fund-changes": {
+      "get": {
+        "operationId": "sales_orders_get_fund_changes",
+        "parameters": [
+          {
+            "name": "salesOrderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "pageSize",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "category",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "ALL",
+              "type": "string",
+              "enum": [
+                "ALL",
+                "RECEIPT",
+                "PURCHASE",
+                "PACKAGING",
+                "STORAGE",
+                "SLH_SETTLEMENT",
+                "SEA_EXPRESS",
+                "OTHER"
+              ]
+            }
+          },
+          {
+            "name": "direction",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "ALL",
+              "type": "string",
+              "enum": [
+                "ALL",
+                "IN",
+                "OUT"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalesOrderFundChangePageDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "sales-orders"
+        ],
+        "x-qianshu-contract": {
+          "kind": "application",
+          "authentication": true,
+          "authorization": true,
+          "resourceLocator": true,
+          "conflict": false,
+          "validation": true,
+          "session": "required",
+          "privateNoStore": true,
+          "errors": [
+            {
+              "status": 403,
+              "codes": [
+                "FORBIDDEN",
+                "PASSWORD_CHANGE_REQUIRED"
+              ]
+            },
+            {
+              "status": 404,
+              "codes": [
+                "SALES_ORDER_NOT_FOUND"
+              ]
+            },
+            {
+              "status": 422,
+              "codes": [
+                "VALIDATION_FAILED"
+              ]
+            }
+          ]
+        }
+      }
+    },
     "/api/sales-orders/{salesOrderId}/order-status": {
       "patch": {
         "operationId": "sales_orders_update_order_status",
@@ -142122,6 +142416,483 @@
           "sales",
           "receipts",
           "settlements"
+        ]
+      },
+      "SalesOrderFundChangeSourceLinkDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "id"
+        ]
+      },
+      "SalesOrderFundChangeSourceDetailDto": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "value": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "label",
+          "value"
+        ]
+      },
+      "SalesOrderFundChangeSourceDto": {
+        "type": "object",
+        "properties": {
+          "headline": {
+            "type": "string"
+          },
+          "subjectName": {
+            "type": "string",
+            "nullable": true
+          },
+          "actionLabel": {
+            "type": "string",
+            "nullable": true
+          },
+          "documentNo": {
+            "type": "string",
+            "nullable": true
+          },
+          "link": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SalesOrderFundChangeSourceLinkDto"
+              }
+            ]
+          },
+          "details": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SalesOrderFundChangeSourceDetailDto"
+            }
+          }
+        },
+        "required": [
+          "headline",
+          "subjectName",
+          "actionLabel",
+          "documentNo",
+          "link",
+          "details"
+        ]
+      },
+      "SalesOrderFundChangeEntryDto": {
+        "type": "object",
+        "properties": {
+          "entryId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "lineNo": {
+            "type": "integer"
+          },
+          "accountTarget": {
+            "type": "string",
+            "enum": [
+              "USER",
+              "COMPANY"
+            ]
+          },
+          "accountDisplayName": {
+            "type": "string",
+            "nullable": true
+          },
+          "accountAvatarUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "direction": {
+            "type": "string",
+            "enum": [
+              "CREDIT",
+              "DEBIT"
+            ]
+          },
+          "amount": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "entryId",
+          "lineNo",
+          "accountTarget",
+          "accountDisplayName",
+          "accountAvatarUrl",
+          "direction",
+          "amount"
+        ]
+      },
+      "SalesOrderFundChangeItemDto": {
+        "type": "object",
+        "properties": {
+          "batchId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "batchNo": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "RECEIPT",
+              "PURCHASE",
+              "PACKAGING",
+              "STORAGE",
+              "SLH_SETTLEMENT",
+              "SEA_EXPRESS",
+              "OTHER"
+            ]
+          },
+          "sourceRole": {
+            "type": "string",
+            "enum": [
+              "CURRENT_ORDER",
+              "ORIGIN_ORDER",
+              "COMPANY",
+              "GENERAL"
+            ]
+          },
+          "summary": {
+            "type": "string"
+          },
+          "businessNo": {
+            "type": "string",
+            "nullable": true
+          },
+          "postedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "businessOccurredAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "signedAmountCny": {
+            "type": "string",
+            "description": "有符号 CNY 金额，正数入账、负数出账。"
+          },
+          "direction": {
+            "type": "string",
+            "enum": [
+              "IN",
+              "OUT",
+              "NONE"
+            ]
+          },
+          "accountSummary": {
+            "type": "string",
+            "enum": [
+              "CURRENT_ISSUER",
+              "COMPANY_ONLY",
+              "CURRENT_AND_COMPANY",
+              "OTHER_ACCOUNT"
+            ]
+          },
+          "reversalStatus": {
+            "type": "string",
+            "enum": [
+              "NONE",
+              "REVERSED",
+              "REVERSAL"
+            ]
+          },
+          "reversalReason": {
+            "type": "string",
+            "nullable": true
+          },
+          "source": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SalesOrderFundChangeSourceDto"
+              }
+            ]
+          },
+          "entries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SalesOrderFundChangeEntryDto"
+            }
+          },
+          "note": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "batchId",
+          "batchNo",
+          "category",
+          "sourceRole",
+          "summary",
+          "businessNo",
+          "postedAt",
+          "businessOccurredAt",
+          "signedAmountCny",
+          "direction",
+          "accountSummary",
+          "reversalStatus",
+          "reversalReason",
+          "source",
+          "entries",
+          "note"
+        ]
+      },
+      "SalesOrderFundChangeSideTotalsDto": {
+        "type": "object",
+        "properties": {
+          "inflowCny": {
+            "type": "string"
+          },
+          "outflowCny": {
+            "type": "string"
+          },
+          "netCny": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "inflowCny",
+          "outflowCny",
+          "netCny"
+        ]
+      },
+      "SalesOrderFundChangePersonalTotalsDto": {
+        "type": "object",
+        "properties": {
+          "inflowCny": {
+            "type": "string"
+          },
+          "outflowCny": {
+            "type": "string"
+          },
+          "netCny": {
+            "type": "string"
+          },
+          "hasEntries": {
+            "type": "boolean",
+            "description": "是否存在本单出单人 USER 分录。"
+          }
+        },
+        "required": [
+          "inflowCny",
+          "outflowCny",
+          "netCny",
+          "hasEntries"
+        ]
+      },
+      "SalesOrderFundChangeTotalsDto": {
+        "type": "object",
+        "properties": {
+          "business": {
+            "description": "全部批次分录合计，含公司及其他账户。",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SalesOrderFundChangeSideTotalsDto"
+              }
+            ]
+          },
+          "personal": {
+            "description": "仅本单出单人 USER 分录。",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SalesOrderFundChangePersonalTotalsDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "business",
+          "personal"
+        ]
+      },
+      "SalesOrderFundChangeCategoryCountsDto": {
+        "type": "object",
+        "properties": {
+          "RECEIPT": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "PURCHASE": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "PACKAGING": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "STORAGE": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "SLH_SETTLEMENT": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "SEA_EXPRESS": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "OTHER": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "RECEIPT",
+          "PURCHASE",
+          "PACKAGING",
+          "STORAGE",
+          "SLH_SETTLEMENT",
+          "SEA_EXPRESS",
+          "OTHER"
+        ]
+      },
+      "SalesOrderFundChangeSharedPurchaseReferenceDto": {
+        "type": "object",
+        "properties": {
+          "purchaseOrderNo": {
+            "type": "string"
+          },
+          "paidAmountCny": {
+            "type": "string"
+          },
+          "paymentCount": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "latestPaidAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "purchaseOrderNo",
+          "paidAmountCny",
+          "paymentCount",
+          "latestPaidAt"
+        ]
+      },
+      "SalesOrderFundChangeOriginTransferReferenceDto": {
+        "type": "object",
+        "properties": {
+          "issuerDisplayName": {
+            "type": "string"
+          },
+          "amountCny": {
+            "type": "string"
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "issuerDisplayName",
+          "amountCny",
+          "count"
+        ]
+      },
+      "SalesOrderFundChangeReferencesDto": {
+        "type": "object",
+        "properties": {
+          "sharedPurchases": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SalesOrderFundChangeSharedPurchaseReferenceDto"
+            }
+          },
+          "originTransfers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SalesOrderFundChangeOriginTransferReferenceDto"
+            }
+          }
+        },
+        "required": [
+          "sharedPurchases",
+          "originTransfers"
+        ]
+      },
+      "SalesOrderFundChangePageDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SalesOrderFundChangeItemDto"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "pageSize": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "当前筛选下的批次数。"
+          },
+          "totals": {
+            "$ref": "#/components/schemas/SalesOrderFundChangeTotalsDto"
+          },
+          "categoryCounts": {
+            "description": "全量批次按类别计数，不受当前筛选影响。",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SalesOrderFundChangeCategoryCountsDto"
+              }
+            ]
+          },
+          "hiddenCategories": {
+            "type": "array",
+            "description": "因缺少源域权限而未展示的类别。",
+            "items": {
+              "type": "string",
+              "enum": [
+                "RECEIPT",
+                "PURCHASE",
+                "PACKAGING",
+                "STORAGE",
+                "SLH_SETTLEMENT",
+                "SEA_EXPRESS",
+                "OTHER"
+              ]
+            }
+          },
+          "references": {
+            "$ref": "#/components/schemas/SalesOrderFundChangeReferencesDto"
+          }
+        },
+        "required": [
+          "items",
+          "page",
+          "pageSize",
+          "total",
+          "totals",
+          "categoryCounts",
+          "hiddenCategories",
+          "references"
         ]
       },
       "SalesOrderStatusRequestDto": {
