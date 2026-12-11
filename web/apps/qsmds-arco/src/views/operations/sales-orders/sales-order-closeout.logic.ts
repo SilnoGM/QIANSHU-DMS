@@ -3,6 +3,7 @@ import type {
   SalesOrderCloseoutProfitDto,
   SalesOrderCloseoutSalesDto,
   SalesOrderCloseoutSettlementDto,
+  SalesOrderCloseoutSettlementsAttributionDto,
 } from '@/api/generated/types.gen'
 import Decimal from 'decimal.js'
 
@@ -174,6 +175,168 @@ export function sumCloseoutCostCny(profit: SalesOrderCloseoutProfitDto): string 
     .plus(profit.freightPayableCny)
     .plus(profit.paymentFeeCny)
   return (profit.convertible ? total.plus(profit.ntdSurchargeCny) : total).toFixed(2)
+}
+
+export type CloseoutAttributionHintPart
+  = | { readonly kind: 'text', readonly text: string }
+    | { readonly kind: 'amount', readonly value: string, readonly currency: 'TWD' | 'CNY' }
+
+export interface CloseoutAttributionHint {
+  readonly parts: readonly CloseoutAttributionHintPart[]
+  readonly tone: 'neutral' | 'warning'
+}
+
+function isNonZeroAmount(value: string | null | undefined): boolean {
+  return value != null && !new Decimal(value).isZero()
+}
+
+/**
+ * NTD 杂费卡片下的归属提示：整行金额保持父级口径，只解释本单/原单/公司/旧记录的拆分。
+ * 不参与任何金额计算，避免把展示提示变成新的财务口径。
+ */
+export function buildNtdAttributionHint(
+  attribution: SalesOrderCloseoutSettlementsAttributionDto | undefined,
+): CloseoutAttributionHint | null {
+  if (attribution === undefined) {
+    return null
+  }
+  const { ntd } = attribution
+  const hasSplit = isNonZeroAmount(ntd.originTwd)
+    || isNonZeroAmount(ntd.companyTwd)
+    || isNonZeroAmount(ntd.legacyTwd)
+  if (!hasSplit) {
+    return {
+      parts: [
+        { kind: 'text', text: '整行 = 本单 ' },
+        { kind: 'amount', value: ntd.totalTwd, currency: 'TWD' },
+      ],
+      tone: 'neutral',
+    }
+  }
+  const parts: CloseoutAttributionHintPart[] = [
+    { kind: 'text', text: '整行 ' },
+    { kind: 'amount', value: ntd.totalTwd, currency: 'TWD' },
+    { kind: 'text', text: ' · 本单 ' },
+    { kind: 'amount', value: ntd.currentTwd, currency: 'TWD' },
+  ]
+  if (isNonZeroAmount(ntd.originTwd)) {
+    const names = ntd.originIssuers.map(row => row.displayName).join('、')
+    parts.push(
+      { kind: 'text', text: names === '' ? ' · 原单 ' : ` · 原单 ${names} ` },
+      { kind: 'amount', value: ntd.originTwd, currency: 'TWD' },
+      { kind: 'text', text: '（应转出）' },
+    )
+  }
+  if (isNonZeroAmount(ntd.companyTwd)) {
+    parts.push(
+      { kind: 'text', text: ' · 公司 ' },
+      { kind: 'amount', value: ntd.companyTwd, currency: 'TWD' },
+    )
+  }
+  if (isNonZeroAmount(ntd.legacyTwd)) {
+    parts.push(
+      { kind: 'text', text: ` · 未分摊旧记录${ntd.legacyCount > 0 ? `（${ntd.legacyCount} 条）` : ''} ` },
+      { kind: 'amount', value: ntd.legacyTwd, currency: 'TWD' },
+    )
+  }
+  return { parts, tone: 'warning' }
+}
+
+/** 结算金额卡片下的归属提示：整行净现金、本单应入账、原单应转出。 */
+export function buildSettlementAmountAttributionHint(
+  attribution: SalesOrderCloseoutSettlementsAttributionDto | undefined,
+): CloseoutAttributionHint | null {
+  if (attribution === undefined) {
+    return null
+  }
+  const { settlementAmount } = attribution
+  const hasSplit = isNonZeroAmount(settlementAmount.originCny)
+    || isNonZeroAmount(settlementAmount.companyCny)
+    || isNonZeroAmount(settlementAmount.legacyCny)
+  if (!hasSplit) {
+    return {
+      parts: [
+        { kind: 'text', text: '整行 = 本单 ' },
+        { kind: 'amount', value: settlementAmount.totalCny, currency: 'CNY' },
+      ],
+      tone: 'neutral',
+    }
+  }
+  const parts: CloseoutAttributionHintPart[] = [
+    { kind: 'text', text: '整行 ' },
+    { kind: 'amount', value: settlementAmount.totalCny, currency: 'CNY' },
+    { kind: 'text', text: ' · 本单应入账 ' },
+    { kind: 'amount', value: settlementAmount.currentCny, currency: 'CNY' },
+  ]
+  if (isNonZeroAmount(settlementAmount.originCny)) {
+    parts.push(
+      { kind: 'text', text: ' · 原单应转出 ' },
+      { kind: 'amount', value: settlementAmount.originCny, currency: 'CNY' },
+    )
+  }
+  if (isNonZeroAmount(settlementAmount.companyCny)) {
+    parts.push(
+      { kind: 'text', text: ' · 公司承担 ' },
+      { kind: 'amount', value: settlementAmount.companyCny, currency: 'CNY' },
+    )
+  }
+  if (isNonZeroAmount(settlementAmount.legacyCny)) {
+    parts.push(
+      { kind: 'text', text: ` · 未分摊旧记录${settlementAmount.legacyCount > 0 ? `（${settlementAmount.legacyCount} 条）` : ''} ` },
+      { kind: 'amount', value: settlementAmount.legacyCny, currency: 'CNY' },
+    )
+  }
+  return { parts, tone: 'warning' }
+}
+
+/** 汇总卡「台币杂费（折算）」下的小字：整行口径里有多少属于原单/公司/旧记录。 */
+export function buildSurchargeCnyHint(
+  attribution: SalesOrderCloseoutSettlementsAttributionDto | undefined,
+  profit: Pick<SalesOrderCloseoutProfitDto, 'convertible'>,
+): CloseoutAttributionHint | null {
+  if (attribution === undefined || !profit.convertible) {
+    return null
+  }
+  const { ntd } = attribution
+  if (ntd.totalCny === null || ntd.currentCny === null) {
+    return null
+  }
+  const hasSplit = isNonZeroAmount(ntd.originCny)
+    || isNonZeroAmount(ntd.companyCny)
+    || isNonZeroAmount(ntd.legacyCny)
+  if (!hasSplit) {
+    return {
+      parts: [{ kind: 'text', text: '整行 = 本单' }],
+      tone: 'neutral',
+    }
+  }
+  const parts: CloseoutAttributionHintPart[] = [{ kind: 'text', text: '整行，含' }]
+  const originCny = ntd.originCny
+  const companyCny = ntd.companyCny
+  const legacyCny = ntd.legacyCny
+  if (originCny !== null && isNonZeroAmount(originCny)) {
+    parts.push(
+      { kind: 'text', text: '原单 ' },
+      { kind: 'amount', value: originCny, currency: 'CNY' },
+    )
+  }
+  if (companyCny !== null && isNonZeroAmount(companyCny)) {
+    parts.push(
+      { kind: 'text', text: '公司 ' },
+      { kind: 'amount', value: companyCny, currency: 'CNY' },
+    )
+  }
+  if (legacyCny !== null && isNonZeroAmount(legacyCny)) {
+    parts.push(
+      { kind: 'text', text: '未分摊旧记录 ' },
+      { kind: 'amount', value: legacyCny, currency: 'CNY' },
+    )
+  }
+  parts.push(
+    { kind: 'text', text: ' · 本单 ' },
+    { kind: 'amount', value: ntd.currentCny, currency: 'CNY' },
+  )
+  return { parts, tone: 'warning' }
 }
 
 export type CloseoutAmountTone = 'positive' | 'negative' | 'neutral'

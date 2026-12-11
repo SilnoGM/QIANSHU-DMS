@@ -64,3 +64,13 @@ test('结算段不重复展示整单销售额快照，金流费按整单一次�
   assert.match(source, /paymentFeeOnceCny/u)
   assert.match(source, /结算金额是顺联航结回的净现金/u)
 })
+
+test('NTD 杂费、结算金额与台币杂费折算卡展示整行/本单归属提示', async () => {
+  const source = await readFile(new URL('sales-order-closeout-modal.vue', ROOT), 'utf8')
+  assert.match(source, /buildNtdAttributionHint/u)
+  assert.match(source, /buildSettlementAmountAttributionHint/u)
+  assert.match(source, /buildSurchargeCnyHint/u)
+  assert.match(source, /ntdAttributionHint/u)
+  assert.match(source, /settlementAttributionHint/u)
+  assert.match(source, /surchargeCnyHint/u)
+})

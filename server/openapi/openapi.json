@@ -141831,6 +141831,145 @@
           "settlementAmountCny"
         ]
       },
+      "SalesOrderCloseoutNtdAttributionIssuerDto": {
+        "type": "object",
+        "properties": {
+          "displayName": {
+            "type": "string"
+          },
+          "amountTwd": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "displayName",
+          "amountTwd"
+        ]
+      },
+      "SalesOrderCloseoutNtdAttributionDto": {
+        "type": "object",
+        "properties": {
+          "totalTwd": {
+            "type": "string",
+            "description": "整行 NTD 杂费合计（TWD），等于父级合计。"
+          },
+          "currentTwd": {
+            "type": "string",
+            "description": "本单承担（TWD）。"
+          },
+          "originTwd": {
+            "type": "string",
+            "description": "原单承担（TWD），对当前单是应转出。"
+          },
+          "companyTwd": {
+            "type": "string",
+            "description": "公司承担（TWD）。"
+          },
+          "legacyTwd": {
+            "type": "string",
+            "description": "无分摊快照或快照残差的未分摊金额（TWD）。"
+          },
+          "totalCny": {
+            "type": "string",
+            "nullable": true,
+            "description": "整行 NTD 按结算汇率折算的 CNY；不可折算时为 null。"
+          },
+          "currentCny": {
+            "type": "string",
+            "nullable": true
+          },
+          "originCny": {
+            "type": "string",
+            "nullable": true
+          },
+          "companyCny": {
+            "type": "string",
+            "nullable": true
+          },
+          "legacyCny": {
+            "type": "string",
+            "nullable": true
+          },
+          "originIssuers": {
+            "description": "原单出单人维度的 NTD 合计。",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SalesOrderCloseoutNtdAttributionIssuerDto"
+            }
+          },
+          "legacyCount": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "无快照或存在归属残差的有效结算行数。"
+          }
+        },
+        "required": [
+          "totalTwd",
+          "currentTwd",
+          "originTwd",
+          "companyTwd",
+          "legacyTwd",
+          "totalCny",
+          "currentCny",
+          "originCny",
+          "companyCny",
+          "legacyCny",
+          "originIssuers",
+          "legacyCount"
+        ]
+      },
+      "SalesOrderCloseoutSettlementAmountAttributionDto": {
+        "type": "object",
+        "properties": {
+          "totalCny": {
+            "type": "string",
+            "description": "整行结算金额（CNY），等于父级合计。"
+          },
+          "currentCny": {
+            "type": "string",
+            "description": "本单应入账（CNY）。"
+          },
+          "originCny": {
+            "type": "string",
+            "description": "原单应转出（CNY），负数表示从本单转出。"
+          },
+          "companyCny": {
+            "type": "string",
+            "description": "公司承担（CNY）。"
+          },
+          "legacyCny": {
+            "type": "string",
+            "description": "未分摊旧记录金额（CNY）。"
+          },
+          "legacyCount": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "totalCny",
+          "currentCny",
+          "originCny",
+          "companyCny",
+          "legacyCny",
+          "legacyCount"
+        ]
+      },
+      "SalesOrderCloseoutSettlementsAttributionDto": {
+        "type": "object",
+        "properties": {
+          "ntd": {
+            "$ref": "#/components/schemas/SalesOrderCloseoutNtdAttributionDto"
+          },
+          "settlementAmount": {
+            "$ref": "#/components/schemas/SalesOrderCloseoutSettlementAmountAttributionDto"
+          }
+        },
+        "required": [
+          "ntd",
+          "settlementAmount"
+        ]
+      },
       "SalesOrderCloseoutSettlementsDto": {
         "type": "object",
         "properties": {
@@ -141841,10 +141980,18 @@
             }
           },
           "totals": {
-            "description": "仅累计 ACTIVE 行。",
+            "description": "仅累计 ACTIVE 行，保持整行/父级口径。",
             "allOf": [
               {
                 "$ref": "#/components/schemas/SalesOrderCloseoutSettlementTotalsDto"
+              }
+            ]
+          },
+          "attribution": {
+            "description": "按入账分摊快照给出的归属提示；不参与毛利计算。",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SalesOrderCloseoutSettlementsAttributionDto"
               }
             ]
           },
@@ -141860,6 +142007,7 @@
         "required": [
           "items",
           "totals",
+          "attribution",
           "supersededCount",
           "paymentFeeOnceCny"
         ]

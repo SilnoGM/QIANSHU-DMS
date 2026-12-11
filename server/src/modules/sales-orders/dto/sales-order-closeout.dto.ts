@@ -187,11 +187,62 @@ export class SalesOrderCloseoutSettlementTotalsDto {
   @ApiProperty({ type: 'string' }) readonly settlementAmountCny!: string
 }
 
+export class SalesOrderCloseoutNtdAttributionIssuerDto {
+  @ApiProperty({ type: 'string' }) readonly displayName!: string
+  @ApiProperty({ type: 'string' }) readonly amountTwd!: string
+}
+
+export class SalesOrderCloseoutNtdAttributionDto {
+  @ApiProperty({ type: 'string', description: '整行 NTD 杂费合计（TWD），等于父级合计。' })
+  readonly totalTwd!: string
+  @ApiProperty({ type: 'string', description: '本单承担（TWD）。' })
+  readonly currentTwd!: string
+  @ApiProperty({ type: 'string', description: '原单承担（TWD），对当前单是应转出。' })
+  readonly originTwd!: string
+  @ApiProperty({ type: 'string', description: '公司承担（TWD）。' })
+  readonly companyTwd!: string
+  @ApiProperty({ type: 'string', description: '无分摊快照或快照残差的未分摊金额（TWD）。' })
+  readonly legacyTwd!: string
+  @ApiProperty({ type: 'string', nullable: true, description: '整行 NTD 按结算汇率折算的 CNY；不可折算时为 null。' })
+  readonly totalCny!: string | null
+  @ApiProperty({ type: 'string', nullable: true }) readonly currentCny!: string | null
+  @ApiProperty({ type: 'string', nullable: true }) readonly originCny!: string | null
+  @ApiProperty({ type: 'string', nullable: true }) readonly companyCny!: string | null
+  @ApiProperty({ type: 'string', nullable: true }) readonly legacyCny!: string | null
+  @ApiProperty({ type: () => [SalesOrderCloseoutNtdAttributionIssuerDto], description: '原单出单人维度的 NTD 合计。' })
+  readonly originIssuers!: readonly SalesOrderCloseoutNtdAttributionIssuerDto[]
+  @ApiProperty({ type: 'integer', minimum: 0, description: '无快照或存在归属残差的有效结算行数。' })
+  readonly legacyCount!: number
+}
+
+export class SalesOrderCloseoutSettlementAmountAttributionDto {
+  @ApiProperty({ type: 'string', description: '整行结算金额（CNY），等于父级合计。' })
+  readonly totalCny!: string
+  @ApiProperty({ type: 'string', description: '本单应入账（CNY）。' })
+  readonly currentCny!: string
+  @ApiProperty({ type: 'string', description: '原单应转出（CNY），负数表示从本单转出。' })
+  readonly originCny!: string
+  @ApiProperty({ type: 'string', description: '公司承担（CNY）。' })
+  readonly companyCny!: string
+  @ApiProperty({ type: 'string', description: '未分摊旧记录金额（CNY）。' })
+  readonly legacyCny!: string
+  @ApiProperty({ type: 'integer', minimum: 0 }) readonly legacyCount!: number
+}
+
+export class SalesOrderCloseoutSettlementsAttributionDto {
+  @ApiProperty({ type: () => SalesOrderCloseoutNtdAttributionDto })
+  readonly ntd!: SalesOrderCloseoutNtdAttributionDto
+  @ApiProperty({ type: () => SalesOrderCloseoutSettlementAmountAttributionDto })
+  readonly settlementAmount!: SalesOrderCloseoutSettlementAmountAttributionDto
+}
+
 export class SalesOrderCloseoutSettlementsDto {
   @ApiProperty({ type: () => [SalesOrderCloseoutSettlementDto] })
   readonly items!: readonly SalesOrderCloseoutSettlementDto[]
-  @ApiProperty({ type: () => SalesOrderCloseoutSettlementTotalsDto, description: '仅累计 ACTIVE 行。' })
+  @ApiProperty({ type: () => SalesOrderCloseoutSettlementTotalsDto, description: '仅累计 ACTIVE 行，保持整行/父级口径。' })
   readonly totals!: SalesOrderCloseoutSettlementTotalsDto
+  @ApiProperty({ type: () => SalesOrderCloseoutSettlementsAttributionDto, description: '按入账分摊快照给出的归属提示；不参与毛利计算。' })
+  readonly attribution!: SalesOrderCloseoutSettlementsAttributionDto
   @ApiProperty({ type: 'integer', minimum: 0 }) readonly supersededCount!: number
   @ApiProperty({ type: 'string', description: '整单只计提一次的金流费（CNY）；不可与逐行费用相加。' })
   readonly paymentFeeOnceCny!: string

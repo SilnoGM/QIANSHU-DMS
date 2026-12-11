@@ -26,13 +26,18 @@ import type {
   SalesOrderCloseoutShipmentDto,
 } from './dto/sales-order-closeout.dto'
 import {
+  buildCloseoutSettlementAttribution,
   computeCloseoutProfit,
   computePartCost,
   resolveCloseoutRate,
   resolvePaymentFeeOnceCny,
   sumActiveSettlementTotals,
+  type CloseoutRateResolution,
   type CloseoutSettlementAmountSource,
+  type CloseoutSettlementAttributionPartySource,
 } from './sales-order-closeout.logic'
+import { readAllocationSnapshot } from '../slh-reconciliation-batches/slh-reconciliation-allocation.logic'
+import { loadSettlementAllocationPartyIssuers } from '../slh-reconciliation-batches/slh-reconciliation-settlement-party-issuer'
 
 const Decimal = Prisma.Decimal
 
@@ -120,6 +125,7 @@ const SETTLEMENT_SELECT = {
   paymentFeeAmountCny: true,
   foreignUnitsPerCny: true,
   rateSource: true,
+  allocationSnapshot: true,
   createdAt: true,
 } satisfies Prisma.SlhReconciliationSettlementSelect
 
@@ -196,6 +202,23 @@ export class SalesOrderCloseoutQueryService {
     const activeSettlements = settlementItems.filter(row => row.status === 'ACTIVE')
     const settlementTotals = sumActiveSettlementTotals(settlementSources)
     const paymentFeeOnceCny = resolvePaymentFeeOnceCny(settlementSources)
+    // 归属提示与毛利共用同一次汇率解析，保证页面上的 NTD 折算小字与父级毛利同口径。
+    const rateResolution = resolveCloseoutRate(settlementSources)
+    const attributionIssuers = await loadSettlementAllocationPartyIssuers(
+      this.prisma,
+      settlements.map(row => row.allocationSnapshot),
+    )
+    const attribution = buildCloseoutSettlementAttribution(
+      settlements.map(row => ({
+        status: row.status,
+        ntdSurchargeAmountTwd: fixed(row.ntdSurchargeAmountTwd),
+        settlementAmountCny: fixed(row.settlementAmountCny),
+        parties: mapSettlementAttributionParties(row.allocationSnapshot, attributionIssuers),
+      })),
+      order.currencyCode === 'TWD' && rateResolution.convertible
+        ? rateResolution.rate
+        : null,
+    )
 
     return {
       order: mapOrder(order),
@@ -205,6 +228,7 @@ export class SalesOrderCloseoutQueryService {
       settlements: {
         items: settlementItems,
         totals: settlementTotals,
+        attribution,
         supersededCount: settlementItems.length - activeSettlements.length,
         paymentFeeOnceCny,
       },
@@ -214,9 +238,9 @@ export class SalesOrderCloseoutQueryService {
             closeout: this.buildProfit(
               order,
               purchases,
-              settlementSources,
               settlementTotals,
               paymentFeeOnceCny,
+              rateResolution,
             ),
           }),
     } satisfies SalesOrderCloseoutDto
@@ -412,9 +436,9 @@ export class SalesOrderCloseoutQueryService {
   private buildProfit(
     order: SalesOrderCloseoutRow,
     purchases: SalesOrderCloseoutPurchasesDto,
-    settlements: readonly CloseoutSettlementAmountSource[],
     settlementTotals: SalesOrderCloseoutSettlementsDto['totals'],
     paymentFeeOnceCny: string,
+    rateResolution: CloseoutRateResolution,
   ): SalesOrderCloseoutProfitDto {
     const empty: SalesOrderCloseoutProfitDto = {
       convertible: false,
@@ -433,9 +457,8 @@ export class SalesOrderCloseoutQueryService {
     if (order.currencyCode !== 'TWD') {
       return { ...empty, rateNote: 'NON_TWD_ORDER' }
     }
-    const resolution = resolveCloseoutRate(settlements)
-    if (!resolution.convertible || resolution.rate === null) {
-      return { ...empty, rateNote: resolution.note ?? 'NO_SETTLEMENT_RATE' }
+    if (!rateResolution.convertible || rateResolution.rate === null) {
+      return { ...empty, rateNote: rateResolution.note ?? 'NO_SETTLEMENT_RATE' }
     }
     const profit = computeCloseoutProfit({
       agreedTotalAmount: order.agreedTotalAmount.toFixed(2),
@@ -444,14 +467,14 @@ export class SalesOrderCloseoutQueryService {
       freightPayableCny: settlementTotals.payableAmountCny,
       ntdSurchargeAmountTwd: settlementTotals.ntdSurchargeAmountTwd,
       paymentFeeCny: paymentFeeOnceCny,
-      rate: resolution.rate,
+      rate: rateResolution.rate,
     })
     return {
       ...empty,
       convertible: true,
-      rateNote: resolution.note,
-      rate: resolution.rate,
-      rateSource: resolution.rateSource,
+      rateNote: rateResolution.note,
+      rate: rateResolution.rate,
+      rateSource: rateResolution.rateSource,
       revenueCny: profit.revenueCny,
       ntdSurchargeCny: profit.ntdSurchargeCny,
       grossProfitCny: profit.grossProfitCny,
@@ -530,4 +553,24 @@ function mapSettlement(row: SettlementRow): SalesOrderCloseoutSettlementDto {
     rateSource: row.rateSource,
     createdAt: row.createdAt.toISOString(),
   }
+}
+
+function mapSettlementAttributionParties(
+  snapshot: Prisma.JsonValue,
+  issuers: ReadonlyMap<string, { readonly displayName: string, readonly avatarUrl: string | null }>,
+): CloseoutSettlementAttributionPartySource[] | null {
+  const allocation = readAllocationSnapshot(snapshot)
+  if (allocation === null) {
+    return null
+  }
+  return allocation.parties.map(party => ({
+    target: party.target,
+    salesOrderId: party.salesOrderId,
+    salesOrderNo: party.salesOrderNo,
+    issuerDisplayName: party.salesOrderId === null
+      ? null
+      : issuers.get(party.salesOrderId)?.displayName ?? null,
+    ntdSurchargeAmountTwd: party.ntdSurchargeAmountTwd,
+    settlementAmountCny: party.settlementAmountCny,
+  }))
 }

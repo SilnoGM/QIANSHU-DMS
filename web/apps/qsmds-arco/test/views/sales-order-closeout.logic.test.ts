@@ -2,6 +2,7 @@ import type {
   SalesOrderCloseoutPaymentDto,
   SalesOrderCloseoutProfitDto,
   SalesOrderCloseoutSettlementDto,
+  SalesOrderCloseoutSettlementsAttributionDto,
 } from '../../src/api/generated/types.gen'
 import assert from 'node:assert/strict'
 // eslint-disable-next-line test/no-import-node-test -- 结单核算弹窗展示口径使用 Node.js 内置 runner。
@@ -9,7 +10,10 @@ import test from 'node:test'
 
 import {
   buildCloseoutCostRows,
+  buildNtdAttributionHint,
+  buildSettlementAmountAttributionHint,
   buildSettlementAmountRows,
+  buildSurchargeCnyHint,
   describePaymentOrigin,
   describeRateNote,
   describeRateSource,
@@ -156,4 +160,106 @@ test('折算原因与来源使用业务文案，未知码原样透出', () => {
   assert.equal(describeRateSource(null), '混合来源')
   assert.equal(describePaymentOrigin('REVIEWED'), '表外水单')
   assert.equal(describePaymentOrigin('SEA_EXPRESS_COD_SETTLEMENT'), '海快代收')
+})
+
+function attribution(overrides: {
+  ntd?: Partial<SalesOrderCloseoutSettlementsAttributionDto['ntd']>
+  settlementAmount?: Partial<SalesOrderCloseoutSettlementsAttributionDto['settlementAmount']>
+} = {}): SalesOrderCloseoutSettlementsAttributionDto {
+  return {
+    ntd: {
+      totalTwd: '2700.00',
+      currentTwd: '1000.00',
+      originTwd: '1700.00',
+      companyTwd: '0.00',
+      legacyTwd: '0.00',
+      totalCny: '519.23',
+      currentCny: '192.31',
+      originCny: '326.92',
+      companyCny: '0.00',
+      legacyCny: '0.00',
+      originIssuers: [{ displayName: '王扬磊', amountTwd: '1700.00' }],
+      legacyCount: 0,
+      ...overrides.ntd,
+    },
+    settlementAmount: {
+      totalCny: '12092.77',
+      currentCny: '12419.69',
+      originCny: '-326.92',
+      companyCny: '0.00',
+      legacyCny: '0.00',
+      legacyCount: 0,
+      ...overrides.settlementAmount,
+    },
+  }
+}
+
+function hintText(hint: ReturnType<typeof buildNtdAttributionHint>): string {
+  return hint === null
+    ? ''
+    : hint.parts.map(part => part.kind === 'text' ? part.text : `${part.value} ${part.currency}`).join('')
+}
+
+test('NTD 杂费提示区分整行、本单和原单出单人，并标出应转出', () => {
+  const hint = buildNtdAttributionHint(attribution())
+  assert.equal(hint?.tone, 'warning')
+  const text = hintText(hint)
+  assert.match(text, /整行 2700\.00 TWD/u)
+  assert.match(text, /本单 1000\.00 TWD/u)
+  assert.match(text, /原单 王扬磊 1700\.00 TWD/u)
+  assert.match(text, /应转出/u)
+})
+
+test('NTD 无拆分时提示整行与本单一致，不制造额外告警', () => {
+  const hint = buildNtdAttributionHint(attribution({
+    ntd: {
+      currentTwd: '2700.00',
+      originTwd: '0.00',
+      originCny: '0.00',
+      originIssuers: [],
+    },
+  }))
+  assert.equal(hint?.tone, 'neutral')
+  assert.match(hintText(hint), /整行 = 本单/u)
+})
+
+test('NTD 无快照旧记录标记未分摊，不冒充本单承担', () => {
+  const hint = buildNtdAttributionHint(attribution({
+    ntd: {
+      currentTwd: '0.00',
+      originTwd: '0.00',
+      originCny: '0.00',
+      originIssuers: [],
+      legacyTwd: '2700.00',
+      legacyCny: '519.23',
+      legacyCount: 1,
+    },
+  }))
+  assert.equal(hint?.tone, 'warning')
+  assert.match(hintText(hint), /未分摊旧记录/u)
+})
+
+test('结算金额提示给出整行、本单应入账和原单应转出', () => {
+  const hint = buildSettlementAmountAttributionHint(attribution())
+  assert.equal(hint?.tone, 'warning')
+  const text = hintText(hint)
+  assert.match(text, /整行 12092\.77 CNY/u)
+  assert.match(text, /本单应入账 12419\.69 CNY/u)
+  assert.match(text, /原单应转出 -326\.92 CNY/u)
+})
+
+test('台币杂费折算小字给出整行含原单与本单实际承担', () => {
+  const hint = buildSurchargeCnyHint(attribution(), { convertible: true })
+  assert.equal(hint?.tone, 'warning')
+  const text = hintText(hint)
+  assert.match(text, /整行，含原单 326\.92 CNY/u)
+  assert.match(text, /本单 192\.31 CNY/u)
+})
+
+test('不可折算或缺少人民币口径时不显示台币杂费折算小字', () => {
+  assert.equal(buildSurchargeCnyHint(attribution(), { convertible: false }), null)
+  assert.equal(buildSurchargeCnyHint(
+    attribution({ ntd: { currentCny: null, originCny: null } }),
+    { convertible: true },
+  ), null)
 })

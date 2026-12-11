@@ -8,7 +8,10 @@ import DateTimeDisplay from '@/components/base/DateTimeDisplay/index.vue'
 import QsGenericModal from '@/components/business/QsGenericModal/index.vue'
 import {
   buildCloseoutCostRows,
+  buildNtdAttributionHint,
+  buildSettlementAmountAttributionHint,
   buildSettlementAmountRows,
+  buildSurchargeCnyHint,
   describePackagingStatus,
   describePaymentOrigin,
   describePaymentType,
@@ -66,6 +69,11 @@ const grossTone = computed(() => data.value?.closeout === undefined || !data.val
   : resolveCloseoutAmountTone(data.value.closeout.grossProfitCny))
 const rateNoteText = computed(() => describeRateNote(data.value?.closeout?.rateNote))
 const rateSourceText = computed(() => describeRateSource(data.value?.closeout?.rateSource))
+const ntdAttributionHint = computed(() => buildNtdAttributionHint(data.value?.settlements.attribution))
+const settlementAttributionHint = computed(() => buildSettlementAmountAttributionHint(data.value?.settlements.attribution))
+const surchargeCnyHint = computed(() => data.value?.closeout === undefined
+  ? null
+  : buildSurchargeCnyHint(data.value.settlements.attribution, data.value.closeout))
 
 /** 销售页签只放金额结构；已收/待收归到收款页签，避免两处重复。 */
 const salesRows = computed(() => {
@@ -313,6 +321,23 @@ function close(): void {
                   {{ row.label }}
                 </p>
                 <AmountDisplay :value="row.value" currency="CNY" :currencies="currencies" :show-code="false" class="!text-base !font-semibold" />
+                <p
+                  v-if="row.id === 'surcharge' && surchargeCnyHint"
+                  class="qs-type-meta leading-relaxed"
+                  :class="surchargeCnyHint.tone === 'warning' ? 'text-amber-700 dark:text-amber-300' : 'text-muted-foreground'"
+                >
+                  <template v-for="(part, index) in surchargeCnyHint.parts" :key="index">
+                    <span v-if="part.kind === 'text'">{{ part.text }}</span>
+                    <AmountDisplay
+                      v-else
+                      :value="part.value"
+                      :currency="part.currency"
+                      :currencies="currencies"
+                      :show-code="false"
+                      class="!text-xs !font-normal"
+                    />
+                  </template>
+                </p>
               </div>
             </div>
 
@@ -579,6 +604,23 @@ function close(): void {
                     NTD 杂费（TWD）
                   </p>
                   <AmountDisplay :value="data.settlements.totals.ntdSurchargeAmountTwd" currency="TWD" :currencies="currencies" :show-code="false" class="!text-base !font-semibold" />
+                  <p
+                    v-if="ntdAttributionHint"
+                    class="qs-type-meta leading-relaxed"
+                    :class="ntdAttributionHint.tone === 'warning' ? 'text-amber-700 dark:text-amber-300' : 'text-muted-foreground'"
+                  >
+                    <template v-for="(part, index) in ntdAttributionHint.parts" :key="index">
+                      <span v-if="part.kind === 'text'">{{ part.text }}</span>
+                      <AmountDisplay
+                        v-else
+                        :value="part.value"
+                        :currency="part.currency"
+                        :currencies="currencies"
+                        :show-code="false"
+                        class="!text-xs !font-normal"
+                      />
+                    </template>
+                  </p>
                 </div>
                 <div class="px-3.5 py-3.5 rounded-xl bg-muted/40 space-y-1">
                   <p class="qs-type-compact-label">
@@ -591,6 +633,23 @@ function close(): void {
                     结算金额（CNY）
                   </p>
                   <AmountDisplay :value="data.settlements.totals.settlementAmountCny" currency="CNY" :currencies="currencies" :show-code="false" class="!text-base !font-semibold" />
+                  <p
+                    v-if="settlementAttributionHint"
+                    class="qs-type-meta leading-relaxed"
+                    :class="settlementAttributionHint.tone === 'warning' ? 'text-amber-700 dark:text-amber-300' : 'text-muted-foreground'"
+                  >
+                    <template v-for="(part, index) in settlementAttributionHint.parts" :key="index">
+                      <span v-if="part.kind === 'text'">{{ part.text }}</span>
+                      <AmountDisplay
+                        v-else
+                        :value="part.value"
+                        :currency="part.currency"
+                        :currencies="currencies"
+                        :show-code="false"
+                        class="!text-xs !font-normal"
+                      />
+                    </template>
+                  </p>
                 </div>
               </div>
 

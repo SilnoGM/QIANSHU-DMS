@@ -90,17 +90,25 @@ function settlement(overrides: Record<string, unknown> = {}) {
     paymentFeeAmountCny: D('222.12'),
     foreignUnitsPerCny: D('5.2000'),
     rateSource: 'SYSTEM',
+    allocationSnapshot: null,
     createdAt: new Date('2026-12-01T02:00:00.000Z'),
     ...overrides,
   }
 }
 
-function createFixture(options: { permissions?: string[], currencyCode?: string, order?: unknown } = {}) {
+function createFixture(options: {
+  permissions?: string[]
+  currencyCode?: string
+  order?: unknown
+  settlements?: unknown[]
+  partyOrders?: unknown[]
+} = {}) {
   const prisma = {
     salesOrder: {
       findFirst: jest.fn().mockResolvedValue(
         options.order === undefined ? createOrder({ currencyCode: options.currencyCode ?? 'TWD' }) : options.order,
       ),
+      findMany: jest.fn().mockResolvedValue(options.partyOrders ?? []),
     },
     purchaseOrderPart: {
       findMany: jest.fn().mockResolvedValue([
@@ -132,7 +140,7 @@ function createFixture(options: { permissions?: string[], currencyCode?: string,
       ]),
     },
     slhReconciliationSettlement: {
-      findMany: jest.fn().mockResolvedValue([
+      findMany: jest.fn().mockResolvedValue(options.settlements ?? [
         settlement(),
         settlement({
           id: 'settlement-0', status: 'SUPERSEDED', codAmountTwd: D('1000.00'),
@@ -232,6 +240,91 @@ describe('SalesOrderCloseoutQueryService', () => {
       grossProfitCny: '17999.80',
       purchaseCostIncomplete: true,
     })
+  })
+
+  it('按分摊快照补充整行/本单/原单归属提示，但不改父级结算与毛利', async () => {
+    const originOrderId = '44444444-4444-4444-8444-444444444444'
+    const allocationSnapshot = {
+      items: [],
+      parties: [
+        {
+          target: 'CURRENT_ORDER',
+          salesOrderId: SALES_ORDER_ID,
+          salesOrderNo: 'SO-20261101-0001',
+          codAmountTwd: '129000.00',
+          ntdSurchargeAmountTwd: '1000.00',
+          payableAmountCny: '4555.00',
+          settlementAmountCny: '12419.69',
+          salesAmount: '165000.00',
+          paymentFeeAmountCny: '222.12',
+        },
+        {
+          target: 'ORIGIN_ORDER',
+          salesOrderId: originOrderId,
+          salesOrderNo: 'SO-ORIGIN-0001',
+          codAmountTwd: null,
+          ntdSurchargeAmountTwd: '1700.00',
+          payableAmountCny: null,
+          settlementAmountCny: '-326.92',
+          salesAmount: null,
+          paymentFeeAmountCny: null,
+        },
+      ],
+      parent: {
+        codAmountTwd: '129000.00',
+        ntdSurchargeAmountTwd: '2700.00',
+        payableAmountCny: '4555.00',
+        settlementAmountCny: '12092.77',
+        salesAmount: '165000.00',
+        paymentFeeAmountCny: '222.12',
+      },
+    }
+    const { service } = createFixture({
+      settlements: [settlement({
+        ntdSurchargeAmountTwd: D('2700.00'),
+        settlementAmountCny: D('12092.77'),
+        allocationSnapshot,
+      })],
+      partyOrders: [
+        { id: SALES_ORDER_ID, issuer: { id: ISSUER_ID, displayName: 'SilnoGM', profile: { avatarUrl: null } } },
+        { id: originOrderId, issuer: { id: '55555555-5555-4555-8555-555555555555', displayName: '王扬磊', profile: { avatarUrl: null } } },
+      ],
+    })
+    const result = await service.get(SALES_ORDER_ID, ACTOR_ID)
+
+    expect(result.settlements.totals).toEqual({
+      codAmountTwd: '129000.00',
+      ntdSurchargeAmountTwd: '2700.00',
+      payableAmountCny: '4555.00',
+      settlementAmountCny: '12092.77',
+    })
+    expect(result.settlements.attribution).toEqual({
+      ntd: {
+        totalTwd: '2700.00',
+        currentTwd: '1000.00',
+        originTwd: '1700.00',
+        companyTwd: '0.00',
+        legacyTwd: '0.00',
+        totalCny: '519.23',
+        currentCny: '192.31',
+        originCny: '326.92',
+        companyCny: '0.00',
+        legacyCny: '0.00',
+        originIssuers: [{ displayName: '王扬磊', amountTwd: '1700.00' }],
+        legacyCount: 0,
+      },
+      settlementAmount: {
+        totalCny: '12092.77',
+        currentCny: '12419.69',
+        originCny: '-326.92',
+        companyCny: '0.00',
+        legacyCny: '0.00',
+        legacyCount: 0,
+      },
+    })
+    // 方案 A 只提示归属，父级毛利公式保持不变。
+    expect(result.closeout?.ntdSurchargeCny).toBe('519.23')
+    expect(result.closeout?.grossProfitCny).toBe('18634.42')
   })
 
   it('缺少采购读取权限时不返回采购段与核算段，但结算段仍按销售读取权限返回', async () => {
