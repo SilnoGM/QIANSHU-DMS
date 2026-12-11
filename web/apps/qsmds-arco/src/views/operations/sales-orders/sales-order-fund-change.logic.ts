@@ -7,7 +7,6 @@ import type {
 
 export type FundChangeCategory = SalesOrderFundChangeItemDto['category']
 export type FundChangeCategoryFilter = 'ALL' | FundChangeCategory
-export type FundChangeDirectionFilter = 'ALL' | 'IN' | 'OUT'
 export type FundChangeSourceRole = SalesOrderFundChangeItemDto['sourceRole']
 export type FundChangeAccountSummary = SalesOrderFundChangeItemDto['accountSummary']
 
@@ -77,24 +76,16 @@ export const FUND_CHANGE_CATEGORY_OPTIONS: readonly FundChangeFilterOption<FundC
   { label: '其他', value: 'OTHER' },
 ]
 
-export const FUND_CHANGE_DIRECTION_OPTIONS: readonly FundChangeFilterOption<FundChangeDirectionFilter>[] = [
-  { label: '全部', value: 'ALL' },
-  { label: '入账', value: 'IN' },
-  { label: '出账', value: 'OUT' },
-]
-
 export function buildFundChangeQuery(
   category: FundChangeCategoryFilter,
-  direction: FundChangeDirectionFilter,
   page: number,
   pageSize: number,
 ): {
   category: FundChangeCategoryFilter
-  direction: FundChangeDirectionFilter
   page: number
   pageSize: number
 } {
-  return { category, direction, page, pageSize }
+  return { category, page, pageSize }
 }
 
 /** 缺少源域权限时只提示被隐藏的类别，不假装这些资金不存在。 */

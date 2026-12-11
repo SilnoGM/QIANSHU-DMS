@@ -1,8 +1,5 @@
 <script setup lang="ts">
-import type {
-  FundChangeCategoryFilter,
-  FundChangeDirectionFilter,
-} from './sales-order-fund-change.logic'
+import type { FundChangeCategoryFilter } from './sales-order-fund-change.logic'
 import type {
   SalesOrderFundChangeItemDto,
   SalesOrderFundChangePageDto,
@@ -25,7 +22,6 @@ import {
   describeFundChangeReversal,
   describeFundChangeSourceRole,
   FUND_CHANGE_CATEGORY_OPTIONS,
-  FUND_CHANGE_DIRECTION_OPTIONS,
   resolveFundChangeAmountTone,
   resolveFundChangeTone,
 } from './sales-order-fund-change.logic'
@@ -49,7 +45,6 @@ const loadingMore = ref(false)
 const loaded = ref(false)
 const loadError = ref('')
 const category = ref<FundChangeCategoryFilter>('ALL')
-const direction = ref<FundChangeDirectionFilter>('ALL')
 const expanded = ref<ReadonlySet<string>>(new Set())
 let controller: AbortController | null = null
 
@@ -94,22 +89,10 @@ const categoryItems = computed<QsStatusSwitchItem[]>(() => FUND_CHANGE_CATEGORY_
   }
 }))
 
-const directionItems = computed<QsStatusSwitchItem[]>(() => FUND_CHANGE_DIRECTION_OPTIONS.map(option => ({
-  value: option.value,
-  label: option.label,
-})))
-
 const categoryModel = computed({
   get: () => category.value,
   set: (value: string) => {
     setCategory(value as FundChangeCategoryFilter)
-  },
-})
-
-const directionModel = computed({
-  get: () => direction.value,
-  set: (value: string) => {
-    setDirection(value as FundChangeDirectionFilter)
   },
 })
 
@@ -168,7 +151,7 @@ async function load(resetPage: boolean, targetPage: number = page.value): Promis
   try {
     const response = await salesOrdersApi.fundChanges(
       props.orderId,
-      buildFundChangeQuery(category.value, direction.value, requestPage, PAGE_SIZE),
+      buildFundChangeQuery(category.value, requestPage, PAGE_SIZE),
       request.signal,
     )
     if (request.signal.aborted) {
@@ -213,16 +196,6 @@ function setCategory(value: FundChangeCategoryFilter): void {
     return
   }
   category.value = value
-  if (props.active) {
-    void load(true)
-  }
-}
-
-function setDirection(value: FundChangeDirectionFilter): void {
-  if (direction.value === value) {
-    return
-  }
-  direction.value = value
   if (props.active) {
     void load(true)
   }
@@ -336,31 +309,11 @@ onBeforeUnmount(reset)
         :description="hiddenMessage"
       />
 
-      <div class="space-y-3">
-        <div class="space-y-1">
-          <p class="qs-type-compact-label">
-            类别
-          </p>
-          <QsStatusSwitchToolbar
-            v-model="categoryModel"
-            :items="categoryItems"
-            aria-label="业务类别筛选"
-          />
-        </div>
-        <div class="space-y-1">
-          <div class="flex items-center justify-between">
-            <p class="qs-type-compact-label">
-              方向
-            </p>
-            <span class="qs-type-meta">共 {{ total }} 批</span>
-          </div>
-          <QsStatusSwitchToolbar
-            v-model="directionModel"
-            :items="directionItems"
-            aria-label="资金方向筛选"
-          />
-        </div>
-      </div>
+      <QsStatusSwitchToolbar
+        v-model="categoryModel"
+        :items="categoryItems"
+        aria-label="业务类别筛选"
+      />
 
       <div class="space-y-3">
         <article

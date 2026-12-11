@@ -11,7 +11,6 @@ import {
   describeFundChangeReversal,
   describeFundChangeSourceRole,
   FUND_CHANGE_CATEGORY_OPTIONS,
-  FUND_CHANGE_DIRECTION_OPTIONS,
   resolveFundChangeAmountTone,
   resolveFundChangeTone,
 } from '../../src/views/operations/sales-orders/sales-order-fund-change.logic'
@@ -34,22 +33,17 @@ test('冲正状态只在非 NONE 时给出标签', () => {
   assert.equal(describeFundChangeReversal('REVERSAL'), '冲正记录')
 })
 
-test('类别与方向筛选选项包含全部并覆盖所有类别', () => {
+test('类别筛选选项包含全部并覆盖所有类别', () => {
   assert.equal(FUND_CHANGE_CATEGORY_OPTIONS[0]?.value, 'ALL')
   assert.deepEqual(
     FUND_CHANGE_CATEGORY_OPTIONS.map(option => option.value),
     ['ALL', 'RECEIPT', 'PURCHASE', 'PACKAGING', 'STORAGE', 'SLH_SETTLEMENT', 'SEA_EXPRESS', 'OTHER'],
   )
-  assert.deepEqual(
-    FUND_CHANGE_DIRECTION_OPTIONS.map(option => option.value),
-    ['ALL', 'IN', 'OUT'],
-  )
 })
 
-test('查询参数按分页与筛选原样构造', () => {
-  assert.deepEqual(buildFundChangeQuery('RECEIPT', 'OUT', 2, 20), {
+test('查询参数按类别与分页原样构造', () => {
+  assert.deepEqual(buildFundChangeQuery('RECEIPT', 2, 20), {
     category: 'RECEIPT',
-    direction: 'OUT',
     page: 2,
     pageSize: 20,
   })
