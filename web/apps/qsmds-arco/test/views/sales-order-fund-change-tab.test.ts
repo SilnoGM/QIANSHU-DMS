@@ -20,8 +20,9 @@ test('资金账户变更页签按批次展示业务流水，并同时给出个�
 
 test('资金账户变更页签把账户分录折叠在批次内，并保留备货采购与原单参考区', async () => {
   const source = await readFile(new URL('sales-order-fund-change-tab.vue', ROOT), 'utf8')
-  assert.match(source, /展开账户分录/u)
-  assert.match(source, /收起账户分录/u)
+  assert.match(source, /展开（/u)
+  assert.match(source, /收起/u)
+  assert.match(source, /i-lucide:chevron-down/u)
   assert.match(source, /备货采购整单付款（不计入本单净额）/u)
   assert.match(source, /原单转出参考（不计入本单账户）/u)
   assert.match(source, /原单出单人姓名与金额/u)

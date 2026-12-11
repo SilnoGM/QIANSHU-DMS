@@ -70,6 +70,16 @@ function entryTone(entry: SalesOrderFundChangeItemDto['entries'][number]): 'posi
   return entry.direction === 'CREDIT' ? 'positive' : 'negative'
 }
 
+function sourceText(item: SalesOrderFundChangeItemDto): string {
+  return item.source?.headline ?? item.businessNo ?? item.batchNo
+}
+
+function batchText(item: SalesOrderFundChangeItemDto): string {
+  return item.businessNo === null
+    ? `批次 ${item.batchNo}`
+    : `批次 ${item.batchNo} · ${item.businessNo}`
+}
+
 function reset(): void {
   controller?.abort()
   controller = null
@@ -276,29 +286,38 @@ onBeforeUnmount(reset)
       />
 
       <div class="space-y-2">
-        <div class="flex flex-wrap gap-1.5" role="group" aria-label="业务类别筛选">
-          <FaButton
-            v-for="option in FUND_CHANGE_CATEGORY_OPTIONS"
-            :key="option.value"
-            type="button"
-            size="sm"
-            :variant="category === option.value ? 'default' : 'outline'"
-            @click="setCategory(option.value)"
-          >
-            {{ option.label }}
-          </FaButton>
+        <div class="flex flex-wrap gap-2 items-center">
+          <span class="qs-type-compact-label shrink-0">类别</span>
+          <div class="flex flex-wrap gap-1.5" role="group" aria-label="业务类别筛选">
+            <FaButton
+              v-for="option in FUND_CHANGE_CATEGORY_OPTIONS"
+              :key="option.value"
+              type="button"
+              size="sm"
+              :variant="category === option.value ? 'default' : 'outline'"
+              @click="setCategory(option.value)"
+            >
+              {{ option.label }}
+            </FaButton>
+          </div>
         </div>
-        <div class="flex flex-wrap gap-1.5" role="group" aria-label="资金方向筛选">
-          <FaButton
-            v-for="option in FUND_CHANGE_DIRECTION_OPTIONS"
-            :key="option.value"
-            type="button"
-            size="sm"
-            :variant="direction === option.value ? 'default' : 'outline'"
-            @click="setDirection(option.value)"
-          >
-            {{ option.label }}
-          </FaButton>
+        <div class="flex flex-wrap gap-2 items-center justify-between">
+          <div class="flex flex-wrap gap-2 items-center">
+            <span class="qs-type-compact-label shrink-0">方向</span>
+            <div class="flex flex-wrap gap-1.5" role="group" aria-label="资金方向筛选">
+              <FaButton
+                v-for="option in FUND_CHANGE_DIRECTION_OPTIONS"
+                :key="option.value"
+                type="button"
+                size="sm"
+                :variant="direction === option.value ? 'default' : 'outline'"
+                @click="setDirection(option.value)"
+              >
+                {{ option.label }}
+              </FaButton>
+            </div>
+          </div>
+          <span class="qs-type-meta">共 {{ total }} 批</span>
         </div>
       </div>
 
@@ -330,11 +349,14 @@ onBeforeUnmount(reset)
                 <p class="qs-type-body-medium break-words">
                   {{ item.summary }}
                 </p>
-                <p class="qs-type-meta min-w-0 truncate">
-                  {{ item.source?.headline ?? item.businessNo ?? item.batchNo }}
+                <p class="qs-type-meta min-w-0 truncate" :title="sourceText(item)">
+                  {{ sourceText(item) }}
+                </p>
+                <p class="qs-type-meta min-w-0 truncate" :title="batchText(item)">
+                  {{ batchText(item) }}
                 </p>
               </div>
-              <div class="text-right space-y-0.5">
+              <div class="text-right space-y-1">
                 <AmountDisplay
                   :value="item.signedAmountCny"
                   currency="CNY"
@@ -346,24 +368,23 @@ onBeforeUnmount(reset)
                 <p class="qs-type-meta">
                   {{ describeFundChangeDirection(item.direction) }} · {{ describeFundChangeAccountSummary(item.accountSummary) }}
                 </p>
+                <FaButton
+                  v-if="item.entries.length > 0"
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  class="!text-xs !px-2 !h-7"
+                  :aria-expanded="isExpanded(item.batchId)"
+                  @click="toggle(item.batchId)"
+                >
+                  <FaIcon
+                    :name="isExpanded(item.batchId) ? 'i-lucide:chevron-up' : 'i-lucide:chevron-down'"
+                    class="size-3.5"
+                    aria-hidden="true"
+                  />
+                  {{ isExpanded(item.batchId) ? '收起' : `展开（${item.entries.length}）` }}
+                </FaButton>
               </div>
-            </div>
-
-            <div class="flex flex-wrap gap-2 items-center justify-between">
-              <p class="qs-type-meta min-w-0 truncate">
-                批次 {{ item.batchNo }}<template v-if="item.businessNo">
-                  · {{ item.businessNo }}
-                </template>
-              </p>
-              <FaButton
-                v-if="item.entries.length > 0"
-                type="button"
-                variant="ghost"
-                size="sm"
-                @click="toggle(item.batchId)"
-              >
-                {{ isExpanded(item.batchId) ? '收起账户分录' : `展开账户分录（${item.entries.length}）` }}
-              </FaButton>
             </div>
 
             <div v-if="isExpanded(item.batchId)" class="pt-2 border-t border-border space-y-2">
@@ -418,9 +439,6 @@ onBeforeUnmount(reset)
             加载更多
           </FaButton>
         </div>
-        <p v-else-if="items.length > 0" class="qs-type-meta text-center">
-          已显示全部 {{ total }} 批资金变动
-        </p>
       </div>
 
       <section
