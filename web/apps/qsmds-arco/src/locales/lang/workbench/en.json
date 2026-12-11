@@ -136,6 +136,11 @@
     },
     "confirm": "Confirm import",
     "containerBatches": "Container batches",
+    "chargeDifferences": {
+      "title": "Remark charges disagree with bill columns",
+      "notice": "Some lines have remark charges that do not reconcile with the surcharge/NTD columns. Those lines cannot be settled until the bill or charges are corrected.",
+      "acknowledge": "I understand the charge differences and want to continue"
+    },
     "continueReconciliation": "Continue reconciliation",
     "detailTitle": "Shunlianhang bill detail",
     "download": "Download source file",
@@ -669,6 +674,8 @@
         "title": "Settlement allocation",
         "note": "Each sales order is posted by its issuer share; company targets are borne fully by the company account.",
         "breakdownMismatch": "Bill charge details do not match the surcharge/NTD surcharge, so allocation targets cannot be split. Check the remark fees and re-import the bill.",
+        "breakdownCny": "Remark CNY {charges} / surcharge {expected}",
+        "breakdownTwd": "Remark TWD {charges} / NTD surcharge {expected}",
         "reasonPlaceholder": "Reason for changing the allocation target (required)",
         "reasonRequired": "A reason is required when manually changing an allocation target",
         "codFixed": "Fixed to current sales order",

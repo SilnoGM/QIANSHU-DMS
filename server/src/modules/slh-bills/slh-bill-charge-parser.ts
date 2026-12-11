@@ -50,7 +50,8 @@ const AMOUNT_PATTERN = /\d+(?:\.\d+)?/gu
 const NATURE_MARKERS = new Set(['补', '補', '补收', '補收', '补差', '補差'])
 /** 金额后缀的单位只影响币种判定，不参与金额本身。 */
 const CURRENCY_MARKERS: ReadonlyArray<readonly [SlhChargeCurrency, readonly string[]]> = [
-  ['TWD', ['NTD', 'NT$', 'NT', '台币', '台幣', '新台币', '新台幣']],
+  // 「TN」是顺联航备注里出现过的 NT 笔误（待时费1000TN），按 TWD 处理。
+  ['TWD', ['NTD', 'NT$', 'NT', 'TN', '台币', '台幣', '新台币', '新台幣']],
   ['CNY', ['RMB', '人民币', '人民幣', '元']],
 ]
 
@@ -67,10 +68,15 @@ function lastKeyword(segment: string): { type: SlhChargeTypeValue, index: number
 
 /** 读出紧跟金额的币种标记及其长度，便于跳过标记而不把它当作下一个费别的上下文。 */
 function currencyAt(remark: string, endIndex: number): { currencyCode: SlhChargeCurrency, length: number } {
-  const window = remark.slice(endIndex, endIndex + 8).toUpperCase()
+  const raw = remark.slice(endIndex, endIndex + 10)
+  // 来源里会写「偏遠費 2000 NT」：空格不算金额后的上下文，但边界仍要跳过它和币种标记。
+  const leadingWhitespace = raw.length - raw.replace(/^\s+/u, '').length
+  const window = raw.slice(leadingWhitespace).toUpperCase()
   for (const [currencyCode, markers] of CURRENCY_MARKERS) {
     for (const marker of markers) {
-      if (window.startsWith(marker.toUpperCase())) return { currencyCode, length: marker.length }
+      if (window.startsWith(marker.toUpperCase())) {
+        return { currencyCode, length: leadingWhitespace + marker.length }
+      }
     }
   }
   // 账单里没有单位标记的附加费一律是人民币（对方把 NTD 金额都标了 NT 或台币）。

@@ -136,6 +136,11 @@
     },
     "confirm": "確認入庫",
     "containerBatches": "櫃號清單",
+    "chargeDifferences": {
+      "title": "備註費用與帳單欄不一致",
+      "notice": "帳單有明細的備註費用合計與附加費/NTD 雜費不一致；這些列在結算時會被攔截，需要先更正帳單或費用明細。",
+      "acknowledge": "已知悉費用差異，仍繼續匯入"
+    },
     "continueReconciliation": "繼續對帳",
     "detailTitle": "順聯航帳單詳情",
     "download": "下載原件",
@@ -669,6 +674,8 @@
         "title": "入帳分攤",
         "note": "各銷售單按出單人比例入帳；公司目標全額由公司帳戶承擔。",
         "breakdownMismatch": "帳單費用明細與附加費/NTD雜費不一致，無法拆分入帳目標；請核對備註費用後重新匯入帳單",
+        "breakdownCny": "備註人民幣 {charges} / 附加費 {expected}",
+        "breakdownTwd": "備註台幣 {charges} / NTD 雜費 {expected}",
         "reasonPlaceholder": "調整入帳目標的原因（必填）",
         "reasonRequired": "手動調整入帳目標時必須填寫原因",
         "codFixed": "固定歸當前銷售單",

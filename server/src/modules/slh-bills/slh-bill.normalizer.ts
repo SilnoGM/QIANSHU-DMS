@@ -25,6 +25,7 @@ export interface SlhBillImportInput {
   manualForeignUnitsPerCny: string | null
   supersedesBillId: string | null
   duplicateAcknowledged: boolean
+  chargeDifferencesAcknowledged: boolean
 }
 
 const BILL_MONTH_PATTERN = /^\d{4}-(?:0[1-9]|1[0-2])$/u
@@ -63,7 +64,7 @@ function optionalText(value: unknown, label: string, maximum: number): string | 
 
 /** 手填汇率只在账单不自带汇率时生效，因此这里只校验形状，来源判定留给服务层。 */
 export function normalizeSlhBillImport(raw: unknown): SlhBillImportInput {
-  const input = record(raw, ['mediaAssetId', 'billName', 'billMonth', 'remark', 'manualForeignUnitsPerCny', 'supersedesBillId', 'duplicateAcknowledged'])
+  const input = record(raw, ['mediaAssetId', 'billName', 'billMonth', 'remark', 'manualForeignUnitsPerCny', 'supersedesBillId', 'duplicateAcknowledged', 'chargeDifferencesAcknowledged'])
   const billMonth = requiredText(input.billMonth, '账单月份', 7)
   if (!BILL_MONTH_PATTERN.test(billMonth)) {
     return slhBillFailure('VALIDATION_FAILED', '账单月份必须是 YYYY-MM 形式')
@@ -76,6 +77,7 @@ export function normalizeSlhBillImport(raw: unknown): SlhBillImportInput {
     manualForeignUnitsPerCny: normalizeOceanDecimal(input.manualForeignUnitsPerCny ?? null, 30, 12, 'manualForeignUnitsPerCny', true),
     supersedesBillId: input.supersedesBillId == null ? null : slhBillUuid(input.supersedesBillId),
     duplicateAcknowledged: input.duplicateAcknowledged === true,
+    chargeDifferencesAcknowledged: input.chargeDifferencesAcknowledged === true,
   }
 }
 

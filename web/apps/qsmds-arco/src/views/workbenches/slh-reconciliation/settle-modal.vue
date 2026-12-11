@@ -599,7 +599,16 @@ const canNext = computed(() => selectedRate.value !== null)
           v-if="allocation.breakdownMismatch"
           variant="destructive"
           :title="t('slhReconciliation.settle.allocation.breakdownMismatch')"
-        />
+        >
+          <template #description>
+            <p v-if="allocation.breakdownMismatchDetail?.cny" class="m-0">
+              {{ t('slhReconciliation.settle.allocation.breakdownCny', allocation.breakdownMismatchDetail.cny) }}
+            </p>
+            <p v-if="allocation.breakdownMismatchDetail?.twd" class="m-0 mt-1">
+              {{ t('slhReconciliation.settle.allocation.breakdownTwd', allocation.breakdownMismatchDetail.twd) }}
+            </p>
+          </template>
+        </FaAlert>
 
         <template v-else>
           <div class="flex flex-col gap-2 min-w-0">

@@ -104972,12 +104972,14 @@
             {
               "status": 409,
               "codes": [
+                "SLH_BILL_CHARGE_DIFFERENCES_UNACKNOWLEDGED",
                 "SLH_BILL_CONFLICT",
                 "SLH_BILL_DUPLICATE_PERIOD",
                 "SLH_BILL_IDEMPOTENCY_CONFLICT",
                 "SLH_BILL_NUMBERING_UNAVAILABLE",
                 "SLH_BILL_RATE_UNAVAILABLE",
-                "SLH_BILL_STATE_CHANGED"
+                "SLH_BILL_STATE_CHANGED",
+                "SLH_BILL_SUPERSEDE_HAS_SETTLEMENTS"
               ]
             },
             {
@@ -106084,12 +106086,14 @@
             {
               "status": 409,
               "codes": [
+                "SLH_BILL_CHARGE_DIFFERENCES_UNACKNOWLEDGED",
                 "SLH_BILL_CONFLICT",
                 "SLH_BILL_DUPLICATE_PERIOD",
                 "SLH_BILL_IDEMPOTENCY_CONFLICT",
                 "SLH_BILL_NUMBERING_UNAVAILABLE",
                 "SLH_BILL_RATE_UNAVAILABLE",
-                "SLH_BILL_STATE_CHANGED"
+                "SLH_BILL_STATE_CHANGED",
+                "SLH_BILL_SUPERSEDE_HAS_SETTLEMENTS"
               ]
             },
             {
@@ -106378,12 +106382,14 @@
             {
               "status": 409,
               "codes": [
+                "SLH_BILL_CHARGE_DIFFERENCES_UNACKNOWLEDGED",
                 "SLH_BILL_CONFLICT",
                 "SLH_BILL_DUPLICATE_PERIOD",
                 "SLH_BILL_IDEMPOTENCY_CONFLICT",
                 "SLH_BILL_NUMBERING_UNAVAILABLE",
                 "SLH_BILL_RATE_UNAVAILABLE",
-                "SLH_BILL_STATE_CHANGED"
+                "SLH_BILL_STATE_CHANGED",
+                "SLH_BILL_SUPERSEDE_HAS_SETTLEMENTS"
               ]
             },
             {
@@ -158534,6 +158540,11 @@
             "type": "boolean",
             "default": false,
             "description": "Acknowledge a duplicate period and container set."
+          },
+          "chargeDifferencesAcknowledged": {
+            "type": "boolean",
+            "default": false,
+            "description": "Acknowledge remark charges that do not reconcile with the surcharge/NTD columns."
           }
         },
         "required": [

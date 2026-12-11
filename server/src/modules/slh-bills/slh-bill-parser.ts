@@ -207,24 +207,39 @@ function parseLine(sheet: WorkbookSheet, rowNumber: number, cells: Map<number, W
   }
 
   const remark = text(cell('remark'), '备注', 2000, errors)
-  const { charges, notes } = parseSlhRemarks(remark)
-  if (charges.length > 0) {
-    const chargeCny = sumSlhCharges(charges, 'CNY')
-    const chargeTwd = sumSlhCharges(charges, 'TWD')
-    // 对应列为空表示本行不涉及该项：只有备注确实列了该币种费用时才算来源矛盾。
-    if (surchargeAmountCny === null) {
-      if (!slhAmountsEqual(chargeCny, '0')) findings.push(finding('CHARGE_MISMATCH', 'difference', lineNumber, `备注人民币费用合计 ${chargeCny}，但账单未填附加费（本行不涉及）`, rowNumber))
-    } else if (!slhAmountsEqual(chargeCny, surchargeAmountCny)) {
-      findings.push(finding('CHARGE_MISMATCH', 'difference', lineNumber, `备注人民币费用合计 ${chargeCny} 与附加费 ${surchargeAmountCny} 不一致`, rowNumber))
-    }
-    if (ntdSurchargeAmountTwd === null) {
-      if (!slhAmountsEqual(chargeTwd, '0')) findings.push(finding('CHARGE_MISMATCH', 'difference', lineNumber, `备注台币费用合计 ${chargeTwd}，但账单未填 NTD 杂费（本行不涉及）`, rowNumber))
-    } else if (!slhAmountsEqual(chargeTwd, ntdSurchargeAmountTwd)) {
-      findings.push(finding('CHARGE_MISMATCH', 'difference', lineNumber, `备注台币费用合计 ${chargeTwd} 与 NTD 杂费 ${ntdSurchargeAmountTwd} 不一致`, rowNumber))
+  const parsed = parseSlhRemarks(remark)
+  // 附加费为空或 0 表示这张账单没有收人民币附加费：备注里的人民币费用只作说明，
+  // 不再生成费用行，否则分摊时无法同时满足「逐项费用合计」与「按账单合计应付结算」。
+  const cnyBilled = surchargeAmountCny !== null && !slhAmountsEqual(surchargeAmountCny, '0')
+  const charges = cnyBilled
+    ? parsed.charges
+    : parsed.charges.filter(charge => charge.currencyCode !== 'CNY')
+  if (!cnyBilled) {
+    const unbilledCny = sumSlhCharges(parsed.charges, 'CNY')
+    if (!slhAmountsEqual(unbilledCny, '0')) {
+      findings.push(finding('REMARK_NOTE', 'warning', lineNumber, `备注人民币费用合计 ${unbilledCny}，但账单未填附加费，按不收费处理，未计入费用明细`, rowNumber))
     }
   }
+  const chargeCny = sumSlhCharges(charges, 'CNY')
+  const chargeTwd = sumSlhCharges(charges, 'TWD')
+  // 两个方向都要比：备注有费用但列为空时按不收费处理；列有金额但备注没拆解时必须提示，
+  // 否则结算阶段会被分摊校验拦住。
+  if (surchargeAmountCny === null) {
+    if (!slhAmountsEqual(chargeCny, '0')) findings.push(finding('CHARGE_MISMATCH', 'difference', lineNumber, `备注人民币费用合计 ${chargeCny}，但账单未填附加费（本行不涉及）`, rowNumber))
+  } else if (!slhAmountsEqual(surchargeAmountCny, '0') && slhAmountsEqual(chargeCny, '0')) {
+    findings.push(finding('CHARGE_MISMATCH', 'difference', lineNumber, `账单附加费 ${surchargeAmountCny}，但备注未列人民币费用`, rowNumber))
+  } else if (!slhAmountsEqual(chargeCny, surchargeAmountCny)) {
+    findings.push(finding('CHARGE_MISMATCH', 'difference', lineNumber, `备注人民币费用合计 ${chargeCny} 与附加费 ${surchargeAmountCny} 不一致`, rowNumber))
+  }
+  if (ntdSurchargeAmountTwd === null) {
+    if (!slhAmountsEqual(chargeTwd, '0')) findings.push(finding('CHARGE_MISMATCH', 'difference', lineNumber, `备注台币费用合计 ${chargeTwd}，但账单未填 NTD 杂费（本行不涉及）`, rowNumber))
+  } else if (!slhAmountsEqual(ntdSurchargeAmountTwd, '0') && slhAmountsEqual(chargeTwd, '0')) {
+    findings.push(finding('CHARGE_MISMATCH', 'difference', lineNumber, `账单 NTD 杂费 ${ntdSurchargeAmountTwd}，但备注未列台币费用`, rowNumber))
+  } else if (!slhAmountsEqual(chargeTwd, ntdSurchargeAmountTwd)) {
+    findings.push(finding('CHARGE_MISMATCH', 'difference', lineNumber, `备注台币费用合计 ${chargeTwd} 与 NTD 杂费 ${ntdSurchargeAmountTwd} 不一致`, rowNumber))
+  }
   // 没有金额的备注片段不能成为费用行，但要让核对的人知道它被忽略了。
-  for (const note of notes) findings.push(finding('REMARK_NOTE', 'warning', lineNumber, `备注片段「${note}」没有金额，未计入费用明细`, rowNumber))
+  for (const note of parsed.notes) findings.push(finding('REMARK_NOTE', 'warning', lineNumber, `备注片段「${note}」没有金额，未计入费用明细`, rowNumber))
 
   const sourceData: ParsedSlhBillLine['sourceData'] = { cells: {} }
   for (const value of cells.values()) {

@@ -152,9 +152,24 @@ export class SlhBillService {
   async create(context: SlhBillCommandContext, raw: unknown, key: unknown): Promise<SlhBillDto> {
     const normalized: SlhBillImportInput = normalizeSlhBillImport(raw)
     const importRequestKey = slhBillUuid(key)
-    const payloadHash = hash({ format: 'slh-bill.create.v1', ...normalized })
+    // 确认费用差异会改变入库结果，属于幂等语义；未确认时不写这个键，保持旧请求的指纹不变。
+    const { chargeDifferencesAcknowledged, ...hashable } = normalized
+    const payloadHash = hash({
+      format: 'slh-bill.create.v1',
+      ...hashable,
+      ...(chargeDifferencesAcknowledged ? { chargeDifferencesAcknowledged: true } : {}),
+    })
     // 解析与实体复核都在事务外完成；事务内的 attach 会重新校验摘要，文件被换掉就无法挂载。
     const { parsed, checksumSha256 } = await this.readAndParse(normalized.mediaAssetId, context.actorUserId)
+    // 费用拆解与票面列不一致的行在结算时会被硬拦；入库前要求显式确认，避免整批核对到一半才发现。
+    const chargeDifferences = parsed.findings.filter(finding => finding.kind === 'CHARGE_MISMATCH' && finding.severity === 'difference')
+    if (chargeDifferences.length > 0 && !chargeDifferencesAcknowledged) {
+      return slhBillFailure(
+        'SLH_BILL_CHARGE_DIFFERENCES_UNACKNOWLEDGED',
+        `账单有 ${chargeDifferences.length} 行备注费用与附加费/NTD杂费不一致，请核对后确认继续导入`,
+        409,
+      )
+    }
     const containerBatchNames = parsed.containerBatchNames.join(',')
     if (parsed.reported.embeddedForeignUnitsPerCny !== null && normalized.manualForeignUnitsPerCny !== null) {
       slhBillFailure('VALIDATION_FAILED', '账单已自带汇率，不能再手填覆盖')
@@ -183,6 +198,17 @@ export class SlhBillService {
         if (normalized.supersedesBillId !== null) {
           if (!superseded) return slhBillFailure('SLH_BILL_NOT_FOUND', '要取代的账单不存在', 404)
           if (superseded.supersededById !== null) return slhBillFailure('SLH_BILL_STATE_CHANGED', `账单 ${superseded.slhBillNo} 已被取代`, 409)
+          // 账单一旦开始结算，新账单会重新匹配到已入账的装柜行；没有跨批次去重，重新导入会导致重复结算。
+          const activeSettlements = await tx.slhReconciliationSettlement.count({
+            where: { billId: superseded.id, status: 'ACTIVE' },
+          })
+          if (activeSettlements > 0) {
+            return slhBillFailure(
+              'SLH_BILL_SUPERSEDE_HAS_SETTLEMENTS',
+              `账单 ${superseded.slhBillNo} 已有 ${activeSettlements} 条有效结算，不能取代；请先处理已核对行`,
+              409,
+            )
+          }
         }
 
         // 汇率来源三选一：账单自带优先，其次手填，最后读系统当前汇率并冻结。

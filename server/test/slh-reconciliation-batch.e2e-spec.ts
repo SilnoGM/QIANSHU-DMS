@@ -923,6 +923,40 @@ describe('slh reconciliation batches with isolated PostgreSQL', () => {
       expect(audit?.metadata).toMatchObject({ batchLineId: member.id, rateSource: 'SYSTEM', settlementAmountCny: '19098.85' })
     })
 
+    it('账单已有有效结算后不能再被取代', async () => {
+      // 该用例独立准备一条有效结算，避免依赖前一个用例的执行顺序。
+      const activeSettlements = await h.prisma.slhReconciliationSettlement.count({
+        where: { billId: pending.id, status: 'ACTIVE' },
+      })
+      if (activeSettlements === 0) {
+        await setSystemRate('5.2000')
+        // 单独运行该用例时，前面的「创建批次」不会执行；这里按需补建一个进行中批次。
+        let batchId = (await h.prisma.slhReconciliationBatch.findFirst({
+          where: { billId: pending.id, completedAt: null }, select: { id: true },
+        }))?.id
+        if (batchId === undefined) {
+          batchId = ((await createBatch(pending.id, randomUUID()).expect(201)).body as { id: string }).id
+        }
+        const member = await memberByCod(batchId, '129000.00')
+        await settle(batchId, randomUUID(), payload(member.id, {
+          codAmountTwd: '129000.00', ntdSurchargeAmountTwd: '6000.00', payableAmountCny: '4555.00',
+          settlementAmountCny: '19098.85', salesAmount: WIDE_SALES_TOTAL, paymentFeeAmountCny: '1346.15',
+        })).expect(201)
+      }
+      const staged = await browser.post('/api/slh-bills/source-file-uploads').set(packagingHeaders)
+        .field('mediaType', 'DOCUMENT')
+        .attach('file', createSlhBillFixture(), { filename: '取代已结算账单.xlsx', contentType: XLSX_MIME })
+      expect(staged.status).toBe(201)
+      const response = await browser.post('/api/slh-bills').set(packagingHeaders).set('Idempotency-Key', randomUUID())
+        .send({
+          mediaAssetId: (staged.body as { mediaAssetId: string }).mediaAssetId,
+          billName: '取代已结算账单', billMonth: '2026-01', remark: null, manualForeignUnitsPerCny: null,
+          supersedesBillId: pending.id, duplicateAcknowledged: true,
+        })
+      expect(response.status).toBe(409)
+      expect(errorCode(response)).toBe('SLH_BILL_SUPERSEDE_HAS_SETTLEMENTS')
+    })
+
     it('界面值与重算不一致、汇率变化、来源不可用都在写库前被拒，且不落数据', async () => {
       const batchId = await pendingBatch()
       const member = await memberByCod(batchId, '129000.00')

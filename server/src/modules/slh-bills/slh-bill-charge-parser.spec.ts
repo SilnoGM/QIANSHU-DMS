@@ -98,6 +98,24 @@ describe('slh bill charge parser', () => {
     expect(parseSlhRemarks('码头操作费800NT 优待免收低消').notes).toEqual(['优待免收低消'])
   })
 
+  it('accepts a currency marker separated from the amount by whitespace', () => {
+    const { charges, notes } = parseSlhRemarks('重货费100偏遠費 2000 NT')
+    expect(charges).toEqual([
+      { chargeType: 'HEAVY_CARGO', currencyCode: 'CNY', amount: '100.00', sourceRemarkText: '重货费100' },
+      { chargeType: 'REMOTE_AREA', currencyCode: 'TWD', amount: '2000.00', sourceRemarkText: '偏遠費 2000 NT' },
+    ])
+    expect(notes).toEqual([])
+  })
+
+  it('accepts TN as the TWD marker used in real remarks', () => {
+    const { charges, notes } = parseSlhRemarks('重货费100等待费1000TN')
+    expect(charges).toEqual([
+      { chargeType: 'HEAVY_CARGO', currencyCode: 'CNY', amount: '100.00', sourceRemarkText: '重货费100' },
+      { chargeType: 'WAITING', currencyCode: 'TWD', amount: '1000.00', sourceRemarkText: '等待费1000TN' },
+    ])
+    expect(notes).toEqual([])
+  })
+
   it('returns nothing for an empty remark', () => {
     expect(parseSlhRemarks(null)).toEqual({ charges: [], notes: [] })
     expect(parseSlhRemarks('   ')).toEqual({ charges: [], notes: [] })

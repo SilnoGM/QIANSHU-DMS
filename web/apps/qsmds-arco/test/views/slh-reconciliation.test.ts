@@ -995,6 +995,7 @@ test('入账分摊：甲承担二派/寄仓、乙承担其余费用，金流费�
     matchesParent: true,
   })
   assert.equal(allocation.breakdownMismatch, false)
+  assert.equal(allocation.breakdownMismatchDetail, null)
   assert.equal(allocation.reasonMissing, false)
   assert.deepEqual(allocation.payload, [])
 })
@@ -1060,6 +1061,10 @@ test('入账分摊：费用明细对不上附加费时阻断；甲就是乙时�
     payableAmountCny: '80.00',
   }), null, '5.00', {})
   assert.equal(mismatch.breakdownMismatch, true)
+  assert.deepEqual(mismatch.breakdownMismatchDetail, {
+    cny: { charges: '30.00', expected: '80.00' },
+    twd: null,
+  })
 
   const sameOrder = buildSettleAllocation(memberFixture({
     salesOrder: salesOrderFixture({ id: 'so-a', orderNo: 'SO-A' }),

@@ -129,6 +129,20 @@ describe('slh settlement allocation logic', () => {
     expectCode(input({ ntdSurchargeAmountTwd: '0.00' }))
     expectCode(input({ surchargeAmountCny: null }))
     expectCode(input({ charges: [] }))
+
+    // 错误文案要直接给出两侧金额，财务不用再翻账单找是哪一列对不上。
+    const expectMessage = (value: SlhAllocationInput, message: string) => {
+      try {
+        buildSlhSettlementAllocation(value)
+      }
+      catch (error) {
+        expect((error as SlhAllocationError).publicMessage).toContain(message)
+        return
+      }
+      throw new Error('expected allocation failure')
+    }
+    expectMessage(input({ surchargeAmountCny: '90.00' }), '备注人民币 100.00 / 附加费 90.00')
+    expectMessage(input({ ntdSurchargeAmountTwd: '0.00' }), '备注台币 100.00 / NTD杂费 0.00')
   })
 
   it('甲就是当前销售单时，甲的费用并入当前销售单，不重复入账', () => {

@@ -408,6 +408,11 @@ export interface SlhSettleAllocationPreview {
   readonly totals: SlhSettleAllocationTotals
   /** 备注费用与账单附加费/NTD 杂费对不上：无法拆分，必须阻断。 */
   readonly breakdownMismatch: boolean
+  /** 不一致的两侧金额；只填对不上的币种，界面据此说明是哪一列。 */
+  readonly breakdownMismatchDetail: {
+    readonly cny: { readonly charges: string, readonly expected: string } | null
+    readonly twd: { readonly charges: string, readonly expected: string } | null
+  } | null
   /** 手动改目标没填原因。 */
   readonly reasonMissing: boolean
   /** 原销售单或当前销售单缺失（正常不会出现，防御脏数据）。 */
@@ -489,6 +494,7 @@ export function buildSettleAllocation(
       parties: [],
       totals: EMPTY_ALLOCATION_TOTALS,
       breakdownMismatch: false,
+      breakdownMismatchDetail: null,
       reasonMissing: false,
       sourceMissing: origin == null || current == null,
       payload: [],
@@ -501,6 +507,7 @@ export function buildSettleAllocation(
       parties: [],
       totals: EMPTY_ALLOCATION_TOTALS,
       breakdownMismatch: false,
+      breakdownMismatchDetail: null,
       reasonMissing: false,
       sourceMissing: false,
       payload: [],
@@ -568,7 +575,15 @@ export function buildSettleAllocation(
     .reduce((sum, item) => sum.plus(item.amount), new Decimal(0))
   const cnyExpected = member.surchargeAmountCny === null ? new Decimal(0) : new Decimal(member.surchargeAmountCny)
   const twdExpected = member.ntdSurchargeAmountTwd === null ? new Decimal(0) : new Decimal(member.ntdSurchargeAmountTwd)
-  const breakdownMismatch = !cnyCharges.equals(cnyExpected) || !twdCharges.equals(twdExpected)
+  const cnyMismatch = !cnyCharges.equals(cnyExpected)
+  const twdMismatch = !twdCharges.equals(twdExpected)
+  const breakdownMismatch = cnyMismatch || twdMismatch
+  const breakdownMismatchDetail = breakdownMismatch
+    ? {
+        cny: cnyMismatch ? { charges: cnyCharges.toFixed(2), expected: cnyExpected.toFixed(2) } : null,
+        twd: twdMismatch ? { charges: twdCharges.toFixed(2), expected: twdExpected.toFixed(2) } : null,
+      }
+    : null
 
   const groups = new Map<SlhSettleAllocationTarget, SlhSettleAllocationItemView[]>()
   for (const item of items) {
@@ -642,6 +657,7 @@ export function buildSettleAllocation(
     parties,
     totals,
     breakdownMismatch,
+    breakdownMismatchDetail,
     reasonMissing,
     sourceMissing: false,
     payload: items

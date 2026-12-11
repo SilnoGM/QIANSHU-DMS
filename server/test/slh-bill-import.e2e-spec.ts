@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import request from 'supertest'
-import type { SlhBillDto, SlhBillStatusCountsDto } from '../src/modules/slh-bills/slh-bill.dto'
+import type { SlhBillDto, SlhBillImportPreviewDto, SlhBillStatusCountsDto } from '../src/modules/slh-bills/slh-bill.dto'
+import { SlhBillFindingKindDto, SlhBillFindingSeverityDto } from '../src/modules/slh-bills/slh-bill.dto'
 import { createSlhBillFixture } from './fixtures/slh-bill-xlsx.fixture'
 import { createPackagingCostHarness, packagingHeaders, type PackagingCostHarness } from './packaging-cost.fixture'
 
@@ -280,5 +281,39 @@ describe('slh bill import with isolated PostgreSQL', () => {
     const conflict = (await browser.post('/api/slh-bills').set(packagingHeaders).set('Idempotency-Key', key)
       .send({ ...payload, remark: '内容变了' }).expect(409)).body as { code: string }
     expect(conflict.code).toBe('SLH_BILL_IDEMPOTENCY_CONFLICT')
+  })
+
+  /**
+   * 费用拆解与票面列不一致的行在结算时会被硬拦；入库必须显式确认。
+   * 放在最后：它会建第二张账单，前面依赖绝对计数的用例不受影响。
+   */
+  it('requires an explicit acknowledgement for charge differences before storing', async () => {
+    const fixture = createSlhBillFixture({
+      rows: [{
+        B: '46024', C: '0102-01柜', D: '千树贸易', E: 'WG-0102-0092', F: 'L-010229', G: '农用履带旋耕机',
+        H: '1', I: 'CTN', J: '885', K: 'KGS', L: '215', M: '137', N: '113', O: '117.545380703489',
+        P: '5', Q: '5', R: '4425', S: '30', U: '4455', V: '129000', W: '960',
+        X: '重货费100 换电池2800台币 派送费960NT', Y: '测试收货人二',
+      }],
+      subtotal: { payable: '4455', cod: '129000', ntd: '960' },
+      netValue: '26675',
+    })
+    const staged = await upload(fixture)
+    const preview = (await browser.post('/api/slh-bills/import-preview').set(packagingHeaders)
+      .send({ mediaAssetId: staged.mediaAssetId }).expect(200)).body as SlhBillImportPreviewDto
+    expect(preview.findings.some(finding => finding.kind === SlhBillFindingKindDto.CHARGE_MISMATCH && finding.severity === SlhBillFindingSeverityDto.DIFFERENCE)).toBe(true)
+
+    const blocked = await browser.post('/api/slh-bills').set(packagingHeaders).set('Idempotency-Key', randomUUID())
+      .send({ billMonth: '2026-02', billName: '费用差异确认单', mediaAssetId: staged.mediaAssetId, duplicateAcknowledged: true })
+    expect(blocked.status).toBe(409)
+    expect((blocked.body as { code: string }).code).toBe('SLH_BILL_CHARGE_DIFFERENCES_UNACKNOWLEDGED')
+
+    const created = (await browser.post('/api/slh-bills').set(packagingHeaders).set('Idempotency-Key', randomUUID())
+      .send({
+        billMonth: '2026-02', billName: '费用差异确认单', mediaAssetId: staged.mediaAssetId,
+        duplicateAcknowledged: true, chargeDifferencesAcknowledged: true,
+      }).expect(201)).body as SlhBillDto
+    // 确认只放行入库，差异快照仍要保留，账单页继续展示当时的告警。
+    expect(created.findings.some(finding => finding.kind === SlhBillFindingKindDto.CHARGE_MISMATCH && finding.severity === SlhBillFindingSeverityDto.DIFFERENCE)).toBe(true)
   })
 })

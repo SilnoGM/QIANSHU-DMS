@@ -14,6 +14,7 @@ import {
   buildSlhBillImportPayload,
   collectSlhBillLineErrors,
   countSlhBillImportIssues,
+  hasSlhBillChargeDifferences,
   needsSlhBillManualRate,
   resolveSlhBillImportBlock,
   resolveSlhBillImportKeyAction,
@@ -49,6 +50,8 @@ const submitError = ref('')
 const manualRateDraft = ref('')
 // 命中重复时用户必须二选一（并存 / 取代），不预选，避免误把取代当成默认动作。
 const duplicateResolution = ref<SlhBillDuplicateResolution | undefined>(undefined)
+// 费用拆解与票面列不一致时，用户必须显式确认后才能入库；确认会一起提交给服务端。
+const chargeDifferencesAcknowledged = ref(false)
 const previewPage = ref(1)
 // 一张账单通常 30–50 行，默认 50 条一页，避免核对时频繁翻页。
 const previewPageSize = ref(50)
@@ -74,6 +77,7 @@ const manualRateNeeded = computed(() => preview.value !== null && needsSlhBillMa
 const manualRate = computed(() => preview.value === null
   ? { error: null, value: null } as const
   : resolveSlhBillManualRate(preview.value, manualRateDraft.value))
+const chargeDifferences = computed(() => preview.value !== null && hasSlhBillChargeDifferences(preview.value.findings))
 /** 两个选项都必须说清后果：并存会多一张账单，取代会让原账单失效。 */
 const duplicateOptions = computed(() => [
   { description: t('slhBill.duplicate.acknowledgeHint'), label: t('slhBill.duplicate.acknowledge'), value: 'acknowledge' as const },
@@ -81,7 +85,12 @@ const duplicateOptions = computed(() => [
 ])
 const blockReason = computed(() => preview.value === null
   ? null
-  : resolveSlhBillImportBlock({ duplicateResolution: duplicateResolution.value, manualRateError: manualRate.value.error, preview: preview.value }))
+  : resolveSlhBillImportBlock({
+      chargeDifferencesAcknowledged: chargeDifferencesAcknowledged.value,
+      duplicateResolution: duplicateResolution.value,
+      manualRateError: manualRate.value.error,
+      preview: preview.value,
+    }))
 const blockMessage = computed(() => {
   switch (blockReason.value) {
     case 'manualRateRequired':
@@ -94,6 +103,8 @@ const blockMessage = computed(() => {
       return preview.value?.duplicate
         ? t('slhBill.duplicate.notice', { billNo: preview.value.duplicate.slhBillNo, period: `${preview.value.duplicate.periodStart} ~ ${preview.value.duplicate.periodEnd}` })
         : ''
+    case 'chargeDifferencesUnresolved':
+      return t('slhBill.chargeDifferences.notice')
     default:
       return ''
   }
@@ -162,6 +173,7 @@ function importComplete(): void {
   preview.value = result
   previewPage.value = 1
   duplicateResolution.value = undefined
+  chargeDifferencesAcknowledged.value = false
   // 默认填系统汇率的两小数展示值；用户不改动时不提交手填汇率，服务端按 SYSTEM 冻结。
   manualRateDraft.value = formatSlhBillRate(result.systemForeignUnitsPerCny) ?? ''
 }
@@ -186,6 +198,7 @@ function resetUpload(): void {
   submitError.value = ''
   manualRateDraft.value = ''
   duplicateResolution.value = undefined
+  chargeDifferencesAcknowledged.value = false
   previewPage.value = 1
   pendingKey = null
   pendingSignature = null
@@ -205,6 +218,7 @@ async function submit(archive: SlhBillArchiveDraft): Promise<void> {
   }
   const payload = buildSlhBillImportPayload({
     archive,
+    chargeDifferencesAcknowledged: chargeDifferencesAcknowledged.value,
     duplicateResolution: duplicateResolution.value,
     manualRate: manualRate.value.value,
     mediaAssetId: staged.value.mediaAssetId,
@@ -397,7 +411,7 @@ onBeforeUnmount(() => controller?.abort())
             </template>
           </FaAlert>
         </FaPageMain>
-        <FaPageMain v-if="manualRateNeeded || preview.duplicate">
+        <FaPageMain v-if="manualRateNeeded || preview.duplicate || chargeDifferences">
           <section v-if="manualRateNeeded" class="min-w-0" :aria-label="t('slhBill.manualRate.label')">
             <FaLabel for="slh-bill-manual-rate" class="qs-type-body-medium mb-2 block">
               {{ t('slhBill.manualRate.label') }}
@@ -428,6 +442,22 @@ onBeforeUnmount(() => controller?.abort())
               class="gap-2 grid"
               option-class="min-w-0 rounded-lg border border-border bg-background p-3"
             />
+          </section>
+          <section v-if="chargeDifferences" role="alert" class="mt-6 p-4 border border-amber-300/60 rounded-lg bg-amber-50/60 min-w-0 dark:bg-amber-950/20">
+            <div class="flex gap-2 min-w-0 items-start">
+              <FaIcon name="i-lucide:triangle-alert" class="text-amber-600 mt-0.5 shrink-0 size-4" aria-hidden="true" />
+              <div class="min-w-0">
+                <p class="qs-type-body-medium m-0">
+                  {{ t('slhBill.chargeDifferences.title') }}
+                </p>
+                <p class="qs-type-meta text-muted-foreground m-0 mt-1">
+                  {{ t('slhBill.chargeDifferences.notice') }}
+                </p>
+              </div>
+            </div>
+            <FaCheckbox v-model="chargeDifferencesAcknowledged" class="mt-3" :disabled="submitting">
+              {{ t('slhBill.chargeDifferences.acknowledge') }}
+            </FaCheckbox>
           </section>
         </FaPageMain>
         <FaPageMain>

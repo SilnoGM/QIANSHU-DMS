@@ -7,6 +7,7 @@ import {
   collectSlhBillLineErrors,
   countSlhBillImportIssues,
   createSlhBillArchiveDraft,
+  hasSlhBillChargeDifferences,
   hasSlhBillTwdAmounts,
   needsSlhBillManualRate,
   resolveSlhBillImportBlock,
@@ -149,6 +150,23 @@ test('明细错误逐行回显并阻止入库，重复账单必须先勾选确�
   assert.equal(resolveSlhBillImportBlock({ duplicateResolution: 'acknowledge', manualRateError: null, preview: previewFixture() }), null)
 })
 
+test('备注费用与账单列不一致时必须显式确认才允许导入', () => {
+  const mismatch = previewFixture({
+    findings: [
+      { kind: 'CHARGE_MISMATCH', lineNumber: 1, message: '备注人民币费用合计 100.00 与附加费 0 不一致', severity: 'difference' },
+    ],
+  })
+  assert.equal(hasSlhBillChargeDifferences(mismatch.findings), true)
+  assert.equal(resolveSlhBillImportBlock({ duplicateResolution: undefined, manualRateError: null, preview: mismatch }), 'chargeDifferencesUnresolved')
+  assert.equal(resolveSlhBillImportBlock({ chargeDifferencesAcknowledged: true, duplicateResolution: undefined, manualRateError: null, preview: mismatch }), null)
+  // 解析器把「附加费未填的人民币费用」记为 warning，不应阻断导入。
+  const warning = previewFixture({
+    findings: [{ kind: 'CHARGE_MISMATCH', lineNumber: 1, message: '按不收费处理', severity: 'warning' }],
+  })
+  assert.equal(hasSlhBillChargeDifferences(warning.findings), false)
+  assert.equal(resolveSlhBillImportBlock({ duplicateResolution: undefined, manualRateError: null, preview: warning }), null)
+})
+
 const archive = { billName: '一月对账单', billMonth: '2026-01', remark: '' }
 
 test('入库载荷带上归档字段，空备注与未手填汇率都不发送', () => {
@@ -170,6 +188,28 @@ test('入库载荷带上归档字段，空备注与未手填汇率都不发送',
     manualForeignUnitsPerCny: '4.9',
     mediaAssetId: 'asset-1',
     remark: '首次导入',
+  })
+})
+
+test('确认费用差异时入库载荷带上标记，未确认不发送', () => {
+  assert.deepEqual(buildSlhBillImportPayload({
+    archive,
+    chargeDifferencesAcknowledged: true,
+    duplicateResolution: undefined,
+    manualRate: null,
+    mediaAssetId: 'asset-1',
+  }), {
+    billMonth: '2026-01',
+    billName: '一月对账单',
+    chargeDifferencesAcknowledged: true,
+    duplicateAcknowledged: false,
+    mediaAssetId: 'asset-1',
+  })
+  assert.deepEqual(buildSlhBillImportPayload({ archive, duplicateResolution: undefined, manualRate: null, mediaAssetId: 'asset-1' }), {
+    billMonth: '2026-01',
+    billName: '一月对账单',
+    duplicateAcknowledged: false,
+    mediaAssetId: 'asset-1',
   })
 })
 

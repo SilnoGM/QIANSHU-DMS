@@ -152,6 +152,11 @@
     },
     "confirm": "确认入库",
     "containerBatches": "柜号清单",
+    "chargeDifferences": {
+      "title": "备注费用与账单列不一致",
+      "notice": "账单有明细的备注费用合计与附加费/NTD 杂费不一致；这些行在结算时会被拦截，需要先更正账单或费用明细。",
+      "acknowledge": "已知悉费用差异，仍继续导入"
+    },
     "continueReconciliation": "继续对账",
     "detailTitle": "顺联航账单详情",
     "download": "下载原件",
@@ -685,6 +690,8 @@
         "title": "入账分摊",
         "note": "各销售单按出单人比例入账；公司目标全额由公司账户承担。",
         "breakdownMismatch": "账单费用明细与附加费/NTD杂费不一致，无法拆分入账目标；请核对备注费用后重新导入账单",
+        "breakdownCny": "备注人民币 {charges} / 附加费 {expected}",
+        "breakdownTwd": "备注台币 {charges} / NTD 杂费 {expected}",
         "reasonPlaceholder": "调整入账目标的原因（必填）",
         "reasonRequired": "手动调整入账目标时必须填写原因",
         "codFixed": "固定归当前销售单",

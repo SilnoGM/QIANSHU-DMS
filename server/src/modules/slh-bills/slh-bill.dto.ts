@@ -116,6 +116,8 @@ export class SlhBillImportCreateDto extends SlhBillMediaAssetDto {
   @IsOptional() @IsUUID('4') supersedesBillId?: string | null
   @ApiPropertyOptional({ default: false, description: 'Acknowledge a duplicate period and container set.' })
   @IsOptional() @Type(() => Boolean) @IsIn([true, false]) duplicateAcknowledged?: boolean
+  @ApiPropertyOptional({ default: false, description: 'Acknowledge remark charges that do not reconcile with the surcharge/NTD columns.' })
+  @IsOptional() @Type(() => Boolean) @IsIn([true, false]) chargeDifferencesAcknowledged?: boolean
 }
 
 export class SlhBillLineChargeDto {

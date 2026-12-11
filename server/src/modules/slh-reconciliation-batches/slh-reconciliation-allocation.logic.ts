@@ -130,9 +130,17 @@ function validateChargeBreakdown(input: SlhAllocationInput): void {
   const cnyExpected = amount(input.surchargeAmountCny) ?? new Decimal(0)
   const twdExpected = amount(input.ntdSurchargeAmountTwd) ?? new Decimal(0)
   if (!cnyCharges.equals(cnyExpected) || !twdCharges.equals(twdExpected)) {
+    // 把两侧金额写进错误文案：财务可以直接判断是备注多列、少列还是账单列漏填。
+    const parts: string[] = []
+    if (!cnyCharges.equals(cnyExpected)) {
+      parts.push(`备注人民币 ${cnyCharges.toFixed(2)} / 附加费 ${cnyExpected.toFixed(2)}`)
+    }
+    if (!twdCharges.equals(twdExpected)) {
+      parts.push(`备注台币 ${twdCharges.toFixed(2)} / NTD杂费 ${twdExpected.toFixed(2)}`)
+    }
     throw new SlhAllocationError(
       'SLH_RECON_ALLOCATION_BREAKDOWN_MISMATCH',
-      '账单费用明细与附加费/NTD杂费不一致，无法拆分入账目标；请核对备注费用后重新导入账单',
+      `账单费用明细与附加费/NTD杂费不一致（${parts.join('；')}），无法拆分入账目标；请核对备注费用后重新导入账单`,
     )
   }
 }

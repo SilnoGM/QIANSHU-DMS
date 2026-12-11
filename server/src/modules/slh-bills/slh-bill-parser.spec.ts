@@ -133,10 +133,56 @@ describe('slh bill workbook parser', () => {
     const result = await parseSlhBillWorkbook(createSlhBillFixture({
       rows, subtotal: { payable: '1660', cod: '0', ntd: '0' }, netValue: '0',
     }))
-    // 备注确实列了费用、对应列却没填：这是来源矛盾，但措辞不能说成「与 0.00 不一致」。
+    // 附加费没填时，备注里的人民币费用按「账单未收」处理：不再生成费用行，也不报差异，只留告警。
+    expect(result.lines[0].charges).toEqual([])
     expect(result.findings).toEqual([
-      { kind: 'CHARGE_MISMATCH', severity: 'difference', lineNumber: 1, sourceRowNumber: 14, message: '备注人民币费用合计 100.00，但账单未填附加费（本行不涉及）' },
+      { kind: 'REMARK_NOTE', severity: 'warning', lineNumber: 1, sourceRowNumber: 14, message: '备注人民币费用合计 100.00，但账单未填附加费，按不收费处理，未计入费用明细' },
       { kind: 'CHARGE_MISMATCH', severity: 'difference', lineNumber: 2, sourceRowNumber: 15, message: '备注台币费用合计 2000.00，但账单未填 NTD 杂费（本行不涉及）' },
+    ])
+  })
+
+  it('drops RMB remark fees when the surcharge column is blank', async () => {
+    const rows: ReadonlyArray<Record<string, string>> = [
+      { B: '46002', C: '1211-01柜', D: '千树贸易', E: 'WG-0078-0072', F: 'J-121125', G: '农用四轮微耕机', H: '1', I: 'CTN', K: 'KGS', R: '0', U: '0', W: '2000', X: '补 卸货费2000NT', Y: '测试收货人一' },
+      { B: '46024', C: '0102-01柜', D: '千树贸易', E: 'WG-0102-0092', F: 'L-010229', G: '农用履带旋耕机', H: '1', I: 'CTN', J: '885', K: 'KGS', L: '215', M: '137', N: '113', O: '117.545380703489', P: '5', Q: '5', R: '4425', S: '30', U: '4455', V: '129000', W: '6000', X: '重货费100 偏遠費6000NT', Y: '测试收货人二' },
+      { B: '46038', C: '0116柜', D: '千树贸易', E: 'ZY202449875559（中通快运）', F: 'L-011652', G: '腳手架', H: '1', I: 'CTN', J: '213', K: 'KGS', L: '190', M: '92', N: '63', O: '39', P: '5', Q: '30', R: '1170', T: '100', U: '1270', X: '重货费100', Y: '测试收货人三' },
+    ]
+    const result = await parseSlhBillWorkbook(createSlhBillFixture({
+      rows, subtotal: { payable: '5725', cod: '129000', ntd: '8000' }, netValue: '25208.33',
+    }))
+    expect(result.lines[1].charges.map(charge => [charge.chargeType, charge.currencyCode, charge.amount])).toEqual([
+      ['REMOTE_AREA', 'TWD', '6000.00'],
+    ])
+    expect(result.findings).toEqual([
+      { kind: 'REMARK_NOTE', severity: 'warning', lineNumber: 2, sourceRowNumber: 15, message: '备注人民币费用合计 100.00，但账单未填附加费，按不收费处理，未计入费用明细' },
+    ])
+  })
+
+  it('drops RMB remark fees when the surcharge column is explicitly zero', async () => {
+    const rows: ReadonlyArray<Record<string, string>> = [
+      { B: '46024', C: '0102-01柜', D: '千树贸易', E: 'WG-0102-0092', F: 'L-010229', G: '农用履带旋耕机', H: '1', I: 'CTN', J: '885', K: 'KGS', L: '215', M: '137', N: '113', O: '117.545380703489', P: '5', Q: '5', R: '4425', S: '30', T: '0', U: '4455', W: '6000', X: '重货费100 偏遠費6000NT', Y: '测试收货人二' },
+    ]
+    const result = await parseSlhBillWorkbook(createSlhBillFixture({
+      rows, subtotal: { payable: '4455', cod: '0', ntd: '6000' }, netValue: '0',
+    }))
+    expect(result.lines[0].charges.map(charge => [charge.chargeType, charge.currencyCode, charge.amount])).toEqual([
+      ['REMOTE_AREA', 'TWD', '6000.00'],
+    ])
+    expect(result.findings).toEqual([
+      { kind: 'REMARK_NOTE', severity: 'warning', lineNumber: 1, sourceRowNumber: 14, message: '备注人民币费用合计 100.00，但账单未填附加费，按不收费处理，未计入费用明细' },
+    ])
+  })
+
+  it('reports a surcharge or NTD column that has no matching remark fee', async () => {
+    const rows: ReadonlyArray<Record<string, string>> = [
+      { B: '46024', C: '0102-01柜', D: '千树贸易', E: 'WG-0102-0092', F: 'L-010229', G: '农用履带旋耕机', H: '1', I: 'CTN', J: '885', K: 'KGS', L: '215', M: '137', N: '113', O: '117.545380703489', P: '5', Q: '5', R: '4425', S: '30', T: '100', U: '4555', V: '129000', W: '6000', Y: '测试收货人二' },
+    ]
+    const result = await parseSlhBillWorkbook(createSlhBillFixture({
+      rows, subtotal: { payable: '4555', cod: '129000', ntd: '6000' }, netValue: '25625',
+    }))
+    expect(result.findings).toEqual([
+      { kind: 'CHARGE_MISMATCH', severity: 'difference', lineNumber: 1, sourceRowNumber: 14, message: '账单附加费 100，但备注未列人民币费用' },
+      { kind: 'CHARGE_MISMATCH', severity: 'difference', lineNumber: 1, sourceRowNumber: 14, message: '账单 NTD 杂费 6000，但备注未列台币费用' },
     ])
   })
 
