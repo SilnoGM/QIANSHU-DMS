@@ -8,11 +8,13 @@ import type {
   SalesOrderFundChangePageDto,
 } from '@/api/generated/types.gen'
 import type { CurrencyDescriptor } from '@/components/base/currency'
+import type { QsStatusSwitchItem } from '@/components/business/QsStatusSwitchToolbar/types'
 
 import salesOrdersApi from '@/api/modules/sales-orders'
 import AmountDisplay from '@/components/base/AmountDisplay/index.vue'
 import DateTimeDisplay from '@/components/base/DateTimeDisplay/index.vue'
 import QsPersonDisplay from '@/components/business/QsPersonDisplay/index.vue'
+import QsStatusSwitchToolbar from '@/components/business/QsStatusSwitchToolbar/index.vue'
 import { getSalesOrderApiFailure, isSalesOrderAbortError } from './sales-order-create.logic'
 import {
   buildFundChangeQuery,
@@ -61,6 +63,55 @@ const businessTone = computed(() => data.value === null
   ? 'neutral'
   : resolveFundChangeAmountTone(data.value.totals.business.netCny))
 const showLoadMore = computed(() => items.value.length < total.value)
+const totalCategoryCount = computed(() => {
+  const counts = data.value?.categoryCounts
+  return counts === undefined
+    ? 0
+    : Object.values(counts).reduce((sum, value) => sum + value, 0)
+})
+
+function categoryCount(value: FundChangeCategoryFilter): number {
+  if (value === 'ALL') {
+    return totalCategoryCount.value
+  }
+  return data.value?.categoryCounts[value] ?? 0
+}
+
+function categoryDisabled(value: FundChangeCategoryFilter): boolean {
+  if (value === 'ALL') {
+    return false
+  }
+  return data.value?.hiddenCategories.includes(value) ?? false
+}
+
+const categoryItems = computed<QsStatusSwitchItem[]>(() => FUND_CHANGE_CATEGORY_OPTIONS.map((option) => {
+  const count = categoryCount(option.value)
+  return {
+    value: option.value,
+    label: option.label,
+    ...(count > 0 ? { count } : {}),
+    disabled: categoryDisabled(option.value),
+  }
+}))
+
+const directionItems = computed<QsStatusSwitchItem[]>(() => FUND_CHANGE_DIRECTION_OPTIONS.map(option => ({
+  value: option.value,
+  label: option.label,
+})))
+
+const categoryModel = computed({
+  get: () => category.value,
+  set: (value: string) => {
+    setCategory(value as FundChangeCategoryFilter)
+  },
+})
+
+const directionModel = computed({
+  get: () => direction.value,
+  set: (value: string) => {
+    setDirection(value as FundChangeDirectionFilter)
+  },
+})
 
 function toneClass(tone: 'positive' | 'negative' | 'neutral'): string {
   return tone === 'positive' ? '!text-primary' : tone === 'negative' ? '!text-destructive' : ''
@@ -285,39 +336,29 @@ onBeforeUnmount(reset)
         :description="hiddenMessage"
       />
 
-      <div class="space-y-2">
-        <div class="flex flex-wrap gap-2 items-center">
-          <span class="qs-type-compact-label shrink-0">类别</span>
-          <div class="flex flex-wrap gap-1.5" role="group" aria-label="业务类别筛选">
-            <FaButton
-              v-for="option in FUND_CHANGE_CATEGORY_OPTIONS"
-              :key="option.value"
-              type="button"
-              size="sm"
-              :variant="category === option.value ? 'default' : 'outline'"
-              @click="setCategory(option.value)"
-            >
-              {{ option.label }}
-            </FaButton>
-          </div>
+      <div class="space-y-3">
+        <div class="space-y-1">
+          <p class="qs-type-compact-label">
+            类别
+          </p>
+          <QsStatusSwitchToolbar
+            v-model="categoryModel"
+            :items="categoryItems"
+            aria-label="业务类别筛选"
+          />
         </div>
-        <div class="flex flex-wrap gap-2 items-center justify-between">
-          <div class="flex flex-wrap gap-2 items-center">
-            <span class="qs-type-compact-label shrink-0">方向</span>
-            <div class="flex flex-wrap gap-1.5" role="group" aria-label="资金方向筛选">
-              <FaButton
-                v-for="option in FUND_CHANGE_DIRECTION_OPTIONS"
-                :key="option.value"
-                type="button"
-                size="sm"
-                :variant="direction === option.value ? 'default' : 'outline'"
-                @click="setDirection(option.value)"
-              >
-                {{ option.label }}
-              </FaButton>
-            </div>
+        <div class="space-y-1">
+          <div class="flex items-center justify-between">
+            <p class="qs-type-compact-label">
+              方向
+            </p>
+            <span class="qs-type-meta">共 {{ total }} 批</span>
           </div>
-          <span class="qs-type-meta">共 {{ total }} 批</span>
+          <QsStatusSwitchToolbar
+            v-model="directionModel"
+            :items="directionItems"
+            aria-label="资金方向筛选"
+          />
         </div>
       </div>
 
