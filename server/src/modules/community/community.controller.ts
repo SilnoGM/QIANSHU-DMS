@@ -38,6 +38,7 @@ import {
   CommunityNeighborQueryDto,
   CommunityPostCreateDto,
   CommunityPostDto,
+  CommunityPostFeaturedUpdateDto,
   CommunityPostIdParamsDto,
   CommunityPostImageParamsDto,
   CommunityPostImageUploadDto,
@@ -410,5 +411,21 @@ export class CommunityPostController {
     @Req() request: object,
   ): Promise<void> {
     await this.posts.updateStatus(context(request), params.id, body)
+  }
+
+  @Patch('manage/posts/:id/featured')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @RequirePermissions(COMMUNITY_MANAGE_PERMISSION)
+  @ApiContractResponse({ status: HttpStatus.NO_CONTENT })
+  @manageContract('community_posts_featured_update', [
+    { status: 404, codes: ['COMMUNITY_POST_NOT_FOUND'] },
+    { status: 409, codes: ['COMMUNITY_POST_STATE_CHANGED'] },
+  ])
+  async updateFeatured(
+    @Param() params: CommunityPostIdParamsDto,
+    @Body() body: CommunityPostFeaturedUpdateDto,
+    @Req() request: object,
+  ): Promise<void> {
+    await this.posts.setFeatured(context(request), params.id, body)
   }
 }

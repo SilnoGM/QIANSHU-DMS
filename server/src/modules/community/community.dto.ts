@@ -1,6 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
-import { Type } from 'class-transformer'
+import { Transform, Type } from 'class-transformer'
 import {
+  IsBoolean,
   IsIn,
   IsInt,
   IsOptional,
@@ -26,6 +27,11 @@ import type { CommunityCommentSort } from './community.logic'
 export class CommunityPostListQueryDto {
   @ApiPropertyOptional({ enum: COMMUNITY_POST_CATEGORY_VALUES })
   @IsOptional() @IsIn(COMMUNITY_POST_CATEGORY_VALUES) category?: CommunityPostCategory
+
+  @ApiPropertyOptional({ type: 'boolean', description: '仅返回精选帖子。' })
+  @IsOptional()
+  @Transform(({ value }): unknown => value === 'true' ? true : value === 'false' ? false : value)
+  @IsBoolean() featured?: boolean
 
   @ApiPropertyOptional({ default: 1 })
   @IsOptional() @Type(() => Number) @IsInt() @Min(1) page?: number
@@ -110,6 +116,11 @@ export class CommunityPostStatusUpdateDto {
   @IsIn(COMMUNITY_POST_STATUS_TRANSITION_VALUES) status!: 'PUBLISHED' | 'HIDDEN'
 }
 
+export class CommunityPostFeaturedUpdateDto {
+  @ApiProperty({ type: 'boolean', description: '设为精选或取消精选。' })
+  @IsBoolean() featured!: boolean
+}
+
 export class CommunityPostIdParamsDto {
   @ApiProperty({ type: 'string', format: 'uuid' })
   @IsUUID('4') id!: string
@@ -157,6 +168,9 @@ export class CommunityPostDto {
 
   @ApiProperty({ type: 'string', nullable: true, description: '服务端净化后的富文本 HTML。' })
   contentHtml!: string | null
+
+  @ApiProperty({ type: 'boolean', description: '管理员是否将该帖子设为精选。' })
+  isFeatured!: boolean
 
   @ApiProperty({ type: 'string', format: 'date-time' })
   publishedAt!: string

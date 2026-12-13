@@ -30,6 +30,7 @@ import type {
   CommunityPostNeighborsDto,
   CommunityPostPageDto,
   CommunityPostStatusUpdateDto,
+  CommunityPostFeaturedUpdateDto,
   CommunityPostUpdateDto,
   CommunityRelatedPostListDto,
   CommunityViewResultDto,
@@ -58,6 +59,7 @@ const COMMUNITY_POST_SELECT = {
   content: true,
   contentHtml: true,
   status: true,
+  isFeatured: true,
   publishedAt: true,
   hiddenAt: true,
   deletedAt: true,
@@ -117,6 +119,7 @@ export class CommunityPostService {
     const where: Prisma.CommunityPostWhereInput = {
       status: 'PUBLISHED',
       ...(query.category === undefined ? {} : { category: query.category }),
+      ...(query.featured === undefined ? {} : { isFeatured: query.featured }),
     }
     const [total, rows] = await Promise.all([
       this.prisma.communityPost.count({ where }),
@@ -786,6 +789,59 @@ export class CommunityPostService {
     }
   }
 
+  async setFeatured(
+    context: CommunityCommandContext,
+    id: string,
+    input: CommunityPostFeaturedUpdateDto,
+  ): Promise<void> {
+    try {
+      await this.prisma.$transaction(async (transaction) => {
+        await applyTransactionTimeouts(transaction)
+        const existing = await transaction.communityPost.findUnique({
+          where: { id },
+          select: {
+            id: true,
+            authorUserId: true,
+            status: true,
+            isFeatured: true,
+          },
+        })
+        if (existing === null) {
+          throw new CommunityPostNotFoundError()
+        }
+        if (existing.status === 'DELETED') {
+          throw new CommunityPostStateChangedError('已删除的帖子不能设为精选')
+        }
+        if (existing.isFeatured === input.featured) {
+          return
+        }
+        await transaction.communityPost.update({
+          where: { id },
+          data: { isFeatured: input.featured },
+        })
+        await this.audit.record(transaction, {
+          eventType: input.featured
+            ? AuditEventType.COMMUNITY_POST_FEATURED
+            : AuditEventType.COMMUNITY_POST_UNFEATURED,
+          outcome: AuditOutcome.SUCCESS,
+          actorType: AuditActorType.USER,
+          actorUserId: context.actorUserId,
+          requestId: context.requestId,
+          targetType: 'CommunityPost',
+          targetId: id,
+          metadata: {
+            authorUserId: existing.authorUserId,
+            previousFeatured: existing.isFeatured,
+            nextFeatured: input.featured,
+          },
+        })
+      })
+    }
+    catch (error) {
+      throw this.mapError(error)
+    }
+  }
+
   private toPerson(row: CommunityPostRow): PersonReference {
     return toPersonReference(row.author)
   }
@@ -817,6 +873,7 @@ export class CommunityPostService {
       title: row.title,
       content: row.content,
       contentHtml: row.contentHtml,
+      isFeatured: row.isFeatured,
       publishedAt: row.publishedAt.toISOString(),
       updatedAt: row.updatedAt.toISOString(),
       editedAt: row.editedAt?.toISOString() ?? null,

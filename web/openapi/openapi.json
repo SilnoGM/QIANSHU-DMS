@@ -91469,6 +91469,8 @@
                 "COMMUNITY_POST_HIDDEN",
                 "COMMUNITY_POST_RESTORED",
                 "COMMUNITY_POST_UPDATED",
+                "COMMUNITY_POST_FEATURED",
+                "COMMUNITY_POST_UNFEATURED",
                 "COMMUNITY_COMMENT_CREATED",
                 "COMMUNITY_COMMENT_DELETED",
                 "SEA_EXPRESS_DISPATCHED",
@@ -127509,6 +127511,15 @@
             }
           },
           {
+            "name": "featured",
+            "required": false,
+            "in": "query",
+            "description": "仅返回精选帖子。",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
             "name": "page",
             "required": false,
             "in": "query",
@@ -132131,6 +132142,15 @@
             }
           },
           {
+            "name": "featured",
+            "required": false,
+            "in": "query",
+            "description": "仅返回精选帖子。",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
             "name": "page",
             "required": false,
             "in": "query",
@@ -132402,6 +132422,295 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/CommunityPostStatusUpdateDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "community"
+        ],
+        "x-qianshu-contract": {
+          "kind": "application",
+          "authentication": true,
+          "authorization": true,
+          "resourceLocator": false,
+          "conflict": false,
+          "validation": true,
+          "session": "required",
+          "csrf": true,
+          "privateNoStore": true,
+          "errors": [
+            {
+              "status": 403,
+              "codes": [
+                "CSRF_REJECTED",
+                "FORBIDDEN",
+                "PASSWORD_CHANGE_REQUIRED"
+              ]
+            },
+            {
+              "status": 404,
+              "codes": [
+                "COMMUNITY_POST_NOT_FOUND"
+              ]
+            },
+            {
+              "status": 409,
+              "codes": [
+                "COMMUNITY_POST_STATE_CHANGED"
+              ]
+            },
+            {
+              "status": 422,
+              "codes": [
+                "COMMUNITY_POST_INVALID",
+                "VALIDATION_FAILED"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "/api/community/manage/posts/{id}/featured": {
+      "patch": {
+        "operationId": "community_posts_featured_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Qianshu-CSRF",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CommunityPostFeaturedUpdateDto"
               }
             }
           }
@@ -160931,6 +161240,8 @@
               "COMMUNITY_POST_HIDDEN",
               "COMMUNITY_POST_RESTORED",
               "COMMUNITY_POST_UPDATED",
+              "COMMUNITY_POST_FEATURED",
+              "COMMUNITY_POST_UNFEATURED",
               "COMMUNITY_COMMENT_CREATED",
               "COMMUNITY_COMMENT_DELETED",
               "SEA_EXPRESS_DISPATCHED",
@@ -170929,6 +171240,10 @@
             "nullable": true,
             "description": "服务端净化后的富文本 HTML。"
           },
+          "isFeatured": {
+            "type": "boolean",
+            "description": "管理员是否将该帖子设为精选。"
+          },
           "publishedAt": {
             "type": "string",
             "format": "date-time"
@@ -170967,6 +171282,7 @@
           "title",
           "content",
           "contentHtml",
+          "isFeatured",
           "publishedAt",
           "updatedAt",
           "editedAt",
@@ -171060,6 +171376,10 @@
             "nullable": true,
             "description": "服务端净化后的富文本 HTML。"
           },
+          "isFeatured": {
+            "type": "boolean",
+            "description": "管理员是否将该帖子设为精选。"
+          },
           "publishedAt": {
             "type": "string",
             "format": "date-time"
@@ -171116,6 +171436,7 @@
           "title",
           "content",
           "contentHtml",
+          "isFeatured",
           "publishedAt",
           "updatedAt",
           "editedAt",
@@ -171408,6 +171729,18 @@
         },
         "required": [
           "status"
+        ]
+      },
+      "CommunityPostFeaturedUpdateDto": {
+        "type": "object",
+        "properties": {
+          "featured": {
+            "type": "boolean",
+            "description": "设为精选或取消精选。"
+          }
+        },
+        "required": [
+          "featured"
         ]
       },
       "ExternalLinkDto": {
