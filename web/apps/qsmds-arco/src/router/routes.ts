@@ -86,13 +86,26 @@ const systemRoutes: RouteRecordRaw[] = [
       ReleaseNotes,
       externalLinkViewerRoute,
       {
-        path: 'community/posts/:id',
-        name: 'communityPostDetail',
-        component: () => import('@/views/community/post-detail.vue'),
+        path: 'community',
         meta: {
-          title: '贴文详情',
+          title: '社区贴文',
           menu: false,
         },
+        children: [
+          {
+            path: '',
+            redirect: '/',
+          },
+          {
+            path: 'posts/:id',
+            name: 'communityPostDetail',
+            component: () => import('@/views/community/post-detail.vue'),
+            meta: {
+              title: '贴文详情',
+              menu: false,
+            },
+          },
+        ],
       },
     ],
   },
