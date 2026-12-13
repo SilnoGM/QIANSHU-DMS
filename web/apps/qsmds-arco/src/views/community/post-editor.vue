@@ -161,7 +161,7 @@ onBeforeUnmount(() => {
             取消
           </FaButton>
           <FaButton type="button" :loading="submitting" @click="submit">
-            {{ editing ? '保存修改' : '发布' }}
+            {{ editing ? '保存修改' : '发布帖子' }}
           </FaButton>
         </div>
       </header>

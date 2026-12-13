@@ -200,7 +200,7 @@ onBeforeUnmount(() => {
         <span class="home-card-sub">最新分享</span>
       </div>
       <button type="button" class="home-text-btn" @click="openCreate">
-        发布
+        发布帖子
       </button>
     </header>
 
@@ -424,7 +424,7 @@ onBeforeUnmount(() => {
 .home-post-head {
   display: flex;
   gap: 8px;
-  align-items: flex-start;
+  align-items: center;
 }
 
 .home-post-meta {
@@ -485,7 +485,7 @@ onBeforeUnmount(() => {
   display: -webkit-box;
   margin: 4px 0 0;
   overflow: hidden;
-  -webkit-line-clamp: 3;
+  -webkit-line-clamp: 2;
   font-size: 14px;
   line-height: 1.65;
   color: var(--home-muted);
