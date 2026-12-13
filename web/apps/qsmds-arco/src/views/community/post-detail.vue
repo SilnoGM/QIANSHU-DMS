@@ -374,7 +374,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <FaPageMain class="community-detail-page">
+  <div class="community-detail-page">
     <div class="detail-shell">
       <section v-if="loading" class="detail-skeleton" aria-busy="true" aria-label="贴文加载中">
         <div class="skeleton-grid">
@@ -666,12 +666,13 @@ onBeforeUnmount(() => {
         </div>
       </template>
     </QsGenericModal>
-  </FaPageMain>
+  </div>
 </template>
 
 <style scoped>
 .community-detail-page {
   min-height: 100%;
+  padding: 12px;
   background: radial-gradient(900px 320px at 50% -80px, color-mix(in oklab, oklch(var(--primary)) 6%, transparent), transparent 70%);
 }
 
@@ -683,8 +684,7 @@ onBeforeUnmount(() => {
   --detail-primary: oklch(var(--primary));
   --detail-shadow: 0 1px 2px rgb(18 32 24 / 4%), 0 16px 40px rgb(18 32 24 / 5%);
 
-  max-width: 1180px;
-  margin: 0 auto;
+  width: 100%;
 }
 
 .tone-news {
@@ -745,8 +745,8 @@ onBeforeUnmount(() => {
   grid-template-areas:
     "article comments"
     "related comments";
-  grid-template-columns: minmax(0, 1.65fr) minmax(380px, 1fr);
-  gap: 20px;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 3fr);
+  gap: 16px;
   align-items: start;
 }
 
@@ -1303,8 +1303,8 @@ onBeforeUnmount(() => {
 
 .skeleton-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1.65fr) minmax(380px, 1fr);
-  gap: 20px;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 3fr);
+  gap: 16px;
 }
 
 .skeleton-card {
@@ -1358,7 +1358,7 @@ onBeforeUnmount(() => {
   100% { background-position: 0 50%; }
 }
 
-@media (width <= 1199px) {
+@media (width <= 1279px) {
   .detail-grid {
     grid-template-areas:
       "article"
@@ -1377,6 +1377,10 @@ onBeforeUnmount(() => {
 }
 
 @media (width <= 639px) {
+  .community-detail-page {
+    padding: 8px;
+  }
+
   .post-card-inner {
     padding: 20px 18px 22px;
   }
