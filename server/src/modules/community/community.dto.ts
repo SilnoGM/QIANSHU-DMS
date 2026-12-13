@@ -47,6 +47,39 @@ export class CommunityPostCreateDto {
   @IsString() @IsUnicodeCodePointLength(1, COMMUNITY_POST_CONTENT_MAX_LENGTH) content!: string
 }
 
+/** PATCH 语义：至少提供一个字段；分类/标题/正文的校验规则与创建一致。 */
+export class CommunityPostUpdateDto {
+  @ApiPropertyOptional({ enum: COMMUNITY_POST_CATEGORY_VALUES })
+  @IsOptional() @IsIn(COMMUNITY_POST_CATEGORY_VALUES) category?: CommunityPostCategory
+
+  @ApiPropertyOptional({ maxLength: COMMUNITY_POST_TITLE_MAX_LENGTH })
+  @IsOptional() @IsString() @IsUnicodeCodePointLength(1, COMMUNITY_POST_TITLE_MAX_LENGTH) title?: string
+
+  @ApiPropertyOptional({ maxLength: COMMUNITY_POST_CONTENT_MAX_LENGTH })
+  @IsOptional() @IsString() @IsUnicodeCodePointLength(1, COMMUNITY_POST_CONTENT_MAX_LENGTH) content?: string
+}
+
+export class CommunityCommentCreateDto {
+  @ApiProperty({ maxLength: 1000 })
+  @IsString() @IsUnicodeCodePointLength(1, 1000) content!: string
+
+  @ApiPropertyOptional({ type: 'string', format: 'uuid', description: '回复某条评论时传父评论 id。' })
+  @IsOptional() @IsUUID('4') parentCommentId?: string
+}
+
+export class CommunityCommentListQueryDto {
+  @ApiPropertyOptional({ default: 1 })
+  @IsOptional() @Type(() => Number) @IsInt() @Min(1) page?: number
+
+  @ApiPropertyOptional({ default: 20, maximum: 50 })
+  @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(50) pageSize?: number
+}
+
+export class CommunityNeighborQueryDto {
+  @ApiPropertyOptional({ enum: COMMUNITY_POST_CATEGORY_VALUES })
+  @IsOptional() @IsIn(COMMUNITY_POST_CATEGORY_VALUES) category?: CommunityPostCategory
+}
+
 export class CommunityPostStatusUpdateDto {
   @ApiProperty({
     enum: COMMUNITY_POST_STATUS_TRANSITION_VALUES,
@@ -90,6 +123,24 @@ export class CommunityPostDto {
   @ApiProperty({ type: 'string', format: 'date-time' })
   publishedAt!: string
 
+  @ApiProperty({ type: 'string', format: 'date-time' })
+  updatedAt!: string
+
+  @ApiProperty({ type: 'string', format: 'date-time', nullable: true })
+  editedAt!: string | null
+
+  @ApiProperty({ type: 'integer' })
+  viewCount!: number
+
+  @ApiProperty({ type: 'integer' })
+  likeCount!: number
+
+  @ApiProperty({ type: 'integer' })
+  commentCount!: number
+
+  @ApiProperty({ type: 'boolean', description: '当前登录用户是否已点赞。' })
+  likedByMe!: boolean
+
   @ApiProperty({ type: 'boolean', description: '当前登录用户是否为作者。' })
   isOwn!: boolean
 }
@@ -131,4 +182,85 @@ export class CommunityAdminPostPageDto {
 
   @ApiProperty({ type: 'integer' })
   total!: number
+}
+
+export class CommunityCommentDto {
+  @ApiProperty({ type: 'string', format: 'uuid' })
+  id!: string
+
+  @ApiProperty({ type: 'string', format: 'uuid' })
+  postId!: string
+
+  @ApiProperty({ type: 'string', format: 'uuid', nullable: true })
+  parentId!: string | null
+
+  @ApiProperty({ type: 'string', format: 'uuid', nullable: true })
+  rootId!: string | null
+
+  @ApiProperty({ type: 'integer', minimum: 0, maximum: 5 })
+  depth!: number
+
+  @ApiProperty({ type: () => CommunityPostAuthorDto })
+  author!: CommunityPostAuthorDto
+
+  @ApiProperty({ type: () => CommunityPostAuthorDto, nullable: true, description: '被回复人。' })
+  replyTo!: CommunityPostAuthorDto | null
+
+  @ApiProperty({ type: 'string' })
+  content!: string
+
+  @ApiProperty({ type: 'string', format: 'date-time' })
+  createdAt!: string
+
+  @ApiProperty({ type: 'boolean' })
+  isOwn!: boolean
+
+  @ApiProperty({ type: () => [CommunityCommentDto] })
+  replies!: CommunityCommentDto[]
+}
+
+export class CommunityCommentPageDto {
+  @ApiProperty({ type: () => [CommunityCommentDto] })
+  items!: CommunityCommentDto[]
+
+  @ApiProperty({ type: 'integer' })
+  page!: number
+
+  @ApiProperty({ type: 'integer' })
+  pageSize!: number
+
+  @ApiProperty({ type: 'integer', description: '根评论总数，用于分页。' })
+  rootTotal!: number
+
+  @ApiProperty({ type: 'integer', description: '全部已发布评论（含回复）总数。' })
+  total!: number
+}
+
+export class CommunityLikeResultDto {
+  @ApiProperty({ type: 'boolean' })
+  liked!: boolean
+
+  @ApiProperty({ type: 'integer' })
+  likeCount!: number
+}
+
+export class CommunityViewResultDto {
+  @ApiProperty({ type: 'boolean', description: '本次是否首次计入阅读量。' })
+  counted!: boolean
+
+  @ApiProperty({ type: 'integer' })
+  viewCount!: number
+}
+
+export class CommunityRelatedPostListDto {
+  @ApiProperty({ type: () => [CommunityPostDto] })
+  items!: CommunityPostDto[]
+}
+
+export class CommunityPostNeighborsDto {
+  @ApiProperty({ type: () => CommunityPostDto, nullable: true })
+  previous!: CommunityPostDto | null
+
+  @ApiProperty({ type: () => CommunityPostDto, nullable: true })
+  next!: CommunityPostDto | null
 }

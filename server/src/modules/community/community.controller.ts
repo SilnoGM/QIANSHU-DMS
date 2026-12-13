@@ -8,6 +8,7 @@ import {
   Param,
   Patch,
   Post,
+  Put,
   Query,
   Req,
 } from '@nestjs/common'
@@ -22,14 +23,25 @@ import { RequireAuthenticatedSession, RequirePermissions } from '../auth/decorat
 import { CurrentUserId } from '../auth/decorators/current-user-id.decorator'
 import { COMMUNITY_PERMISSION_CODES } from '../access-control/permission.constants'
 import {
+  CommunityAdminPostDto,
   CommunityAdminPostListQueryDto,
   CommunityAdminPostPageDto,
+  CommunityCommentCreateDto,
+  CommunityCommentDto,
+  CommunityCommentListQueryDto,
+  CommunityCommentPageDto,
+  CommunityLikeResultDto,
+  CommunityNeighborQueryDto,
   CommunityPostCreateDto,
   CommunityPostDto,
   CommunityPostIdParamsDto,
   CommunityPostListQueryDto,
+  CommunityPostNeighborsDto,
   CommunityPostPageDto,
   CommunityPostStatusUpdateDto,
+  CommunityPostUpdateDto,
+  CommunityRelatedPostListDto,
+  CommunityViewResultDto,
 } from './community.dto'
 import { CommunityPostService, type CommunityCommandContext } from './community.service'
 
@@ -93,6 +105,169 @@ export class CommunityPostController {
     @CurrentUserId() userId: string,
   ): Promise<CommunityPostPageDto> {
     return this.posts.list(userId, query)
+  }
+
+  @Get('posts/:id')
+  @RequireAuthenticatedSession()
+  @ApiContractResponse({ status: HttpStatus.OK, type: CommunityPostDto })
+  @loginContract('community_posts_get', false, [
+    { status: 404, codes: ['COMMUNITY_POST_NOT_FOUND'] },
+  ])
+  get(
+    @Param() params: CommunityPostIdParamsDto,
+    @CurrentUserId() userId: string,
+  ): Promise<CommunityPostDto> {
+    return this.posts.getPublished(userId, params.id)
+  }
+
+  @Patch('posts/:id')
+  @RequireAuthenticatedSession()
+  @ApiContractResponse({ status: HttpStatus.OK, type: CommunityPostDto })
+  @loginContract('community_posts_update', true, [
+    { status: 404, codes: ['COMMUNITY_POST_NOT_FOUND'] },
+    { status: 409, codes: ['COMMUNITY_POST_STATE_CHANGED'] },
+  ])
+  update(
+    @Param() params: CommunityPostIdParamsDto,
+    @Body() body: CommunityPostUpdateDto,
+    @Req() request: object,
+  ): Promise<CommunityPostDto> {
+    return this.posts.update(context(request), params.id, body)
+  }
+
+  @Get('manage/posts/:id')
+  @RequirePermissions(COMMUNITY_MANAGE_PERMISSION)
+  @ApiContractResponse({ status: HttpStatus.OK, type: CommunityAdminPostDto })
+  @manageContract('community_posts_admin_get', [
+    { status: 404, codes: ['COMMUNITY_POST_NOT_FOUND'] },
+  ])
+  getManaged(
+    @Param() params: CommunityPostIdParamsDto,
+    @CurrentUserId() userId: string,
+  ): Promise<CommunityAdminPostDto> {
+    return this.posts.getForManage(userId, params.id)
+  }
+
+  @Put('posts/:id/like')
+  @RequireAuthenticatedSession()
+  @ApiContractResponse({ status: HttpStatus.OK, type: CommunityLikeResultDto })
+  @loginContract('community_posts_like', true, [
+    { status: 404, codes: ['COMMUNITY_POST_NOT_FOUND'] },
+  ])
+  like(
+    @Param() params: CommunityPostIdParamsDto,
+    @CurrentUserId() userId: string,
+  ): Promise<CommunityLikeResultDto> {
+    return this.posts.setLike(userId, params.id, true)
+  }
+
+  @Delete('posts/:id/like')
+  @RequireAuthenticatedSession()
+  @ApiContractResponse({ status: HttpStatus.OK, type: CommunityLikeResultDto })
+  @loginContract('community_posts_unlike', true, [
+    { status: 404, codes: ['COMMUNITY_POST_NOT_FOUND'] },
+  ])
+  unlike(
+    @Param() params: CommunityPostIdParamsDto,
+    @CurrentUserId() userId: string,
+  ): Promise<CommunityLikeResultDto> {
+    return this.posts.setLike(userId, params.id, false)
+  }
+
+  @Post('posts/:id/views')
+  @RequireAuthenticatedSession()
+  @ApiContractResponse({ status: HttpStatus.OK, type: CommunityViewResultDto })
+  @loginContract('community_posts_view', true, [
+    { status: 404, codes: ['COMMUNITY_POST_NOT_FOUND'] },
+  ])
+  recordView(
+    @Param() params: CommunityPostIdParamsDto,
+    @CurrentUserId() userId: string,
+  ): Promise<CommunityViewResultDto> {
+    return this.posts.recordView(userId, params.id)
+  }
+
+  @Get('posts/:id/related')
+  @RequireAuthenticatedSession()
+  @ApiContractResponse({ status: HttpStatus.OK, type: CommunityRelatedPostListDto })
+  @loginContract('community_posts_related', false, [
+    { status: 404, codes: ['COMMUNITY_POST_NOT_FOUND'] },
+  ])
+  related(
+    @Param() params: CommunityPostIdParamsDto,
+    @CurrentUserId() userId: string,
+  ): Promise<CommunityRelatedPostListDto> {
+    return this.posts.related(userId, params.id)
+  }
+
+  @Get('posts/:id/neighbors')
+  @RequireAuthenticatedSession()
+  @ApiContractResponse({ status: HttpStatus.OK, type: CommunityPostNeighborsDto })
+  @loginContract('community_posts_neighbors', false, [
+    { status: 404, codes: ['COMMUNITY_POST_NOT_FOUND'] },
+  ])
+  neighbors(
+    @Param() params: CommunityPostIdParamsDto,
+    @Query() query: CommunityNeighborQueryDto,
+    @CurrentUserId() userId: string,
+  ): Promise<CommunityPostNeighborsDto> {
+    return this.posts.neighbors(userId, params.id, query.category)
+  }
+
+  @Get('posts/:id/comments')
+  @RequireAuthenticatedSession()
+  @ApiContractResponse({ status: HttpStatus.OK, type: CommunityCommentPageDto })
+  @loginContract('community_comments_list', false, [
+    { status: 404, codes: ['COMMUNITY_POST_NOT_FOUND'] },
+  ])
+  comments(
+    @Param() params: CommunityPostIdParamsDto,
+    @Query() query: CommunityCommentListQueryDto,
+    @CurrentUserId() userId: string,
+  ): Promise<CommunityCommentPageDto> {
+    return this.posts.listComments(userId, params.id, query)
+  }
+
+  @Post('posts/:id/comments')
+  @RequireAuthenticatedSession()
+  @ApiContractResponse({ status: HttpStatus.CREATED, type: CommunityCommentDto })
+  @loginContract('community_comments_create', true, [
+    { status: 404, codes: ['COMMUNITY_POST_NOT_FOUND', 'COMMUNITY_COMMENT_NOT_FOUND'] },
+  ])
+  createComment(
+    @Param() params: CommunityPostIdParamsDto,
+    @Body() body: CommunityCommentCreateDto,
+    @Req() request: object,
+  ): Promise<CommunityCommentDto> {
+    return this.posts.createComment(context(request), params.id, body)
+  }
+
+  @Delete('comments/:id')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @RequireAuthenticatedSession()
+  @ApiContractResponse({ status: HttpStatus.NO_CONTENT })
+  @loginContract('community_comments_delete_own', true, [
+    { status: 404, codes: ['COMMUNITY_COMMENT_NOT_FOUND'] },
+  ])
+  async deleteOwnComment(
+    @Param() params: CommunityPostIdParamsDto,
+    @Req() request: object,
+  ): Promise<void> {
+    await this.posts.deleteComment(context(request), params.id, false)
+  }
+
+  @Delete('manage/comments/:id')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @RequirePermissions(COMMUNITY_MANAGE_PERMISSION)
+  @ApiContractResponse({ status: HttpStatus.NO_CONTENT })
+  @manageContract('community_comments_delete_manage', [
+    { status: 404, codes: ['COMMUNITY_COMMENT_NOT_FOUND'] },
+  ])
+  async deleteManagedComment(
+    @Param() params: CommunityPostIdParamsDto,
+    @Req() request: object,
+  ): Promise<void> {
+    await this.posts.deleteComment(context(request), params.id, true)
   }
 
   @Post('posts')

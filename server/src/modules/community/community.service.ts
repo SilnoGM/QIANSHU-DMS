@@ -1,7 +1,7 @@
 import { HttpStatus, Injectable } from '@nestjs/common'
 
-import type { Prisma } from '../../generated/prisma/client'
-import { AuditActorType, AuditEventType, AuditOutcome } from '../../generated/prisma/enums'
+import { Prisma } from '../../generated/prisma/client'
+import { AuditActorType, AuditEventType, AuditOutcome, type CommunityPostCategory } from '../../generated/prisma/enums'
 import { PrismaService } from '../../infrastructure/database/prisma.service'
 import { applyTransactionTimeouts } from '../../infrastructure/database/transaction-timeouts'
 import { PERSON_REFERENCE_SELECT, toPersonReference, type PersonReference } from '../../infrastructure/database/person-reference'
@@ -11,17 +11,29 @@ import type {
   CommunityAdminPostDto,
   CommunityAdminPostListQueryDto,
   CommunityAdminPostPageDto,
+  CommunityCommentCreateDto,
+  CommunityCommentDto,
+  CommunityCommentListQueryDto,
+  CommunityCommentPageDto,
+  CommunityLikeResultDto,
   CommunityPostCreateDto,
   CommunityPostDto,
   CommunityPostListQueryDto,
+  CommunityPostNeighborsDto,
   CommunityPostPageDto,
   CommunityPostStatusUpdateDto,
+  CommunityPostUpdateDto,
+  CommunityRelatedPostListDto,
+  CommunityViewResultDto,
 } from './community.dto'
 import {
+  CommunityCommentNotFoundError,
   CommunityPostNotFoundError,
   CommunityPostStateChangedError,
   CommunityPostValidationError,
   normalizeCommunityPostCreate,
+  normalizeCommunityPostUpdate,
+  normalizeCommunityCommentContent,
 } from './community.logic'
 
 export interface CommunityCommandContext {
@@ -39,11 +51,42 @@ const COMMUNITY_POST_SELECT = {
   publishedAt: true,
   hiddenAt: true,
   deletedAt: true,
+  viewCount: true,
+  updatedAt: true,
+  editedAt: true,
   author: { select: PERSON_REFERENCE_SELECT },
+  _count: {
+    select: {
+      likes: true,
+      comments: { where: { status: 'PUBLISHED' } },
+    },
+  },
 } as const satisfies Prisma.CommunityPostSelect
+
+const COMMUNITY_COMMENT_SELECT = {
+  id: true,
+  postId: true,
+  authorUserId: true,
+  parentCommentId: true,
+  rootCommentId: true,
+  depth: true,
+  content: true,
+  createdAt: true,
+  author: { select: PERSON_REFERENCE_SELECT },
+  parent: {
+    select: {
+      id: true,
+      author: { select: PERSON_REFERENCE_SELECT },
+    },
+  },
+} as const satisfies Prisma.CommunityCommentSelect
 
 type CommunityPostRow = Prisma.CommunityPostGetPayload<{
   select: typeof COMMUNITY_POST_SELECT
+}>
+
+type CommunityCommentRow = Prisma.CommunityCommentGetPayload<{
+  select: typeof COMMUNITY_COMMENT_SELECT
 }>
 
 @Injectable()
@@ -73,11 +116,399 @@ export class CommunityPostService {
         select: COMMUNITY_POST_SELECT,
       }),
     ])
+    const likedIds = await this.likedPostIds(actorUserId, rows.map(row => row.id))
     return {
-      items: rows.map(row => this.toDto(row, actorUserId)),
+      items: rows.map(row => this.toDto(row, actorUserId, likedIds.has(row.id))),
       page,
       pageSize,
       total,
+    }
+  }
+
+  async getPublished(actorUserId: string, id: string): Promise<CommunityPostDto> {
+    try {
+      const row = await this.prisma.communityPost.findFirst({
+        where: { id, status: 'PUBLISHED' },
+        select: COMMUNITY_POST_SELECT,
+      })
+      if (row === null) {
+        throw new CommunityPostNotFoundError()
+      }
+      return this.toDto(row, actorUserId, await this.isLikedBy(actorUserId, id))
+    }
+    catch (error) {
+      throw this.mapError(error)
+    }
+  }
+
+  async getForManage(actorUserId: string, id: string): Promise<CommunityAdminPostDto> {
+    const row = await this.prisma.communityPost.findUnique({
+      where: { id },
+      select: COMMUNITY_POST_SELECT,
+    })
+    if (row === null) {
+      throw this.notFound()
+    }
+    return this.toAdminDto(row, actorUserId, await this.isLikedBy(actorUserId, id))
+  }
+
+  async update(
+    context: CommunityCommandContext,
+    id: string,
+    input: CommunityPostUpdateDto,
+  ): Promise<CommunityPostDto> {
+    try {
+      return await this.prisma.$transaction(async (transaction) => {
+        await applyTransactionTimeouts(transaction)
+        const existing = await transaction.communityPost.findUnique({
+          where: { id },
+          select: COMMUNITY_POST_SELECT,
+        })
+        if (existing === null) {
+          throw this.notFound()
+        }
+        if (existing.authorUserId !== context.actorUserId) {
+          throw new ApiException(HttpStatus.FORBIDDEN, 'FORBIDDEN', '只能编辑自己的贴文')
+        }
+        if (existing.status !== 'PUBLISHED') {
+          throw new CommunityPostStateChangedError('只有已发布贴文可以编辑')
+        }
+        const normalized = normalizeCommunityPostUpdate(input)
+        const changedFields = Object.entries(normalized)
+          .filter(([key, value]) => existing[key as keyof CommunityPostRow] !== value)
+          .map(([key]) => key)
+        if (changedFields.length === 0) {
+          return this.toDto(existing, context.actorUserId, await this.isLikedBy(context.actorUserId, id))
+        }
+        const updated = await transaction.communityPost.update({
+          where: { id },
+          data: { ...normalized, editedAt: new Date() },
+          select: COMMUNITY_POST_SELECT,
+        })
+        await this.audit.record(transaction, {
+          eventType: AuditEventType.COMMUNITY_POST_UPDATED,
+          outcome: AuditOutcome.SUCCESS,
+          actorType: AuditActorType.USER,
+          actorUserId: context.actorUserId,
+          requestId: context.requestId,
+          targetType: 'CommunityPost',
+          targetId: id,
+          metadata: { changedFields: changedFields.join(',') },
+        })
+        return this.toDto(updated, context.actorUserId, await this.isLikedBy(context.actorUserId, id))
+      })
+    }
+    catch (error) {
+      throw this.mapError(error)
+    }
+  }
+
+  async setLike(actorUserId: string, id: string, liked: boolean): Promise<CommunityLikeResultDto> {
+    return await this.prisma.$transaction(async (transaction) => {
+      await applyTransactionTimeouts(transaction)
+      const post = await transaction.communityPost.findFirst({
+        where: { id, status: 'PUBLISHED' },
+        select: { id: true },
+      })
+      if (post === null) {
+        throw this.notFound()
+      }
+      if (liked) {
+        await transaction.communityPostLike.createMany({
+          data: [{ postId: id, userId: actorUserId }],
+          skipDuplicates: true,
+        })
+      }
+      else {
+        await transaction.communityPostLike.deleteMany({
+          where: { postId: id, userId: actorUserId },
+        })
+      }
+      return {
+        liked,
+        likeCount: await transaction.communityPostLike.count({ where: { postId: id } }),
+      }
+    })
+  }
+
+  async recordView(actorUserId: string, id: string): Promise<CommunityViewResultDto> {
+    return await this.prisma.$transaction(async (transaction) => {
+      await applyTransactionTimeouts(transaction)
+      const post = await transaction.communityPost.findFirst({
+        where: { id, status: 'PUBLISHED' },
+        select: { id: true },
+      })
+      if (post === null) {
+        throw this.notFound()
+      }
+      const inserted = await transaction.communityPostView.createMany({
+        data: [{ postId: id, userId: actorUserId }],
+        skipDuplicates: true,
+      })
+      if (inserted.count === 1) {
+        await transaction.communityPost.update({
+          where: { id },
+          data: { viewCount: { increment: 1 } },
+        })
+      }
+      const row = await transaction.communityPost.findUnique({
+        where: { id },
+        select: { viewCount: true },
+      })
+      return { counted: inserted.count === 1, viewCount: row?.viewCount ?? 0 }
+    })
+  }
+
+  async related(actorUserId: string, id: string): Promise<CommunityRelatedPostListDto> {
+    const current = await this.prisma.communityPost.findFirst({
+      where: { id, status: 'PUBLISHED' },
+      select: { category: true },
+    })
+    if (current === null) {
+      throw this.notFound()
+    }
+    const rows = await this.prisma.communityPost.findMany({
+      where: {
+        status: 'PUBLISHED',
+        category: current.category,
+        id: { not: id },
+      },
+      orderBy: [{ publishedAt: 'desc' }, { id: 'desc' }],
+      take: 5,
+      select: COMMUNITY_POST_SELECT,
+    })
+    const likedIds = await this.likedPostIds(actorUserId, rows.map(row => row.id))
+    return {
+      items: rows.map(row => this.toDto(row, actorUserId, likedIds.has(row.id))),
+    }
+  }
+
+  async neighbors(
+    actorUserId: string,
+    id: string,
+    category?: CommunityPostCategory,
+  ): Promise<CommunityPostNeighborsDto> {
+    const current = await this.prisma.communityPost.findFirst({
+      where: { id, status: 'PUBLISHED' },
+      select: { id: true, publishedAt: true },
+    })
+    if (current === null) {
+      throw this.notFound()
+    }
+    const baseWhere: Prisma.CommunityPostWhereInput = {
+      status: 'PUBLISHED',
+      ...(category === undefined ? {} : { category }),
+    }
+    const [previous, next] = await Promise.all([
+      this.prisma.communityPost.findFirst({
+        where: {
+          ...baseWhere,
+          OR: [
+            { publishedAt: { lt: current.publishedAt } },
+            { publishedAt: current.publishedAt, id: { lt: current.id } },
+          ],
+        },
+        orderBy: [{ publishedAt: 'desc' }, { id: 'desc' }],
+        select: COMMUNITY_POST_SELECT,
+      }),
+      this.prisma.communityPost.findFirst({
+        where: {
+          ...baseWhere,
+          OR: [
+            { publishedAt: { gt: current.publishedAt } },
+            { publishedAt: current.publishedAt, id: { gt: current.id } },
+          ],
+        },
+        orderBy: [{ publishedAt: 'asc' }, { id: 'asc' }],
+        select: COMMUNITY_POST_SELECT,
+      }),
+    ])
+    const ids = [previous?.id, next?.id].filter((value): value is string => value !== undefined)
+    const likedIds = await this.likedPostIds(actorUserId, ids)
+    return {
+      previous: previous === null ? null : this.toDto(previous, actorUserId, likedIds.has(previous.id)),
+      next: next === null ? null : this.toDto(next, actorUserId, likedIds.has(next.id)),
+    }
+  }
+
+  async listComments(
+    actorUserId: string,
+    postId: string,
+    query: CommunityCommentListQueryDto,
+  ): Promise<CommunityCommentPageDto> {
+    const post = await this.prisma.communityPost.findFirst({
+      where: { id: postId, status: 'PUBLISHED' },
+      select: { id: true },
+    })
+    if (post === null) {
+      throw this.notFound()
+    }
+    const page = query.page ?? 1
+    const pageSize = query.pageSize ?? 20
+    const rootWhere: Prisma.CommunityCommentWhereInput = {
+      postId,
+      parentCommentId: null,
+      status: 'PUBLISHED',
+    }
+    const [rootTotal, total, roots] = await Promise.all([
+      this.prisma.communityComment.count({ where: rootWhere }),
+      this.prisma.communityComment.count({ where: { postId, status: 'PUBLISHED' } }),
+      this.prisma.communityComment.findMany({
+        where: rootWhere,
+        orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+        skip: (page - 1) * pageSize,
+        take: pageSize,
+        select: COMMUNITY_COMMENT_SELECT,
+      }),
+    ])
+    const rootIds = roots.map(root => root.id)
+    const replies = rootIds.length === 0
+      ? []
+      : await this.prisma.communityComment.findMany({
+          where: {
+            postId,
+            rootCommentId: { in: rootIds },
+            status: 'PUBLISHED',
+          },
+          orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+          select: COMMUNITY_COMMENT_SELECT,
+        })
+    const nodes = new Map<string, CommunityCommentDto>()
+    for (const root of roots) {
+      nodes.set(root.id, this.toCommentDto(root, actorUserId, []))
+    }
+    for (const reply of replies) {
+      const node = this.toCommentDto(reply, actorUserId, [])
+      nodes.set(reply.id, node)
+      const parentId = reply.parentCommentId
+      nodes.get(parentId ?? '')?.replies.push(node)
+    }
+    return {
+      items: roots.map(root => nodes.get(root.id)).filter((node): node is CommunityCommentDto => node !== undefined),
+      page,
+      pageSize,
+      rootTotal,
+      total,
+    }
+  }
+
+  async createComment(
+    context: CommunityCommandContext,
+    postId: string,
+    input: CommunityCommentCreateDto,
+  ): Promise<CommunityCommentDto> {
+    try {
+      return await this.prisma.$transaction(async (transaction) => {
+        await applyTransactionTimeouts(transaction)
+        const post = await transaction.communityPost.findFirst({
+          where: { id: postId, status: 'PUBLISHED' },
+          select: { id: true },
+        })
+        if (post === null) {
+          throw this.notFound()
+        }
+        let parent: { id: string, rootCommentId: string | null, depth: number } | null = null
+        if (input.parentCommentId !== undefined) {
+          parent = await transaction.communityComment.findFirst({
+            where: { id: input.parentCommentId, postId, status: 'PUBLISHED' },
+            select: { id: true, rootCommentId: true, depth: true },
+          })
+          if (parent === null) {
+            throw new CommunityCommentNotFoundError()
+          }
+          if (parent.depth >= 5) {
+            throw new CommunityPostValidationError('回复最多支持 5 级')
+          }
+        }
+        const created = await transaction.communityComment.create({
+          data: {
+            postId,
+            authorUserId: context.actorUserId,
+            parentCommentId: parent?.id ?? null,
+            rootCommentId: parent === null ? null : parent.rootCommentId ?? parent.id,
+            depth: parent === null ? 0 : parent.depth + 1,
+            content: normalizeCommunityCommentContent(input.content),
+          },
+          select: COMMUNITY_COMMENT_SELECT,
+        })
+        await this.audit.record(transaction, {
+          eventType: AuditEventType.COMMUNITY_COMMENT_CREATED,
+          outcome: AuditOutcome.SUCCESS,
+          actorType: AuditActorType.USER,
+          actorUserId: context.actorUserId,
+          requestId: context.requestId,
+          targetType: 'CommunityComment',
+          targetId: created.id,
+          metadata: {
+            postId,
+            parentCommentId: created.parentCommentId,
+            rootCommentId: created.rootCommentId,
+            depth: created.depth,
+          },
+        })
+        return this.toCommentDto(created, context.actorUserId, [])
+      })
+    }
+    catch (error) {
+      throw this.mapError(error)
+    }
+  }
+
+  async deleteComment(
+    context: CommunityCommandContext,
+    id: string,
+    manage: boolean,
+  ): Promise<void> {
+    try {
+      await this.prisma.$transaction(async (transaction) => {
+        await applyTransactionTimeouts(transaction)
+        const comment = await transaction.communityComment.findUnique({
+          where: { id },
+          select: { id: true, postId: true, authorUserId: true, status: true },
+        })
+        if (comment === null || comment.status !== 'PUBLISHED') {
+          throw new CommunityCommentNotFoundError()
+        }
+        if (!manage && comment.authorUserId !== context.actorUserId) {
+          throw new ApiException(HttpStatus.FORBIDDEN, 'FORBIDDEN', '只能删除自己的评论')
+        }
+        const descendants = await transaction.$queryRaw<Array<{ id: string }>>(Prisma.sql`
+          WITH RECURSIVE comment_tree AS (
+            SELECT id FROM community_comments WHERE id = CAST(${id} AS uuid)
+            UNION ALL
+            SELECT child.id
+            FROM community_comments AS child
+            JOIN comment_tree AS parent ON child.parent_comment_id = parent.id
+          )
+          SELECT id FROM comment_tree
+        `)
+        const ids = descendants.map(row => row.id)
+        const deleted = await transaction.communityComment.updateMany({
+          where: { id: { in: ids }, status: 'PUBLISHED' },
+          data: {
+            status: 'DELETED',
+            deletedAt: new Date(),
+            deletedByUserId: context.actorUserId,
+          },
+        })
+        await this.audit.record(transaction, {
+          eventType: AuditEventType.COMMUNITY_COMMENT_DELETED,
+          outcome: AuditOutcome.SUCCESS,
+          actorType: AuditActorType.USER,
+          actorUserId: context.actorUserId,
+          requestId: context.requestId,
+          targetType: 'CommunityComment',
+          targetId: id,
+          metadata: {
+            postId: comment.postId,
+            affectedCount: deleted.count,
+            managed: manage,
+          },
+        })
+      })
+    }
+    catch (error) {
+      throw this.mapError(error)
     }
   }
 
@@ -111,7 +542,7 @@ export class CommunityPostService {
             authorUserId: created.authorUserId,
           },
         })
-        return this.toDto(created, context.actorUserId)
+        return this.toDto(created, context.actorUserId, false)
       })
     }
     catch (error) {
@@ -183,8 +614,9 @@ export class CommunityPostService {
         select: COMMUNITY_POST_SELECT,
       }),
     ])
+    const likedIds = await this.likedPostIds(actorUserId, rows.map(row => row.id))
     return {
-      items: rows.map(row => this.toAdminDto(row, actorUserId)),
+      items: rows.map(row => this.toAdminDto(row, actorUserId, likedIds.has(row.id))),
       page,
       pageSize,
       total,
@@ -275,7 +707,25 @@ export class CommunityPostService {
     return toPersonReference(row.author)
   }
 
-  private toDto(row: CommunityPostRow, actorUserId: string): CommunityPostDto {
+  private async likedPostIds(userId: string, postIds: readonly string[]): Promise<Set<string>> {
+    if (postIds.length === 0) {
+      return new Set()
+    }
+    const rows = await this.prisma.communityPostLike.findMany({
+      where: { userId, postId: { in: [...postIds] } },
+      select: { postId: true },
+    })
+    return new Set(rows.map(row => row.postId))
+  }
+
+  private async isLikedBy(userId: string, postId: string): Promise<boolean> {
+    return await this.prisma.communityPostLike.findUnique({
+      where: { postId_userId: { postId, userId } },
+      select: { postId: true },
+    }) !== null
+  }
+
+  private toDto(row: CommunityPostRow, actorUserId: string, likedByMe: boolean): CommunityPostDto {
     const author = this.toPerson(row)
     return {
       id: row.id,
@@ -284,17 +734,51 @@ export class CommunityPostService {
       title: row.title,
       content: row.content,
       publishedAt: row.publishedAt.toISOString(),
+      updatedAt: row.updatedAt.toISOString(),
+      editedAt: row.editedAt?.toISOString() ?? null,
+      viewCount: row.viewCount,
+      likeCount: row._count.likes,
+      commentCount: row._count.comments,
+      likedByMe,
       isOwn: row.authorUserId === actorUserId,
     }
   }
 
-  private toAdminDto(row: CommunityPostRow, actorUserId: string): CommunityAdminPostDto {
+  private toAdminDto(
+    row: CommunityPostRow,
+    actorUserId: string,
+    likedByMe: boolean,
+  ): CommunityAdminPostDto {
     return {
-      ...this.toDto(row, actorUserId),
+      ...this.toDto(row, actorUserId, likedByMe),
       status: row.status,
       hiddenAt: row.hiddenAt?.toISOString() ?? null,
       deletedAt: row.deletedAt?.toISOString() ?? null,
     }
+  }
+
+  private toCommentDto(
+    row: CommunityCommentRow,
+    actorUserId: string,
+    replies: CommunityCommentDto[],
+  ): CommunityCommentDto {
+    return {
+      id: row.id,
+      postId: row.postId,
+      parentId: row.parentCommentId,
+      rootId: row.rootCommentId,
+      depth: row.depth,
+      author: toPersonReference(row.author),
+      replyTo: row.parent === null ? null : toPersonReference(row.parent.author),
+      content: row.content,
+      createdAt: row.createdAt.toISOString(),
+      isOwn: row.authorUserId === actorUserId,
+      replies,
+    }
+  }
+
+  private notFound(): CommunityPostNotFoundError {
+    return new CommunityPostNotFoundError()
   }
 
   private mapError(error: unknown): unknown {
@@ -302,6 +786,9 @@ export class CommunityPostService {
       return new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, error.code, error.message)
     }
     if (error instanceof CommunityPostNotFoundError) {
+      return new ApiException(HttpStatus.NOT_FOUND, error.code, error.message)
+    }
+    if (error instanceof CommunityCommentNotFoundError) {
       return new ApiException(HttpStatus.NOT_FOUND, error.code, error.message)
     }
     if (error instanceof CommunityPostStateChangedError) {
