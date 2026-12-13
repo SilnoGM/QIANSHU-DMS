@@ -178,7 +178,9 @@ async function clickVisibleButton(page, text) {
 // 的账号入口进入；桌面为身份胶囊、移动端为头像，以头部最后一个可见按钮定位。
 async function openHeaderAccountMenu(page) {
   const accountButton = `(() => {
-    const buttons = [...document.querySelectorAll('header button')].filter((button) => (
+    // 仅取布局顶栏：业务页面内部可能渲染自己的 header/按钮（如个人首页卡片头）。
+    const header = document.querySelector('header')
+    const buttons = [...(header?.querySelectorAll('button') ?? [])].filter((button) => (
       button.getClientRects().length > 0
       && !button.disabled
     ))

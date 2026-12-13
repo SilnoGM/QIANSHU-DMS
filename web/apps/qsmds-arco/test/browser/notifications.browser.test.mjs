@@ -241,7 +241,7 @@ test('通知页、铃铛、隐藏页桌面通知与多标签选主可用', {
   }))
   if (login.status === 409) {
     const logout = await page.evaluate(apiExpression('/api/auth/logout', 'POST'))
-    assert.equal(logout.status, 200)
+    assert.equal(logout.status, 204)
     login = await page.evaluate(apiExpression('/api/auth/login', 'POST', {
       password: configuration.password,
       username: configuration.username,
