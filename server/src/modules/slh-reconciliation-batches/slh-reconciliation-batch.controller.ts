@@ -9,7 +9,7 @@ import { RequirePermissions } from '../auth/decorators/auth.decorators'
 import { SlhBillPageDto } from '../slh-bills/slh-bill.dto'
 import {
   SlhReconciliationAutoReconcileRequestDto, SlhReconciliationAutoReconcileResultDto,
-  SlhReconciliationBatchCandidateQueryDto, SlhReconciliationBatchCreateDto, SlhReconciliationBatchDetailDto,
+  SlhReconciliationBatchCandidateQueryDto, SlhReconciliationBatchCompleteDto, SlhReconciliationBatchCreateDto, SlhReconciliationBatchDetailDto,
   SlhReconciliationBatchIdDto, SlhReconciliationBatchListQueryDto, SlhReconciliationBatchPageDto,
   SlhReconciliationBillOptionPageDto, SlhReconciliationBillOptionQueryDto,
   SlhReconciliationIssueCancelDto, SlhReconciliationIssueCreateDto, SlhReconciliationIssueSummaryDto,
@@ -47,6 +47,9 @@ const settlementErrors: ApiContractErrorOptions[] = [
     'SLH_RECON_SETTLEMENT_MISMATCH', 'SLH_RECON_SETTLEMENT_UNCHANGED', 'SLH_RECON_SETTLEMENT_KEY_REUSED',
     'SLH_RECON_BATCH_ALREADY_POSTED',
     'SLH_RECON_SALES_CURRENCY_UNSUPPORTED',
+    'SLH_RECON_CORRECTION_ORIGINAL_NOT_SETTLED', 'SLH_RECON_CORRECTION_ORDER_MISMATCH',
+    'SLH_RECON_CORRECTION_ORIGINAL_NOT_POSTED', 'SLH_RECON_CORRECTION_ORIGINAL_UNPOSTED_BACKFILL',
+    'SLH_RECON_CORRECTION_ZERO_SETTLEMENT', 'SLH_RECON_CORRECTION_PAYMENT_UNAVAILABLE',
   ] },
 ]
 /** 创建批次的专属失败出口：顺联航对账仅支持台币销售单。 */
@@ -58,10 +61,13 @@ const createErrors: ApiContractErrorOptions[] = [
  * 超收退回会先在同一事务里把相关行重置为未核对、作废其结算记录，再以 409 响应。
  */
 const completeErrors: ApiContractErrorOptions[] = [
+  { status: 403, codes: ['SLH_RECON_CORRECTION_VOID_FORBIDDEN'] },
   { status: 409, codes: [
     'SLH_RECON_BATCH_UNRECONCILED_MEMBERS', 'SLH_RECON_BATCH_PENDING_RECEIPTS',
     'SLH_RECON_SETTLEMENT_COD_OVERCOLLECTED', 'SLH_RECON_SALES_CURRENCY_UNSUPPORTED',
     'SLH_RECON_BATCH_ALREADY_POSTED', 'SLH_RECON_SETTLEMENT_ORIGIN_ACCOUNT_MISSING',
+    'SLH_RECON_CORRECTION_CONFIRMATION_REQUIRED', 'SLH_RECON_CORRECTION_PAYMENT_UNAVAILABLE',
+    'SLH_RECON_CORRECTION_ORDER_MISMATCH',
   ] },
 ]
 /** 差异处置的新增失败出口：撤销核对、修正装柜/销售金额、挂起与取消问题单。 */
@@ -121,8 +127,8 @@ export class SlhReconciliationBatchController {
 
   @Post(':id/complete') @HttpCode(200) @RequirePermissions('slh-bills:reconcile')
   @ApiContractResponse({ status: 200, type: SlhReconciliationBatchDetailDto }) @contract('slh_reconciliation_batch_complete', true, [notFound, ...writeErrors, ...completeErrors])
-  complete(@Param() params: SlhReconciliationBatchIdDto, @Req() request: object) {
-    return this.commands.complete(context(request), params.id)
+  complete(@Param() params: SlhReconciliationBatchIdDto, @Body() input: SlhReconciliationBatchCompleteDto, @Req() request: object) {
+    return this.commands.complete(context(request), params.id, input)
   }
 
   @Post(':id/settlements') @HttpCode(201) @RequirePermissions('slh-bills:reconcile')

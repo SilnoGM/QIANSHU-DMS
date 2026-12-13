@@ -16,6 +16,7 @@ function member(overrides: Partial<SlhAutoReconcileMemberSnapshot> = {}): SlhAut
     id: 'member-1',
     billCodAmountTwd: '1000.00',
     loadingCodAmountTwd: '1000.00',
+    isCorrectionLinked: false,
     shippingMarkText: 'J-TEST-1',
     reconciledAt: null,
     hasOpenIssue: false,

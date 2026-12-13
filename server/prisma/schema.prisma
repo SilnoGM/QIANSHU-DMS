@@ -1654,6 +1654,8 @@ model SalesOrderPayment {
   exchangeRateCapturedAt DateTime? @map("exchange_rate_captured_at") @db.Timestamptz(6)
   /// 代收回填的溯源锚点：非空时唯一指向产生这笔收款的结算记录；其余来源恒为空。
   slhReconciliationSettlementId String? @unique(map: "sales_order_payments_reconciliation_settlement_key") @map("slh_reconciliation_settlement_id") @db.Uuid
+  /// 已入账冲正锚点：COD 回填收款被红字行作废时，指向红字行的结算记录；资金冲正由该结算完成。
+  correctionSettlementId String? @unique(map: "sales_order_payments_correction_settlement_key") @map("correction_settlement_id") @db.Uuid
   /// 海快代收回填锚点：与海运锚点互斥，最多一个非空。
   slhSeaExpressSettlementId String? @unique(map: "sales_order_payments_slh_sea_express_settlement_key") @map("slh_sea_express_settlement_id") @db.Uuid
   youjiSeaExpressSettlementId String? @unique(map: "sales_order_payments_youji_sea_express_settlement_key") @map("youji_sea_express_settlement_id") @db.Uuid
@@ -1661,6 +1663,7 @@ model SalesOrderPayment {
   fundReversalBatch FundPostingBatch? @relation("ReceiptReversalBatch", fields: [fundReversalBatchId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   exchangeRate ExchangeRate? @relation(fields: [exchangeRateId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   slhReconciliationSettlement SlhReconciliationSettlement? @relation("SlhReconciliationSettlementPayments", fields: [slhReconciliationSettlementId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  correctionSettlement SlhReconciliationSettlement? @relation("SlhReconciliationSettlementCorrectionPayments", fields: [correctionSettlementId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   slhSeaExpressSettlement SlhSeaExpressSettlement? @relation("SlhSeaExpressSettlementPayments", fields: [slhSeaExpressSettlementId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   youjiSeaExpressSettlement YoujiSeaExpressSettlement? @relation("YoujiSeaExpressSettlementPayments", fields: [youjiSeaExpressSettlementId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   receiptRequest SalesReceiptRequest?
@@ -3472,6 +3475,9 @@ model SlhBillLine {
   sourceData Json @map("source_data") @db.JsonB
   /// 明细行的对账时刻；为空即未对账。账单级三态由本列汇总派生，不另存列。
   reconciledAt DateTime? @map("reconciled_at") @db.Timestamptz(6)
+  /// 红字冲减：四列任一为负时必填，指向被冲减的原账单行；原行不得再被其它红字行引用。
+  correctionOfLineId String? @unique(map: "slh_bill_lines_correction_of_line_id_key") @map("correction_of_line_id") @db.Uuid
+  correctionReason String? @map("correction_reason") @db.VarChar(500)
   createdAt                 DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
 
   bill SlhBill @relation(fields: [billId], references: [id], onDelete: Restrict, onUpdate: Restrict)
@@ -3480,6 +3486,8 @@ model SlhBillLine {
   reconciliationSettlements SlhReconciliationSettlement[]
   reconciliationBatchLines SlhReconciliationBatchLine[]
   reconciliationIssues SlhReconciliationIssue[]
+  correctionOf SlhBillLine? @relation("SlhBillLineCorrection", fields: [correctionOfLineId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  correctedBy SlhBillLine? @relation("SlhBillLineCorrection")
 
   @@unique([billId, lineNumber], map: "slh_bill_lines_bill_line_key")
   @@index([containerBatchId], map: "slh_bill_lines_container_batch_idx")
@@ -3583,6 +3591,14 @@ enum SlhReconciliationSettlementOrigin {
   @@map("slh_reconciliation_settlement_origin")
 }
 
+/// 代收是否生成销售收款回填：红字行与其原行必须 NO_BACKFILL，其余行只允许 BACKFILL。
+enum SlhCodBackfillPolicy {
+  BACKFILL
+  NO_BACKFILL
+
+  @@map("slh_cod_backfill_policy")
+}
+
 /// 对账结算结果：每次「确认结算」写入一条完整快照，同一成员行的后续结果会取代前一条。
 /// 追加式留痕：DELETE 被触发器拒绝；UPDATE 只允许 status 与 updated_at，且只允许 ACTIVE → SUPERSEDED。
 model SlhReconciliationSettlement {
@@ -3619,6 +3635,9 @@ model SlhReconciliationSettlement {
   salesCurrency String @map("sales_currency") @db.Char(3)
   paymentFeeAmountCny Decimal? @map("payment_fee_amount_cny") @db.Decimal(30, 2)
   paymentFeeCurrency String @map("payment_fee_currency") @db.Char(3)
+  /// 代收不回填时仍照常入资金账；策略由账单行链接强制派生。
+  codBackfillPolicy SlhCodBackfillPolicy @default(BACKFILL) @map("cod_backfill_policy")
+  codBackfillReason String? @map("cod_backfill_reason") @db.VarChar(500)
   allocationSnapshot Json? @map("allocation_snapshot") @db.JsonB
   requestKeyHash Bytes @map("request_key_hash") @db.ByteA
   payloadHash Bytes @map("payload_hash") @db.ByteA
@@ -3637,6 +3656,8 @@ model SlhReconciliationSettlement {
   createdBy User @relation("SlhReconciliationSettlementCreatedBy", fields: [createdById], references: [id], onDelete: Restrict, onUpdate: Restrict)
   /// 由本结算记录回填产生的销售收款（0..1）。
   payments SalesOrderPayment[] @relation("SlhReconciliationSettlementPayments")
+  /// 以本结算记录作为冲正依据被作废的 COD 回填收款（0..1）。
+  correctionPayments SalesOrderPayment[] @relation("SlhReconciliationSettlementCorrectionPayments")
   /// 由本结算关闭的对账问题单（重新核对后自动解决）。
   resolvedIssues SlhReconciliationIssue[]
 

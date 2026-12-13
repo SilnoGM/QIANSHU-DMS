@@ -17,6 +17,13 @@ function record(value: unknown, keys: string[]): Record<string, unknown> {
   return value as Record<string, unknown>
 }
 
+export interface SlhBillCorrectionLinkInput {
+  lineNumber: number
+  originalLineId: string | null
+  originalLineNumber: number | null
+  reason: string
+}
+
 export interface SlhBillImportInput {
   mediaAssetId: string
   billName: string
@@ -26,6 +33,8 @@ export interface SlhBillImportInput {
   supersedesBillId: string | null
   duplicateAcknowledged: boolean
   chargeDifferencesAcknowledged: boolean
+  corrections: SlhBillCorrectionLinkInput[]
+  postedCorrectionAcknowledged: boolean
 }
 
 const BILL_MONTH_PATTERN = /^\d{4}-(?:0[1-9]|1[0-2])$/u
@@ -62,9 +71,49 @@ function optionalText(value: unknown, label: string, maximum: number): string | 
   return trimmed
 }
 
+function positiveInteger(value: unknown, label: string): number {
+  if (typeof value !== 'number' || !Number.isInteger(value) || value < 1 || value > 5_000) {
+    return slhBillFailure('VALIDATION_FAILED', `${label}必须是 1 至 5000 的整数`)
+  }
+  return value
+}
+
+/**
+ * 红字行关联：每个对象只允许四个字段；originalLineId 与 originalLineNumber 必须且只能给一个。
+ * 解析结果里的行号由服务层再核对，这里只保证形状与去空白。
+ */
+function corrections(value: unknown): SlhBillCorrectionLinkInput[] {
+  if (value === undefined || value === null) {
+    return []
+  }
+  if (!Array.isArray(value) || value.length > 5_000) {
+    return slhBillFailure('VALIDATION_FAILED', '红字行关联必须是不超过 5000 条的数组')
+  }
+  return value.map((entry, index) => {
+    const item = record(entry, ['lineNumber', 'originalLineId', 'originalLineNumber', 'reason'])
+    const lineNumber = positiveInteger(item.lineNumber, `红字行关联第 ${index + 1} 条的 lineNumber`)
+    const originalLineId = item.originalLineId == null ? null : slhBillUuid(item.originalLineId)
+    const originalLineNumber = item.originalLineNumber == null
+      ? null
+      : positiveInteger(item.originalLineNumber, `红字行关联第 ${index + 1} 条的 originalLineNumber`)
+    if ((originalLineId === null) === (originalLineNumber === null)) {
+      return slhBillFailure('VALIDATION_FAILED', '红字行关联必须且只能选择原账单行 id 或同一账单内的行号')
+    }
+    return {
+      lineNumber,
+      originalLineId,
+      originalLineNumber,
+      reason: requiredText(item.reason, `红字行关联第 ${index + 1} 条的原因`, 500),
+    }
+  })
+}
+
 /** 手填汇率只在账单不自带汇率时生效，因此这里只校验形状，来源判定留给服务层。 */
 export function normalizeSlhBillImport(raw: unknown): SlhBillImportInput {
-  const input = record(raw, ['mediaAssetId', 'billName', 'billMonth', 'remark', 'manualForeignUnitsPerCny', 'supersedesBillId', 'duplicateAcknowledged', 'chargeDifferencesAcknowledged'])
+  const input = record(raw, [
+    'mediaAssetId', 'billName', 'billMonth', 'remark', 'manualForeignUnitsPerCny', 'supersedesBillId',
+    'duplicateAcknowledged', 'chargeDifferencesAcknowledged', 'corrections', 'postedCorrectionAcknowledged',
+  ])
   const billMonth = requiredText(input.billMonth, '账单月份', 7)
   if (!BILL_MONTH_PATTERN.test(billMonth)) {
     return slhBillFailure('VALIDATION_FAILED', '账单月份必须是 YYYY-MM 形式')
@@ -78,6 +127,8 @@ export function normalizeSlhBillImport(raw: unknown): SlhBillImportInput {
     supersedesBillId: input.supersedesBillId == null ? null : slhBillUuid(input.supersedesBillId),
     duplicateAcknowledged: input.duplicateAcknowledged === true,
     chargeDifferencesAcknowledged: input.chargeDifferencesAcknowledged === true,
+    corrections: corrections(input.corrections),
+    postedCorrectionAcknowledged: input.postedCorrectionAcknowledged === true,
   }
 }
 

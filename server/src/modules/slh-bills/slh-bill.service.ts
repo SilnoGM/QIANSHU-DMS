@@ -12,7 +12,13 @@ import { NumberingGenerationError } from '../numbering/numbering.errors'
 import { parseDecimal } from '../ocean-freight-calculation/ocean-decimal'
 import { slhBillFailure } from './slh-bill-calculation'
 import { resolveSlhBillArchiveDefaults } from './slh-bill-archive'
-import { parseSlhBillWorkbook, type ParsedSlhBill } from './slh-bill-parser'
+import { parseSlhBillWorkbook, type ParsedSlhBill, type ParsedSlhBillLine } from './slh-bill-parser'
+import {
+  findSlhCreditCandidates,
+  isSlhCreditLine,
+  planSlhCreditCorrections,
+  SlhCreditLinkError,
+} from './slh-bill-credit-link'
 import { SlhBillSourceFileService } from './slh-bill-source-file.service'
 import { normalizeSlhBillImport, slhBillUuid, type SlhBillCommandContext, type SlhBillImportInput } from './slh-bill.normalizer'
 import { serializeSlhBill, serializeSlhBillPreviewLine, slhBillRateInclude, toFindingDto } from './slh-bill.serializer'
@@ -27,8 +33,16 @@ const TWD = 'TWD'
 
 function mapError(error: unknown): never {
   if (error instanceof ApiException) throw error
+  if (error instanceof SlhCreditLinkError) throw new ApiException(error.status, error.code, error.publicMessage)
   if (error instanceof NumberingGenerationError) return slhBillFailure('SLH_BILL_NUMBERING_UNAVAILABLE', '账单编号暂时无法派发，请检查编号规则 CTN_BILL_NO 后重试', 409)
   const facts = readPersistenceErrorFacts(error)
+  // 红字行与原行的配对由数据库触发器兜底；并发下原行被取代/被引用时给出可理解的业务错误。
+  if (facts.constraints.has('slh_bill_lines_credit_pair_check')) {
+    return slhBillFailure('SLH_BILL_CREDIT_LINK_INVALID', '红字行与原账单行不匹配或原账单行已变化，请刷新后重新选择', 409)
+  }
+  if (facts.constraints.has('slh_bill_lines_correction_of_line_id_key')) {
+    return slhBillFailure('SLH_BILL_CREDIT_LINK_INVALID', '该原账单行已被另一条红字行冲减', 409)
+  }
   // 名称唯一由部分索引保证，靠冲突涉及的列来识别，因此没有「先查后写」的竞态。
   // pg 驱动适配器对 23505 只给出从 DETAIL 解析出的列名（constraint.fields），
   // 不带索引名；索引名分支只在 23503 外键违反时使用，所以这里按列名判定。
@@ -113,6 +127,7 @@ export class SlhBillService {
     const duplicate = await this.findDuplicate(parsed.periodStart, parsed.periodEnd, parsed.containerBatchNames.join(','))
     // 账单自带汇率时不读系统汇率：此时系统状态与账单无关，不该因为新台币停用而挡住预览。
     const systemForeignUnitsPerCny = parsed.reported.embeddedForeignUnitsPerCny === null ? await this.previewRate() : null
+    const creditCandidates = await findSlhCreditCandidates(this.prisma, parsed.lines)
     return {
       periodStart: parsed.periodStart,
       periodEnd: parsed.periodEnd,
@@ -138,7 +153,17 @@ export class SlhBillService {
       suggestedBillName: archive.billName,
       suggestedBillMonth: archive.billMonth,
       findings: parsed.findings.map(toFindingDto),
-      lines: parsed.lines.map(line => serializeSlhBillPreviewLine(line, parsed.findings)),
+      lines: parsed.lines.map(line => {
+        if (!isSlhCreditLine(line)) {
+          return serializeSlhBillPreviewLine(line, parsed.findings)
+        }
+        const candidates = creditCandidates.get(line.lineNumber) ?? []
+        const selectable = candidates.filter(candidate => candidate.blockedReason === null)
+        return serializeSlhBillPreviewLine(line, parsed.findings, {
+          candidates,
+          correction: selectable.length === 1 ? selectable[0] : null,
+        })
+      }),
     }
   }
 
@@ -152,12 +177,14 @@ export class SlhBillService {
   async create(context: SlhBillCommandContext, raw: unknown, key: unknown): Promise<SlhBillDto> {
     const normalized: SlhBillImportInput = normalizeSlhBillImport(raw)
     const importRequestKey = slhBillUuid(key)
-    // 确认费用差异会改变入库结果，属于幂等语义；未确认时不写这个键，保持旧请求的指纹不变。
-    const { chargeDifferencesAcknowledged, ...hashable } = normalized
+    // 确认费用差异/已入账冲减会改变入库结果，属于幂等语义；未确认时不写这些键，保持旧请求的指纹不变。
+    const { chargeDifferencesAcknowledged, postedCorrectionAcknowledged, corrections, ...hashable } = normalized
     const payloadHash = hash({
       format: 'slh-bill.create.v1',
       ...hashable,
       ...(chargeDifferencesAcknowledged ? { chargeDifferencesAcknowledged: true } : {}),
+      ...(corrections.length > 0 ? { corrections } : {}),
+      ...(postedCorrectionAcknowledged ? { postedCorrectionAcknowledged: true } : {}),
     })
     // 解析与实体复核都在事务外完成；事务内的 attach 会重新校验摘要，文件被换掉就无法挂载。
     const { parsed, checksumSha256 } = await this.readAndParse(normalized.mediaAssetId, context.actorUserId)
@@ -211,9 +238,23 @@ export class SlhBillService {
           }
         }
 
+        // 红字行必须关联原账单行；候选与状态在事务内重新读取，避免预览后原行被结算/入账/取代。
+        const creditCandidates = await findSlhCreditCandidates(tx, parsed.lines)
+        const creditPlans = planSlhCreditCorrections(
+          parsed.lines,
+          corrections,
+          creditCandidates,
+          postedCorrectionAcknowledged,
+        )
+        if (normalized.supersedesBillId !== null
+          && creditPlans.some(plan => plan.original.billId === normalized.supersedesBillId)) {
+          return slhBillFailure('SLH_BILL_CREDIT_LINK_INVALID', '红字行不能冲减正在被取代的账单', 409)
+        }
+
         // 汇率来源三选一：账单自带优先，其次手填，最后读系统当前汇率并冻结。
-        const needsRate = parseDecimal(parsed.totals.codTotalAmountTwd, 30, 2, 'codTotalAmountTwd') > 0n
-          || parseDecimal(parsed.totals.ntdSurchargeTotalAmountTwd, 30, 2, 'ntdSurchargeTotalAmountTwd') > 0n
+        // 红字账单的代收合计可以为负；这里只判断是否非零，解析必须允许负号。
+        const needsRate = parseDecimal(parsed.totals.codTotalAmountTwd, 30, 2, 'codTotalAmountTwd', true) !== 0n
+          || parseDecimal(parsed.totals.ntdSurchargeTotalAmountTwd, 30, 2, 'ntdSurchargeTotalAmountTwd', true) !== 0n
         let rate: { source: 'EMBEDDED' | 'SYSTEM' | 'MANUAL', snapshot: string, embedded: string | null, exchangeRateId: string | null, version: number | null, capturedAt: Date | null } | null = null
         if (needsRate) {
           const capturedAt = new Date()
@@ -273,46 +314,86 @@ export class SlhBillService {
             importPayloadHash: digest(payloadHash),
             createdById: context.actorUserId,
             updatedById: context.actorUserId,
-            lines: {
-              create: parsed.lines.map(line => ({
-                lineNumber: line.lineNumber,
-                loadingDate: new Date(line.loadingDate),
-                containerBatchNameText: line.containerBatchName,
-                warehouseReceiptReference: line.warehouseReceiptReference,
-                shippingMarkText: line.shippingMarkText,
-                goodsName: line.goodsName,
-                packageCount: line.packageCount,
-                packageUnit: line.packageUnit,
-                grossWeightKg: line.grossWeightKg,
-                weightUnit: line.weightUnit,
-                lengthCm: line.lengthCm,
-                widthCm: line.widthCm,
-                heightCm: line.heightCm,
-                volumeCai: line.volumeCai,
-                reportedVolumeCai: line.reportedVolumeCai,
-                categoryCode: line.categoryCode,
-                unitPriceAmount: line.unitPriceAmount,
-                pricingBasis: line.pricingBasis,
-                freightAmountCny: line.freightAmountCny,
-                codHandlingAmountCny: line.codHandlingAmountCny,
-                surchargeAmountCny: line.surchargeAmountCny,
-                payableAmountCny: line.payableAmountCny,
-                codAmountTwd: line.codAmountTwd,
-                ntdSurchargeAmountTwd: line.ntdSurchargeAmountTwd,
-                recipientInfoRaw: line.recipientInfoRaw,
-                recipientName: line.recipientName,
-                recipientPhones: line.recipientPhones,
-                recipientAddress: line.recipientAddress,
-                remark: line.remark,
-                sourceSheetName: line.sourceSheetName,
-                sourceRowNumber: line.sourceRowNumber,
-                sourceData: line.sourceData,
-                charges: { create: line.charges.map(charge => ({ chargeType: charge.chargeType, currencyCode: charge.currencyCode, amount: charge.amount, sourceRemarkText: charge.sourceRemarkText })) },
-              })),
-            },
           },
           include: slhBillRateInclude,
         })
+
+        // 两阶段插入：先插非负数行拿到 id，再插红字行并写 correction_of_line_id。
+        // 这样同账单成对与跨账单成对共用一条路径，且不需要更新已插入的账单行（凭证不可改）。
+        const lineData = (line: ParsedSlhBillLine) => ({
+          billId: created.id,
+          lineNumber: line.lineNumber,
+          loadingDate: new Date(line.loadingDate),
+          containerBatchNameText: line.containerBatchName,
+          warehouseReceiptReference: line.warehouseReceiptReference,
+          shippingMarkText: line.shippingMarkText,
+          goodsName: line.goodsName,
+          packageCount: line.packageCount,
+          packageUnit: line.packageUnit,
+          grossWeightKg: line.grossWeightKg,
+          weightUnit: line.weightUnit,
+          lengthCm: line.lengthCm,
+          widthCm: line.widthCm,
+          heightCm: line.heightCm,
+          volumeCai: line.volumeCai,
+          reportedVolumeCai: line.reportedVolumeCai,
+          categoryCode: line.categoryCode,
+          unitPriceAmount: line.unitPriceAmount,
+          pricingBasis: line.pricingBasis,
+          freightAmountCny: line.freightAmountCny,
+          codHandlingAmountCny: line.codHandlingAmountCny,
+          surchargeAmountCny: line.surchargeAmountCny,
+          payableAmountCny: line.payableAmountCny,
+          codAmountTwd: line.codAmountTwd,
+          ntdSurchargeAmountTwd: line.ntdSurchargeAmountTwd,
+          recipientInfoRaw: line.recipientInfoRaw,
+          recipientName: line.recipientName,
+          recipientPhones: line.recipientPhones,
+          recipientAddress: line.recipientAddress,
+          remark: line.remark,
+          sourceSheetName: line.sourceSheetName,
+          sourceRowNumber: line.sourceRowNumber,
+          sourceData: line.sourceData as Prisma.InputJsonValue,
+        })
+        const normalLines = parsed.lines.filter(line => !isSlhCreditLine(line))
+        const creditLines = parsed.lines.filter(isSlhCreditLine)
+        const normalRows = normalLines.length === 0 ? [] : await tx.slhBillLine.createManyAndReturn({
+          data: normalLines.map(lineData),
+          select: { id: true, lineNumber: true },
+        })
+        const creditPlanByLine = new Map(creditPlans.map(plan => [plan.creditLineNumber, plan]))
+        const normalIdByLine = new Map(normalRows.map(row => [row.lineNumber, row.id]))
+        const creditRows = creditLines.length === 0 ? [] : await tx.slhBillLine.createManyAndReturn({
+          data: creditLines.map((line) => {
+            const plan = creditPlanByLine.get(line.lineNumber)
+            if (plan === undefined) return slhBillFailure('SLH_BILL_CREDIT_LINK_REQUIRED', `第 ${line.lineNumber} 行红字缺少原账单行关联`)
+            const correctionOfLineId = plan.original.source === 'SAME_BILL'
+              ? normalIdByLine.get(plan.original.lineNumber) ?? null
+              : plan.original.lineId
+            if (correctionOfLineId === null) return slhBillFailure('SLH_BILL_CREDIT_LINK_INVALID', `第 ${line.lineNumber} 行的原账单行已不可用`)
+            return {
+              ...lineData(line),
+              correctionOfLineId,
+              correctionReason: plan.reason,
+            }
+          }),
+          select: { id: true, lineNumber: true },
+        })
+        const lineIdByNumber = new Map([...normalRows, ...creditRows].map(row => [row.lineNumber, row.id]))
+        const chargeRows = parsed.lines.flatMap(line => line.charges.map(charge => {
+          const lineId = lineIdByNumber.get(line.lineNumber)
+          if (lineId === undefined) return slhBillFailure('SLH_BILL_CONTENT_INVALID', `第 ${line.lineNumber} 行费用明细缺少关联行`)
+          return {
+            lineId,
+            chargeType: charge.chargeType,
+            currencyCode: charge.currencyCode,
+            amount: charge.amount,
+            sourceRemarkText: charge.sourceRemarkText,
+          }
+        }))
+        if (chargeRows.length > 0) {
+          await tx.slhBillLineCharge.createMany({ data: chargeRows })
+        }
         if (superseded) {
           await tx.slhBill.update({
             where: { id: superseded.id },
@@ -322,7 +403,7 @@ export class SlhBillService {
         await this.audit.record(tx, {
           eventType: 'SLH_BILL_IMPORTED', outcome: 'SUCCESS', actorType: 'USER', actorUserId: context.actorUserId,
           requestId: context.requestId, targetType: 'SLH_BILL', targetId: created.id,
-          metadata: { slhBillNo: created.slhBillNo, lineCount: created.lineCount, rateSource: created.rateSource, supersededBillNo: superseded?.slhBillNo ?? null },
+          metadata: { slhBillNo: created.slhBillNo, lineCount: created.lineCount, creditLineCount: creditLines.length, rateSource: created.rateSource, supersededBillNo: superseded?.slhBillNo ?? null },
         })
         return serializeSlhBill(created)
       }, { timeout: 60_000 })

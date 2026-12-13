@@ -65,6 +65,9 @@ const autoBatchInclude = {
           surchargeAmountCny: true,
           freightAmountCny: true,
           codHandlingAmountCny: true,
+          correctionOfLineId: true,
+          correctionReason: true,
+          correctedBy: { select: { id: true } },
           warehouseReceiptReference: true,
           shippingMarkText: true,
           charges: {
@@ -450,6 +453,7 @@ export class SlhReconciliationAutoService {
         id: member.id,
         billCodAmountTwd: member.line.codAmountTwd?.toFixed(2) ?? null,
         loadingCodAmountTwd: member.matchedLoadingItem.codAmountTwd?.toFixed(2) ?? null,
+        isCorrectionLinked: member.line.correctionOfLineId !== null || member.line.correctedBy !== null,
         shippingMarkText: member.line.shippingMarkText,
         reconciledAt: member.reconciledAt,
         hasOpenIssue: openBillLineIds.has(member.lineId) || member.issues.length > 0,

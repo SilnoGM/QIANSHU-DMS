@@ -30,6 +30,7 @@ import {
   formatSalesOrderAmountUnits,
   sumSalesOrderReceivedUnits,
 } from '../sales-orders/domain/sales-order-decimal'
+import { assertSalesOrderCompletionReopen } from '../sales-orders/domain/sales-order-state-machine'
 import { SALES_RECEIPT_IN_FLIGHT_STATUSES } from '../sales-orders/receipts/sales-receipt-status'
 import { SalesOrderAutomaticStateService } from '../sales-orders/sales-order-automatic-state.service'
 import { slhBillUuid } from '../slh-bills/slh-bill.normalizer'
@@ -53,7 +54,7 @@ import { SlhReconciliationIssueService } from './slh-reconciliation-issue.servic
 import { SlhReconciliationPostGroupStatusDto, SlhReconciliationPostSkipReasonDto, SlhReconciliationSettlementRateSourceDto } from './slh-reconciliation-batch.dto'
 import { loadSettlementAllocationPartyIssuers, withSettlementAllocationPartyIssuers } from './slh-reconciliation-settlement-party-issuer'
 import type {
-  SlhReconciliationBatchCreateDto, SlhReconciliationBatchDetailDto,
+  SlhReconciliationBatchCompleteDto, SlhReconciliationBatchCreateDto, SlhReconciliationBatchDetailDto,
   SlhReconciliationPostGroupDto, SlhReconciliationPostReconciledRequestDto, SlhReconciliationPostReconciledResultDto,
   SlhReconciliationSettlementAllocationDto,
   SlhReconciliationSettlementCreateDto, SlhReconciliationSettlementDto,
@@ -85,7 +86,22 @@ const completionBatchSelect = {
     orderBy: [{ line: { lineNumber: 'asc' } }, { id: 'asc' }],
     select: {
       id: true, lineId: true, reconciledAt: true, fundPostedAt: true,
-      line: { select: { lineNumber: true, shippingMarkText: true } },
+      line: {
+        select: {
+          lineNumber: true, shippingMarkText: true, codAmountTwd: true, correctionOfLineId: true, correctionReason: true,
+          // 提前入账要判断「已入账代收冲正」：这类组必须走完成批次并显式确认作废收款。
+          correctionOf: {
+            select: {
+              reconciliationSettlements: {
+                where: { status: 'ACTIVE' },
+                orderBy: { createdAt: 'desc' },
+                take: 1,
+                select: { codBackfillPolicy: true, batchLine: { select: { fundPostedAt: true, batch: { select: { completedAt: true } } } } },
+              },
+            },
+          },
+        },
+      },
       matchedLoadingItem: {
         select: {
           shipment: {
@@ -102,6 +118,7 @@ const completionBatchSelect = {
           id: true, salesOrderId: true, settlementAmountCny: true, paymentFeeAmountCny: true,
           codAmountTwd: true, createdAt: true,
           rateSource: true, foreignUnitsPerCny: true,
+          codBackfillPolicy: true,
           // 来源说明需要结算行上已冻结的账单/柜次/唛头，避免回查账单表。
           slhBillNo: true, containerBatchNo: true, shipmentNo: true,
           salesOrderNo: true, purchaseOrderNo: true, shippingMarkText: true,
@@ -162,13 +179,25 @@ interface CompletedBatchMemberRecord {
   readonly id: string
   readonly lineId: string
   readonly reconciledAt: Date | null
-  readonly line: { readonly lineNumber: number }
+  readonly line: {
+    readonly lineNumber: number
+    readonly codAmountTwd: Prisma.Decimal | null
+    readonly correctionOfLineId: string | null
+    readonly correctionReason: string | null
+    readonly correctionOf: {
+      readonly reconciliationSettlements: readonly {
+        readonly codBackfillPolicy: 'BACKFILL' | 'NO_BACKFILL'
+        readonly batchLine: { readonly fundPostedAt: Date | null, readonly batch: { readonly completedAt: Date | null } }
+      }[]
+    } | null
+  }
   readonly settlements: readonly {
     readonly id: string
     readonly salesOrderId: string
     readonly settlementAmountCny: Prisma.Decimal | null
     readonly paymentFeeAmountCny: Prisma.Decimal | null
     readonly codAmountTwd: Prisma.Decimal | null
+    readonly codBackfillPolicy: 'BACKFILL' | 'NO_BACKFILL'
     readonly createdAt: Date
     readonly rateSource: string
     readonly foreignUnitsPerCny: Prisma.Decimal
@@ -267,6 +296,13 @@ function evaluatePostGroup(
   }
   if (members.some(member => member.reconciledAt === null || member.settlements.length === 0)) {
     return skip(SlhReconciliationPostSkipReasonDto.NOT_ALL_RECONCILED)
+  }
+  // 已入账代收冲正不在提前入账里静默作废收款：整组留给「完成批次」，由确认弹窗显式确认。
+  if (members.some(member => member.line.correctionOf?.reconciliationSettlements.some(
+    settlement => settlement.codBackfillPolicy === 'BACKFILL'
+      && (settlement.batchLine.fundPostedAt !== null || settlement.batchLine.batch.completedAt !== null),
+  ) === true)) {
+    return skip(SlhReconciliationPostSkipReasonDto.CORRECTION_REQUIRES_COMPLETE)
   }
   const order = salesOrderId === null ? undefined : orderById.get(salesOrderId)
   if (order === undefined) {
@@ -516,7 +552,7 @@ export class SlhReconciliationBatchService {
    * 批次保持进行中。唯一的例外是代收超收——同一事务内先把相关行退回未核对、作废其结算记录，
    * 提交这份重置后再以业务失败响应（批次同样保持进行中，等待重新核对）。
    */
-  async complete(context: SlhReconciliationBatchCommandContext, id: string): Promise<SlhReconciliationBatchDetailDto> {
+  async complete(context: SlhReconciliationBatchCommandContext, id: string, input: SlhReconciliationBatchCompleteDto = {}): Promise<SlhReconciliationBatchDetailDto> {
     const batchId = slhReconciliationBatchUuid(id)
     try {
       const rejection = await this.prisma.$transaction(async tx => {
@@ -568,7 +604,9 @@ export class SlhReconciliationBatchService {
         let postingBatchIds: readonly string[] = []
         let backfilledPaymentCount = 0
         if (unposted.length > 0) {
-          const writeBack = await this.postCompletionSettlement(tx, context, batch, unposted)
+          const writeBack = await this.postCompletionSettlement(tx, context, batch, unposted, {
+            acknowledgePostedCodReversal: input.acknowledgePostedCodReversal === true,
+          })
           if (writeBack.kind === 'REJECTED') {
             return writeBack
           }
@@ -668,7 +706,9 @@ export class SlhReconciliationBatchService {
           const entries = ready.flatMap(group => group.members.flatMap(member => (
             member.settlements.map(settlement => ({ member, settlement }))
           )))
-          const writeBack = await this.postCompletionSettlement(tx, context, batch, entries)
+          const writeBack = await this.postCompletionSettlement(tx, context, batch, entries, {
+            acknowledgePostedCodReversal: input.acknowledgePostedCodReversal === true,
+          })
           if (writeBack.kind === 'REJECTED') {
             return slhReconciliationBatchFailure(writeBack.code, writeBack.message, 409)
           }
@@ -806,9 +846,10 @@ export class SlhReconciliationBatchService {
     context: SlhReconciliationBatchCommandContext,
     batch: { readonly id: string, readonly batchNo: string, readonly bill: { readonly slhBillNo: string } },
     reconciled: readonly ReconciledMemberSettlement[],
+    options: { readonly acknowledgePostedCodReversal: boolean },
   ): Promise<
     | { readonly kind: 'REJECTED', readonly code: string, readonly message: string }
-    | { readonly kind: 'POSTED', readonly postingBatchIds: readonly string[], readonly backfilledPaymentCount: number }
+    | { readonly kind: 'POSTED', readonly postingBatchIds: readonly string[], readonly backfilledPaymentCount: number, readonly correctedPaymentCount: number }
   > {
     const orderIds = [...new Set(reconciled.map(entry => entry.settlement.salesOrderId))].sort()
     // 锁序：批次行 → 销售订单行（升序）→ 资金账户，与收款审核/采购付款的「业务行先于账户」一致。
@@ -825,6 +866,64 @@ export class SlhReconciliationBatchService {
       },
     })
     const orderById = new Map(orders.map(order => [order.id, order]))
+    // 已入账冲正：红字行对应的原行若已按 BACKFILL 入账，要在同一事务里作废原 COD 收款。
+    // 资金对销由红字行结算本身完成，这里只改收款事实，不生成资金冲正批次。
+    const corrections: Array<{
+      readonly entry: ReconciledMemberSettlement
+      readonly payment: { readonly id: string, readonly amount: Prisma.Decimal, readonly salesOrderId: string }
+    }> = []
+    for (const entry of reconciled) {
+      if (entry.settlement.codBackfillPolicy !== 'NO_BACKFILL' || entry.member.line.correctionOfLineId === null) {
+        continue
+      }
+      const originalSettlement = await tx.slhReconciliationSettlement.findFirst({
+        where: { billLineId: entry.member.line.correctionOfLineId, status: 'ACTIVE' },
+        orderBy: { createdAt: 'desc' },
+        select: { id: true, codBackfillPolicy: true, batchLine: { select: { fundPostedAt: true, batch: { select: { completedAt: true } } } } },
+      })
+      if (originalSettlement === null) {
+        return slhReconciliationBatchFailure('SLH_RECON_CORRECTION_PAYMENT_UNAVAILABLE', '红字行对应的原账单行入账状态已变化，请刷新后重试', 409)
+      }
+      // 原行 NO_BACKFILL 属于「未入账回填」的正常配对，完成批次时只需两条结算一起入账，没有收款可作废。
+      if (originalSettlement.codBackfillPolicy === 'NO_BACKFILL') {
+        continue
+      }
+      if (originalSettlement.batchLine.fundPostedAt === null && originalSettlement.batchLine.batch.completedAt === null) {
+        return slhReconciliationBatchFailure('SLH_RECON_CORRECTION_PAYMENT_UNAVAILABLE', '红字行对应的原账单行入账状态已变化，请刷新后重试', 409)
+      }
+      const payment = await tx.salesOrderPayment.findFirst({
+        where: { slhReconciliationSettlementId: originalSettlement.id },
+        select: { id: true, amount: true, salesOrderId: true, voidedAt: true },
+      })
+      if (payment === null || payment.voidedAt !== null) {
+        return slhReconciliationBatchFailure('SLH_RECON_CORRECTION_PAYMENT_UNAVAILABLE', '红字行对应的代收回填收款已不可用，请刷新后重试', 409)
+      }
+      if (payment.salesOrderId !== entry.settlement.salesOrderId) {
+        return slhReconciliationBatchFailure('SLH_RECON_CORRECTION_ORDER_MISMATCH', '原代收回填收款的销售订单与红字行不一致', 409)
+      }
+      corrections.push({ entry, payment })
+    }
+    if (corrections.length > 0) {
+      // 作废已入账收入收款是敏感动作：既要求对账权限（方法入口已校验），也要求收款作废权限，
+      // 并且必须在请求里显式确认；否则整批回滚，资金与收款都不动。
+      const codes = await this.access.getPermissionCodesInTransaction(tx, context.actorUserId)
+      if (!this.access.hasAll(codes, ['sales-receipts:void'])) {
+        return slhReconciliationBatchFailure('SLH_RECON_CORRECTION_VOID_FORBIDDEN', '作废已入账代收回填收款需要「收款作废」权限', 403)
+      }
+      if (!options.acknowledgePostedCodReversal) {
+        return slhReconciliationBatchFailure(
+          'SLH_RECON_CORRECTION_CONFIRMATION_REQUIRED',
+          `该批次包含 ${corrections.length} 笔已入账代收冲正；确认作废原代收回填收款后才能完成`,
+          409,
+        )
+      }
+      const paymentIds = corrections.map(correction => correction.payment.id).sort()
+      await tx.$queryRaw(Prisma.sql`
+        SELECT "id" FROM "sales_order_payments"
+        WHERE "id" IN (${Prisma.join(paymentIds.map(id => Prisma.sql`${id}::uuid`))})
+        ORDER BY "id" FOR UPDATE
+      `)
+    }
     // 超收检测：账单代收合计（本批次该订单全部已核对行）对比实际待收款（锁内重读）。
     const overcollected: Array<{
       readonly orderId: string
@@ -846,18 +945,24 @@ export class SlhReconciliationBatchService {
         return slhReconciliationBatchFailure('SLH_RECON_BATCH_STATE_CHANGED', `销售订单 ${order.orderNo} 已取消，请刷新核对`, 409)
       }
       const entries = reconciled.filter(entry => entry.settlement.salesOrderId === orderId)
+      // 只有 BACKFILL 的 COD 会生成收款，才参与额度与超收判定；NO_BACKFILL 只走资金对销。
       let collected = new Prisma.Decimal(0)
       for (const entry of entries) {
-        if (entry.settlement.codAmountTwd !== null) {
+        if (entry.settlement.codBackfillPolicy === 'BACKFILL' && entry.settlement.codAmountTwd !== null) {
           collected = collected.plus(entry.settlement.codAmountTwd)
         }
       }
       const received = new Prisma.Decimal(formatSalesOrderAmountUnits(sumSalesOrderReceivedUnits(order.payments)))
-      const outstanding = order.agreedTotalAmount.minus(received)
+      // 本批次将作废的 COD 收款要从「已收」里扣除后再判断额度，否则在途表外收款会误挡冲正。
+      const correctionVoids = corrections
+        .filter(correction => correction.payment.salesOrderId === orderId)
+        .reduce((sum, correction) => sum.plus(correction.payment.amount), new Prisma.Decimal(0))
+      const receivedAfterCorrections = received.minus(correctionVoids)
+      const outstanding = order.agreedTotalAmount.minus(receivedAfterCorrections)
       // 回填会顶到数据库的「待审核收款预留金额」不变量：叠加后超过约定总额时先让财务处理申请，
       // 否则收尾的订单更新会以延迟约束失败回滚，报出无法理解的系统错误。
       const pending = order.receiptRequests.reduce((sum, request) => sum.plus(request.amount), new Prisma.Decimal(0))
-      if (pending.gt(0) && received.plus(collected).plus(pending).gt(order.agreedTotalAmount)) {
+      if (pending.gt(0) && receivedAfterCorrections.plus(collected).plus(pending).gt(order.agreedTotalAmount)) {
         return slhReconciliationBatchFailure('SLH_RECON_BATCH_PENDING_RECEIPTS', `销售订单 ${order.orderNo} 的待审核收款与代收回填金额叠加超过约定总额，请先处理收款申请`, 409)
       }
       if (collected.gt(outstanding)) {
@@ -940,6 +1045,10 @@ export class SlhReconciliationBatchService {
     const posted = await this.postCompletedMembers(tx, context, batch, reconciled)
     let backfilledPaymentCount = 0
     for (const entry of reconciled) {
+      // NO_BACKFILL（红字行/被冲减原行）只入资金账，不生成销售收款。
+      if (entry.settlement.codBackfillPolicy === 'NO_BACKFILL') {
+        continue
+      }
       const cod = entry.settlement.codAmountTwd
       if (cod === null || cod.isZero()) {
         continue
@@ -961,11 +1070,48 @@ export class SlhReconciliationBatchService {
       })
       backfilledPaymentCount += 1
     }
-    // 回填后按订单重算付款状态并驱动自动推进（与收款审核同一条派生链路）。
-    for (const orderId of orderIds) {
-      await this.refreshSalesOrderPaymentStatus(tx, context, batch, orderId)
+    // 已入账冲正：资金对销已由红字行结算完成，这里只作废原 COD 回填收款；
+    // 不生成资金冲正批次（fund_reversal_batch_id 保持为空），收款的事实来源链由 correction_settlement_id 锚定。
+    let correctedPaymentCount = 0
+    for (const correction of corrections) {
+      const voidedAt = new Date()
+      const voidReason = `顺联航红字冲减 ${batch.bill.slhBillNo} 第 ${correction.entry.member.line.lineNumber} 行`
+      await tx.salesOrderPayment.update({
+        where: { id: correction.payment.id },
+        data: {
+          voidedAt,
+          voidedByUserId: context.actorUserId,
+          voidReason,
+          correctionSettlementId: correction.entry.settlement.id,
+        },
+      })
+      await this.audit.record(tx, {
+        eventType: 'SALES_ORDER_PAYMENT_VOIDED',
+        outcome: 'SUCCESS',
+        actorType: 'USER',
+        actorUserId: context.actorUserId,
+        requestId: context.requestId,
+        targetType: 'SALES_ORDER_PAYMENT',
+        targetId: correction.payment.id,
+        metadata: {
+          salesOrderId: correction.payment.salesOrderId,
+          slhBillNo: batch.bill.slhBillNo,
+          correctionSettlementId: correction.entry.settlement.id,
+          correctionLineNumber: correction.entry.member.line.lineNumber,
+          reason: voidReason,
+        },
+      })
+      correctedPaymentCount += 1
     }
-    return { kind: 'POSTED', postingBatchIds: posted.postingBatchIds, backfilledPaymentCount }
+    // 回填/冲减后按订单重算付款状态并驱动自动推进（与收款审核同一条派生链路）。
+    const correctionOrderIds = new Set(corrections.map(correction => correction.payment.salesOrderId))
+    for (const orderId of orderIds) {
+      await this.refreshSalesOrderPaymentStatus(
+        tx, context, batch, orderId,
+        correctionOrderIds.has(orderId) ? 'CORRECTION' : 'BACKFILL',
+      )
+    }
+    return { kind: 'POSTED', postingBatchIds: posted.postingBatchIds, backfilledPaymentCount, correctedPaymentCount }
   }
 
   /**
@@ -978,11 +1124,12 @@ export class SlhReconciliationBatchService {
     context: SlhReconciliationBatchCommandContext,
     batch: { readonly bill: { readonly slhBillNo: string } },
     salesOrderId: string,
+    reasonKind: 'BACKFILL' | 'CORRECTION' = 'BACKFILL',
   ): Promise<void> {
     const order = await tx.salesOrder.findUnique({
       where: { id: salesOrderId },
       select: {
-        id: true, paymentStatus: true, agreedTotalAmount: true,
+        id: true, orderStatus: true, paymentStatus: true, agreedTotalAmount: true,
         payments: { select: { amount: true, voidedAt: true } },
       },
     })
@@ -991,10 +1138,18 @@ export class SlhReconciliationBatchService {
     }
     const received = formatSalesOrderAmountUnits(sumSalesOrderReceivedUnits(order.payments))
     const newStatus = deriveSalesOrderPaymentStatus(order.agreedTotalAmount.toFixed(2), received)
-    if (newStatus !== order.paymentStatus) {
+    // 作废已入账 COD 收款后，已完成订单必须与付款状态在同一条 UPDATE 里回退；
+    // 数据库的「已完成必须已签收且已付清」约束不接受分两步写。
+    const reopen = order.orderStatus === 'COMPLETED' && newStatus !== 'PAID'
+    if (reopen) assertSalesOrderCompletionReopen('COMPLETED', 'PENDING_RECONCILIATION')
+    if (newStatus !== order.paymentStatus || reopen) {
       await tx.salesOrder.update({
         where: { id: order.id },
-        data: { paymentStatus: newStatus, version: { increment: 1 } },
+        data: {
+          paymentStatus: newStatus,
+          ...(reopen ? { orderStatus: 'PENDING_RECONCILIATION' as const } : {}),
+          version: { increment: 1 },
+        },
       })
       await tx.salesOrderStatusHistory.create({
         data: {
@@ -1002,7 +1157,9 @@ export class SlhReconciliationBatchService {
           dimension: 'PAYMENT',
           fromStatus: order.paymentStatus,
           toStatus: newStatus,
-          reason: `顺联航账单 ${batch.bill.slhBillNo} 结算回填代收货款，重算累计有效收款 ${received}，约定总额 ${order.agreedTotalAmount.toFixed(2)}`,
+          reason: reasonKind === 'CORRECTION'
+            ? `顺联航账单 ${batch.bill.slhBillNo} 红字冲减代收货款收款后重算累计有效收款 ${received}，约定总额 ${order.agreedTotalAmount.toFixed(2)}`
+            : `顺联航账单 ${batch.bill.slhBillNo} 结算回填代收货款，重算累计有效收款 ${received}，约定总额 ${order.agreedTotalAmount.toFixed(2)}`,
           changedByUserId: context.actorUserId,
         },
       })
@@ -1357,6 +1514,14 @@ export class SlhReconciliationBatchService {
                     payableAmountCny: true, surchargeAmountCny: true,
                     freightAmountCny: true, codHandlingAmountCny: true,
                     warehouseReceiptReference: true, shippingMarkText: true,
+                    correctionOfLineId: true, correctionReason: true,
+                    correctionOf: {
+                      select: {
+                        id: true, lineNumber: true, codAmountTwd: true,
+                        bill: { select: { id: true, slhBillNo: true, supersededById: true } },
+                      },
+                    },
+                    correctedBy: { select: { id: true, lineNumber: true, correctionReason: true } },
                     charges: {
                       select: { id: true, chargeType: true, currencyCode: true, amount: true },
                       orderBy: { id: 'asc' },
@@ -1415,6 +1580,14 @@ export class SlhReconciliationBatchService {
         if (currentSalesOrder.currencyCode !== 'TWD') {
           return slhReconciliationBatchFailure('SLH_RECON_SALES_CURRENCY_UNSUPPORTED', '当前销售订单不是台币，暂不支持对账', 409)
         }
+        // 回填策略由账单行链接强制派生：红字行、以及被红字行冲减的原行都不生成收款；
+        // 其它行仍按原口径回填。人工只选择原账单行与原因，不直接勾选策略。
+        const codBackfillPolicy = member.line.correctionOfLineId !== null || member.line.correctedBy !== null
+          ? 'NO_BACKFILL'
+          : 'BACKFILL'
+        const codBackfillReason = member.line.correctionOfLineId !== null
+          ? member.line.correctionReason
+          : member.line.correctedBy?.correctionReason ?? null
         const rate = await this.resolveSettlementRate(tx, input.rateSource, batch.billId, batch.bill.embeddedForeignUnitsPerCny)
         if (!new Prisma.Decimal(rate).equals(new Prisma.Decimal(input.rate))) {
           return slhReconciliationBatchFailure('SLH_RECON_SETTLEMENT_RATE_CHANGED', '该来源的汇率已变化，请重新打开结算弹窗', 409)
@@ -1427,6 +1600,68 @@ export class SlhReconciliationBatchService {
           rate,
           paymentFeeRate: PAYMENT_FEE_RATE,
         })
+        // 红字行结算前校验原行：必须已结算、同一销售订单、COD 金额相反；
+        // 原行未入账时要求同批次一起入账（跨批次则必须已入账）；
+        // 原行已按 BACKFILL 入账时要求存在可作废的 COD 收款，且红字行结算金额非零。
+        if (member.line.correctionOfLineId !== null) {
+          const original = member.line.correctionOf
+          if (original === null || original.bill.supersededById !== null) {
+            return slhReconciliationBatchFailure('SLH_RECON_SETTLEMENT_SOURCE_MISSING', '原账单行已不可用或所属账单已被取代', 409)
+          }
+          const originalCod = original.codAmountTwd
+          const creditCod = member.line.codAmountTwd
+          if ((originalCod === null) !== (creditCod === null)
+            || (originalCod !== null && creditCod !== null && !originalCod.plus(creditCod).isZero())) {
+            return slhReconciliationBatchFailure('SLH_RECON_SETTLEMENT_SOURCE_MISSING', '原账单行与红字行的代收金额不一致', 409)
+          }
+          const originalSettlement = await tx.slhReconciliationSettlement.findFirst({
+            where: { billLineId: original.id, status: 'ACTIVE' },
+            orderBy: { createdAt: 'desc' },
+            select: {
+              id: true, batchId: true, salesOrderId: true,
+              codBackfillPolicy: true,
+              batchLine: { select: { fundPostedAt: true, batch: { select: { completedAt: true } } } },
+            },
+          })
+          if (originalSettlement === null) {
+            return slhReconciliationBatchFailure('SLH_RECON_CORRECTION_ORIGINAL_NOT_SETTLED', '请先结算原账单行，再结算红字行', 409)
+          }
+          if (originalSettlement.salesOrderId !== currentSalesOrder.id) {
+            return slhReconciliationBatchFailure('SLH_RECON_CORRECTION_ORDER_MISMATCH', '原账单行与红字行不属于同一当前销售订单，暂不支持自动冲减', 409)
+          }
+          const originalPosted = originalSettlement.batchLine.fundPostedAt !== null
+            || originalSettlement.batchLine.batch.completedAt !== null
+          if (originalSettlement.codBackfillPolicy === 'NO_BACKFILL') {
+            const sameBatch = originalSettlement.batchId === batchId
+            if (!sameBatch && !originalPosted) {
+              return slhReconciliationBatchFailure('SLH_RECON_CORRECTION_ORIGINAL_NOT_POSTED', '原账单行结算尚未入账，请先完成原批次后再结算红字行', 409)
+            }
+          }
+          else {
+            if (!originalPosted) {
+              return slhReconciliationBatchFailure(
+                'SLH_RECON_CORRECTION_ORIGINAL_UNPOSTED_BACKFILL',
+                '原账单行已按代收回填结算但尚未入账；请先撤销该行核对并重新结算为“代收不回填”',
+                409,
+              )
+            }
+            if (amounts.settlementAmountCny === null || new Prisma.Decimal(amounts.settlementAmountCny).isZero()) {
+              return slhReconciliationBatchFailure('SLH_RECON_CORRECTION_ZERO_SETTLEMENT', '红字行结算金额为 0，无法冲正已入账的代收回填收款', 409)
+            }
+            const payment = await tx.salesOrderPayment.findFirst({
+              where: { slhReconciliationSettlementId: originalSettlement.id },
+              select: { id: true, amount: true, voidedAt: true, fundPostingBatchId: true },
+            })
+            if (payment === null || payment.voidedAt !== null || payment.fundPostingBatchId === null
+              || creditCod === null || !payment.amount.equals(creditCod.negated())) {
+              return slhReconciliationBatchFailure(
+                'SLH_RECON_CORRECTION_PAYMENT_UNAVAILABLE',
+                '原账单行已入账，但找不到金额匹配且可作废的代收回填收款；请人工处理',
+                409,
+              )
+            }
+          }
+        }
         let allocation: SlhAllocationResult
         try {
           allocation = buildSlhSettlementAllocation({
@@ -1538,6 +1773,8 @@ export class SlhReconciliationBatchService {
             salesCurrency: currentSalesOrder.currencyCode,
             paymentFeeAmountCny: amounts.paymentFeeAmountCny,
             paymentFeeCurrency: SETTLEMENT_CURRENCY,
+            codBackfillPolicy,
+            codBackfillReason,
             allocationSnapshot: JSON.parse(allocationSnapshot) as Prisma.InputJsonValue,
             requestKeyHash: digest(requestKey),
             payloadHash: payloadBytes,
@@ -1634,6 +1871,7 @@ export class SlhReconciliationBatchService {
       select: {
         id: true, batchLineId: true, status: true, rateSource: true,
         foreignUnitsPerCny: true, paymentFeeRate: true, createdAt: true, allocationSnapshot: true,
+        codBackfillPolicy: true, codBackfillReason: true,
         createdBy: { select: { displayName: true, profile: { select: { avatarUrl: true } } } },
       },
     })
@@ -1648,6 +1886,8 @@ export class SlhReconciliationBatchService {
       rateSource: row.rateSource as SlhReconciliationSettlementDto['rateSource'],
       foreignUnitsPerCny: row.foreignUnitsPerCny.toFixed(4),
       paymentFeeRate: row.paymentFeeRate.toFixed(3),
+      codBackfillPolicy: row.codBackfillPolicy,
+      codBackfillReason: row.codBackfillReason,
       createdByDisplayName: row.createdBy.displayName,
       createdByAvatarUrl: row.createdBy.profile?.avatarUrl ?? null,
       createdAt: row.createdAt.toISOString(),
