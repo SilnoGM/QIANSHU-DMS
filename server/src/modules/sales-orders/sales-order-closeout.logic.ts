@@ -9,6 +9,7 @@ const Decimal = Prisma.Decimal
  */
 const AMOUNT_PLACES = 2
 const RATE_PLACES = 4
+const PERCENT_PLACES = 2
 
 function money(value: Prisma.Decimal): string {
   return value.toDecimalPlaces(AMOUNT_PLACES, Decimal.ROUND_HALF_UP).toFixed(AMOUNT_PLACES)
@@ -16,6 +17,11 @@ function money(value: Prisma.Decimal): string {
 
 function rate(value: Prisma.Decimal): string {
   return value.toDecimalPlaces(RATE_PLACES, Decimal.ROUND_HALF_UP).toFixed(RATE_PLACES)
+}
+
+/** 比率统一按 0.01 个百分点四舍五入，返回不带百分号的字符串。 */
+function percent(value: Prisma.Decimal): string {
+  return value.times(100).toDecimalPlaces(PERCENT_PLACES, Decimal.ROUND_HALF_UP).toFixed(PERCENT_PLACES)
 }
 
 function amount(value: string | null): Prisma.Decimal {
@@ -333,6 +339,8 @@ export interface CloseoutProfitResult {
   readonly revenueCny: string
   readonly ntdSurchargeCny: string
   readonly grossProfitCny: string
+  /** 毛利 ÷ 收入；收入折算后为 0.00 时无法定义比率，返回 null。 */
+  readonly grossMarginPercent: string | null
 }
 
 /**
@@ -353,9 +361,16 @@ export function computeCloseoutProfit(source: CloseoutProfitSource): CloseoutPro
     .minus(source.freightPayableCny)
     .minus(ntdSurcharge)
     .minus(source.paymentFeeCny)
+  const revenueCny = money(revenue)
+  const grossProfitCny = money(grossProfit)
   return {
-    revenueCny: money(revenue),
+    revenueCny,
     ntdSurchargeCny: money(ntdSurcharge),
-    grossProfitCny: money(grossProfit),
+    grossProfitCny,
+    // 毛利率用未舍入的收入与毛利计算，最后统一落到两位小数；收入舍入后为 0.00
+    // 时不再给比率，避免极小分母被放大成异常百分比。
+    grossMarginPercent: new Decimal(revenueCny).greaterThan(0)
+      ? percent(grossProfit.div(revenue))
+      : null,
   }
 }

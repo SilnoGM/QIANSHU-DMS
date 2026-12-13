@@ -153,7 +153,37 @@ describe('computeCloseoutProfit', () => {
       revenueCny: '31730.77',
       ntdSurchargeCny: '1153.85',
       grossProfitCny: '5299.80',
+      grossMarginPercent: '16.70',
     })
+  })
+
+  it('收入折算后为 0 时不提供毛利率，避免除零', () => {
+    expect(computeCloseoutProfit({
+      agreedTotalAmount: '0.00',
+      purchaseCostCny: '120.00',
+      packagingCostCny: '0.00',
+      freightPayableCny: '0.00',
+      ntdSurchargeAmountTwd: '0.00',
+      paymentFeeCny: '0.00',
+      rate: '5.2000',
+    })).toEqual({
+      revenueCny: '0.00',
+      ntdSurchargeCny: '0.00',
+      grossProfitCny: '-120.00',
+      grossMarginPercent: null,
+    })
+  })
+
+  it('负毛利返回负毛利率', () => {
+    expect(computeCloseoutProfit({
+      agreedTotalAmount: '520.00',
+      purchaseCostCny: '150.00',
+      packagingCostCny: '0.00',
+      freightPayableCny: '0.00',
+      ntdSurchargeAmountTwd: '0.00',
+      paymentFeeCny: '0.00',
+      rate: '5.2000',
+    }).grossMarginPercent).toBe('-50.00')
   })
 })
 

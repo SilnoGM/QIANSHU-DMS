@@ -57,6 +57,15 @@ test('采购段展示本单货件成本并标注整单付款口径', async () =>
   assert.match(source, /ownedCostAmount/u)
 })
 
+test('毛利金额旁内联展示服务端毛利率，收入为零时不显示', async () => {
+  const source = await readFile(new URL('sales-order-closeout-modal.vue', ROOT), 'utf8')
+  // 口径由服务端给出（毛利 ÷ 收入），前端只负责展示，不重复计算。
+  assert.match(source, /data\.closeout\.grossMarginPercent/u)
+  // 展示形态固定为金额后的全角括号文本。
+  assert.match(source, /（毛利率 \{\{ data\.closeout\.grossMarginPercent \}\}%）/u)
+  assert.match(source, /tabular-nums/u)
+})
+
 test('结算段不重复展示整单销售额快照，金流费按整单一次呈现', async () => {
   const source = await readFile(new URL('sales-order-closeout-modal.vue', ROOT), 'utf8')
   assert.doesNotMatch(source, /整单销售额/u)
