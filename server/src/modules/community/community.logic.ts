@@ -4,6 +4,8 @@ export const COMMUNITY_POST_CATEGORY_VALUES = ['INDUSTRY_NEWS', 'EXPERIENCE', 'T
 export const COMMUNITY_POST_STATUS_VALUES = ['PUBLISHED', 'HIDDEN', 'DELETED'] as const
 export const COMMUNITY_POST_ADMIN_STATUS_VALUES = ['PUBLISHED', 'HIDDEN', 'DELETED'] as const
 export const COMMUNITY_POST_STATUS_TRANSITION_VALUES = ['PUBLISHED', 'HIDDEN'] as const
+export const COMMUNITY_COMMENT_SORT_VALUES = ['time', 'hot'] as const
+export type CommunityCommentSort = typeof COMMUNITY_COMMENT_SORT_VALUES[number]
 
 export const COMMUNITY_POST_TITLE_MAX_LENGTH = 120
 export const COMMUNITY_POST_CONTENT_MAX_LENGTH = 5000
@@ -87,6 +89,10 @@ export interface NormalizedCommunityPostCreate {
   readonly category: CommunityPostCategory
   readonly title: string
   readonly content: string
+}
+
+export function normalizeCommunityCommentSort(value: unknown): CommunityCommentSort {
+  return value === 'hot' ? 'hot' : 'time'
 }
 
 export function normalizeCommunityPostCreate(input: {

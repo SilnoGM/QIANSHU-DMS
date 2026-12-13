@@ -13,12 +13,14 @@ import {
 import { IsUnicodeCodePointLength } from '../auth/dto/unicode-code-point-length.validator'
 import type { CommunityPostCategory, CommunityPostStatus } from '../../generated/prisma/enums'
 import {
+  COMMUNITY_COMMENT_SORT_VALUES,
   COMMUNITY_POST_ADMIN_STATUS_VALUES,
   COMMUNITY_POST_CATEGORY_VALUES,
   COMMUNITY_POST_CONTENT_MAX_LENGTH,
   COMMUNITY_POST_STATUS_TRANSITION_VALUES,
   COMMUNITY_POST_TITLE_MAX_LENGTH,
 } from './community.logic'
+import type { CommunityCommentSort } from './community.logic'
 
 export class CommunityPostListQueryDto {
   @ApiPropertyOptional({ enum: COMMUNITY_POST_CATEGORY_VALUES })
@@ -73,6 +75,13 @@ export class CommunityCommentListQueryDto {
 
   @ApiPropertyOptional({ default: 20, maximum: 50 })
   @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(50) pageSize?: number
+
+  @ApiPropertyOptional({
+    enum: COMMUNITY_COMMENT_SORT_VALUES,
+    default: 'time',
+    description: 'time 按时间排序，hot 按讨论回复量排序。',
+  })
+  @IsOptional() @IsIn(COMMUNITY_COMMENT_SORT_VALUES) sort?: CommunityCommentSort
 }
 
 export class CommunityNeighborQueryDto {

@@ -130259,6 +130259,20 @@
               "default": 20,
               "type": "number"
             }
+          },
+          {
+            "name": "sort",
+            "required": false,
+            "in": "query",
+            "description": "time 按时间排序，hot 按讨论回复量排序。",
+            "schema": {
+              "default": "time",
+              "type": "string",
+              "enum": [
+                "time",
+                "hot"
+              ]
+            }
           }
         ],
         "responses": {

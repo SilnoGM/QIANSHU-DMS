@@ -31,6 +31,7 @@ import {
   CommunityPostNotFoundError,
   CommunityPostStateChangedError,
   CommunityPostValidationError,
+  normalizeCommunityCommentSort,
   normalizeCommunityPostCreate,
   normalizeCommunityPostUpdate,
   normalizeCommunityCommentContent,
@@ -345,22 +346,25 @@ export class CommunityPostService {
     }
     const page = query.page ?? 1
     const pageSize = query.pageSize ?? 20
+    const sort = normalizeCommunityCommentSort(query.sort)
     const rootWhere: Prisma.CommunityCommentWhereInput = {
       postId,
       parentCommentId: null,
       status: 'PUBLISHED',
     }
-    const [rootTotal, total, roots] = await Promise.all([
+    const [rootTotal, total] = await Promise.all([
       this.prisma.communityComment.count({ where: rootWhere }),
       this.prisma.communityComment.count({ where: { postId, status: 'PUBLISHED' } }),
-      this.prisma.communityComment.findMany({
-        where: rootWhere,
-        orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
-        skip: (page - 1) * pageSize,
-        take: pageSize,
-        select: COMMUNITY_COMMENT_SELECT,
-      }),
     ])
+    const roots = sort === 'hot'
+      ? await this.hotRootPage(postId, page, pageSize)
+      : await this.prisma.communityComment.findMany({
+          where: rootWhere,
+          orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+          skip: (page - 1) * pageSize,
+          take: pageSize,
+          select: COMMUNITY_COMMENT_SELECT,
+        })
     const rootIds = roots.map(root => root.id)
     const replies = rootIds.length === 0
       ? []
@@ -390,6 +394,45 @@ export class CommunityPostService {
       rootTotal,
       total,
     }
+  }
+
+  /**
+   * 热度按该根评论下全部已发布回复数计算；删除回复不计入，分页仍以根评论为单位。
+   * 先取有序 id 再按原顺序回表，避免把 Raw SQL 结果直接映射成带关联的 Prisma 行。
+   */
+  private async hotRootPage(
+    postId: string,
+    page: number,
+    pageSize: number,
+  ): Promise<CommunityCommentRow[]> {
+    const ids = await this.prisma.$queryRaw<Array<{ id: string }>>(Prisma.sql`
+      SELECT comment.id
+      FROM community_comments AS comment
+      LEFT JOIN (
+        SELECT root_comment_id, COUNT(*)::int AS reply_count
+        FROM community_comments
+        WHERE post_id = CAST(${postId} AS uuid)
+          AND status = 'PUBLISHED'
+          AND root_comment_id IS NOT NULL
+        GROUP BY root_comment_id
+      ) AS reply_counts ON reply_counts.root_comment_id = comment.id
+      WHERE comment.post_id = CAST(${postId} AS uuid)
+        AND comment.parent_comment_id IS NULL
+        AND comment.status = 'PUBLISHED'
+      ORDER BY COALESCE(reply_counts.reply_count, 0) DESC, comment.created_at ASC, comment.id ASC
+      LIMIT ${pageSize} OFFSET ${(page - 1) * pageSize}
+    `)
+    if (ids.length === 0) {
+      return []
+    }
+    const rows = await this.prisma.communityComment.findMany({
+      where: { id: { in: ids.map(row => row.id) } },
+      select: COMMUNITY_COMMENT_SELECT,
+    })
+    const rowsById = new Map(rows.map(row => [row.id, row]))
+    return ids
+      .map(row => rowsById.get(row.id))
+      .filter((row): row is CommunityCommentRow => row !== undefined)
   }
 
   async createComment(

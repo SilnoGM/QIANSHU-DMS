@@ -47,6 +47,7 @@ const commentsLoadingMore = ref(false)
 const commentPage = ref(1)
 const commentRootTotal = ref(0)
 const commentTotal = ref(0)
+const commentSort = ref<'time' | 'hot'>('time')
 const related = ref<CommunityPostDto[]>([])
 const neighbors = ref<CommunityPostNeighborsDto>({ previous: null, next: null })
 let controller: AbortController | null = null
@@ -110,6 +111,7 @@ async function load(): Promise<void> {
   related.value = []
   neighbors.value = { previous: null, next: null }
   commentPage.value = 1
+  commentSort.value = 'time'
   try {
     let next: CommunityPostDto | CommunityAdminPostDto
     try {
@@ -170,6 +172,7 @@ async function loadComments(reset: boolean): Promise<void> {
       postId.value,
       commentPage.value,
       COMMENT_PAGE_SIZE,
+      commentSort.value,
       current.signal,
     )
     if (current.signal.aborted) {
@@ -221,6 +224,15 @@ function loadMoreComments(): void {
   }
   commentPage.value += 1
   void loadComments(false)
+}
+
+function changeCommentSort(next: 'time' | 'hot'): void {
+  if (commentSort.value === next) {
+    return
+  }
+  commentSort.value = next
+  commentPage.value = 1
+  void loadComments(true)
 }
 
 async function toggleLike(): Promise<void> {
@@ -473,7 +485,7 @@ onBeforeUnmount(() => {
                       size="md"
                     />
                     <span class="post-time">
-                      {{ publishedAtText }}
+                      发布于：{{ publishedAtText }}
                       <template v-if="edited"> · 已编辑</template>
                     </span>
                   </div>
@@ -533,14 +545,30 @@ onBeforeUnmount(() => {
 
           <section v-if="isPublished" class="comments-card" aria-label="评论区">
             <div class="comments-header">
-              <div>
-                <h2 class="section-title">
-                  评论
-                  <span class="count-pill">{{ commentDisplayCount }}</span>
-                </h2>
-                <p class="section-subtitle">
-                  按时间排序
-                </p>
+              <h2 class="section-title">
+                评论
+                <span class="count-pill">{{ commentDisplayCount }}</span>
+              </h2>
+              <div class="comment-sort" role="group" aria-label="评论排序">
+                <button
+                  type="button"
+                  class="comment-sort-button"
+                  :class="{ active: commentSort === 'time' }"
+                  :aria-pressed="commentSort === 'time'"
+                  @click="changeCommentSort('time')"
+                >
+                  按时间
+                </button>
+                <button
+                  type="button"
+                  class="comment-sort-button"
+                  :class="{ active: commentSort === 'hot' }"
+                  :aria-pressed="commentSort === 'hot'"
+                  title="按热度排序（讨论回复量）"
+                  @click="changeCommentSort('hot')"
+                >
+                  按热度
+                </button>
               </div>
             </div>
 
@@ -866,13 +894,15 @@ onBeforeUnmount(() => {
 }
 
 .mine-badge {
+  display: inline-flex;
+  align-items: center;
   padding: 2px 8px;
   font-size: 11px;
   font-weight: 600;
   line-height: 1.4;
   color: var(--detail-primary);
   background: color-mix(in oklab, var(--detail-primary) 10%, var(--detail-card));
-  border: 1px solid transparent;
+  border: 1px solid color-mix(in oklab, var(--detail-primary) 24%, var(--detail-card));
   border-radius: 999px;
 }
 
@@ -994,7 +1024,7 @@ onBeforeUnmount(() => {
 .comments-header {
   display: flex;
   gap: 16px;
-  align-items: flex-end;
+  align-items: center;
   justify-content: space-between;
   padding-bottom: 16px;
   border-bottom: 1px solid color-mix(in oklab, var(--detail-border) 70%, transparent);
@@ -1029,6 +1059,37 @@ onBeforeUnmount(() => {
   color: var(--detail-muted);
 }
 
+.comment-sort {
+  display: inline-flex;
+  flex-shrink: 0;
+  gap: 2px;
+  padding: 2px;
+  background: color-mix(in oklab, var(--detail-muted) 7%, var(--detail-card));
+  border-radius: 999px;
+}
+
+.comment-sort-button {
+  padding: 3px 9px;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--detail-muted);
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+  border-radius: 999px;
+  transition: color 160ms ease, background-color 160ms ease, box-shadow 160ms ease;
+}
+
+.comment-sort-button:hover {
+  color: var(--detail-text);
+}
+
+.comment-sort-button.active {
+  color: var(--detail-primary);
+  background: var(--detail-card);
+  box-shadow: 0 1px 2px rgb(18 32 24 / 8%);
+}
+
 .comment-composer {
   padding: 14px;
   margin-top: 18px;
@@ -1045,6 +1106,7 @@ onBeforeUnmount(() => {
 
 .comment-composer :deep(textarea) {
   background: var(--detail-card);
+  border-radius: 14px;
 }
 
 .reply-context {

@@ -18,6 +18,7 @@ import type {
 import api from '../index'
 
 type CommunityCategory = CommunityPostDto['category']
+type CommunityCommentSort = 'time' | 'hot'
 
 /**
  * 社群帖子 API：发布与作者删除只要求登录；管理员列表与隐藏/恢复使用 community:manage。
@@ -59,10 +60,10 @@ export function createCommunityApi(client: AxiosInstance) {
         ...read(signal),
         params: category === undefined ? undefined : { category },
       }),
-    comments: (id: string, page: number, pageSize: number, signal: AbortSignal) =>
+    comments: (id: string, page: number, pageSize: number, sort: CommunityCommentSort, signal: AbortSignal) =>
       client.get<CommunityCommentPageDto>(`community/posts/${encodeURIComponent(id)}/comments`, {
         ...read(signal),
-        params: { page, pageSize },
+        params: { page, pageSize, sort },
       }),
     createComment: (id: string, data: CommunityCommentCreateDto, signal: AbortSignal) =>
       client.post<CommunityCommentDto>(`community/posts/${encodeURIComponent(id)}/comments`, data, write(signal)),

@@ -1,6 +1,7 @@
 import {
   CommunityPostValidationError,
   normalizeCommunityCommentContent,
+  normalizeCommunityCommentSort,
   normalizeCommunityPostCreate,
   normalizeCommunityPostUpdate,
 } from './community.logic'
@@ -92,5 +93,19 @@ describe('community comment normalization', () => {
     expect(() => normalizeCommunityCommentContent('   ')).toThrow(CommunityPostValidationError)
     expect(() => normalizeCommunityCommentContent('a'.repeat(1001)))
       .toThrow(CommunityPostValidationError)
+  })
+})
+
+describe('community comment sort', () => {
+  it('defaults to time for missing or unknown values', () => {
+    expect(normalizeCommunityCommentSort(undefined)).toBe('time')
+    expect(normalizeCommunityCommentSort(null)).toBe('time')
+    expect(normalizeCommunityCommentSort('')).toBe('time')
+    expect(normalizeCommunityCommentSort('newest')).toBe('time')
+  })
+
+  it('accepts time and hot', () => {
+    expect(normalizeCommunityCommentSort('time')).toBe('time')
+    expect(normalizeCommunityCommentSort('hot')).toBe('hot')
   })
 })
