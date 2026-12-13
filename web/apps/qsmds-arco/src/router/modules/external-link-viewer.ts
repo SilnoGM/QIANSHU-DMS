@@ -1,5 +1,4 @@
 import type { RouteLocationNormalized, RouteRecordRaw } from 'vue-router'
-import externalLinksApi from '@/api/modules/external-links'
 import { useAppSettingsStore } from '@/store/modules/app/settings'
 import { isEmbeddableExternalLink } from '@/utils/external-link-embed'
 
@@ -16,6 +15,8 @@ export async function guardExternalLinkViewer(
   }
   const target = new URL(raw).toString()
   try {
+    // 路由模块在启动期被 routes.ts 静态导入；动态引入 API 避免与 account store 形成初始化环。
+    const { default: externalLinksApi } = await import('@/api/modules/external-links')
     const response = await externalLinksApi.active(new AbortController().signal)
     if (!response.data.items.some(item => item.url === target || item.url === raw)) {
       return { path: '/' }
