@@ -29,7 +29,12 @@ const emit = defineEmits<{
     </div>
     <p class="comment-content">
       <span v-if="props.comment.replyTo" class="reply-prefix">
-        回复 @{{ props.comment.replyTo.displayName }}
+        回复
+        <QsPersonDisplay
+          :display-name="props.comment.replyTo.displayName"
+          :avatar-url="props.comment.replyTo.avatarUrl"
+          size="sm"
+        />
       </span>
       {{ props.comment.content }}
     </p>

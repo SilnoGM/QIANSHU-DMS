@@ -21,7 +21,7 @@ test('列表、候选、可选账单与详情带上查询条件，写路径转�
   await api.candidates({ page: 2, pageSize: 20, keyword: 'CBILL' }, signal)
   await api.selectableBills({ group: 'SELECTABLE', page: 1, pageSize: 20 }, signal)
   await api.get('batch/id', signal)
-  await api.complete('batch/id', signal)
+  await api.complete('batch/id', {}, signal)
   assert.deepEqual(calls, [
     ['slh-reconciliation-batches', { errorPresentation: 'local', signal, params: { page: 1, pageSize: 20, status: 'IN_PROGRESS' } }],
     ['slh-reconciliation-batches/candidates', { errorPresentation: 'local', signal, params: { page: 2, pageSize: 20, keyword: 'CBILL' } }],

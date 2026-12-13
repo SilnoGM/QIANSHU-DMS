@@ -634,7 +634,14 @@ onBeforeUnmount(() => {
 
             <div class="comment-composer" :class="{ 'is-replying': replyTarget !== null }">
               <div v-if="replyTarget" class="reply-context">
-                <span>正在回复 <strong>@{{ replyTarget.author.displayName }}</strong></span>
+                <span>
+                  正在回复
+                  <QsPersonDisplay
+                    :display-name="replyTarget.author.displayName"
+                    :avatar-url="replyTarget.author.avatarUrl"
+                    size="sm"
+                  />
+                </span>
                 <button type="button" class="reply-cancel" @click="cancelReply">
                   取消
                 </button>
@@ -643,7 +650,7 @@ onBeforeUnmount(() => {
                 v-model="commentText"
                 :rows="3"
                 maxlength="1000"
-                :placeholder="replyTarget ? `回复 @${replyTarget.author.displayName}` : '写下你的评论…'"
+                :placeholder="replyTarget ? '回复这条评论…' : '写下你的评论…'"
                 :disabled="submittingComment"
               />
               <div class="composer-footer">
