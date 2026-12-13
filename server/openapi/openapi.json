@@ -104985,9 +104985,11 @@
               "codes": [
                 "SLH_BILL_CHARGE_DIFFERENCES_UNACKNOWLEDGED",
                 "SLH_BILL_CONFLICT",
+                "SLH_BILL_CREDIT_ORIGINAL_NOT_READY",
                 "SLH_BILL_DUPLICATE_PERIOD",
                 "SLH_BILL_IDEMPOTENCY_CONFLICT",
                 "SLH_BILL_NUMBERING_UNAVAILABLE",
+                "SLH_BILL_POSTED_CORRECTION_UNACKNOWLEDGED",
                 "SLH_BILL_RATE_UNAVAILABLE",
                 "SLH_BILL_STATE_CHANGED",
                 "SLH_BILL_SUPERSEDE_HAS_SETTLEMENTS"
@@ -104997,6 +104999,8 @@
               "status": 422,
               "codes": [
                 "SLH_BILL_CONTENT_INVALID",
+                "SLH_BILL_CREDIT_LINK_INVALID",
+                "SLH_BILL_CREDIT_LINK_REQUIRED",
                 "SLH_BILL_SOURCE_FILE_INVALID",
                 "SLH_BILL_SOURCE_FILE_UNAVAILABLE",
                 "VALIDATION_FAILED"
@@ -106099,9 +106103,11 @@
               "codes": [
                 "SLH_BILL_CHARGE_DIFFERENCES_UNACKNOWLEDGED",
                 "SLH_BILL_CONFLICT",
+                "SLH_BILL_CREDIT_ORIGINAL_NOT_READY",
                 "SLH_BILL_DUPLICATE_PERIOD",
                 "SLH_BILL_IDEMPOTENCY_CONFLICT",
                 "SLH_BILL_NUMBERING_UNAVAILABLE",
+                "SLH_BILL_POSTED_CORRECTION_UNACKNOWLEDGED",
                 "SLH_BILL_RATE_UNAVAILABLE",
                 "SLH_BILL_STATE_CHANGED",
                 "SLH_BILL_SUPERSEDE_HAS_SETTLEMENTS"
@@ -106111,6 +106117,8 @@
               "status": 422,
               "codes": [
                 "SLH_BILL_CONTENT_INVALID",
+                "SLH_BILL_CREDIT_LINK_INVALID",
+                "SLH_BILL_CREDIT_LINK_REQUIRED",
                 "SLH_BILL_SOURCE_FILE_INVALID",
                 "SLH_BILL_SOURCE_FILE_UNAVAILABLE",
                 "VALIDATION_FAILED"
@@ -106395,9 +106403,11 @@
               "codes": [
                 "SLH_BILL_CHARGE_DIFFERENCES_UNACKNOWLEDGED",
                 "SLH_BILL_CONFLICT",
+                "SLH_BILL_CREDIT_ORIGINAL_NOT_READY",
                 "SLH_BILL_DUPLICATE_PERIOD",
                 "SLH_BILL_IDEMPOTENCY_CONFLICT",
                 "SLH_BILL_NUMBERING_UNAVAILABLE",
+                "SLH_BILL_POSTED_CORRECTION_UNACKNOWLEDGED",
                 "SLH_BILL_RATE_UNAVAILABLE",
                 "SLH_BILL_STATE_CHANGED",
                 "SLH_BILL_SUPERSEDE_HAS_SETTLEMENTS"
@@ -106407,6 +106417,8 @@
               "status": 422,
               "codes": [
                 "SLH_BILL_CONTENT_INVALID",
+                "SLH_BILL_CREDIT_LINK_INVALID",
+                "SLH_BILL_CREDIT_LINK_REQUIRED",
                 "SLH_BILL_SOURCE_FILE_INVALID",
                 "SLH_BILL_SOURCE_FILE_UNAVAILABLE",
                 "VALIDATION_FAILED"
@@ -108466,6 +108478,16 @@
             }
           }
         ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SlhReconciliationBatchCompleteDto"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "headers": {
@@ -108701,7 +108723,8 @@
               "codes": [
                 "CSRF_REJECTED",
                 "FORBIDDEN",
-                "PASSWORD_CHANGE_REQUIRED"
+                "PASSWORD_CHANGE_REQUIRED",
+                "SLH_RECON_CORRECTION_VOID_FORBIDDEN"
               ]
             },
             {
@@ -108725,6 +108748,9 @@
                 "SLH_RECON_BATCH_SCOPE_CHANGED",
                 "SLH_RECON_BATCH_STATE_CHANGED",
                 "SLH_RECON_BATCH_UNRECONCILED_MEMBERS",
+                "SLH_RECON_CORRECTION_CONFIRMATION_REQUIRED",
+                "SLH_RECON_CORRECTION_ORDER_MISMATCH",
+                "SLH_RECON_CORRECTION_PAYMENT_UNAVAILABLE",
                 "SLH_RECON_SALES_CURRENCY_UNSUPPORTED",
                 "SLH_RECON_SETTLEMENT_COD_OVERCOLLECTED",
                 "SLH_RECON_SETTLEMENT_ORIGIN_ACCOUNT_MISSING"
@@ -109036,6 +109062,12 @@
                 "SLH_RECON_BATCH_IDEMPOTENCY_CONFLICT",
                 "SLH_RECON_BATCH_NOT_IN_PROGRESS",
                 "SLH_RECON_BATCH_STATE_CHANGED",
+                "SLH_RECON_CORRECTION_ORDER_MISMATCH",
+                "SLH_RECON_CORRECTION_ORIGINAL_NOT_POSTED",
+                "SLH_RECON_CORRECTION_ORIGINAL_NOT_SETTLED",
+                "SLH_RECON_CORRECTION_ORIGINAL_UNPOSTED_BACKFILL",
+                "SLH_RECON_CORRECTION_PAYMENT_UNAVAILABLE",
+                "SLH_RECON_CORRECTION_ZERO_SETTLEMENT",
                 "SLH_RECON_SALES_CURRENCY_UNSUPPORTED",
                 "SLH_RECON_SETTLEMENT_KEY_REUSED",
                 "SLH_RECON_SETTLEMENT_MISMATCH",
@@ -109592,6 +109624,12 @@
                 "SLH_RECON_BATCH_IDEMPOTENCY_CONFLICT",
                 "SLH_RECON_BATCH_NOT_IN_PROGRESS",
                 "SLH_RECON_BATCH_STATE_CHANGED",
+                "SLH_RECON_CORRECTION_ORDER_MISMATCH",
+                "SLH_RECON_CORRECTION_ORIGINAL_NOT_POSTED",
+                "SLH_RECON_CORRECTION_ORIGINAL_NOT_SETTLED",
+                "SLH_RECON_CORRECTION_ORIGINAL_UNPOSTED_BACKFILL",
+                "SLH_RECON_CORRECTION_PAYMENT_UNAVAILABLE",
+                "SLH_RECON_CORRECTION_ZERO_SETTLEMENT",
                 "SLH_RECON_SALES_CURRENCY_UNSUPPORTED",
                 "SLH_RECON_SETTLEMENT_KEY_REUSED",
                 "SLH_RECON_SETTLEMENT_MISMATCH",
@@ -109881,7 +109919,8 @@
               "codes": [
                 "CSRF_REJECTED",
                 "FORBIDDEN",
-                "PASSWORD_CHANGE_REQUIRED"
+                "PASSWORD_CHANGE_REQUIRED",
+                "SLH_RECON_CORRECTION_VOID_FORBIDDEN"
               ]
             },
             {
@@ -109900,6 +109939,13 @@
                 "SLH_RECON_BATCH_PENDING_RECEIPTS",
                 "SLH_RECON_BATCH_STATE_CHANGED",
                 "SLH_RECON_BATCH_UNRECONCILED_MEMBERS",
+                "SLH_RECON_CORRECTION_CONFIRMATION_REQUIRED",
+                "SLH_RECON_CORRECTION_ORDER_MISMATCH",
+                "SLH_RECON_CORRECTION_ORIGINAL_NOT_POSTED",
+                "SLH_RECON_CORRECTION_ORIGINAL_NOT_SETTLED",
+                "SLH_RECON_CORRECTION_ORIGINAL_UNPOSTED_BACKFILL",
+                "SLH_RECON_CORRECTION_PAYMENT_UNAVAILABLE",
+                "SLH_RECON_CORRECTION_ZERO_SETTLEMENT",
                 "SLH_RECON_SALES_CURRENCY_UNSUPPORTED",
                 "SLH_RECON_SETTLEMENT_COD_OVERCOLLECTED",
                 "SLH_RECON_SETTLEMENT_KEY_REUSED",
@@ -164838,7 +164884,8 @@
               "DIMENSION_PRECISION",
               "WEIGHT_PRECISION",
               "RATE_MISSING",
-              "REMARK_NOTE"
+              "REMARK_NOTE",
+              "CREDIT_LINE"
             ]
           },
           "severity": {
@@ -164999,6 +165046,31 @@
           "version",
           "createdAt",
           "createdByDisplayName"
+        ]
+      },
+      "SlhBillLineLinkDto": {
+        "type": "object",
+        "properties": {
+          "billId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "billNo": {
+            "type": "string"
+          },
+          "lineId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "lineNumber": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "billId",
+          "billNo",
+          "lineId",
+          "lineNumber"
         ]
       },
       "SlhBillLineChargeDto": {
@@ -165206,6 +165278,38 @@
             "type": "boolean",
             "description": "Whether the money for this line has been posted: posted early by \"post reconciled lines\", or posted by finishing the reconciliation batch. Independent from the reconciliation state."
           },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "NORMAL",
+              "CREDIT"
+            ],
+            "description": "CREDIT when any of the four money columns is negative; such a line must link to an original bill line."
+          },
+          "correctionOf": {
+            "nullable": true,
+            "description": "For a credit line: the original bill line it reverses.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SlhBillLineLinkDto"
+              }
+            ]
+          },
+          "correctedBy": {
+            "nullable": true,
+            "description": "For an original line: the credit line that reverses it.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SlhBillLineLinkDto"
+              }
+            ]
+          },
+          "correctionReason": {
+            "type": "string",
+            "nullable": true
+          },
           "charges": {
             "type": "array",
             "items": {
@@ -165228,6 +165332,7 @@
           "ntdSurchargeAmountTwd",
           "reconciliationStatus",
           "posted",
+          "kind",
           "charges"
         ]
       },
@@ -165351,6 +165456,93 @@
           "slhBillNo",
           "periodStart",
           "periodEnd"
+        ]
+      },
+      "SlhBillCreditCandidateDto": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "type": "string",
+            "enum": [
+              "SAME_BILL",
+              "EXISTING"
+            ]
+          },
+          "billId": {
+            "type": "object",
+            "format": "uuid",
+            "nullable": true
+          },
+          "billNo": {
+            "type": "string",
+            "nullable": true
+          },
+          "billName": {
+            "type": "string",
+            "nullable": true
+          },
+          "lineId": {
+            "type": "object",
+            "format": "uuid",
+            "nullable": true
+          },
+          "lineNumber": {
+            "type": "number"
+          },
+          "sourceRowNumber": {
+            "type": "number",
+            "nullable": true
+          },
+          "codAmountTwd": {
+            "type": "string",
+            "nullable": true
+          },
+          "payableAmountCny": {
+            "type": "string",
+            "nullable": true
+          },
+          "containerBatchNameText": {
+            "type": "string"
+          },
+          "shippingMarkText": {
+            "type": "string",
+            "nullable": true
+          },
+          "loadingDate": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "UNRECONCILED",
+              "NO_BACKFILL",
+              "BACKFILL_POSTED",
+              "BACKFILL_UNPOSTED",
+              "BLOCKED"
+            ]
+          },
+          "settlementId": {
+            "type": "object",
+            "format": "uuid",
+            "nullable": true
+          },
+          "requiresPostedReversalAck": {
+            "type": "boolean",
+            "description": "The original line was already posted with COD backfill; import requires an explicit acknowledgment."
+          },
+          "blockedReason": {
+            "type": "string",
+            "nullable": true,
+            "description": "Why this candidate cannot be linked; null when selectable."
+          }
+        },
+        "required": [
+          "source",
+          "lineNumber",
+          "containerBatchNameText",
+          "loadingDate",
+          "state",
+          "requiresPostedReversalAck"
         ]
       },
       "SlhBillPreviewLineDto": {
@@ -165506,6 +165698,38 @@
             "type": "boolean",
             "description": "Whether the money for this line has been posted: posted early by \"post reconciled lines\", or posted by finishing the reconciliation batch. Independent from the reconciliation state."
           },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "NORMAL",
+              "CREDIT"
+            ],
+            "description": "CREDIT when any of the four money columns is negative; such a line must link to an original bill line."
+          },
+          "correctionOf": {
+            "nullable": true,
+            "description": "For a credit line: the original bill line it reverses.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SlhBillLineLinkDto"
+              }
+            ]
+          },
+          "correctedBy": {
+            "nullable": true,
+            "description": "For an original line: the credit line that reverses it.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SlhBillLineLinkDto"
+              }
+            ]
+          },
+          "correctionReason": {
+            "type": "string",
+            "nullable": true
+          },
           "charges": {
             "type": "array",
             "items": {
@@ -165523,6 +165747,23 @@
             "items": {
               "type": "string"
             }
+          },
+          "correctionCandidates": {
+            "description": "Original lines this credit line may reverse.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SlhBillCreditCandidateDto"
+            }
+          },
+          "correction": {
+            "nullable": true,
+            "description": "Suggested original when the candidates make it unambiguous.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SlhBillCreditCandidateDto"
+              }
+            ]
           }
         },
         "required": [
@@ -165540,6 +165781,7 @@
           "ntdSurchargeAmountTwd",
           "reconciliationStatus",
           "posted",
+          "kind",
           "charges",
           "findings",
           "errors"
@@ -165622,6 +165864,35 @@
           "lines"
         ]
       },
+      "SlhBillCreditCorrectionInputDto": {
+        "type": "object",
+        "properties": {
+          "lineNumber": {
+            "type": "number",
+            "description": "Line ordinal of the credit line inside the imported bill."
+          },
+          "originalLineId": {
+            "type": "object",
+            "format": "uuid",
+            "nullable": true,
+            "description": "Original line of an existing bill; mutually exclusive with originalLineNumber."
+          },
+          "originalLineNumber": {
+            "type": "number",
+            "nullable": true,
+            "description": "Original line inside the same imported bill; mutually exclusive with originalLineId."
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500,
+            "description": "Why the credit line exists; stored on the bill line and copied to the settlement."
+          }
+        },
+        "required": [
+          "lineNumber",
+          "reason"
+        ]
+      },
       "SlhBillImportCreateDto": {
         "type": "object",
         "properties": {
@@ -165665,6 +165936,18 @@
             "type": "boolean",
             "default": false,
             "description": "Acknowledge remark charges that do not reconcile with the surcharge/NTD columns."
+          },
+          "corrections": {
+            "description": "Exactly one correction per negative (credit) line.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SlhBillCreditCorrectionInputDto"
+            }
+          },
+          "postedCorrectionAcknowledged": {
+            "type": "boolean",
+            "default": false,
+            "description": "Acknowledge that a linked original line is already posted with COD backfill and its payment will be voided."
           }
         },
         "required": [
@@ -167029,6 +167312,38 @@
             "type": "boolean",
             "description": "Whether the money for this line has been posted: posted early by \"post reconciled lines\", or posted by finishing the reconciliation batch. Independent from the reconciliation state."
           },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "NORMAL",
+              "CREDIT"
+            ],
+            "description": "CREDIT when any of the four money columns is negative; such a line must link to an original bill line."
+          },
+          "correctionOf": {
+            "nullable": true,
+            "description": "For a credit line: the original bill line it reverses.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SlhBillLineLinkDto"
+              }
+            ]
+          },
+          "correctedBy": {
+            "nullable": true,
+            "description": "For an original line: the credit line that reverses it.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SlhBillLineLinkDto"
+              }
+            ]
+          },
+          "correctionReason": {
+            "type": "string",
+            "nullable": true
+          },
           "charges": {
             "type": "array",
             "items": {
@@ -167164,6 +167479,7 @@
           "ntdSurchargeAmountTwd",
           "reconciliationStatus",
           "posted",
+          "kind",
           "charges",
           "id",
           "lineId",
@@ -167261,6 +167577,16 @@
           "postedMemberCount",
           "findings"
         ]
+      },
+      "SlhReconciliationBatchCompleteDto": {
+        "type": "object",
+        "properties": {
+          "acknowledgePostedCodReversal": {
+            "type": "boolean",
+            "default": false,
+            "description": "确认作废已入账原行的代收回填收款（红字冲正）；批次含此类冲正时必填。"
+          }
+        }
       },
       "SlhReconciliationSettlementAmountsDto": {
         "type": "object",
@@ -167543,6 +167869,18 @@
           "paymentFeeRate": {
             "type": "string"
           },
+          "codBackfillPolicy": {
+            "type": "string",
+            "enum": [
+              "BACKFILL",
+              "NO_BACKFILL"
+            ],
+            "description": "Whether this settlement generated a COD sales receipt. Red-line settlements and their originals are NO_BACKFILL."
+          },
+          "codBackfillReason": {
+            "type": "string",
+            "nullable": true
+          },
           "createdByDisplayName": {
             "type": "string"
           },
@@ -167573,6 +167911,7 @@
           "rateSource",
           "foreignUnitsPerCny",
           "paymentFeeRate",
+          "codBackfillPolicy",
           "createdByDisplayName",
           "createdAt",
           "allocations",
@@ -167655,7 +167994,8 @@
               "COD_MISSING",
               "LINE_COD_MISMATCH",
               "AMOUNT_MISMATCH",
-              "SETTLEMENT_FAILED"
+              "SETTLEMENT_FAILED",
+              "CORRECTION_REQUIRES_MANUAL"
             ],
             "nullable": true
           },
@@ -167746,6 +168086,11 @@
             "type": "boolean",
             "default": true,
             "description": "true 时只返回预检结果，不写资金/收款；省略时按 true 处理。"
+          },
+          "acknowledgePostedCodReversal": {
+            "type": "boolean",
+            "default": false,
+            "description": "确认作废已入账原行的代收回填收款（红字冲正）；批次含此类冲正时必填。"
           }
         }
       },
@@ -167797,7 +168142,8 @@
               "NOT_ALL_RECONCILED",
               "HELD",
               "ALREADY_POSTED",
-              "ORDER_NOT_POSTABLE"
+              "ORDER_NOT_POSTABLE",
+              "CORRECTION_REQUIRES_COMPLETE"
             ],
             "nullable": true
           }
