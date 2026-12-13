@@ -7,8 +7,8 @@ import {
 const ASSET_ID = '00000000-0000-4000-8000-000000000321'
 
 describe('MediaAssetReferenceRepository', () => {
-  it.each(['paymentRecipientAccount', 'purchaseOrderPayment', 'containerBatch', 'slhBill', 'fundWithdrawalRequest', 'userProfile', 'advertisingRechargeRequest', 'notificationMedia', 'notificationEventChannelMessageMedia', 'notificationRenderedMessageMedia'])('retains a managed media asset through %s even after the referencing workflow changes', async target => {
-    const reader = Object.fromEntries(['productMedia', 'salesOrderDocument', 'purchaseOrderDocument', 'salesReceiptRequest', 'purchaseOrderImageDraft', 'packagingCostRequest', 'paymentRecipientAccount', 'purchaseOrderPayment', 'containerBatch', 'slhBill', 'invoiceRequest', 'fundWithdrawalRequest', 'userProfile', 'advertisingRechargeRequest', 'notificationMedia', 'notificationEventChannelMessageMedia', 'notificationRenderedMessageMedia']
+  it.each(['paymentRecipientAccount', 'purchaseOrderPayment', 'containerBatch', 'slhBill', 'fundWithdrawalRequest', 'userProfile', 'technicianContact', 'advertisingRechargeRequest', 'notificationMedia', 'notificationEventChannelMessageMedia', 'notificationRenderedMessageMedia'])('retains a managed media asset through %s even after the referencing workflow changes', async target => {
+    const reader = Object.fromEntries(['productMedia', 'salesOrderDocument', 'purchaseOrderDocument', 'salesReceiptRequest', 'purchaseOrderImageDraft', 'packagingCostRequest', 'paymentRecipientAccount', 'purchaseOrderPayment', 'containerBatch', 'slhBill', 'invoiceRequest', 'fundWithdrawalRequest', 'userProfile', 'technicianContact', 'advertisingRechargeRequest', 'notificationMedia', 'notificationEventChannelMessageMedia', 'notificationRenderedMessageMedia']
       .map(name => [name, { findFirst: jest.fn().mockResolvedValue(name === target ? { id: 'reference' } : null) }])) as unknown as Prisma.TransactionClient
     await expect(new MediaAssetReferenceRepository().hasActiveReferences(reader, ASSET_ID)).resolves.toBe(true)
   })
@@ -28,6 +28,7 @@ describe('MediaAssetReferenceRepository', () => {
       invoiceRequest: { findFirst: jest.fn().mockResolvedValue(null) },
       fundWithdrawalRequest: { findFirst: jest.fn().mockResolvedValue(null) },
       userProfile: { findFirst: jest.fn().mockResolvedValue(null) },
+      technicianContact: { findFirst: jest.fn().mockResolvedValue(null) },
       advertisingRechargeRequest: { findFirst: jest.fn().mockResolvedValue(null) },
       notificationMedia: { findFirst: notificationMedia },
     } as unknown as Prisma.TransactionClient
@@ -104,6 +105,7 @@ describe('MediaAssetReferenceRepository', () => {
       'invoice_requests',
       'fund_withdrawal_requests',
       'user_profiles',
+      'technician_contacts',
       'advertising_recharge_requests',
       'notification_media',
       'notification_event_channel_message_media',
@@ -157,6 +159,7 @@ describe('MediaAssetReferenceRepository', () => {
       invoiceRequest: { findFirst: jest.fn().mockResolvedValue(null) },
       fundWithdrawalRequest: { findFirst: jest.fn().mockResolvedValue(null) },
       userProfile: { findFirst: jest.fn().mockResolvedValue(null) },
+      technicianContact: { findFirst: jest.fn().mockResolvedValue(null) },
       advertisingRechargeRequest: { findFirst: jest.fn().mockResolvedValue(null) },
       notificationMedia: { findFirst: jest.fn().mockResolvedValue(null) },
       notificationEventChannelMessageMedia: { findFirst: jest.fn().mockResolvedValue(null) },
@@ -177,7 +180,7 @@ describe('MediaAssetReferenceRepository', () => {
       paymentRecipientAccount: { findFirst: jest.fn().mockResolvedValue(null) }, purchaseOrderPayment: { findFirst: jest.fn().mockResolvedValue(null) },
       containerBatch: { findFirst: jest.fn().mockResolvedValue(null) }, slhBill: { findFirst: jest.fn().mockResolvedValue(null) },
       invoiceRequest: { findFirst: jest.fn().mockResolvedValue(null) }, fundWithdrawalRequest: { findFirst: jest.fn().mockResolvedValue(null) },
-      userProfile: { findFirst: jest.fn().mockResolvedValue(null) }, advertisingRechargeRequest: { findFirst: advertisingRecharge },
+      userProfile: { findFirst: jest.fn().mockResolvedValue(null) }, advertisingRechargeRequest: { findFirst: advertisingRecharge }, technicianContact: { findFirst: jest.fn().mockResolvedValue(null) },
     } as unknown as Prisma.TransactionClient
     return expect(new MediaAssetReferenceRepository().hasActiveReferences(reader, ASSET_ID)).resolves.toBe(true)
   })

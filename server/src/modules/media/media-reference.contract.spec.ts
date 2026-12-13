@@ -37,7 +37,12 @@ describe('media reference extension contract', () => {
       serverRoot,
       'prisma/migrations/20261126100000_notification_rendered_message_media/migration.sql',
     ), 'utf8')
+    const technicianProfileImageMigration = readFileSync(resolve(
+      serverRoot,
+      'prisma/migrations/20261213110000_technician_profile_image/migration.sql',
+    ), 'utf8')
     const migration = [
+      technicianProfileImageMigration,
       readFileSync(resolve(serverRoot, 'prisma/migrations/20261116120000_notification_media_attachments/migration.sql'), 'utf8'),
       notificationContentMediaMigration,
       notificationRenderedMessageMediaMigration,
@@ -58,7 +63,7 @@ describe('media reference extension contract', () => {
     ].join('\n')
     const referenceTables = modelBlocks(schema)
       // 通知附件没有 detachedAt 语义：它是保留期内的读取引用，因此在过滤里按表名显式列出。
-      .filter(block => (/\bmediaAssetId\b/u.test(block) && (/\bdetachedAt\b/u.test(block) || /\binvalidatedAt\b/u.test(block))) || /\bvoucherMediaAssetId\b/u.test(block) || /\bpackagingImageMediaAssetId\b/u.test(block) || /\bqrMediaAssetId\b/u.test(block) || /\brecipientQrMediaAssetId\b/u.test(block) || /\bsourceFileId\b/u.test(block) || /\bdocumentMediaAssetId\b/u.test(block) || /\bpaymentProofMediaAssetId\b/u.test(block) || /\bavatarMediaAssetId\b/u.test(block) || /@@map\("notification_media"\)/u.test(block) || /@@map\("notification_event_channel_message_media"\)/u.test(block) || /@@map\("notification_rendered_message_media"\)/u.test(block))
+      .filter(block => (/\bmediaAssetId\b/u.test(block) && (/\bdetachedAt\b/u.test(block) || /\binvalidatedAt\b/u.test(block))) || /\bvoucherMediaAssetId\b/u.test(block) || /\bpackagingImageMediaAssetId\b/u.test(block) || /\bqrMediaAssetId\b/u.test(block) || /\brecipientQrMediaAssetId\b/u.test(block) || /\bsourceFileId\b/u.test(block) || /\bdocumentMediaAssetId\b/u.test(block) || /\bpaymentProofMediaAssetId\b/u.test(block) || /\bavatarMediaAssetId\b/u.test(block) || /\bprofileImageMediaAssetId\b/u.test(block) || /@@map\("notification_media"\)/u.test(block) || /@@map\("notification_event_channel_message_media"\)/u.test(block) || /@@map\("notification_rendered_message_media"\)/u.test(block))
       .map((block) => block.match(/@@map\("([^"]+)"\)/u)?.[1])
       .filter((value): value is string => value !== undefined)
       .sort()
@@ -95,6 +100,11 @@ describe('media reference extension contract', () => {
       }
       if (table === 'user_profiles') {
         expect(migration).toContain('FROM user_profiles reference WHERE reference.avatar_media_asset_id = reference_asset_id')
+        continue
+      }
+      if (table === 'technician_contacts') {
+        expect(migration).toContain('FROM technician_contacts reference WHERE reference.profile_image_media_asset_id = reference_asset_id')
+        expect(migration).toContain('CREATE CONSTRAINT TRIGGER "technician_contacts_profile_image_reference_trigger"')
         continue
       }
       if (table === 'advertising_recharge_requests') {

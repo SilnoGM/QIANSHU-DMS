@@ -182,16 +182,20 @@ export const PERSONAL_FUND_PERMISSION_CODES = [
  * 同时服务运营、财务与采运工作台），用它做分组门槛会让一个角色看到多个工作台。
  * 准入码与业务域权限解耦：分组门槛只声明准入码，组内页面仍按业务码收敛。
  *
- * 前三条由 `20261001180000_workbench_access_permissions` 建入；管理员工作台曾用
+ * `workbench:operations`、`workbench:finance` 与 `workbench:purchase-transport` 由
+ * `20261001180000_workbench_access_permissions` 建入；管理员工作台曾用
  * 「四个子模块读取权限的并集」做门槛，导致持有 `exchange-rates:read` 的运营与财务
  * 也看到并进入该工作台，因此 `workbench:admin` 由 `20261016140000_workbench_admin_permission`
- * 单独建入，管理员工作台收敛到这一条准入码。四条都授予内置 `system_admin`，
- * 普通角色由角色权限管理自行勾选。
+ * 单独建入，管理员工作台收敛到这一条准入码。`workbench:operations-report` 由
+ * `20261211100000_operations_report_workbench_permission` 建入：原首页仪表盘迁入
+ * 「千树运营报表 - 个人首页」，运营、财务、采运与系统管理员都需要访问。五条都授予
+ * 内置 `system_admin`，普通角色由角色权限管理自行勾选。
  */
 export const WORKBENCH_ACCESS_PERMISSION_CODES = [
   'workbench:admin',
   'workbench:finance',
   'workbench:operations',
+  'workbench:operations-report',
   'workbench:purchase-transport',
 ] as const
 
@@ -329,6 +333,24 @@ export const COMMUNITY_PERMISSION_CODES = [
 ] as const
 
 /**
+ * 首页常用外链管理权限；列表读取只要求登录，管理员在首页弹窗统一维护。
+ */
+export const EXTERNAL_LINK_PERMISSION_CODES = [
+  'external-links:manage',
+] as const
+
+/**
+ * 首页师傅名录：运营可新增并维护本人记录；管理员可修改/删除任意记录。
+ *
+ * 读取只要求登录。`manage-own` 同时承担新增与本人记录维护，`manage-all` 是
+ * 管理员专用的跨用户维护能力，避免运营通过直接 URL 修改他人新增的记录。
+ */
+export const TECHNICIAN_PERMISSION_CODES = [
+  'technicians:manage-own',
+  'technicians:manage-all',
+] as const
+
+/**
  * 海快出货与对账：发海快/作废归采运与运营，账单导入、核对、结算与撤销归财务。
  *
  * 与海运柜次（container-batches）和顺联航账单（slh-bills）完全分开授权：
@@ -426,6 +448,8 @@ export const MANAGEMENT_PERMISSION_CODES = [
   ...SALES_PERFORMANCE_PERMISSION_CODES,
   ...ANNOUNCEMENT_PERMISSION_CODES,
   ...COMMUNITY_PERMISSION_CODES,
+  ...EXTERNAL_LINK_PERMISSION_CODES,
+  ...TECHNICIAN_PERMISSION_CODES,
   ...SEA_EXPRESS_PERMISSION_CODES,
   ...SLH_RECONCILIATION_PERMISSION_CODES,
 ] as const

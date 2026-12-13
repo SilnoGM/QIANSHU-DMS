@@ -32,6 +32,8 @@ import { MachineViewingModule } from './modules/machine-viewings/machine-viewing
 import { NotificationModule } from './modules/notifications/notification.module'
 import { AnnouncementModule } from './modules/announcements/announcement.module'
 import { CommunityModule } from './modules/community/community.module'
+import { ExternalLinkModule } from './modules/external-links/external-link.module'
+import { TechnicianModule } from './modules/technicians/technician.module'
 import { SalesPerformanceModule } from './modules/sales-performance/sales-performance.module'
 import { SystemStatusModule } from './modules/system-status/system-status.module'
 import { UsersModule } from './modules/users/users.module'
@@ -72,6 +74,8 @@ export const HTTP_MODULES = [
   NotificationModule,
   AnnouncementModule,
   CommunityModule,
+  ExternalLinkModule,
+  TechnicianModule,
   SalesPerformanceModule,
   SystemStatusModule,
   AdAccountsModule,
