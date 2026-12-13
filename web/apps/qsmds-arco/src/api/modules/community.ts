@@ -8,6 +8,7 @@ import type {
   CommunityLikeResultDto,
   CommunityPostCreateDto,
   CommunityPostDto,
+  CommunityPostImageUploadDto,
   CommunityPostNeighborsDto,
   CommunityPostPageDto,
   CommunityPostStatusUpdateDto,
@@ -38,6 +39,12 @@ export function createCommunityApi(client: AxiosInstance) {
       }),
     create: (data: CommunityPostCreateDto, signal: AbortSignal) =>
       client.post<CommunityPostDto>('community/posts', data, write(signal)),
+    uploadImage: (file: File, signal: AbortSignal) => {
+      const data = new FormData()
+      data.append('mediaType', 'IMAGE')
+      data.append('file', file)
+      return client.post<CommunityPostImageUploadDto>('community/post-images', data, write(signal))
+    },
     get: (id: string, signal: AbortSignal) =>
       client.get<CommunityPostDto>(`community/posts/${encodeURIComponent(id)}`, read(signal)),
     getManaged: (id: string, signal: AbortSignal) =>

@@ -97,6 +97,24 @@ const systemRoutes: RouteRecordRaw[] = [
             redirect: '/',
           },
           {
+            path: 'posts/new',
+            name: 'communityPostCreate',
+            component: () => import('@/views/community/post-editor.vue'),
+            meta: {
+              title: '新建帖子',
+              menu: false,
+            },
+          },
+          {
+            path: 'posts/:id/edit',
+            name: 'communityPostEdit',
+            component: () => import('@/views/community/post-editor.vue'),
+            meta: {
+              title: '编辑帖子',
+              menu: false,
+            },
+          },
+          {
             path: 'posts/:id',
             name: 'communityPostDetail',
             component: () => import('@/views/community/post-detail.vue'),

@@ -6,7 +6,6 @@ import { getApiClientFailureMessage } from '@/api/errors'
 import communityApi from '@/api/modules/community'
 import QsPersonDisplay from '@/components/business/QsPersonDisplay/index.vue'
 import HomeDeletePostModal from '@/views/operations-report/personal-home/components/HomeDeletePostModal.vue'
-import HomePostEditorModal from '@/views/operations-report/personal-home/components/HomePostEditorModal.vue'
 import {
   COMMUNITY_CATEGORY_LABELS,
   relativeTime,
@@ -45,7 +44,6 @@ const total = ref(0)
 const loading = ref(false)
 const loadingMore = ref(false)
 const error = ref<string | null>(null)
-const editorOpen = ref(false)
 const deleteTarget = ref<CommunityPostDto | null>(null)
 const likingPostIds = ref<Set<string>>(new Set())
 const feedRef = useTemplateRef<HTMLElement>('feedRef')
@@ -137,14 +135,8 @@ function restoreScroll(): void {
   }
 }
 
-function onSaved(post: CommunityPostDto): void {
-  items.value = [post, ...items.value]
-  total.value += 1
-  editorOpen.value = false
-  sessionStorage.removeItem(SCROLL_STORAGE_KEY)
-  if (feedRef.value) {
-    feedRef.value.scrollTop = 0
-  }
+function openCreate(): void {
+  void router.push({ name: 'communityPostCreate' })
 }
 
 function onDeleted(postId: string): void {
@@ -207,7 +199,7 @@ onBeforeUnmount(() => {
         </h2>
         <span class="home-card-sub">最新分享</span>
       </div>
-      <button type="button" class="home-text-btn" @click="editorOpen = true">
+      <button type="button" class="home-text-btn" @click="openCreate">
         发布
       </button>
     </header>
@@ -323,7 +315,6 @@ onBeforeUnmount(() => {
       </button>
     </div>
 
-    <HomePostEditorModal v-model="editorOpen" @saved="onSaved" />
     <HomeDeletePostModal
       :model-value="deleteTarget !== null"
       :post="deleteTarget"

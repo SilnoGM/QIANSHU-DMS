@@ -13,11 +13,11 @@ import { useQsToast } from '@/components/base/QsToast/useQsToast'
 import QsGenericModal from '@/components/business/QsGenericModal/index.vue'
 import QsPersonDisplay from '@/components/business/QsPersonDisplay/index.vue'
 import HomeDeletePostModal from '@/views/operations-report/personal-home/components/HomeDeletePostModal.vue'
-import HomePostEditorModal from '@/views/operations-report/personal-home/components/HomePostEditorModal.vue'
 import {
   COMMUNITY_CATEGORY_LABELS,
 } from '@/views/operations-report/personal-home/home.logic'
 import CommunityCommentItem from './components/CommunityCommentItem.vue'
+import CommunityRichContentView from './components/CommunityRichContentView.vue'
 import { isCommunityPostNotFoundFailure } from './post-detail.logic'
 
 defineOptions({ name: 'CommunityPostDetail' })
@@ -32,7 +32,6 @@ const canManage = computed(() => auth('community:manage'))
 const post = ref<CommunityPostDto | CommunityAdminPostDto | null>(null)
 const loading = ref(false)
 const error = ref<string | null>(null)
-const editOpen = ref(false)
 const deleteOpen = ref(false)
 const commentDeleteOpen = ref(false)
 const commentDeleteTarget = ref<CommunityCommentDto | null>(null)
@@ -356,10 +355,13 @@ async function confirmDeleteComment(): Promise<void> {
   }
 }
 
-function onEdited(updated: CommunityPostDto): void {
-  editOpen.value = false
-  setPost(updated)
-  toast.success('贴文已更新')
+function openEditor(): void {
+  if (post.value !== null) {
+    void router.push({
+      name: 'communityPostEdit',
+      params: { id: post.value.id },
+    })
+  }
 }
 
 function onDeleted(): void {
@@ -476,7 +478,7 @@ onBeforeUnmount(() => {
                       class="icon-action"
                       aria-label="编辑贴文"
                       title="编辑贴文"
-                      @click="editOpen = true"
+                      @click="openEditor"
                     >
                       <FaIcon name="i-lucide:pencil" class="size-4" aria-hidden="true" />
                     </button>
@@ -534,7 +536,12 @@ onBeforeUnmount(() => {
                 </div>
               </header>
 
-              <div class="post-content">
+              <CommunityRichContentView
+                v-if="post.contentHtml"
+                :html="post.contentHtml"
+                class="post-rich-content"
+              />
+              <div v-else class="post-content">
                 {{ post.content }}
               </div>
 
@@ -711,7 +718,6 @@ onBeforeUnmount(() => {
       </template>
     </div>
 
-    <HomePostEditorModal v-model="editOpen" :post="post" @saved="onEdited" />
     <HomeDeletePostModal v-model="deleteOpen" :post="post" @deleted="onDeleted" />
     <QsGenericModal
       v-model="commentDeleteOpen"
@@ -955,6 +961,10 @@ onBeforeUnmount(() => {
   color: color-mix(in oklab, var(--detail-text) 92%, transparent);
   overflow-wrap: anywhere;
   white-space: pre-wrap;
+}
+
+.post-rich-content {
+  margin-top: 18px;
 }
 
 .post-footer {
