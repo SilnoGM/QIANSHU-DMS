@@ -23,8 +23,8 @@ const CATEGORY_TONES: Record<CommunityCategory, string> = {
   CHATTER: 'cat-chatter',
 }
 const FILTERS: Array<{ value: Filter, label: string }> = [
-  { value: 'FEATURED', label: '精选帖子' },
   { value: 'ALL', label: '全部' },
+  { value: 'FEATURED', label: '精选帖子' },
   { value: 'INDUSTRY_NEWS', label: COMMUNITY_CATEGORY_LABELS.INDUSTRY_NEWS },
   { value: 'EXPERIENCE', label: COMMUNITY_CATEGORY_LABELS.EXPERIENCE },
   { value: 'TIPS', label: COMMUNITY_CATEGORY_LABELS.TIPS },
@@ -227,7 +227,12 @@ onBeforeUnmount(() => {
         :aria-selected="filter === entry.value"
         @click="changeFilter(entry.value)"
       >
-        {{ entry.label }}
+        <FaTextShiny v-if="entry.value === 'FEATURED'" class="home-featured-tab-label">
+          {{ entry.label }}
+        </FaTextShiny>
+        <template v-else>
+          {{ entry.label }}
+        </template>
       </button>
     </div>
 
@@ -425,6 +430,11 @@ onBeforeUnmount(() => {
   color: var(--home-primary);
   background: var(--home-primary-soft);
   border-color: color-mix(in oklab, var(--home-primary) 18%, transparent);
+}
+
+.home-featured-tab-label {
+  font-weight: 700;
+  color: var(--home-amber);
 }
 
 .home-feed {
