@@ -5,7 +5,7 @@ import { useI18n } from 'vue-i18n'
 import { getApiClientFailureMessage } from '@/api/errors'
 import salesPerformanceApi from '@/api/modules/sales-performance'
 import QsGenericModal from '@/components/business/QsGenericModal/index.vue'
-import { formatTwdFull } from '@/views/home/home.logic'
+import { formatTwdFull } from '../home.logic'
 
 defineOptions({ name: 'HomeTargetUpdateNoticeModal' })
 

@@ -1,0 +1,528 @@
+<script setup lang="ts">
+import type { CommunityPostDto } from '@/api/generated/types.gen'
+import type { CommunityCategory } from '@/views/operations-report/personal-home/home.logic'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { getApiClientFailureMessage } from '@/api/errors'
+import communityApi from '@/api/modules/community'
+import QsPersonDisplay from '@/components/business/QsPersonDisplay/index.vue'
+import HomeDeletePostModal from '@/views/operations-report/personal-home/components/HomeDeletePostModal.vue'
+import HomePostEditorModal from '@/views/operations-report/personal-home/components/HomePostEditorModal.vue'
+import {
+  COMMUNITY_CATEGORY_LABELS,
+  relativeTime,
+} from '@/views/operations-report/personal-home/home.logic'
+
+defineOptions({ name: 'HomeCommunityFeed' })
+
+type Filter = 'ALL' | CommunityCategory
+
+const PAGE_SIZE = 10
+const CATEGORY_TONES: Record<CommunityCategory, string> = {
+  EXPERIENCE: 'cat-experience',
+  DEAL_WIN: 'cat-deal',
+  TIPS: 'cat-tips',
+}
+const FILTERS: Array<{ value: Filter, label: string }> = [
+  { value: 'ALL', label: '全部' },
+  { value: 'EXPERIENCE', label: COMMUNITY_CATEGORY_LABELS.EXPERIENCE },
+  { value: 'DEAL_WIN', label: COMMUNITY_CATEGORY_LABELS.DEAL_WIN },
+  { value: 'TIPS', label: COMMUNITY_CATEGORY_LABELS.TIPS },
+]
+
+const filter = ref<Filter>('ALL')
+const page = ref(1)
+const items = ref<CommunityPostDto[]>([])
+const total = ref(0)
+const loading = ref(false)
+const loadingMore = ref(false)
+const error = ref<string | null>(null)
+const expanded = ref<Record<string, boolean>>({})
+const editorOpen = ref(false)
+const deleteTarget = ref<CommunityPostDto | null>(null)
+let controller: AbortController | null = null
+
+const hasMore = computed(() => items.value.length < total.value)
+
+function categoryLabel(category: CommunityCategory): string {
+  return COMMUNITY_CATEGORY_LABELS[category]
+}
+
+async function load(reset: boolean): Promise<void> {
+  controller?.abort()
+  const current = new AbortController()
+  controller = current
+  if (reset) {
+    loading.value = true
+    page.value = 1
+  }
+  else {
+    loadingMore.value = true
+  }
+  error.value = null
+  try {
+    const response = await communityApi.list(
+      {
+        category: filter.value === 'ALL' ? undefined : filter.value,
+        page: page.value,
+        pageSize: PAGE_SIZE,
+      },
+      current.signal,
+    )
+    if (reset) {
+      items.value = response.data.items
+    }
+    else {
+      items.value = [...items.value, ...response.data.items]
+    }
+    total.value = response.data.total
+  }
+  catch (failure) {
+    if (!current.signal.aborted) {
+      error.value = getApiClientFailureMessage(failure, '社区贴文加载失败')
+    }
+  }
+  finally {
+    if (controller === current) {
+      controller = null
+      loading.value = false
+      loadingMore.value = false
+    }
+  }
+}
+
+function changeFilter(next: Filter): void {
+  if (filter.value === next) {
+    return
+  }
+  filter.value = next
+  expanded.value = {}
+  void load(true)
+}
+
+function loadMore(): void {
+  if (loadingMore.value || !hasMore.value) {
+    return
+  }
+  page.value += 1
+  void load(false)
+}
+
+function onSaved(post: CommunityPostDto): void {
+  items.value = [post, ...items.value]
+  total.value += 1
+  editorOpen.value = false
+}
+
+function onDeleted(postId: string): void {
+  items.value = items.value.filter(post => post.id !== postId)
+  total.value = Math.max(0, total.value - 1)
+  deleteTarget.value = null
+}
+
+function toggleExpanded(postId: string): void {
+  expanded.value = { ...expanded.value, [postId]: !expanded.value[postId] }
+}
+
+onMounted(() => {
+  void load(true)
+})
+onBeforeUnmount(() => {
+  controller?.abort()
+})
+</script>
+
+<template>
+  <section class="home-card home-community" aria-label="社区贴文">
+    <header class="home-card-head">
+      <div class="home-card-head-left">
+        <h2 class="home-card-title">
+          社区贴文
+        </h2>
+        <span class="home-card-sub">最新分享</span>
+      </div>
+      <button type="button" class="home-text-btn" @click="editorOpen = true">
+        发布
+      </button>
+    </header>
+
+    <div class="home-community-tabs" role="tablist" aria-label="贴文分类">
+      <button
+        v-for="entry in FILTERS"
+        :key="entry.value"
+        type="button"
+        role="tab"
+        class="home-community-tab"
+        :class="{ active: filter === entry.value }"
+        :aria-selected="filter === entry.value"
+        @click="changeFilter(entry.value)"
+      >
+        {{ entry.label }}
+      </button>
+    </div>
+
+    <div v-if="loading" class="home-feed" aria-busy="true">
+      <div v-for="index in 4" :key="index" class="home-post home-post-skeleton">
+        <div class="home-post-head">
+          <span class="home-post-avatar" />
+          <div class="flex flex-col gap-1.5">
+            <span class="home-skeleton-line w-24" />
+            <span class="home-skeleton-line w-16" />
+          </div>
+        </div>
+        <span class="home-skeleton-line mt-3 w-48" />
+        <span class="home-skeleton-line mt-2 w-full" />
+      </div>
+    </div>
+
+    <div v-else-if="error" class="home-empty">
+      <FaIcon name="i-lucide:circle-alert" class="size-6" aria-hidden="true" />
+      <p>{{ error }}</p>
+      <button type="button" class="home-text-btn" @click="load(true)">
+        重试
+      </button>
+    </div>
+
+    <div v-else-if="items.length === 0" class="home-empty">
+      <FaIcon name="i-lucide:message-square" class="size-6" aria-hidden="true" />
+      <p>这个分类还没有贴文<br>发布第一条分享吧</p>
+    </div>
+
+    <div v-else class="home-feed">
+      <article v-for="post in items" :key="post.id" class="home-post">
+        <div class="home-post-head">
+          <QsPersonDisplay
+            :display-name="post.author.displayName"
+            :avatar-url="post.author.avatarUrl"
+            size="sm"
+          />
+          <div class="home-post-meta">
+            <div class="home-post-author-row">
+              <span class="home-post-time">{{ relativeTime(post.publishedAt) }}</span>
+              <span v-if="post.isOwn" class="home-post-own">我的</span>
+            </div>
+          </div>
+          <button
+            v-if="post.isOwn"
+            type="button"
+            class="home-post-delete"
+            aria-label="删除贴文"
+            @click="deleteTarget = post"
+          >
+            <FaIcon name="i-lucide:trash-2" class="size-3.5" aria-hidden="true" />
+          </button>
+        </div>
+        <h3 class="home-post-title">
+          {{ post.title }}
+        </h3>
+        <p class="home-post-content" :class="{ expanded: expanded[post.id] }">
+          {{ post.content }}
+        </p>
+        <div class="home-post-foot">
+          <span class="home-category-tag" :class="CATEGORY_TONES[post.category]">
+            {{ categoryLabel(post.category) }}
+          </span>
+          <button type="button" class="home-text-btn" @click="toggleExpanded(post.id)">
+            {{ expanded[post.id] ? '收起' : '展开' }}
+          </button>
+        </div>
+      </article>
+
+      <button
+        v-if="hasMore"
+        type="button"
+        class="home-feed-more"
+        :disabled="loadingMore"
+        @click="loadMore"
+      >
+        {{ loadingMore ? '加载中…' : '加载更多贴文' }}
+      </button>
+    </div>
+
+    <HomePostEditorModal v-model="editorOpen" @saved="onSaved" />
+    <HomeDeletePostModal
+      :model-value="deleteTarget !== null"
+      :post="deleteTarget"
+      @update:model-value="value => { if (!value) deleteTarget = null }"
+      @deleted="onDeleted"
+    />
+  </section>
+</template>
+
+<style scoped>
+.home-card {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--home-card);
+  border: 1px solid var(--home-border);
+  border-radius: 16px;
+  box-shadow: var(--home-shadow);
+}
+
+.home-card-head {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 50px;
+  padding: 0 20px;
+  border-bottom: 1px solid color-mix(in oklab, var(--home-border) 78%, transparent);
+}
+
+.home-card-head-left {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-width: 0;
+}
+
+.home-card-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 650;
+  letter-spacing: 0.1px;
+  white-space: nowrap;
+}
+
+.home-card-sub {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 12px;
+  color: var(--home-muted);
+  white-space: nowrap;
+}
+
+.home-community-tabs {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 4px;
+  align-items: center;
+  padding: 6px 20px 10px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  border-bottom: 1px solid color-mix(in oklab, var(--home-border) 78%, transparent);
+}
+.home-community-tabs::-webkit-scrollbar { display: none; }
+
+.home-community-tab {
+  height: 30px;
+  padding: 0 9px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--home-muted);
+  white-space: nowrap;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 7px;
+}
+
+.home-community-tab:hover {
+  color: var(--home-text);
+  background: color-mix(in oklab, var(--home-muted) 8%, transparent);
+}
+
+.home-community-tab.active {
+  color: var(--home-primary);
+  background: var(--home-primary-soft);
+  border-color: color-mix(in oklab, var(--home-primary) 18%, transparent);
+}
+
+.home-feed {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 4px 18px 12px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-color: var(--home-border) transparent;
+  scrollbar-width: thin;
+}
+
+.home-post {
+  padding: 11px 2px 10px;
+  border-bottom: 1px solid color-mix(in oklab, var(--home-border) 70%, transparent);
+}
+.home-post:last-of-type { border-bottom: 0; }
+
+.home-post-head {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+}
+
+.home-post-meta {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.home-post-author-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.home-post-time {
+  font-size: 12px;
+  color: var(--home-muted);
+}
+
+.home-post-own {
+  display: inline-flex;
+  align-items: center;
+  height: 19px;
+  padding: 0 5px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--home-primary);
+  background: var(--home-primary-soft);
+  border-radius: 4px;
+}
+
+.home-post-delete {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  color: var(--home-muted);
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+}
+
+.home-post-delete:hover {
+  color: var(--home-rose);
+  background: var(--home-rose-soft);
+}
+
+.home-post-title {
+  margin: 7px 0 0;
+  font-size: 14.5px;
+  font-weight: 650;
+  line-height: 1.45;
+  letter-spacing: 0.05px;
+}
+
+.home-post-content {
+  display: -webkit-box;
+  margin: 4px 0 0;
+  overflow: hidden;
+  -webkit-line-clamp: 3;
+  font-size: 14px;
+  line-height: 1.65;
+  color: var(--home-muted);
+  white-space: pre-line;
+  -webkit-box-orient: vertical;
+}
+
+.home-post-content.expanded {
+  display: block;
+  -webkit-line-clamp: unset;
+}
+
+.home-post-foot {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 6px;
+}
+
+.home-category-tag {
+  display: inline-flex;
+  align-items: center;
+  height: 21px;
+  padding: 0 6px;
+  font-size: 12px;
+  font-weight: 650;
+  color: var(--tone-fg, var(--home-muted));
+  background: var(--tone-bg, color-mix(in oklab, var(--home-muted) 8%, transparent));
+  border-radius: 5px;
+}
+
+.cat-experience {
+  --tone-bg: var(--home-primary-soft);
+  --tone-fg: var(--home-primary);
+}
+
+.cat-deal {
+  --tone-bg: var(--home-amber-soft);
+  --tone-fg: var(--home-amber);
+}
+
+.cat-tips {
+  --tone-bg: var(--home-blue-soft);
+  --tone-fg: var(--home-blue);
+}
+
+.home-text-btn {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  padding: 0 2px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--home-primary);
+  background: transparent;
+  border: 0;
+}
+.home-text-btn:hover { text-decoration: underline; }
+
+.home-feed-more {
+  width: 100%;
+  height: 32px;
+  margin-top: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--home-muted);
+  background: transparent;
+  border: 1px dashed var(--home-border);
+  border-radius: 8px;
+}
+
+.home-feed-more:hover {
+  color: var(--home-text);
+  background: color-mix(in oklab, var(--home-muted) 6%, transparent);
+}
+
+.home-empty {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 7px;
+  align-items: center;
+  justify-content: center;
+  min-height: 120px;
+  padding: 18px;
+  color: var(--home-muted);
+  text-align: center;
+}
+
+.home-empty p {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.6;
+}
+.home-post-skeleton { pointer-events: none; }
+
+.home-post-skeleton .home-post-avatar {
+  flex: 0 0 auto;
+  width: 24px;
+  height: 24px;
+  background: var(--home-primary-soft);
+  border-radius: 999px;
+}
+
+.home-skeleton-line {
+  display: block;
+  height: 8px;
+  background: color-mix(in oklab, var(--home-muted) 16%, transparent);
+  border-radius: 4px;
+}
+.home-skeleton-line.w-16 { width: 64px; }
+.home-skeleton-line.w-24 { width: 96px; }
+.home-skeleton-line.w-48 { width: 192px; }
+.home-skeleton-line.w-full { width: 100%; }
+</style>

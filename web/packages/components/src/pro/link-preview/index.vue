@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { CSSProperties, HTMLAttributes } from 'vue'
-import { computed, reactive, ref, useTemplateRef } from 'vue'
+import { computed, onBeforeUnmount, reactive, ref, useTemplateRef } from 'vue'
 import { cn } from '#utils'
 
 defineOptions({
@@ -12,6 +12,10 @@ const props = withDefaults(defineProps<StaticImageProps | URLPreviewProps>(), {
   width: 200,
   height: 125,
 })
+
+const emit = defineEmits<{
+  click: [event: MouseEvent]
+}>()
 
 interface BaseProps {
   class?: HTMLAttributes['class']
@@ -36,8 +40,10 @@ interface URLPreviewProps extends BaseProps {
 
 const isVisible = ref(false)
 const isLoading = ref(true)
+const hasError = ref(false)
 const hasPopped = ref(false)
 const triggerRef = useTemplateRef<HTMLAnchorElement>('triggerRef')
+let loadTimeout: ReturnType<typeof setTimeout> | undefined
 
 // Generate preview URL
 const previewSrc = computed(() => {
@@ -109,8 +115,25 @@ function handleMouseMove(event: MouseEvent) {
   mousePosition.y = event.clientY
 }
 
+function clearLoadTimeout() {
+  if (loadTimeout !== undefined) {
+    clearTimeout(loadTimeout)
+    loadTimeout = undefined
+  }
+}
+
 function showPreview() {
   isVisible.value = true
+  isLoading.value = true
+  hasError.value = false
+  clearLoadTimeout()
+  // 截图服务无响应时不能留下永久空白浮层；超时后明确提示预览不可用。
+  loadTimeout = setTimeout(() => {
+    if (isLoading.value) {
+      isLoading.value = false
+      hasError.value = true
+    }
+  }, 10_000)
   setTimeout(() => {
     hasPopped.value = true
   }, 50)
@@ -119,11 +142,21 @@ function showPreview() {
 function hidePreview() {
   isVisible.value = false
   hasPopped.value = false
+  clearLoadTimeout()
 }
 
 function handleImageLoad() {
   isLoading.value = false
+  clearLoadTimeout()
 }
+
+function handleImageError() {
+  isLoading.value = false
+  hasError.value = true
+  clearLoadTimeout()
+}
+
+onBeforeUnmount(clearLoadTimeout)
 </script>
 
 <template>
@@ -133,7 +166,9 @@ function handleImageLoad() {
       ref="triggerRef"
       :href="url"
       target="_blank"
+      rel="noopener noreferrer"
       :class="cn('text-primary', props.linkClass)"
+      @click="emit('click', $event)"
       @mousemove="handleMouseMove"
       @mouseenter="showPreview"
       @mouseleave="hidePreview"
@@ -151,8 +186,15 @@ function handleImageLoad() {
           class="rounded-xl shadow-xl overflow-hidden"
           :class="[popClass, { 'transform-gpu': !props.isStatic }]"
         >
-          <div class="p-1 border-2 border-transparent rounded-xl bg-white block shadow-lg dark:bg-gray-900">
+          <div class="p-1 border-2 border-transparent rounded-xl bg-white flex h-full shadow-lg items-center justify-center dark:bg-gray-900">
+            <span v-if="isLoading" class="text-xs text-gray-500">
+              预览加载中…
+            </span>
+            <span v-else-if="hasError" class="text-xs text-gray-500">
+              预览暂不可用
+            </span>
             <img
+              v-show="!isLoading && !hasError"
               :src="previewSrc"
               :width="width"
               :height="height"
@@ -160,6 +202,7 @@ function handleImageLoad() {
               :style="imageStyle"
               alt="preview"
               @load="handleImageLoad"
+              @error="handleImageError"
             >
           </div>
         </div>

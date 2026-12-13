@@ -14,6 +14,7 @@ const RESOURCE_LABELS: Readonly<Record<string, string>> = {
   'data-scope': '数据范围',
   'dictionaries': '字典管理',
   'exchange-rates': '当前汇率',
+  'external-links': '常用外链',
   'fund-accounts': '资金账户管理',
   'fund-business-sources': '资金业务来源',
   'fund-posting-types': '资金业务类型',
@@ -34,6 +35,7 @@ const RESOURCE_LABELS: Readonly<Record<string, string>> = {
   'sea-express': '海快',
   'slh-bills': '顺联航账单',
   'supplier-payment-profiles': '供应商收款配置',
+  'technicians': '师傅名录',
   'users': '用户管理',
   'workbench': '工作台准入',
 }

@@ -1,5 +1,5 @@
-import type { ReleaseNotesVersion } from '../release-notes/logic'
-import { parseReleaseNoteItem } from '../../components/business/QsReleaseNotesContent/logic'
+import type { ReleaseNotesVersion } from '../../release-notes/logic'
+import { parseReleaseNoteItem } from '../../../components/business/QsReleaseNotesContent/logic'
 
 const TWD_PREFIX = 'NT$'
 

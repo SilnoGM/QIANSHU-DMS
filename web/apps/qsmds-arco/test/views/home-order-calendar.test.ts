@@ -12,7 +12,7 @@ interface CalendarQuery {
 }
 
 async function fixture(options: { management?: boolean, read?: boolean, narrow?: boolean } = {}) {
-  const source = await readFile(new URL('../../src/views/home/components/HomeOrderCalendar.vue', import.meta.url), 'utf8')
+  const source = await readFile(new URL('../../src/views/operations-report/personal-home/components/HomeOrderCalendar.vue', import.meta.url), 'utf8')
   const script = source.split('<script setup lang="ts">')[1]!.split('</script>')[0]!.replace(/^import[\s\S]*?from ['"][^'"]+['"]\s*$/gm, '')
   const read = ref(options.read ?? true)
   const permissions = new Set<string>(read.value ? ['sales-orders:read'] : [])
@@ -235,7 +235,7 @@ test('客户名最多显示三个字符，超出追加省略号', async (context
 })
 
 test('明细行以出单人为主标题，时间与客户名组成副标题', async () => {
-  const source = await readFile(new URL('../../src/views/home/components/HomeOrderCalendar.vue', import.meta.url), 'utf8')
+  const source = await readFile(new URL('../../src/views/operations-report/personal-home/components/HomeOrderCalendar.vue', import.meta.url), 'utf8')
   // 桌面右侧与窄屏弹窗复用同一版式，两处都必须使用出单人姓名并保留时间与客户名。
   assert.equal(source.match(/class="order-name">\{\{ order\.issuerName \}\}/gu)?.length, 2)
   assert.equal(source.match(/order\.issuerAvatarUrl/gu)?.length, 2)

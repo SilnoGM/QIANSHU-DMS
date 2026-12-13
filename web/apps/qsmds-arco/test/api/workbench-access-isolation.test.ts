@@ -8,6 +8,7 @@ import { matchesAuthorization } from '../../src/composables/app/auth'
 import UserRoles from '../../src/router/modules/admin.user-roles'
 import ApplicationSettings from '../../src/router/modules/application.settings'
 import BasicData from '../../src/router/modules/basic.data'
+import { operationsReportWorkbench } from '../../src/router/modules/operations.report'
 import operationsWorkbenchRoutes from '../../src/router/modules/operations.workbench'
 import ProductManagement from '../../src/router/modules/product.management'
 import { financeWorkbench, purchaseTransportWorkbench } from '../../src/router/modules/role.workbenches'
@@ -16,6 +17,7 @@ import SystemAudit from '../../src/router/modules/system.audit'
 import {
   ADMIN_WORKBENCH_PERMISSION,
   FINANCE_WORKBENCH_PERMISSION,
+  OPERATIONS_REPORT_PERMISSION,
   OPERATIONS_WORKBENCH_PERMISSION,
   PURCHASE_TRANSPORT_WORKBENCH_PERMISSION,
   SYSTEM_MANAGEMENT_PERMISSION,
@@ -60,6 +62,7 @@ const systemManagement = {
 
 const routesRaw = [
   operationsWorkbench,
+  operationsReportWorkbench,
   financeWorkbench,
   purchaseTransportWorkbench,
   adminWorkbench,
@@ -93,6 +96,7 @@ const rolePermissions: Record<string, string[]> = {
     'sea-express:void',
     'shipment-storage:read',
     OPERATIONS_WORKBENCH_PERMISSION,
+    OPERATIONS_REPORT_PERMISSION,
   ],
   finance_staff: [
     'exchange-rates:read',
@@ -127,6 +131,7 @@ const rolePermissions: Record<string, string[]> = {
     'slh-reconciliation:adjust-sales-amount',
     'slh-reconciliation:fix-loading-item',
     FINANCE_WORKBENCH_PERMISSION,
+    OPERATIONS_REPORT_PERMISSION,
   ],
   purchasing_staff: [
     'container-batches:create',
@@ -144,6 +149,7 @@ const rolePermissions: Record<string, string[]> = {
     'shipment-storage:read',
     'shipment-storage:relocate',
     PURCHASE_TRANSPORT_WORKBENCH_PERMISSION,
+    OPERATIONS_REPORT_PERMISSION,
   ],
 }
 
@@ -165,10 +171,20 @@ function canEnter(permissions: string[], path: string) {
   return matched.every(record => matchesAuthorization(permissions, record.meta?.auth ?? ''))
 }
 
-test('三个角色只看到自己工作台的主导航，业务码本身不再放行其它工作台', () => {
-  assert.deepEqual(visibleMainRouteTitles(rolePermissions.operations_staff), ['千树运营工作台'])
-  assert.deepEqual(visibleMainRouteTitles(rolePermissions.finance_staff), ['workbench.finance'])
-  assert.deepEqual(visibleMainRouteTitles(rolePermissions.purchasing_staff), ['workbench.purchaseTransport'])
+test('三个角色只看到自己工作台与运营报表，业务码本身不再放行其它工作台', () => {
+  assert.deepEqual(visibleMainRouteTitles(rolePermissions.operations_staff), ['千树运营工作台', '千树运营报表'])
+  assert.deepEqual(visibleMainRouteTitles(rolePermissions.finance_staff), ['千树运营报表', 'workbench.finance'])
+  assert.deepEqual(visibleMainRouteTitles(rolePermissions.purchasing_staff), ['千树运营报表', 'workbench.purchaseTransport'])
+
+  // 运营报表是独立准入码：三个业务角色都能进入个人首页，但业务读码本身不放行。
+  for (const [label, permissions] of [
+    ['运营', rolePermissions.operations_staff],
+    ['财务', rolePermissions.finance_staff],
+    ['采运', rolePermissions.purchasing_staff],
+  ] as const) {
+    assert.equal(canEnter(permissions, '/qs-operations-report/personal-home'), true, `${label}角色应能进入个人首页`)
+  }
+  assert.equal(canEnter(['sales-performance:read', 'sales-orders:read'], '/qs-operations-report/personal-home'), false)
 
   // 准入码是唯一的分组门槛：只有业务码（含跨工作台共享的采购付款/读取）不得看到任何工作台。
   assert.deepEqual(visibleMainRouteTitles(['purchase-orders:read', 'purchase-orders:payment', 'sales-receipts:void']), [])

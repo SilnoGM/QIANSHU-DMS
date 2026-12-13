@@ -11,9 +11,11 @@ import ComponentLibraryRoutes, {
   createRegionSelectorBrowserE2eRoutes,
   shouldEnableComponentLibrary,
 } from './modules/component.library'
+import { externalLinkViewerRoute } from './modules/external-link-viewer'
 import { financeLegacyRedirects } from './modules/finance-legacy-redirects'
 import { managementLegacyRedirects } from './modules/management-legacy-redirects'
 import NotificationCenter from './modules/notification.center'
+import { operationsReportWorkbench } from './modules/operations.report'
 import OperationsWorkbenchRoutes from './modules/operations.workbench'
 import ProductManagement from './modules/product.management'
 import ReleaseNotes from './modules/release.notes'
@@ -82,6 +84,7 @@ const systemRoutes: RouteRecordRaw[] = [
       },
       NotificationCenter,
       ReleaseNotes,
+      externalLinkViewerRoute,
     ],
   },
 ]
@@ -109,6 +112,9 @@ const asyncRoutes: RouteRecordMainRaw[] = [
       ...OperationsWorkbenchRoutes,
     ],
   },
+  // 报表工作台紧跟在运营工作台之后：既保证运营工作台仍是最左侧入口，
+  // 又让个人首页成为第二位的日常入口。
+  operationsReportWorkbench,
   financeWorkbench,
   purchaseTransportWorkbench,
   {

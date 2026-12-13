@@ -5,6 +5,7 @@
     "purchase": "Qianshu Purchase Workbench",
     "mobile": {
       "operations": "Ops",
+      "report": "Reports",
       "finance": "Finance",
       "purchaseTransport": "Logistics",
       "admin": "Admin",

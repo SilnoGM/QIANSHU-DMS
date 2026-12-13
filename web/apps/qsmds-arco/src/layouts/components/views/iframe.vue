@@ -11,6 +11,18 @@ const { setCustomTitle } = useAppPage()
 const { generateI18nTitle } = useAppMenu()
 
 const iframeRef = useTemplateRef<HTMLIFrameElement[]>('iframeRef')
+const isExternalLinkViewer = computed(() => route.name === 'externalLinkViewer')
+const externalLinkUrl = computed(() =>
+  isExternalLinkViewer.value && typeof route.query.iframe === 'string'
+    ? route.query.iframe
+    : '',
+)
+
+function openExternalLink(): void {
+  if (externalLinkUrl.value !== '') {
+    window.open(externalLinkUrl.value, '_blank', 'noopener,noreferrer')
+  }
+}
 
 watch(() => route.fullPath, (val) => {
   nextTick(() => {
@@ -31,9 +43,24 @@ watch(() => route.fullPath, (val) => {
 
 <template>
   <div class="iframe-view flex flex-col h-full w-full left-0 top-0 absolute">
+    <div v-if="isExternalLinkViewer && externalLinkUrl" class="inset-e-2 inset-t-2 absolute z-10">
+      <FaButton type="button" size="sm" variant="outline" @click="openExternalLink">
+        <FaIcon name="i-lucide:external-link" class="size-3.5" aria-hidden="true" />
+        新窗口打开
+      </FaButton>
+    </div>
     <div v-for="item in appIframeStore.openedList" :key="item.path" class="flex flex-col h-full w-full left-0 top-0 absolute" :class="{ 'z-1': route.fullPath === item.path }">
       <Transition :name="appSettingsStore.settings.page.transitionMode" mode="out-in" appear>
-        <iframe v-show="route.fullPath === item.path" ref="iframeRef" :data-path="item.path" :src="item.src" frameborder="0" class="flex-1 h-full w-full" />
+        <iframe
+          v-show="route.fullPath === item.path"
+          ref="iframeRef"
+          :data-path="item.path"
+          :src="item.src"
+          :sandbox="isExternalLinkViewer ? 'allow-scripts allow-same-origin allow-forms allow-popups allow-downloads allow-modals' : undefined"
+          referrerpolicy="no-referrer"
+          frameborder="0"
+          class="flex-1 h-full w-full"
+        />
       </Transition>
       <div v-show="item.isLoading" class="bg-popover/75 flex-center h-full w-full left-0 top-0 absolute">
         <FaIcon name="i-line-md:loading-twotone-loop" class="size-10" />

@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import type { CommunityAdminPostDto } from '@/api/generated/types.gen'
-import type { CommunityCategory } from '@/views/home/home.logic'
+import type { CommunityCategory } from '@/views/operations-report/personal-home/home.logic'
 import { computed, onMounted, ref, watch } from 'vue'
 import { getApiClientFailureMessage } from '@/api/errors'
 import communityApi from '@/api/modules/community'
 import QsGenericModal from '@/components/business/QsGenericModal/index.vue'
 import QsPersonDisplay from '@/components/business/QsPersonDisplay/index.vue'
 import { useAppAuth } from '@/composables/app/auth'
-import { communityCategoryLabel, relativeTime } from '@/views/home/home.logic'
+import { communityCategoryLabel, relativeTime } from '@/views/operations-report/personal-home/home.logic'
 
 defineOptions({ name: 'SystemCommunityPosts' })
 

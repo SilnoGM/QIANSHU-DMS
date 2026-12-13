@@ -10,7 +10,7 @@ import salesPerformanceApi from '@/api/modules/sales-performance'
 import QsGenericModal from '@/components/business/QsGenericModal/index.vue'
 import QsPersonDisplay from '@/components/business/QsPersonDisplay/index.vue'
 import { useAppAuth } from '@/composables/app/auth'
-import { formatTwdAmount, formatTwdFull } from '@/views/home/home.logic'
+import { formatTwdAmount, formatTwdFull } from '@/views/operations-report/personal-home/home.logic'
 import {
 
   resolveAnnualExpectedAmount,
