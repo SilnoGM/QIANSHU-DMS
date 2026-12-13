@@ -17,52 +17,45 @@ const emit = defineEmits<{
 </script>
 
 <template>
-  <div class="min-w-0">
-    <div class="flex gap-2 items-start">
+  <div class="comment-node" :class="{ 'is-root': props.comment.depth === 0 }">
+    <div class="comment-head">
       <QsPersonDisplay
         :display-name="props.comment.author.displayName"
         :avatar-url="props.comment.author.avatarUrl"
-        size="sm"
+        :size="props.comment.depth === 0 ? 'md' : 'sm'"
       />
-      <div class="flex-1 min-w-0">
-        <div class="flex flex-wrap gap-x-2 gap-y-1 items-center">
-          <span class="text-xs font-semibold">{{ props.comment.author.displayName }}</span>
-          <span class="text-xs text-muted-foreground">{{ relativeTime(props.comment.createdAt) }}</span>
-          <span v-if="props.comment.isOwn" class="text-xs text-primary px-1.5 py-0.5 rounded bg-primary/10">
-            我的
-          </span>
-        </div>
-        <p class="text-sm text-foreground leading-6 mb-0 mt-1 whitespace-pre-wrap break-words">
-          <span v-if="props.comment.replyTo" class="text-primary">
-            回复 @{{ props.comment.replyTo.displayName }}：
-          </span>
-          {{ props.comment.content }}
-        </p>
-        <div class="mt-1 flex gap-3 items-center">
-          <button
-            v-if="props.comment.depth < 5"
-            type="button"
-            class="text-xs text-muted-foreground p-0 border-0 bg-transparent hover:text-primary"
-            @click="emit('reply', props.comment)"
-          >
-            回复
-          </button>
-          <button
-            v-if="props.comment.isOwn || props.canManage"
-            type="button"
-            class="text-xs text-muted-foreground p-0 border-0 bg-transparent hover:text-destructive"
-            @click="emit('delete', props.comment)"
-          >
-            删除
-          </button>
-        </div>
-      </div>
+      <span v-if="props.comment.isOwn" class="mine-badge">我的</span>
+      <span class="comment-time">{{ relativeTime(props.comment.createdAt) }}</span>
+    </div>
+    <p class="comment-content">
+      <span v-if="props.comment.replyTo" class="reply-prefix">
+        回复 @{{ props.comment.replyTo.displayName }}
+      </span>
+      {{ props.comment.content }}
+    </p>
+    <div class="comment-actions">
+      <button
+        v-if="props.comment.depth < 5"
+        type="button"
+        class="comment-action"
+        @click="emit('reply', props.comment)"
+      >
+        回复
+      </button>
+      <button
+        v-if="props.comment.isOwn || props.canManage"
+        type="button"
+        class="comment-action is-danger"
+        @click="emit('delete', props.comment)"
+      >
+        删除
+      </button>
     </div>
 
     <div
       v-if="props.comment.replies.length > 0"
-      class="mt-2 flex flex-col gap-2"
-      :class="props.comment.depth < 3 ? 'ms-4 border-s border-border/70 ps-3' : ''"
+      class="comment-children"
+      :class="{ 'is-flat': props.comment.depth >= 3 }"
     >
       <CommunityCommentItem
         v-for="reply in props.comment.replies"
@@ -75,3 +68,108 @@ const emit = defineEmits<{
     </div>
   </div>
 </template>
+
+<style scoped>
+.comment-node {
+  --comment-avatar-offset: 34px;
+
+  min-width: 0;
+}
+
+.comment-node.is-root {
+  --comment-avatar-offset: 42px;
+}
+
+.comment-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  align-items: center;
+}
+
+.mine-badge {
+  padding: 1px 6px;
+  font-size: 10px;
+  font-weight: 600;
+  color: oklch(var(--primary));
+  background: color-mix(in oklab, oklch(var(--primary)) 10%, oklch(var(--card)));
+  border-radius: 999px;
+}
+
+.comment-time {
+  font-size: 11px;
+  color: oklch(var(--muted-foreground));
+}
+
+.comment-content {
+  margin: 6px 0 0 var(--comment-avatar-offset);
+  font-size: 14px;
+  line-height: 1.75;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.reply-prefix {
+  margin-right: 2px;
+  font-size: 12px;
+  font-weight: 500;
+  color: oklch(var(--primary));
+}
+
+.comment-actions {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin: 7px 0 0 var(--comment-avatar-offset);
+}
+
+.comment-action {
+  padding: 0;
+  font-size: 12px;
+  color: oklch(var(--muted-foreground));
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+  transition: color 160ms ease;
+}
+
+.comment-action:hover {
+  color: oklch(var(--primary));
+}
+
+.comment-action.is-danger:hover {
+  color: oklch(var(--destructive));
+}
+
+.comment-children {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding-left: 14px;
+  margin: 12px 0 0 20px;
+  border-left: 2px solid color-mix(in oklab, oklch(var(--border)) 72%, transparent);
+}
+
+.comment-children.is-flat {
+  padding-left: 0;
+  margin-left: 0;
+  border-left: 0;
+}
+
+@media (width <= 639px) {
+  .comment-node.is-root {
+    --comment-avatar-offset: 38px;
+  }
+
+  .comment-children {
+    padding-left: 10px;
+    margin-left: 8px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .comment-action {
+    transition: none;
+  }
+}
+</style>
