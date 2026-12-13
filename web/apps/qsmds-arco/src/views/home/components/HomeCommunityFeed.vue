@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { CommunityPostDto } from '@/api/generated/types.gen'
 import type { CommunityCategory } from '@/views/operations-report/personal-home/home.logic'
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef } from 'vue'
 import { getApiClientFailureMessage } from '@/api/errors'
 import communityApi from '@/api/modules/community'
 import QsPersonDisplay from '@/components/business/QsPersonDisplay/index.vue'
@@ -18,27 +18,38 @@ type Filter = 'ALL' | CommunityCategory
 
 const PAGE_SIZE = 10
 const CATEGORY_TONES: Record<CommunityCategory, string> = {
+  INDUSTRY_NEWS: 'cat-news',
   EXPERIENCE: 'cat-experience',
-  DEAL_WIN: 'cat-deal',
   TIPS: 'cat-tips',
+  CHATTER: 'cat-chatter',
 }
 const FILTERS: Array<{ value: Filter, label: string }> = [
   { value: 'ALL', label: '全部' },
+  { value: 'INDUSTRY_NEWS', label: COMMUNITY_CATEGORY_LABELS.INDUSTRY_NEWS },
   { value: 'EXPERIENCE', label: COMMUNITY_CATEGORY_LABELS.EXPERIENCE },
-  { value: 'DEAL_WIN', label: COMMUNITY_CATEGORY_LABELS.DEAL_WIN },
   { value: 'TIPS', label: COMMUNITY_CATEGORY_LABELS.TIPS },
+  { value: 'CHATTER', label: COMMUNITY_CATEGORY_LABELS.CHATTER },
 ]
 
-const filter = ref<Filter>('ALL')
+const route = useRoute()
+const router = useRouter()
+const requestedCategory = route.query.communityCategory
+const initialFilter: Filter = typeof requestedCategory === 'string'
+  && Object.hasOwn(COMMUNITY_CATEGORY_LABELS, requestedCategory)
+  ? requestedCategory as CommunityCategory
+  : 'ALL'
+const filter = ref<Filter>(initialFilter)
 const page = ref(1)
 const items = ref<CommunityPostDto[]>([])
 const total = ref(0)
 const loading = ref(false)
 const loadingMore = ref(false)
 const error = ref<string | null>(null)
-const expanded = ref<Record<string, boolean>>({})
 const editorOpen = ref(false)
 const deleteTarget = ref<CommunityPostDto | null>(null)
+const likingPostIds = ref<Set<string>>(new Set())
+const feedRef = useTemplateRef<HTMLElement>('feedRef')
+const SCROLL_STORAGE_KEY = 'community-feed-scroll'
 let controller: AbortController | null = null
 
 const hasMore = computed(() => items.value.length < total.value)
@@ -95,7 +106,10 @@ function changeFilter(next: Filter): void {
     return
   }
   filter.value = next
-  expanded.value = {}
+  sessionStorage.removeItem(SCROLL_STORAGE_KEY)
+  if (feedRef.value) {
+    feedRef.value.scrollTop = 0
+  }
   void load(true)
 }
 
@@ -107,10 +121,30 @@ function loadMore(): void {
   void load(false)
 }
 
+function saveScroll(): void {
+  if (feedRef.value) {
+    sessionStorage.setItem(SCROLL_STORAGE_KEY, String(feedRef.value.scrollTop))
+  }
+}
+
+function restoreScroll(): void {
+  const raw = sessionStorage.getItem(SCROLL_STORAGE_KEY)
+  if (raw !== null && feedRef.value) {
+    const value = Number(raw)
+    if (Number.isFinite(value)) {
+      feedRef.value.scrollTop = value
+    }
+  }
+}
+
 function onSaved(post: CommunityPostDto): void {
   items.value = [post, ...items.value]
   total.value += 1
   editorOpen.value = false
+  sessionStorage.removeItem(SCROLL_STORAGE_KEY)
+  if (feedRef.value) {
+    feedRef.value.scrollTop = 0
+  }
 }
 
 function onDeleted(postId: string): void {
@@ -119,15 +153,48 @@ function onDeleted(postId: string): void {
   deleteTarget.value = null
 }
 
-function toggleExpanded(postId: string): void {
-  expanded.value = { ...expanded.value, [postId]: !expanded.value[postId] }
+function openDetail(post: CommunityPostDto): void {
+  saveScroll()
+  void router.push({
+    name: 'communityPostDetail',
+    params: { id: post.id },
+    query: {
+      from: 'feed',
+      ...(filter.value === 'ALL' ? {} : { category: filter.value }),
+    },
+  })
+}
+
+async function toggleLike(post: CommunityPostDto): Promise<void> {
+  if (likingPostIds.value.has(post.id)) {
+    return
+  }
+  const next = new Set(likingPostIds.value)
+  next.add(post.id)
+  likingPostIds.value = next
+  try {
+    const response = post.likedByMe
+      ? await communityApi.unlike(post.id, new AbortController().signal)
+      : await communityApi.like(post.id, new AbortController().signal)
+    post.likedByMe = response.data.liked
+    post.likeCount = response.data.likeCount
+  }
+  catch {
+    // 点赞失败保留原状态，不打断阅读。
+  }
+  finally {
+    const remaining = new Set(likingPostIds.value)
+    remaining.delete(post.id)
+    likingPostIds.value = remaining
+  }
 }
 
 onMounted(() => {
-  void load(true)
+  void load(true).then(() => nextTick(() => restoreScroll()))
 })
 onBeforeUnmount(() => {
   controller?.abort()
+  saveScroll()
 })
 </script>
 
@@ -187,7 +254,7 @@ onBeforeUnmount(() => {
       <p>这个分类还没有贴文<br>发布第一条分享吧</p>
     </div>
 
-    <div v-else class="home-feed">
+    <div v-else ref="feedRef" class="home-feed" @scroll.passive="saveScroll">
       <article v-for="post in items" :key="post.id" class="home-post">
         <div class="home-post-head">
           <QsPersonDisplay
@@ -214,16 +281,34 @@ onBeforeUnmount(() => {
         <h3 class="home-post-title">
           {{ post.title }}
         </h3>
-        <p class="home-post-content" :class="{ expanded: expanded[post.id] }">
+        <p class="home-post-content">
           {{ post.content }}
         </p>
         <div class="home-post-foot">
           <span class="home-category-tag" :class="CATEGORY_TONES[post.category]">
             {{ categoryLabel(post.category) }}
           </span>
-          <button type="button" class="home-text-btn" @click="toggleExpanded(post.id)">
-            {{ expanded[post.id] ? '收起' : '展开' }}
-          </button>
+          <div class="home-post-actions">
+            <button
+              type="button"
+              class="home-post-like"
+              :class="{ active: post.likedByMe }"
+              :disabled="likingPostIds.has(post.id)"
+              :aria-pressed="post.likedByMe"
+              :aria-label="`${post.likedByMe ? '取消点赞' : '点赞'} ${post.title}`"
+              @click="toggleLike(post)"
+            >
+              <FaIcon name="i-lucide:heart" class="size-3.5" aria-hidden="true" />
+              {{ post.likeCount }}
+            </button>
+            <span class="home-post-count" :aria-label="`${post.commentCount} 条评论`">
+              <FaIcon name="i-lucide:message-circle" class="size-3.5" aria-hidden="true" />
+              {{ post.commentCount }}
+            </span>
+            <button type="button" class="home-text-btn" @click="openDetail(post)">
+              查看详情
+            </button>
+          </div>
         </div>
       </article>
 
@@ -417,17 +502,46 @@ onBeforeUnmount(() => {
   -webkit-box-orient: vertical;
 }
 
-.home-post-content.expanded {
-  display: block;
-  -webkit-line-clamp: unset;
-}
-
 .home-post-foot {
   display: flex;
   gap: 8px;
   align-items: center;
   justify-content: space-between;
   margin-top: 6px;
+}
+
+.home-post-actions {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.home-post-like,
+.home-post-count {
+  display: inline-flex;
+  gap: 3px;
+  align-items: center;
+  min-height: 24px;
+  padding: 0 2px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--home-muted);
+  background: transparent;
+  border: 0;
+}
+
+.home-post-like {
+  cursor: pointer;
+}
+
+.home-post-like:hover,
+.home-post-like.active {
+  color: var(--home-primary);
+}
+
+.home-post-like:disabled {
+  cursor: default;
+  opacity: 0.6;
 }
 
 .home-category-tag {
@@ -442,19 +556,24 @@ onBeforeUnmount(() => {
   border-radius: 5px;
 }
 
+.cat-news {
+  --tone-bg: var(--home-violet-soft);
+  --tone-fg: var(--home-violet);
+}
+
 .cat-experience {
   --tone-bg: var(--home-primary-soft);
   --tone-fg: var(--home-primary);
 }
 
-.cat-deal {
-  --tone-bg: var(--home-amber-soft);
-  --tone-fg: var(--home-amber);
-}
-
 .cat-tips {
   --tone-bg: var(--home-blue-soft);
   --tone-fg: var(--home-blue);
+}
+
+.cat-chatter {
+  --tone-bg: var(--home-rose-soft);
+  --tone-fg: var(--home-rose);
 }
 
 .home-text-btn {

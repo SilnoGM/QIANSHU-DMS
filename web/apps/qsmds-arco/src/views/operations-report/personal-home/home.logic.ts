@@ -125,12 +125,13 @@ export function relativeTime(value: string, now: Date = new Date()): string {
   return sameYear ? `${month}-${day}` : `${date.getFullYear()}-${month}-${day}`
 }
 
-export type CommunityCategory = 'EXPERIENCE' | 'DEAL_WIN' | 'TIPS'
+export type CommunityCategory = 'INDUSTRY_NEWS' | 'EXPERIENCE' | 'TIPS' | 'CHATTER'
 
 export const COMMUNITY_CATEGORY_LABELS: Record<CommunityCategory, string> = {
+  INDUSTRY_NEWS: '行业资讯',
   EXPERIENCE: '经验分享',
-  DEAL_WIN: '签单战报',
   TIPS: '使用技巧',
+  CHATTER: '闲杂吐槽',
 }
 
 export function communityCategoryLabel(category: CommunityCategory): string {

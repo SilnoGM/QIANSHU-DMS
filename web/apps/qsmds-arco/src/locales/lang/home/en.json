@@ -46,7 +46,7 @@
       "all": "All",
       "publish": "New post",
       "emptyTitle": "No posts yet",
-      "emptyDescription": "Share the first experience or deal update.",
+      "emptyDescription": "Share your first post.",
       "loadFailed": "Failed to load posts",
       "retry": "Retry",
       "delete": "Delete",
