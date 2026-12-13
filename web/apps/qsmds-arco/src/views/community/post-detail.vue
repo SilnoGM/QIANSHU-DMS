@@ -87,20 +87,6 @@ const publishedAtText = computed(() => {
     hour12: false,
   })
 })
-const editedAtText = computed(() => {
-  const raw = post.value?.editedAt
-  if (raw == null) {
-    return ''
-  }
-  return new Date(raw).toLocaleString('zh-CN', {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false,
-  })
-})
 const commentDisplayCount = computed(() => commentTotal.value || post.value?.commentCount || 0)
 const edited = computed(() => post.value?.editedAt != null)
 const hasMoreComments = computed(() => commentPage.value * COMMENT_PAGE_SIZE < commentRootTotal.value)
@@ -390,58 +376,7 @@ onBeforeUnmount(() => {
 <template>
   <FaPageMain class="community-detail-page">
     <div class="detail-shell">
-      <header class="detail-topbar">
-        <div class="detail-topbar-left">
-          <button type="button" class="back-link" @click="goBack">
-            <FaIcon name="i-lucide:arrow-left" class="size-4" aria-hidden="true" />
-            <span>返回主页</span>
-          </button>
-          <template v-if="post">
-            <span class="topbar-separator" aria-hidden="true" />
-            <span class="topbar-category" :class="categoryTone">
-              <span class="topbar-category-dot" aria-hidden="true" />
-              {{ categoryLabel }}
-            </span>
-          </template>
-        </div>
-        <div class="detail-topbar-actions">
-          <button type="button" class="link-action" @click="copyLink">
-            <FaIcon name="i-lucide:link" class="size-3.5" aria-hidden="true" />
-            <span>复制链接</span>
-          </button>
-          <template v-if="post && isPublished">
-            <template v-if="post.isOwn">
-              <FaButton type="button" variant="outline" size="sm" @click="editOpen = true">
-                编辑
-              </FaButton>
-              <FaButton type="button" variant="ghost" size="sm" class="text-destructive" @click="deleteOpen = true">
-                删除
-              </FaButton>
-            </template>
-            <FaButton
-              v-if="canManage"
-              type="button"
-              variant="outline"
-              size="sm"
-              @click="toggleVisibility"
-            >
-              隐藏
-            </FaButton>
-          </template>
-          <FaButton
-            v-else-if="post && canManage"
-            type="button"
-            variant="outline"
-            size="sm"
-            @click="toggleVisibility"
-          >
-            恢复贴文
-          </FaButton>
-        </div>
-      </header>
-
       <section v-if="loading" class="detail-skeleton" aria-busy="true" aria-label="贴文加载中">
-        <div class="skeleton skeleton-topbar" />
         <div class="skeleton-grid">
           <div class="skeleton-card">
             <div class="skeleton-author">
@@ -509,27 +444,68 @@ onBeforeUnmount(() => {
               </div>
 
               <footer class="post-footer">
-                <button
-                  type="button"
-                  class="like-button"
-                  :class="{ active: post.likedByMe }"
-                  :disabled="liking || !isPublished"
-                  :aria-pressed="post.likedByMe"
-                  :aria-label="`${post.likedByMe ? '取消点赞' : '点赞'} ${post.title}`"
-                  @click="toggleLike"
-                >
-                  <FaIcon name="i-lucide:heart" class="size-4" aria-hidden="true" />
-                  <span>{{ post.likedByMe ? '已赞' : '点赞' }}</span>
-                  <span class="like-count">{{ post.likeCount }}</span>
-                </button>
-                <span class="post-stat">
-                  <FaIcon name="i-lucide:eye" class="size-4" aria-hidden="true" />
-                  {{ post.viewCount }} 阅读
-                </span>
-                <span class="post-stat">
-                  <FaIcon name="i-lucide:message-circle" class="size-4" aria-hidden="true" />
-                  {{ commentDisplayCount }} 评论
-                </span>
+                <div class="post-stats">
+                  <button
+                    type="button"
+                    class="like-button"
+                    :class="{ active: post.likedByMe }"
+                    :disabled="liking || !isPublished"
+                    :aria-pressed="post.likedByMe"
+                    :aria-label="`${post.likedByMe ? '取消点赞' : '点赞'} ${post.title}`"
+                    @click="toggleLike"
+                  >
+                    <FaIcon name="i-lucide:heart" class="size-4" aria-hidden="true" />
+                    <span>{{ post.likedByMe ? '已赞' : '点赞' }}</span>
+                    <span class="like-count">{{ post.likeCount }}</span>
+                  </button>
+                  <span class="post-stat">
+                    <FaIcon name="i-lucide:eye" class="size-4" aria-hidden="true" />
+                    {{ post.viewCount }} 阅读
+                  </span>
+                  <span class="post-stat">
+                    <FaIcon name="i-lucide:message-circle" class="size-4" aria-hidden="true" />
+                    {{ commentDisplayCount }} 评论
+                  </span>
+                </div>
+                <div class="post-actions">
+                  <button
+                    type="button"
+                    class="share-button"
+                    aria-label="分享贴文"
+                    title="分享贴文"
+                    @click="copyLink"
+                  >
+                    <FaIcon name="i-lucide:share-2" class="size-4" aria-hidden="true" />
+                  </button>
+                  <template v-if="isPublished">
+                    <template v-if="post.isOwn">
+                      <FaButton type="button" variant="outline" size="sm" @click="editOpen = true">
+                        编辑
+                      </FaButton>
+                      <FaButton type="button" variant="ghost" size="sm" class="text-destructive" @click="deleteOpen = true">
+                        删除
+                      </FaButton>
+                    </template>
+                    <FaButton
+                      v-if="canManage"
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      @click="toggleVisibility"
+                    >
+                      隐藏
+                    </FaButton>
+                  </template>
+                  <FaButton
+                    v-else-if="canManage"
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    @click="toggleVisibility"
+                  >
+                    恢复贴文
+                  </FaButton>
+                </div>
               </footer>
             </div>
           </article>
@@ -607,102 +583,63 @@ onBeforeUnmount(() => {
             </div>
           </section>
 
-          <aside class="detail-aside">
-            <section class="side-card">
-              <div class="side-card-header">
-                <h2 class="side-card-title">
-                  本帖信息
+          <section v-if="isPublished" class="related-card" aria-label="同类贴文推荐">
+            <div class="related-header">
+              <div>
+                <h2 class="section-title">
+                  同类贴文推荐
                 </h2>
+                <p class="section-subtitle">
+                  同一分类下的其他分享
+                </p>
               </div>
-              <dl class="post-facts">
-                <div class="fact-row">
-                  <dt>分类</dt>
-                  <dd>
-                    <span class="fact-category" :class="categoryTone">
-                      <span class="fact-category-dot" aria-hidden="true" />
-                      {{ categoryLabel }}
-                    </span>
-                  </dd>
-                </div>
-                <div class="fact-row">
-                  <dt>发布</dt>
-                  <dd>{{ publishedAtText }}</dd>
-                </div>
-                <div v-if="edited" class="fact-row">
-                  <dt>最后编辑</dt>
-                  <dd>{{ editedAtText }}</dd>
-                </div>
-                <div class="fact-row">
-                  <dt>阅读</dt>
-                  <dd>{{ post.viewCount }}</dd>
-                </div>
-                <div class="fact-row">
-                  <dt>互动</dt>
-                  <dd>{{ post.likeCount }} 赞 · {{ commentDisplayCount }} 评论</dd>
-                </div>
-              </dl>
-            </section>
+              <span v-if="related.length > 0" class="related-count">{{ related.length }}</span>
+            </div>
+            <div v-if="related.length > 0" class="related-grid">
+              <button
+                v-for="item in related"
+                :key="item.id"
+                type="button"
+                class="related-item"
+                @click="openPost(item.id)"
+              >
+                <span class="related-title">{{ item.title }}</span>
+                <span class="related-meta">
+                  {{ COMMUNITY_CATEGORY_LABELS[item.category] }} · {{ item.likeCount }} 赞 · {{ item.commentCount }} 评论
+                </span>
+              </button>
+            </div>
+            <p v-else class="related-empty">
+              暂时没有同分类贴文
+            </p>
 
-            <section v-if="isPublished" class="side-card">
-              <div class="side-card-header">
-                <h2 class="side-card-title">
-                  同分类推荐
-                </h2>
-                <span v-if="related.length > 0" class="side-card-count">{{ related.length }}</span>
-              </div>
-              <div v-if="related.length > 0" class="related-list">
-                <button
-                  v-for="item in related"
-                  :key="item.id"
-                  type="button"
-                  class="related-item"
-                  @click="openPost(item.id)"
-                >
-                  <span class="related-title">{{ item.title }}</span>
-                  <span class="related-meta">
-                    {{ COMMUNITY_CATEGORY_LABELS[item.category] }} · {{ item.likeCount }} 赞 · {{ item.commentCount }} 评论
-                  </span>
-                </button>
-              </div>
-              <p v-else class="side-empty">
-                暂时没有同分类贴文
-              </p>
-            </section>
-
-            <section v-if="isPublished && (neighbors.previous || neighbors.next)" class="side-card">
-              <div class="side-card-header">
-                <h2 class="side-card-title">
-                  继续阅读
-                </h2>
-              </div>
-              <div class="neighbor-list">
-                <button
-                  type="button"
-                  class="neighbor-item"
-                  :disabled="!neighbors.previous"
-                  @click="neighbors.previous && openPost(neighbors.previous.id)"
-                >
-                  <span class="neighbor-label">
-                    <FaIcon name="i-lucide:chevron-left" class="size-3.5" aria-hidden="true" />
-                    上一篇
-                  </span>
-                  <span class="neighbor-title">{{ neighbors.previous?.title ?? '没有了' }}</span>
-                </button>
-                <button
-                  type="button"
-                  class="neighbor-item"
-                  :disabled="!neighbors.next"
-                  @click="neighbors.next && openPost(neighbors.next.id)"
-                >
-                  <span class="neighbor-label">
-                    下一篇
-                    <FaIcon name="i-lucide:chevron-right" class="size-3.5" aria-hidden="true" />
-                  </span>
-                  <span class="neighbor-title">{{ neighbors.next?.title ?? '没有了' }}</span>
-                </button>
-              </div>
-            </section>
-          </aside>
+            <div v-if="neighbors.previous || neighbors.next" class="related-neighbors">
+              <button
+                type="button"
+                class="neighbor-item"
+                :disabled="!neighbors.previous"
+                @click="neighbors.previous && openPost(neighbors.previous.id)"
+              >
+                <span class="neighbor-label">
+                  <FaIcon name="i-lucide:chevron-left" class="size-3.5" aria-hidden="true" />
+                  上一篇
+                </span>
+                <span class="neighbor-title">{{ neighbors.previous?.title ?? '没有了' }}</span>
+              </button>
+              <button
+                type="button"
+                class="neighbor-item"
+                :disabled="!neighbors.next"
+                @click="neighbors.next && openPost(neighbors.next.id)"
+              >
+                <span class="neighbor-label">
+                  下一篇
+                  <FaIcon name="i-lucide:chevron-right" class="size-3.5" aria-hidden="true" />
+                </span>
+                <span class="neighbor-title">{{ neighbors.next?.title ?? '没有了' }}</span>
+              </button>
+            </div>
+          </section>
         </div>
       </template>
     </div>
@@ -796,63 +733,7 @@ onBeforeUnmount(() => {
   --tone-border: color-mix(in oklab, #fb7185 28%, var(--detail-card));
 }
 
-.detail-topbar {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 18px;
-}
-
-.detail-topbar-left,
-.detail-topbar-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  align-items: center;
-}
-
-.back-link,
-.link-action {
-  display: inline-flex;
-  gap: 6px;
-  align-items: center;
-  padding: 6px 8px;
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--detail-muted);
-  cursor: pointer;
-  background: transparent;
-  border: 0;
-  border-radius: 8px;
-  transition: color 160ms ease, background-color 160ms ease;
-}
-
-.back-link:hover,
-.link-action:hover {
-  color: var(--detail-text);
-  background: color-mix(in oklab, var(--detail-muted) 10%, transparent);
-}
-
-.topbar-separator {
-  width: 1px;
-  height: 14px;
-  background: var(--detail-border);
-}
-
-.topbar-category {
-  display: inline-flex;
-  gap: 6px;
-  align-items: center;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--tone);
-}
-
-.topbar-category-dot,
-.category-pill-dot,
-.fact-category-dot {
+.category-pill-dot {
   width: 6px;
   height: 6px;
   background: var(--tone);
@@ -862,16 +743,16 @@ onBeforeUnmount(() => {
 .detail-grid {
   display: grid;
   grid-template-areas:
-    "article aside"
-    "comments aside";
-  grid-template-columns: minmax(0, 1fr) 300px;
+    "article comments"
+    "related comments";
+  grid-template-columns: minmax(0, 1.65fr) minmax(380px, 1fr);
   gap: 20px;
   align-items: start;
 }
 
 .post-card,
 .comments-card,
-.side-card {
+.related-card {
   background: var(--detail-card);
   border: 1px solid color-mix(in oklab, var(--detail-border) 82%, transparent);
   border-radius: 18px;
@@ -948,11 +829,45 @@ onBeforeUnmount(() => {
 .post-footer {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px 20px;
+  gap: 14px 20px;
   align-items: center;
+  justify-content: space-between;
   padding-top: 18px;
   margin-top: 26px;
   border-top: 1px solid color-mix(in oklab, var(--detail-border) 74%, transparent);
+}
+
+.post-stats,
+.post-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  align-items: center;
+}
+
+.post-actions {
+  gap: 8px;
+  margin-left: auto;
+}
+
+.share-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  color: var(--detail-muted);
+  cursor: pointer;
+  background: transparent;
+  border: 1px solid var(--detail-border);
+  border-radius: 50%;
+  transition: color 160ms ease, background-color 160ms ease, border-color 160ms ease;
+}
+
+.share-button:hover {
+  color: var(--tone);
+  background: var(--tone-soft);
+  border-color: var(--tone-border);
 }
 
 .like-button {
@@ -1178,104 +1093,57 @@ onBeforeUnmount(() => {
   opacity: 0.6;
 }
 
-.detail-aside {
-  position: sticky;
-  top: 16px;
-  display: flex;
-  flex-direction: column;
-  grid-area: aside;
-  gap: 14px;
-  align-self: start;
+.related-card {
+  grid-area: related;
+  padding: 22px 24px 24px;
 }
 
-.side-card {
-  padding: 18px;
-  border-radius: 16px;
-}
-
-.side-card-header {
+.related-header {
   display: flex;
-  gap: 8px;
-  align-items: center;
+  gap: 16px;
+  align-items: flex-start;
   justify-content: space-between;
-  padding-bottom: 10px;
+  padding-bottom: 14px;
   border-bottom: 1px solid color-mix(in oklab, var(--detail-border) 68%, transparent);
 }
 
-.side-card-title {
-  margin: 0;
-  font-size: 13px;
-  font-weight: 650;
-}
-
-.side-card-count {
+.related-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  height: 22px;
+  padding: 0 8px;
   font-size: 11px;
   font-variant-numeric: tabular-nums;
   color: var(--detail-muted);
+  background: color-mix(in oklab, var(--detail-muted) 8%, var(--detail-card));
+  border-radius: 999px;
 }
 
-.post-facts {
-  display: flex;
-  flex-direction: column;
-  margin: 4px 0 0;
-}
-
-.fact-row {
-  display: flex;
-  gap: 16px;
-  align-items: center;
-  justify-content: space-between;
-  padding: 9px 0;
-  border-bottom: 1px dashed color-mix(in oklab, var(--detail-border) 72%, transparent);
-}
-
-.fact-row:last-child {
-  border-bottom: 0;
-}
-
-.fact-row dt {
-  font-size: 12px;
-  color: var(--detail-muted);
-}
-
-.fact-row dd {
-  margin: 0;
-  font-size: 12px;
-  font-weight: 500;
-  text-align: right;
-}
-
-.fact-category {
-  display: inline-flex;
-  gap: 6px;
-  align-items: center;
-  font-weight: 600;
-  color: var(--tone);
-}
-
-.related-list {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  margin-top: 6px;
+.related-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 14px;
 }
 
 .related-item {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  width: 100%;
-  padding: 9px;
+  gap: 6px;
+  padding: 13px 14px;
   text-align: left;
   cursor: pointer;
-  background: transparent;
-  border: 0;
-  border-radius: 10px;
-  transition: background-color 160ms ease;
+  background: color-mix(in oklab, var(--detail-muted) 4%, var(--detail-card));
+  border: 1px solid color-mix(in oklab, var(--detail-border) 72%, transparent);
+  border-radius: 12px;
+  transition: background-color 160ms ease, border-color 160ms ease;
 }
 
 .related-item:hover {
-  background: color-mix(in oklab, var(--detail-muted) 8%, transparent);
+  background: color-mix(in oklab, var(--detail-muted) 7%, var(--detail-card));
+  border-color: color-mix(in oklab, var(--detail-primary) 30%, var(--detail-border));
 }
 
 .related-title {
@@ -1283,8 +1151,8 @@ onBeforeUnmount(() => {
   overflow: hidden;
   -webkit-line-clamp: 2;
   font-size: 13px;
-  font-weight: 500;
-  line-height: 1.45;
+  font-weight: 600;
+  line-height: 1.5;
   -webkit-box-orient: vertical;
 }
 
@@ -1293,25 +1161,31 @@ onBeforeUnmount(() => {
   color: var(--detail-muted);
 }
 
-.side-empty {
-  margin: 12px 0 0;
+.related-empty {
+  padding: 18px;
+  margin: 16px 0 0;
   font-size: 12px;
   color: var(--detail-muted);
   text-align: center;
+  background: color-mix(in oklab, var(--detail-muted) 4%, var(--detail-card));
+  border: 1px dashed var(--detail-border);
+  border-radius: 12px;
 }
 
-.neighbor-list {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin-top: 10px;
+.related-neighbors {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  padding-top: 16px;
+  margin-top: 16px;
+  border-top: 1px solid color-mix(in oklab, var(--detail-border) 68%, transparent);
 }
 
 .neighbor-item {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  padding: 9px 11px;
+  padding: 10px 12px;
   text-align: left;
   cursor: pointer;
   background: transparent;
@@ -1427,14 +1301,9 @@ onBeforeUnmount(() => {
   animation: detail-skeleton-shimmer 1.8s ease infinite;
 }
 
-.skeleton-topbar {
-  width: 200px;
-  height: 28px;
-}
-
 .skeleton-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 300px;
+  grid-template-columns: minmax(0, 1.65fr) minmax(380px, 1fr);
   gap: 20px;
 }
 
@@ -1480,8 +1349,8 @@ onBeforeUnmount(() => {
 }
 
 .skeleton-side {
-  height: 220px;
-  border-radius: 16px;
+  height: 420px;
+  border-radius: 18px;
 }
 
 @keyframes detail-skeleton-shimmer {
@@ -1493,16 +1362,9 @@ onBeforeUnmount(() => {
   .detail-grid {
     grid-template-areas:
       "article"
-      "aside"
-      "comments";
+      "comments"
+      "related";
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  .detail-aside {
-    position: static;
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-    align-items: start;
   }
 
   .skeleton-grid {
@@ -1519,7 +1381,8 @@ onBeforeUnmount(() => {
     padding: 20px 18px 22px;
   }
 
-  .comments-card {
+  .comments-card,
+  .related-card {
     padding: 20px 18px 22px;
   }
 
@@ -1542,12 +1405,19 @@ onBeforeUnmount(() => {
     line-height: 1.85;
   }
 
-  .detail-topbar-actions {
+  .post-stats {
+    gap: 10px 14px;
     width: 100%;
   }
 
-  .detail-topbar-actions .link-action {
-    margin-right: auto;
+  .post-actions {
+    width: 100%;
+    margin-left: 0;
+  }
+
+  .related-grid,
+  .related-neighbors {
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .comment-thread {
@@ -1560,9 +1430,8 @@ onBeforeUnmount(() => {
     animation: none;
   }
 
-  .back-link,
-  .link-action,
   .like-button,
+  .share-button,
   .reply-cancel,
   .related-item,
   .neighbor-item {
