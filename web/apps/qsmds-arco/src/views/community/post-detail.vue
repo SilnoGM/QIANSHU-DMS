@@ -418,25 +418,29 @@ onBeforeUnmount(() => {
             <div class="post-accent" aria-hidden="true" />
             <div class="post-card-inner">
               <header class="post-header">
-                <div class="post-author-line">
-                  <QsPersonDisplay
-                    :display-name="post.author.displayName"
-                    :avatar-url="post.author.avatarUrl"
-                    size="md"
-                  />
-                  <span v-if="post.isOwn" class="mine-badge">我的</span>
-                  <span class="post-time">
-                    {{ publishedAtText }}
-                    <template v-if="edited"> · 已编辑</template>
-                  </span>
-                  <span class="category-pill">
-                    <span class="category-pill-dot" aria-hidden="true" />
-                    {{ categoryLabel }}
-                  </span>
-                </div>
                 <h1 class="post-title">
                   {{ post.title }}
                 </h1>
+                <div class="post-meta-row">
+                  <div class="post-author-line">
+                    <QsPersonDisplay
+                      :display-name="post.author.displayName"
+                      :avatar-url="post.author.avatarUrl"
+                      size="md"
+                    />
+                    <span class="post-time">
+                      {{ publishedAtText }}
+                      <template v-if="edited"> · 已编辑</template>
+                    </span>
+                  </div>
+                  <div class="post-badges">
+                    <span v-if="post.isOwn" class="mine-badge">我的</span>
+                    <span class="category-pill">
+                      <span class="category-pill-dot" aria-hidden="true" />
+                      {{ categoryLabel }}
+                    </span>
+                  </div>
+                </div>
               </header>
 
               <div class="post-content">
@@ -774,11 +778,28 @@ onBeforeUnmount(() => {
   padding: 26px 30px 28px;
 }
 
+.post-meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 16px;
+}
+
 .post-author-line {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px 10px;
+  gap: 6px 10px;
   align-items: center;
+}
+
+.post-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-left: auto;
 }
 
 .post-time {
@@ -800,7 +821,6 @@ onBeforeUnmount(() => {
   gap: 6px;
   align-items: center;
   padding: 4px 9px;
-  margin-left: auto;
   font-size: 12px;
   font-weight: 600;
   color: var(--tone);
@@ -810,7 +830,7 @@ onBeforeUnmount(() => {
 }
 
 .post-title {
-  margin: 20px 0 0;
+  margin: 0;
   font-size: clamp(24px, 2.3vw, 32px);
   font-weight: 700;
   line-height: 1.36;
@@ -1394,13 +1414,15 @@ onBeforeUnmount(() => {
     gap: 6px 8px;
   }
 
-  .post-time {
-    order: 3;
-    width: 100%;
+  .post-meta-row {
+    gap: 8px;
+  }
+
+  .post-badges {
+    margin-left: 0;
   }
 
   .post-title {
-    margin-top: 16px;
     font-size: 23px;
   }
 
