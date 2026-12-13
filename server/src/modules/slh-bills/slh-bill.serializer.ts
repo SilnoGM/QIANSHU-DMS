@@ -1,11 +1,12 @@
 import { Prisma } from '../../generated/prisma/client'
 import {
   SlhBillChargeTypeDto, SlhBillFindingKindDto, SlhBillFindingSeverityDto, SlhBillPricingBasisDto, SlhBillRateSourceDto,
-  type SlhBillDto, type SlhBillFindingDto, type SlhBillLineDto, type SlhBillLineReconciliationStatusDto,
-  type SlhBillListItemDto, type SlhBillPreviewLineDto, type SlhBillReconciliationStatusDto,
+  type SlhBillCreditCandidateDto, type SlhBillDto, type SlhBillFindingDto, type SlhBillLineDto, type SlhBillLineLinkDto,
+  type SlhBillLineReconciliationStatusDto, type SlhBillListItemDto, type SlhBillPreviewLineDto, type SlhBillReconciliationStatusDto,
 } from './slh-bill.dto'
 import { resolveSlhBillLineReconciliationStatus, resolveSlhBillReconciliationStatus } from './slh-bill-reconciliation'
 import type { ParsedSlhBillLine, SlhBillFinding } from './slh-bill-parser.types'
+import { isSlhCreditLine, type SlhCreditCandidate } from './slh-bill-credit-link'
 
 export function toFindingDto(finding: SlhBillFinding): SlhBillFindingDto {
   return {
@@ -51,12 +52,24 @@ export type SlhBillListRow = Prisma.SlhBillGetPayload<{ include: typeof slhBillL
  * 明细行读取：费用之外再带 ACTIVE 结算对应的批次行入账事实。
  * `posted` 与「对账状态」是两个维度——对账看 `reconciled_at`，入账看结算所在批次行。
  */
+const CORRECTION_LINK_SELECT = {
+  select: { id: true, lineNumber: true, bill: { select: { id: true, slhBillNo: true } } },
+} as const
+
+/** 红字行与原行的互链字段；账单明细与对账批次详情共用同一份选择。 */
+export const slhBillLineLinkInclude = {
+  correctionOf: CORRECTION_LINK_SELECT,
+  correctedBy: CORRECTION_LINK_SELECT,
+} satisfies Prisma.SlhBillLineInclude
+
 export const slhBillLineReadInclude = {
   charges: true,
+  ...slhBillLineLinkInclude,
   reconciliationSettlements: {
     where: { status: 'ACTIVE' },
     select: {
       status: true,
+      codBackfillPolicy: true,
       batchLine: {
         select: { fundPostedAt: true, batch: { select: { completedAt: true } } },
       },
@@ -64,13 +77,43 @@ export const slhBillLineReadInclude = {
   },
 } satisfies Prisma.SlhBillLineInclude
 
+function lineLink(value: { id: string, lineNumber: number, bill: { id: string, slhBillNo: string } } | null): SlhBillLineLinkDto | null {
+  return value === null ? null : {
+    billId: value.bill.id,
+    billNo: value.bill.slhBillNo,
+    lineId: value.id,
+    lineNumber: value.lineNumber,
+  }
+}
+
+export function serializeSlhCreditCandidate(candidate: SlhCreditCandidate): SlhBillCreditCandidateDto {
+  return {
+    source: candidate.source,
+    billId: candidate.billId,
+    billNo: candidate.billNo,
+    billName: candidate.billName,
+    lineId: candidate.lineId,
+    lineNumber: candidate.lineNumber,
+    sourceRowNumber: candidate.sourceRowNumber,
+    codAmountTwd: candidate.codAmountTwd,
+    payableAmountCny: candidate.payableAmountCny,
+    containerBatchNameText: candidate.containerBatchNameText,
+    shippingMarkText: candidate.shippingMarkText,
+    loadingDate: candidate.loadingDate,
+    state: candidate.state,
+    settlementId: candidate.settlementId,
+    requiresPostedReversalAck: candidate.requiresPostedReversalAck,
+    blockedReason: candidate.blockedReason,
+  }
+}
+
 /**
  * 账单原值的逐行差异在入库后不再重算：账单已冻结，明细只读出已落库的事实。
  * `posted` 由调用方按「批次行已入账」口径算好传入：账单明细页从 ACTIVE 结算取，
  * 批次详情从成员行与批次完成事实取，预览行尚未入库固定为 false。
  */
 export function serializeSlhBillLine(
-  row: Prisma.SlhBillLineGetPayload<{ include: { charges: true } }>,
+  row: Prisma.SlhBillLineGetPayload<{ include: { charges: true } & typeof slhBillLineLinkInclude }>,
   posted: boolean,
 ): SlhBillLineDto {
   const volumeDifference = row.volumeCai !== null && row.reportedVolumeCai !== null
@@ -112,6 +155,15 @@ export function serializeSlhBillLine(
     remark: row.remark,
     reconciliationStatus: resolveSlhBillLineReconciliationStatus(row.reconciledAt) as SlhBillLineReconciliationStatusDto,
     posted,
+    kind: isSlhCreditLine({
+      freightAmountCny: row.freightAmountCny?.toFixed(2) ?? null,
+      codHandlingAmountCny: row.codHandlingAmountCny?.toFixed(2) ?? null,
+      payableAmountCny: row.payableAmountCny?.toFixed(2) ?? null,
+      codAmountTwd: row.codAmountTwd?.toFixed(2) ?? null,
+    }) ? 'CREDIT' : 'NORMAL',
+    correctionOf: lineLink(row.correctionOf),
+    correctedBy: lineLink(row.correctedBy),
+    correctionReason: row.correctionReason,
     charges: row.charges.map(charge => ({
       id: charge.id,
       chargeType: charge.chargeType as SlhBillChargeTypeDto,
@@ -122,7 +174,11 @@ export function serializeSlhBillLine(
   }
 }
 
-export function serializeSlhBillPreviewLine(line: ParsedSlhBillLine, findings: readonly SlhBillFinding[]): SlhBillPreviewLineDto {
+export function serializeSlhBillPreviewLine(
+  line: ParsedSlhBillLine,
+  findings: readonly SlhBillFinding[],
+  credit?: { candidates: readonly SlhCreditCandidate[], correction: SlhCreditCandidate | null },
+): SlhBillPreviewLineDto {
   return {
     lineNumber: line.lineNumber,
     sourceRowNumber: line.sourceRowNumber,
@@ -159,6 +215,10 @@ export function serializeSlhBillPreviewLine(line: ParsedSlhBillLine, findings: r
     // 预览行尚未入库，按定义就是未对账；入库后该值改由行的对账时刻决定。
     reconciliationStatus: 'PENDING' as SlhBillLineReconciliationStatusDto,
     posted: false,
+    kind: isSlhCreditLine(line) ? 'CREDIT' : 'NORMAL',
+    correctionOf: null,
+    correctedBy: null,
+    correctionReason: null,
     charges: line.charges.map(charge => ({
       id: null,
       chargeType: charge.chargeType as SlhBillChargeTypeDto,
@@ -169,6 +229,10 @@ export function serializeSlhBillPreviewLine(line: ParsedSlhBillLine, findings: r
     // 行内提示只取本行的出入项；账单级视图用的是完整快照。
     findings: findings.filter(finding => finding.lineNumber === line.lineNumber).map(toFindingDto),
     errors: line.errors,
+    correctionCandidates: (credit?.candidates ?? []).map(serializeSlhCreditCandidate),
+    correction: credit?.correction === null || credit?.correction === undefined
+      ? null
+      : serializeSlhCreditCandidate(credit.correction),
   }
 }
 

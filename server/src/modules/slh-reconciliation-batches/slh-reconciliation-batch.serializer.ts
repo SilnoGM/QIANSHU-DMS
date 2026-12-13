@@ -14,7 +14,7 @@ import {
 } from '../sales-orders/domain/sales-order-decimal'
 import { SALES_RECEIPT_IN_FLIGHT_STATUSES } from '../sales-orders/receipts/sales-receipt-status'
 import { resolveSlhBillReconciliationStatus } from '../slh-bills/slh-bill-reconciliation'
-import { serializeSlhBillLine, serializeStoredFindings } from '../slh-bills/slh-bill.serializer'
+import { serializeSlhBillLine, serializeStoredFindings, slhBillLineLinkInclude } from '../slh-bills/slh-bill.serializer'
 import type { SlhBillReconciliationStatusDto } from '../slh-bills/slh-bill.dto'
 import type {
   SlhBillLineMatchSourceDto, SlhReconciliationBatchDetailDto, SlhReconciliationBatchListItemDto,
@@ -53,7 +53,7 @@ export const slhReconciliationBatchDetailInclude = {
     // 保证「详情第一行」与「费用归属那一行」是同一行，展示顺序也与账单原表一致。
     orderBy: [{ line: { lineNumber: 'asc' } }, { id: 'asc' }],
     include: {
-      line: { include: { charges: { orderBy: { id: 'asc' } } } },
+      line: { include: { charges: { orderBy: { id: 'asc' } }, ...slhBillLineLinkInclude } },
       matchedLoadingItem: {
         select: {
           version: true,

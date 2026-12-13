@@ -23,6 +23,8 @@ export interface SlhAutoReconcileMemberSnapshot {
   readonly id: string
   /** 账单明细行代收，两位小数；本行不涉及时为 null。 */
   readonly billCodAmountTwd: string | null
+  /** 本行是否属于红字冲减关系（红字行本身、或被红字行冲减的原行）。 */
+  readonly isCorrectionLinked: boolean
   /** 装柜明细行代收，两位小数；本行不涉及时为 null。 */
   readonly loadingCodAmountTwd: string | null
   /** 装柜唛头；用于预检列表定位订单组。 */
@@ -136,6 +138,9 @@ function evaluateGroup(group: PendingGroup): SlhAutoReconcileGroupEvaluation {
   }
   if (group.members.some(member => member.hasOpenIssue)) {
     return skip(SlhReconciliationAutoSkipReasonDto.HELD)
+  }
+  if (group.members.some(member => member.isCorrectionLinked)) {
+    return skip(SlhReconciliationAutoSkipReasonDto.CORRECTION_REQUIRES_MANUAL)
   }
   if (group.order.currencyCode !== 'TWD') {
     return skip(SlhReconciliationAutoSkipReasonDto.NON_TWD)

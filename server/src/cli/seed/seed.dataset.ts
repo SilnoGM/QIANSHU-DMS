@@ -185,7 +185,9 @@ export const SEED_ROLES: readonly SeedRole[] = [
       'shipment-storage:claim-request',
       'shipment-storage:read',
       'shipment-storage:release',
+      'technicians:manage-own',
       'workbench:operations',
+      'workbench:operations-report',
     ],
   },
   {
@@ -231,6 +233,7 @@ export const SEED_ROLES: readonly SeedRole[] = [
       'slh-reconciliation:adjust-sales-amount',
       'slh-reconciliation:fix-loading-item',
       'workbench:finance',
+      'workbench:operations-report',
     ],
   },
   {
@@ -263,6 +266,7 @@ export const SEED_ROLES: readonly SeedRole[] = [
       'shipment-storage:read',
       'shipment-storage:release',
       'shipment-storage:relocate',
+      'workbench:operations-report',
       'workbench:purchase-transport',
     ],
   },

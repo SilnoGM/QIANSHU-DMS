@@ -62,6 +62,9 @@ const batch = shallowRef<SlhReconciliationBatchDetailDto | null>(null)
 const loading = ref(false)
 const loadError = ref('')
 const completeOpen = ref(false)
+/** 批次含「已入账代收冲正」时，服务端要求显式确认作废原 COD 收款；错误驱动重开确认弹窗。 */
+const postedCorrectionAckRequired = ref(false)
+const postedCorrectionAck = ref(false)
 /** 自动对账弹窗：打开后先预检，确认才写结算；不自动完成批次。 */
 const autoReconcileOpen = ref(false)
 const canAutoReconcile = computed(() => batch.value?.status === 'IN_PROGRESS')
@@ -277,6 +280,8 @@ function requestComplete(): void {
     }))
     return
   }
+  postedCorrectionAckRequired.value = false
+  postedCorrectionAck.value = false
   completeOpen.value = true
 }
 
@@ -454,6 +459,10 @@ function confirmComplete(): void {
   if (!canComplete.value || completeLoading.value) {
     return
   }
+  if (postedCorrectionAckRequired.value && !postedCorrectionAck.value) {
+    toast.info(t('slhReconciliation.detail.postedCorrection.ackRequired'))
+    return
+  }
   completeOpen.value = false
   completeLoading.value = true
 }
@@ -463,12 +472,16 @@ async function runCompletion(): Promise<void> {
   completeController?.abort()
   const current = new AbortController()
   completeController = current
-  await slhReconciliationBatchesApi.complete(batchId.value, current.signal)
+  await slhReconciliationBatchesApi.complete(batchId.value, {
+    acknowledgePostedCodReversal: postedCorrectionAckRequired.value && postedCorrectionAck.value,
+  }, current.signal)
 }
 
 /** 加载器完成：收起遮罩、提示成功并重新读回批次（状态标签与按钮禁用都跟着服务端数据走）。 */
 function completeFinished(): void {
   completeLoading.value = false
+  postedCorrectionAckRequired.value = false
+  postedCorrectionAck.value = false
   toast.success(t('slhReconciliation.detail.completedToast'))
   void load()
 }
@@ -476,6 +489,14 @@ function completeFinished(): void {
 /** 加载器失败：立刻收起遮罩（失败不等最短展示时长），错误用比默认更久的轻提示交代。 */
 function completeFailed(failure: unknown): void {
   completeLoading.value = false
+  // 已入账代收冲正必须先显式确认作废收款：服务端拒绝后重开确认弹窗，而不是当成普通失败。
+  const code = (failure as { body?: { code?: string } } | null | undefined)?.body?.code
+  if (code === 'SLH_RECON_CORRECTION_CONFIRMATION_REQUIRED') {
+    postedCorrectionAckRequired.value = true
+    postedCorrectionAck.value = false
+    completeOpen.value = true
+    return
+  }
   toast.error(containerFailure(failure).message, { duration: ACTION_ERROR_TOAST_DURATION })
   // 代收超收的退回会在服务端重置核对留痕：失败后重读批次，让切换器与完成门禁反映最新状态。
   void load()
@@ -509,7 +530,7 @@ onBeforeUnmount(() => {
         <FaButton
           v-if="postedMemberCount > 0"
           variant="outline"
-          class="w-full shrink-0 sm:w-9 sm:p-0"
+          class="shrink-0 w-full sm:p-0 sm:w-9"
           :aria-label="togglePostedLinesLabel"
           :title="togglePostedLinesLabel"
           @click="showPostedMembers = !showPostedMembers"
@@ -1073,12 +1094,20 @@ onBeforeUnmount(() => {
           {{ t('slhReconciliation.detail.completePreview.note') }}
         </p>
       </div>
+      <div v-if="postedCorrectionAckRequired" class="mt-4 p-3 border border-amber-300/60 rounded-lg bg-amber-50/60 min-w-0 dark:bg-amber-950/20">
+        <p class="qs-type-body-medium m-0">
+          {{ t('slhReconciliation.detail.postedCorrection.notice') }}
+        </p>
+        <FaCheckbox v-model="postedCorrectionAck" class="mt-2">
+          {{ t('slhReconciliation.detail.postedCorrection.ack') }}
+        </FaCheckbox>
+      </div>
       <template #footer>
         <div class="flex flex-col gap-2 w-full sm:flex-row sm:justify-end">
           <FaButton type="button" variant="outline" class="w-full sm:w-auto" @click="completeOpen = false">
             {{ t('slhBill.cancel') }}
           </FaButton>
-          <FaButton type="button" class="w-full sm:w-auto" @click="confirmComplete">
+          <FaButton type="button" class="w-full sm:w-auto" :disabled="postedCorrectionAckRequired && !postedCorrectionAck" @click="confirmComplete">
             {{ t('slhReconciliation.detail.completeConfirm') }}
           </FaButton>
         </div>

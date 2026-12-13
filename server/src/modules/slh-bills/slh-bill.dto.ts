@@ -1,6 +1,6 @@
 import { ApiProperty, ApiPropertyOptional, OmitType } from '@nestjs/swagger'
 import { Type } from 'class-transformer'
-import { IsIn, IsInt, IsOptional, IsString, IsUUID, Matches, Max, Min } from 'class-validator'
+import { IsArray, IsIn, IsInt, IsOptional, IsString, IsUUID, Matches, Max, Min, ValidateNested } from 'class-validator'
 import { IsUnicodeCodePointLength } from '../auth/dto/unicode-code-point-length.validator'
 
 export enum SlhBillRateSourceDto { EMBEDDED = 'EMBEDDED', SYSTEM = 'SYSTEM', MANUAL = 'MANUAL' }
@@ -27,6 +27,7 @@ export enum SlhBillFindingKindDto {
   WEIGHT_PRECISION = 'WEIGHT_PRECISION',
   RATE_MISSING = 'RATE_MISSING',
   REMARK_NOTE = 'REMARK_NOTE',
+  CREDIT_LINE = 'CREDIT_LINE',
 }
 
 /** 复算与账单的出入项；同一份数据既用于账单级分组，也用于明细行的行内提示。 */
@@ -103,6 +104,54 @@ export class SlhBillMediaAssetDto {
   @ApiProperty({ format: 'uuid' }) @IsUUID('4') mediaAssetId!: string
 }
 
+/** 红字行与它的原账单行的关联关系；只出现在已入库的账单明细上。 */
+export class SlhBillLineLinkDto {
+  @ApiProperty({ format: 'uuid' }) billId!: string
+  @ApiProperty() billNo!: string
+  @ApiProperty({ format: 'uuid' }) lineId!: string
+  @ApiProperty() lineNumber!: number
+}
+
+export type SlhBillCreditCandidateStateDto =
+  | 'UNRECONCILED'
+  | 'NO_BACKFILL'
+  | 'BACKFILL_POSTED'
+  | 'BACKFILL_UNPOSTED'
+  | 'BLOCKED'
+
+/** 红字行可关联的原账单行候选；SAME_BILL 尚未入库，EXISTING 来自数据库。 */
+export class SlhBillCreditCandidateDto {
+  @ApiProperty({ enum: ['SAME_BILL', 'EXISTING'] }) source!: 'SAME_BILL' | 'EXISTING'
+  @ApiPropertyOptional({ format: 'uuid', nullable: true }) billId!: string | null
+  @ApiPropertyOptional({ type: 'string', nullable: true }) billNo!: string | null
+  @ApiPropertyOptional({ type: 'string', nullable: true }) billName!: string | null
+  @ApiPropertyOptional({ format: 'uuid', nullable: true }) lineId!: string | null
+  @ApiProperty() lineNumber!: number
+  @ApiPropertyOptional({ type: Number, nullable: true }) sourceRowNumber!: number | null
+  @ApiPropertyOptional({ type: 'string', nullable: true }) codAmountTwd!: string | null
+  @ApiPropertyOptional({ type: 'string', nullable: true }) payableAmountCny!: string | null
+  @ApiProperty() containerBatchNameText!: string
+  @ApiPropertyOptional({ type: 'string', nullable: true }) shippingMarkText!: string | null
+  @ApiProperty({ type: 'string' }) loadingDate!: string
+  @ApiProperty({ enum: ['UNRECONCILED', 'NO_BACKFILL', 'BACKFILL_POSTED', 'BACKFILL_UNPOSTED', 'BLOCKED'] })
+  state!: SlhBillCreditCandidateStateDto
+  @ApiPropertyOptional({ format: 'uuid', nullable: true }) settlementId!: string | null
+  @ApiProperty({ description: 'The original line was already posted with COD backfill; import requires an explicit acknowledgment.' })
+  requiresPostedReversalAck!: boolean
+  @ApiPropertyOptional({ type: 'string', nullable: true, description: 'Why this candidate cannot be linked; null when selectable.' })
+  blockedReason!: string | null
+}
+
+export class SlhBillCreditCorrectionInputDto {
+  @ApiProperty({ description: 'Line ordinal of the credit line inside the imported bill.' }) @IsInt() @Min(1) lineNumber!: number
+  @ApiPropertyOptional({ format: 'uuid', nullable: true, description: 'Original line of an existing bill; mutually exclusive with originalLineNumber.' })
+  @IsOptional() @IsUUID('4') originalLineId?: string | null
+  @ApiPropertyOptional({ type: Number, nullable: true, description: 'Original line inside the same imported bill; mutually exclusive with originalLineId.' })
+  @IsOptional() @Type(() => Number) @IsInt() @Min(1) originalLineNumber?: number | null
+  @ApiProperty({ maxLength: 500, description: 'Why the credit line exists; stored on the bill line and copied to the settlement.' })
+  @IsString() @IsUnicodeCodePointLength(1, 500) reason!: string
+}
+
 export class SlhBillImportCreateDto extends SlhBillMediaAssetDto {
   @ApiProperty({ maxLength: 200, description: 'Bill name shown in the list; unique among bills that are not superseded.' })
   @IsString() @IsUnicodeCodePointLength(1, 200) billName!: string
@@ -118,6 +167,10 @@ export class SlhBillImportCreateDto extends SlhBillMediaAssetDto {
   @IsOptional() @Type(() => Boolean) @IsIn([true, false]) duplicateAcknowledged?: boolean
   @ApiPropertyOptional({ default: false, description: 'Acknowledge remark charges that do not reconcile with the surcharge/NTD columns.' })
   @IsOptional() @Type(() => Boolean) @IsIn([true, false]) chargeDifferencesAcknowledged?: boolean
+  @ApiPropertyOptional({ type: [SlhBillCreditCorrectionInputDto], description: 'Exactly one correction per negative (credit) line.' })
+  @IsOptional() @IsArray() @ValidateNested({ each: true }) @Type(() => SlhBillCreditCorrectionInputDto) corrections?: SlhBillCreditCorrectionInputDto[]
+  @ApiPropertyOptional({ default: false, description: 'Acknowledge that a linked original line is already posted with COD backfill and its payment will be voided.' })
+  @IsOptional() @Type(() => Boolean) @IsIn([true, false]) postedCorrectionAcknowledged?: boolean
 }
 
 export class SlhBillLineChargeDto {
@@ -163,6 +216,10 @@ export class SlhBillLineDto {
   @ApiPropertyOptional({ type: 'string', nullable: true }) remark!: string | null
   @ApiProperty({ enum: SlhBillLineReconciliationStatusDto, description: 'Reconciliation state of this line; RECONCILED once it has been reconciled.' }) reconciliationStatus!: SlhBillLineReconciliationStatusDto
   @ApiProperty({ description: 'Whether the money for this line has been posted: posted early by "post reconciled lines", or posted by finishing the reconciliation batch. Independent from the reconciliation state.' }) posted!: boolean
+  @ApiProperty({ enum: ['NORMAL', 'CREDIT'], description: 'CREDIT when any of the four money columns is negative; such a line must link to an original bill line.' }) kind!: 'NORMAL' | 'CREDIT'
+  @ApiPropertyOptional({ type: () => SlhBillLineLinkDto, nullable: true, description: 'For a credit line: the original bill line it reverses.' }) correctionOf!: SlhBillLineLinkDto | null
+  @ApiPropertyOptional({ type: () => SlhBillLineLinkDto, nullable: true, description: 'For an original line: the credit line that reverses it.' }) correctedBy!: SlhBillLineLinkDto | null
+  @ApiPropertyOptional({ type: 'string', nullable: true }) correctionReason!: string | null
   @ApiProperty({ type: [SlhBillLineChargeDto] }) charges!: SlhBillLineChargeDto[]
 }
 
@@ -258,6 +315,8 @@ export class SlhBillPreviewLineDto extends SlhBillLineDto {
   /** 本行的差异与告警；账单级视图用的是同一份数据，只是不做行过滤。 */
   @ApiProperty({ type: [SlhBillFindingDto] }) findings!: SlhBillFindingDto[]
   @ApiProperty({ type: [String] }) errors!: string[]
+  @ApiPropertyOptional({ type: [SlhBillCreditCandidateDto], description: 'Original lines this credit line may reverse.' }) correctionCandidates!: SlhBillCreditCandidateDto[]
+  @ApiPropertyOptional({ type: () => SlhBillCreditCandidateDto, nullable: true, description: 'Suggested original when the candidates make it unambiguous.' }) correction!: SlhBillCreditCandidateDto | null
 }
 
 export class SlhBillTotalsDto {

@@ -1,10 +1,10 @@
-import type { SlhBillImportCreateDto, SlhBillImportPreviewDto, SlhBillPreviewLineDto } from '@/api/generated/types.gen'
+import type { SlhBillCreditCandidateDto, SlhBillImportCreateDto, SlhBillImportPreviewDto, SlhBillPreviewLineDto } from '@/api/generated/types.gen'
 import Decimal from 'decimal.js'
 import { countSlhBillFindings } from './comparison.logic'
 
 export type SlhBillImportPhase = 'upload' | 'parsing' | 'preview'
 export type SlhBillManualRateError = 'format' | 'required' | null
-export type SlhBillImportBlockReason = 'manualRateRequired' | 'manualRateFormat' | 'lineErrors' | 'duplicateUnresolved' | 'chargeDifferencesUnresolved' | null
+export type SlhBillImportBlockReason = 'manualRateRequired' | 'manualRateFormat' | 'lineErrors' | 'duplicateUnresolved' | 'chargeDifferencesUnresolved' | 'creditLinkRequired' | 'creditPostedUnacknowledged' | null
 /** 命中重复时用户的两种处理方式：并存导入，或取代原账单。 */
 export type SlhBillDuplicateResolution = 'acknowledge' | 'supersede'
 export type SlhBillImportKeyAction = 'mine' | 'keep' | 'drop'
@@ -33,8 +33,9 @@ export function needsSlhBillManualRate(preview: Pick<SlhBillImportPreviewDto, 'r
 
 /** 账单存在台币金额时才必须落一条汇率，没有台币金额的账单可以不带汇率入库。 */
 export function hasSlhBillTwdAmounts(preview: Pick<SlhBillImportPreviewDto, 'totals'>): boolean {
-  return new Decimal(preview.totals.codTotalAmountTwd).greaterThan(0)
-    || new Decimal(preview.totals.ntdSurchargeTotalAmountTwd).greaterThan(0)
+  // 红字账单的代收合计可能为负；是否落汇率只看是否非零，不看符号。
+  return !new Decimal(preview.totals.codTotalAmountTwd).isZero()
+    || !new Decimal(preview.totals.ntdSurchargeTotalAmountTwd).isZero()
 }
 
 /**
@@ -97,6 +98,8 @@ export function resolveSlhBillImportBlock(input: {
   manualRateError: SlhBillManualRateError
   duplicateResolution: SlhBillDuplicateResolution | undefined
   chargeDifferencesAcknowledged?: boolean
+  creditLinkRequired?: boolean
+  creditPostedUnacknowledged?: boolean
 }): SlhBillImportBlockReason {
   if (input.manualRateError === 'required') {
     return 'manualRateRequired'
@@ -107,6 +110,12 @@ export function resolveSlhBillImportBlock(input: {
   if (input.preview.lines.some(line => line.errors.length > 0)) {
     return 'lineErrors'
   }
+  if (input.creditLinkRequired === true) {
+    return 'creditLinkRequired'
+  }
+  if (input.creditPostedUnacknowledged === true) {
+    return 'creditPostedUnacknowledged'
+  }
   if (input.preview.duplicate !== null && input.preview.duplicate !== undefined && input.duplicateResolution === undefined) {
     return 'duplicateUnresolved'
   }
@@ -114,6 +123,100 @@ export function resolveSlhBillImportBlock(input: {
     return 'chargeDifferencesUnresolved'
   }
   return null
+}
+
+/** 红字行关联草稿：键为红字行 lineNumber，值为候选键与冲减原因。 */
+export interface SlhBillCreditSelection {
+  candidateKey: string
+  reason: string
+}
+
+export type SlhBillCreditDraft = Record<number, SlhBillCreditSelection>
+
+export function slhBillCreditCandidateKey(candidate: SlhBillCreditCandidateDto): string {
+  return candidate.source === 'SAME_BILL'
+    ? `SAME_BILL:${candidate.lineNumber}`
+    : `EXISTING:${candidate.lineId ?? ''}`
+}
+
+export function listSlhBillCreditLines(lines: readonly SlhBillPreviewLineDto[]): SlhBillPreviewLineDto[] {
+  return lines.filter(line => line.kind === 'CREDIT')
+}
+
+/**
+ * 预览到手时的默认关联：服务端只有一个可选候选时预选它；原因给出可编辑的默认文案。
+ * 多个候选时不预选，必须让人工确认是哪一行。
+ */
+export function createSlhBillCreditDraft(
+  lines: readonly SlhBillPreviewLineDto[],
+  defaultReason: (line: SlhBillPreviewLineDto, candidate: SlhBillCreditCandidateDto) => string,
+): SlhBillCreditDraft {
+  const draft: SlhBillCreditDraft = {}
+  for (const line of listSlhBillCreditLines(lines)) {
+    const suggested = line.correction ?? null
+    draft[line.lineNumber] = {
+      candidateKey: suggested === null ? '' : slhBillCreditCandidateKey(suggested),
+      reason: suggested === null ? '' : defaultReason(line, suggested),
+    }
+  }
+  return draft
+}
+
+function resolveSelectedCandidate(
+  line: SlhBillPreviewLineDto,
+  selection: SlhBillCreditSelection | undefined,
+): SlhBillCreditCandidateDto | null {
+  if (selection === undefined || selection.candidateKey === '') {
+    return null
+  }
+  return line.correctionCandidates?.find(candidate => slhBillCreditCandidateKey(candidate) === selection.candidateKey) ?? null
+}
+
+/** 红字行必须全部关联到可选原行；已入账原行需要额外确认。 */
+export function resolveSlhBillCreditBlock(
+  lines: readonly SlhBillPreviewLineDto[],
+  draft: SlhBillCreditDraft,
+  postedAck: boolean,
+): { linkRequired: boolean, postedUnacknowledged: boolean, postedAckNeeded: boolean } {
+  let linkRequired = false
+  let postedAckNeeded = false
+  let postedUnacknowledged = false
+  for (const line of listSlhBillCreditLines(lines)) {
+    const selection = draft[line.lineNumber]
+    const selected = resolveSelectedCandidate(line, selection)
+    if (selected === null || selected.blockedReason !== null || (selection?.reason.trim() ?? '') === '') {
+      linkRequired = true
+      continue
+    }
+    if (selected.requiresPostedReversalAck) {
+      postedAckNeeded = true
+      if (!postedAck) {
+        postedUnacknowledged = true
+      }
+    }
+  }
+  return { linkRequired, postedUnacknowledged, postedAckNeeded }
+}
+
+/** 转成服务端契约：同账单用 originalLineNumber，跨账单用 originalLineId。 */
+export function buildSlhBillCorrections(
+  lines: readonly SlhBillPreviewLineDto[],
+  draft: SlhBillCreditDraft,
+): NonNullable<SlhBillImportCreateDto['corrections']> {
+  return listSlhBillCreditLines(lines).flatMap((line) => {
+    const selection = draft[line.lineNumber]
+    const selected = resolveSelectedCandidate(line, selection)
+    if (selected === null) {
+      return []
+    }
+    return [{
+      lineNumber: line.lineNumber,
+      ...(selected.source === 'SAME_BILL'
+        ? { originalLineNumber: selected.lineNumber }
+        : { originalLineId: selected.lineId ?? undefined }),
+      reason: selection?.reason.trim() ?? '',
+    }]
+  })
 }
 
 /** 未手填时不发送该字段，让服务端冻结系统汇率并把来源记为 SYSTEM。 */
@@ -125,6 +228,8 @@ export function buildSlhBillImportPayload(input: {
   duplicateResolution: SlhBillDuplicateResolution | undefined
   chargeDifferencesAcknowledged?: boolean
   supersedesBillId?: SlhBillImportCreateDto['supersedesBillId']
+  corrections?: SlhBillImportCreateDto['corrections']
+  postedCorrectionAcknowledged?: boolean
 }): SlhBillImportCreateDto {
   return {
     mediaAssetId: input.mediaAssetId,
@@ -135,6 +240,8 @@ export function buildSlhBillImportPayload(input: {
     // 并存与取代都算确认过重复；区别只在于是否把原账单标记为被取代。
     duplicateAcknowledged: input.duplicateResolution !== undefined,
     ...(input.chargeDifferencesAcknowledged ? { chargeDifferencesAcknowledged: true } : {}),
+    ...(input.corrections !== undefined && input.corrections.length > 0 ? { corrections: input.corrections } : {}),
+    ...(input.postedCorrectionAcknowledged ? { postedCorrectionAcknowledged: true } : {}),
     ...(input.duplicateResolution === 'supersede' && input.supersedesBillId !== undefined
       ? { supersedesBillId: input.supersedesBillId }
       : {}),

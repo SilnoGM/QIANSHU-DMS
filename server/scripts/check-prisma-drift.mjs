@@ -9,6 +9,17 @@ const serverRoot = resolve(scriptDirectory, '..')
 const SHADOW_DATABASE_NAME_PATTERN =
   /^qianshu_dms_shadow_[a-z0-9][a-z0-9_]{0,43}$/u
 
+/**
+ * 已登记的可选搜索索引：deploy/ops/performance-search/10-trgm-indexes.sql。
+ * 它们不在 migration 内（CREATE EXTENSION 需要更高权限），因此在漂移检查里按
+ * 「表 + 列」作为已知运维差异忽略；其它任何差异仍保持 fail-closed。
+ */
+const OPTIONAL_OPS_INDEX_COLUMNS = new Map([
+  ['purchase_order_parts', new Set(['shipping_mark_text'])],
+  ['purchase_orders', new Set(['order_no'])],
+  ['sales_orders', new Set(['customer_name', 'customer_phone', 'order_no'])],
+])
+
 function parsePostgreSqlTarget(value, label) {
   if (typeof value !== 'string' || value.trim() === '') {
     throw new Error(`${label} is required`)
@@ -82,9 +93,52 @@ export function buildPrismaDiffArguments() {
 }
 
 /**
- * 不解析、不改写 Prisma 输出和退出码：0 表示无 drift，1 表示执行错误，2 表示存在 drift。
- * 这样 raw operator class 等物理结构由 migration history 还原后直接参与数据库同构比较，
- * 同时任何未知差异都会保持 fail-closed。
+ * Prisma 的 human-readable diff 只有 `[+] Added index on columns (列)` 这一层，
+ * 不带索引名；因此按「当前表 + 单列」匹配已登记的可选索引。只接受 `[+]`（目标库多出），
+ * 不接受 `[-]`（迁移有而目标库缺失），且至少要有命中，避免空输出被误当通过。
+ */
+export function isOnlyOptionalOpsIndexDrift(output) {
+  if (typeof output !== 'string' || output.trim() === '') {
+    return false
+  }
+
+  let currentTable = null
+  let sawOptionalIndex = false
+  for (const line of output.split(/\r?\n/u)) {
+    const changed = /^\s*\[\*\] Changed the `([^`]+)` table\s*$/u.exec(line)
+    if (changed !== null) {
+      currentTable = changed[1]
+      continue
+    }
+
+    const trimmed = line.trimStart()
+    if (!trimmed.startsWith('[')) {
+      continue
+    }
+
+    const addedIndex = /^\[\+\] Added index on columns \((.+)\)$/u.exec(trimmed)
+    const allowedColumns = currentTable === null
+      ? undefined
+      : OPTIONAL_OPS_INDEX_COLUMNS.get(currentTable)
+    if (addedIndex !== null && allowedColumns !== undefined) {
+      const columns = addedIndex[1].split(',').map(column => column.trim())
+      if (columns.length === 1 && allowedColumns.has(columns[0])) {
+        sawOptionalIndex = true
+        continue
+      }
+    }
+
+    // 其它任何差异（新增列、删除索引、未知表/列）都不在白名单内。
+    return false
+  }
+
+  return sawOptionalIndex
+}
+
+/**
+ * 0 表示无 drift，1 表示执行错误，2 表示存在 drift。
+ * 目标库多出且仅多出 deploy/ops/performance-search 里登记的 5 个可选索引时，
+ * 打印差异与说明后按 0 处理；其余任何差异原样透出并保持非零，绝不改写 Prisma 输出。
  */
 export function runPrismaDriftCheck({
   env = process.env,
@@ -98,7 +152,7 @@ export function runPrismaDriftCheck({
   const result = spawnSyncImpl('pnpm', buildPrismaDiffArguments(), {
     cwd: serverRoot,
     env,
-    stdio: 'inherit',
+    stdio: ['ignore', 'pipe', 'pipe'],
   })
 
   if (result.error) {
@@ -108,6 +162,25 @@ export function runPrismaDriftCheck({
     throw new Error('Prisma drift check ended without an exit status')
   }
 
+  const stdout = typeof result.stdout === 'string'
+    ? result.stdout
+    : result.stdout?.toString('utf8') ?? ''
+  const stderr = typeof result.stderr === 'string'
+    ? result.stderr
+    : result.stderr?.toString('utf8') ?? ''
+  const output = `${stdout}${stderr}`
+
+  if (result.status === 2 && isOnlyOptionalOpsIndexDrift(output)) {
+    process.stdout.write(output)
+    process.stdout.write(
+      '[drift-check] 已登记的可选搜索索引（deploy/ops/performance-search）不计入漂移。\n',
+    )
+    return 0
+  }
+
+  if (output !== '') {
+    process.stdout.write(output)
+  }
   return result.status
 }
 

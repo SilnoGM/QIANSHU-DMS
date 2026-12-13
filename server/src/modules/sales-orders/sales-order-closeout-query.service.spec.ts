@@ -238,6 +238,7 @@ describe('SalesOrderCloseoutQueryService', () => {
       ntdSurchargeCny: '1153.85',
       paymentFeeCny: '222.12',
       grossProfitCny: '17999.80',
+      grossMarginPercent: '56.73',
       purchaseCostIncomplete: true,
     })
   })
@@ -347,6 +348,19 @@ describe('SalesOrderCloseoutQueryService', () => {
       rateNote: 'NON_TWD_ORDER',
       rate: null,
       grossProfitCny: '0.00',
+      grossMarginPercent: null,
+    })
+  })
+
+  it('没有有效结算汇率时不折算利润，毛利率为空', async () => {
+    const { service } = createFixture({ settlements: [] })
+    const result = await service.get(SALES_ORDER_ID, ACTOR_ID)
+
+    expect(result.closeout).toMatchObject({
+      convertible: false,
+      rateNote: 'NO_SETTLEMENT_RATE',
+      rate: null,
+      grossMarginPercent: null,
     })
   })
 

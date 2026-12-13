@@ -17,6 +17,7 @@ export type SlhBillFindingKind =
   | 'WEIGHT_PRECISION'
   | 'RATE_MISSING'
   | 'REMARK_NOTE'
+  | 'CREDIT_LINE'
 
 export type SlhBillFindingSeverity = 'difference' | 'warning'
 

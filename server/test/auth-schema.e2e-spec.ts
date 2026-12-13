@@ -30,6 +30,7 @@ const MANAGEMENT_PERMISSION_CODES = [
   'exchange-rates:create',
   'exchange-rates:read',
   'exchange-rates:update',
+  'external-links:manage',
   'fund-accounts:create',
   'fund-accounts:manual-adjust',
   'fund-accounts:read',
@@ -131,6 +132,8 @@ const MANAGEMENT_PERMISSION_CODES = [
   'supplier-payment-profiles:read',
   'supplier-payment-profiles:update',
   'system-status:read',
+  'technicians:manage-all',
+  'technicians:manage-own',
   'users:assign-roles',
   'users:create',
   'users:disable',
@@ -151,6 +154,7 @@ const MANAGEMENT_PERMISSION_CODES = [
   'workbench:admin',
   'workbench:finance',
   'workbench:operations',
+  'workbench:operations-report',
   'workbench:purchase-transport',
 ] as const
 

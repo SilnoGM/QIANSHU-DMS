@@ -39,6 +39,7 @@ describe('workbench access permission migration', () => {
       'workbench:admin',
       'workbench:finance',
       'workbench:operations',
+      'workbench:operations-report',
       'workbench:purchase-transport',
     ])
     expect(MANAGEMENT_PERMISSION_CODES).toEqual(

@@ -11,9 +11,11 @@ import ComponentLibraryRoutes, {
   createRegionSelectorBrowserE2eRoutes,
   shouldEnableComponentLibrary,
 } from './modules/component.library'
+import { externalLinkViewerRoute } from './modules/external-link-viewer'
 import { financeLegacyRedirects } from './modules/finance-legacy-redirects'
 import { managementLegacyRedirects } from './modules/management-legacy-redirects'
 import NotificationCenter from './modules/notification.center'
+import { operationsReportWorkbench } from './modules/operations.report'
 import OperationsWorkbenchRoutes from './modules/operations.workbench'
 import ProductManagement from './modules/product.management'
 import ReleaseNotes from './modules/release.notes'
@@ -82,6 +84,47 @@ const systemRoutes: RouteRecordRaw[] = [
       },
       NotificationCenter,
       ReleaseNotes,
+      externalLinkViewerRoute,
+      {
+        path: 'community',
+        meta: {
+          title: '社群帖子',
+          menu: false,
+        },
+        children: [
+          {
+            path: '',
+            redirect: '/',
+          },
+          {
+            path: 'posts/new',
+            name: 'communityPostCreate',
+            component: () => import('@/views/community/post-editor.vue'),
+            meta: {
+              title: '新建帖子',
+              menu: false,
+            },
+          },
+          {
+            path: 'posts/:id/edit',
+            name: 'communityPostEdit',
+            component: () => import('@/views/community/post-editor.vue'),
+            meta: {
+              title: '编辑帖子',
+              menu: false,
+            },
+          },
+          {
+            path: 'posts/:id',
+            name: 'communityPostDetail',
+            component: () => import('@/views/community/post-detail.vue'),
+            meta: {
+              title: '贴文详情',
+              menu: false,
+            },
+          },
+        ],
+      },
     ],
   },
 ]
@@ -109,6 +152,9 @@ const asyncRoutes: RouteRecordMainRaw[] = [
       ...OperationsWorkbenchRoutes,
     ],
   },
+  // 报表工作台紧跟在运营工作台之后：既保证运营工作台仍是最左侧入口，
+  // 又让个人首页成为第二位的日常入口。
+  operationsReportWorkbench,
   financeWorkbench,
   purchaseTransportWorkbench,
   {

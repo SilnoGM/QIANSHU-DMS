@@ -452,6 +452,7 @@ export class SalesOrderCloseoutQueryService {
       ntdSurchargeCny: '0.00',
       paymentFeeCny: paymentFeeOnceCny,
       grossProfitCny: '0.00',
+      grossMarginPercent: null,
       purchaseCostIncomplete: purchases.costIncompleteShipmentCount > 0,
     }
     if (order.currencyCode !== 'TWD') {
@@ -478,6 +479,7 @@ export class SalesOrderCloseoutQueryService {
       revenueCny: profit.revenueCny,
       ntdSurchargeCny: profit.ntdSurchargeCny,
       grossProfitCny: profit.grossProfitCny,
+      grossMarginPercent: profit.grossMarginPercent,
     }
   }
 }

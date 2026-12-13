@@ -272,14 +272,23 @@ function close(): void {
                   </p>
                 </div>
                 <template v-if="data.closeout.convertible">
-                  <AmountDisplay
-                    :value="data.closeout.grossProfitCny"
-                    currency="CNY"
-                    :currencies="currencies"
-                    :show-code="false"
-                    class="mt-1 !text-3xl !font-semibold"
-                    :class="grossTone === 'positive' ? '!text-primary' : grossTone === 'negative' ? '!text-destructive' : ''"
-                  />
+                  <div class="mt-1 flex flex-wrap items-baseline">
+                    <AmountDisplay
+                      :value="data.closeout.grossProfitCny"
+                      currency="CNY"
+                      :currencies="currencies"
+                      :show-code="false"
+                      class="!text-3xl !font-semibold"
+                      :class="grossTone === 'positive' ? '!text-primary' : grossTone === 'negative' ? '!text-destructive' : ''"
+                    />
+                    <span
+                      v-if="data.closeout.grossMarginPercent"
+                      class="qs-type-body-medium whitespace-nowrap tabular-nums"
+                      :class="grossTone === 'positive' ? 'text-primary' : grossTone === 'negative' ? 'text-destructive' : 'text-muted-foreground'"
+                    >
+                      （毛利率 {{ data.closeout.grossMarginPercent }}%）
+                    </span>
+                  </div>
                   <p class="qs-type-meta flex flex-wrap gap-x-1.5 items-baseline">
                     <span>收入</span>
                     <AmountDisplay :value="data.closeout.revenueCny" currency="CNY" :currencies="currencies" :show-code="false" class="!text-xs" />

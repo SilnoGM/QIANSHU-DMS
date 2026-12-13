@@ -12,7 +12,7 @@ import {
   versionCategoryLabel,
   versionPrimaryCategory,
   versionSummary,
-} from '../../src/views/home/home.logic'
+} from '../../src/views/operations-report/personal-home/home.logic'
 
 test('首页台币金额按万/亿缩写，完整金额保留两位小数', () => {
   assert.equal(formatTwdAmount('500000.00'), 'NT$50万')

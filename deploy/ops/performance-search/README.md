@@ -46,4 +46,6 @@ psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f 90-rollback.sql
 - 2026-10-23：已在**本地 dev 库**执行并验证 5 个 trigram 索引存在；
   测试机与生产**尚未执行**，需在维护窗口由有权限账号运行。
 - 仓库的 Prisma schema 只包含 `purchase_order_parts` 的两个 B-tree 索引；
-  trigram 索引不进入 schema/drift gate，避免 CI 重放失败。
+  trigram 索引不进入 schema/migration，避免 CI 重放失败。
+- `prisma:drift:check` 已按「表 + 列」登记这 5 个可选索引：目标库仅多出它们时检查通过并打印说明，
+  其它任何差异仍然失败。2026-12-13 已按本脚本恢复本地 dev 库的 5 个索引并通过漂移检查。

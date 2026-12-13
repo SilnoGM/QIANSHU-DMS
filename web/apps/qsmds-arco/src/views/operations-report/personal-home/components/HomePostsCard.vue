@@ -32,15 +32,17 @@ const { t } = useI18n()
 
 const tabs = computed(() => [
   { value: 'ALL' as const, label: t('home.posts.all') },
+  { value: 'INDUSTRY_NEWS' as const, label: communityCategoryLabel('INDUSTRY_NEWS') },
   { value: 'EXPERIENCE' as const, label: communityCategoryLabel('EXPERIENCE') },
-  { value: 'DEAL_WIN' as const, label: communityCategoryLabel('DEAL_WIN') },
   { value: 'TIPS' as const, label: communityCategoryLabel('TIPS') },
+  { value: 'CHATTER' as const, label: communityCategoryLabel('CHATTER') },
 ])
 
 const categoryTone: Record<CommunityCategory, string> = {
+  INDUSTRY_NEWS: 'bg-violet-500/10 text-violet-700 dark:text-violet-300',
   EXPERIENCE: 'bg-primary/10 text-primary',
-  DEAL_WIN: 'bg-amber-500/10 text-amber-700 dark:text-amber-300',
   TIPS: 'bg-sky-500/10 text-sky-700 dark:text-sky-300',
+  CHATTER: 'bg-rose-500/10 text-rose-700 dark:text-rose-300',
 }
 </script>
 

@@ -23,6 +23,7 @@ const { t } = useI18n()
 // 移动端窄栏只放短名；桌面端继续使用完整标题。这里按顶层标题映射 i18n 短名，避免写死中文。
 const MOBILE_MENU_TITLE_KEYS: Record<string, string> = {
   '千树运营工作台': 'workbench.mobile.operations',
+  '千树运营报表': 'workbench.mobile.report',
   'workbench.finance': 'workbench.mobile.finance',
   'workbench.purchaseTransport': 'workbench.mobile.purchaseTransport',
   '管理员工作台': 'workbench.mobile.admin',

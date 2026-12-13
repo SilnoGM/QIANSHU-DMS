@@ -277,6 +277,11 @@ enum AuditEventType {
   COMMUNITY_POST_DELETED
   COMMUNITY_POST_HIDDEN
   COMMUNITY_POST_RESTORED
+  COMMUNITY_POST_UPDATED
+  COMMUNITY_POST_FEATURED
+  COMMUNITY_POST_UNFEATURED
+  COMMUNITY_COMMENT_CREATED
+  COMMUNITY_COMMENT_DELETED
   /// 海快出货登记、账单导入、关联、结算与撤销。追加在末尾与数据库枚举顺序一致。
   SEA_EXPRESS_DISPATCHED
   SEA_EXPRESS_VOIDED
@@ -300,6 +305,13 @@ enum AuditEventType {
   SALES_RECEIPT_VOUCHER_SKIPPED
   /// 表外收款待确认退回待发群：清除发群/过流程证据并重新排队。追加在末尾。
   SALES_RECEIPT_VOUCHER_REOPENED
+  /// 首页常用外链与师傅名录。追加在末尾与数据库枚举顺序一致。
+  EXTERNAL_LINK_CREATED
+  EXTERNAL_LINK_UPDATED
+  EXTERNAL_LINK_DELETED
+  TECHNICIAN_CREATED
+  TECHNICIAN_UPDATED
+  TECHNICIAN_DELETED
 
   @@map("audit_event_type")
 }
@@ -864,9 +876,10 @@ enum AnnouncementTheme {
 }
 
 enum CommunityPostCategory {
+  INDUSTRY_NEWS
   EXPERIENCE
-  DEAL_WIN
   TIPS
+  CHATTER
 
   @@map("community_post_category")
 }
@@ -878,6 +891,21 @@ enum CommunityPostStatus {
   DELETED
 
   @@map("community_post_status")
+}
+
+enum CommunityCommentStatus {
+  PUBLISHED
+  DELETED
+
+  @@map("community_comment_status")
+}
+
+/// 首页师傅名录的两类独立名单；同一个人可以同时出现在两个名单。
+enum TechnicianKind {
+  REPAIR
+  FORKLIFT
+
+  @@map("technician_kind")
 }
 
 model User {
@@ -1022,6 +1050,14 @@ model User {
   communityPostsAuthored            CommunityPost[]               @relation("CommunityPostAuthor")
   communityPostsHidden              CommunityPost[]               @relation("CommunityPostHiddenBy")
   communityPostsDeleted             CommunityPost[]               @relation("CommunityPostDeletedBy")
+  communityCommentsAuthored         CommunityComment[]            @relation("CommunityCommentAuthor")
+  communityCommentsDeleted          CommunityComment[]            @relation("CommunityCommentDeletedBy")
+  communityPostLikes                CommunityPostLike[]           @relation("CommunityPostLikeUser")
+  communityPostViews                CommunityPostView[]           @relation("CommunityPostViewUser")
+  externalLinksCreated              ExternalLink[]      @relation("ExternalLinkCreatedBy")
+  externalLinksUpdated              ExternalLink[]      @relation("ExternalLinkUpdatedBy")
+  techniciansCreated                TechnicianContact[] @relation("TechnicianCreatedBy")
+  techniciansUpdated                TechnicianContact[] @relation("TechnicianUpdatedBy")
 
   @@index([status], map: "users_status_idx")
   @@map("users")
@@ -1195,6 +1231,9 @@ model Region {
   salesOrdersAsCountryRegion SalesOrder[] @relation("SalesOrderCountryRegion")
   salesOrdersAsProvinceState SalesOrder[] @relation("SalesOrderProvinceState")
   salesOrdersAsCity          SalesOrder[] @relation("SalesOrderCity")
+  techniciansAsAreaCountryRegion TechnicianContact[] @relation("TechnicianAreaCountryRegion")
+  techniciansAsAreaProvinceState TechnicianContact[] @relation("TechnicianAreaProvinceState")
+  techniciansAsAreaCity          TechnicianContact[] @relation("TechnicianAreaCity")
 
   @@unique([parentId, normalizedName], map: "regions_parent_id_normalized_name_key")
   @@index([parentId, sortOrder, normalizedName, id], map: "regions_parent_id_sort_order_name_id_idx")
@@ -1441,6 +1480,8 @@ model MediaAsset {
   advertisingRechargeQr AdvertisingRechargeRequest[] @relation("AdvertisingRechargeQr")
   advertisingRechargePaymentProofs AdvertisingRechargeRequest[] @relation("AdvertisingRechargeProof")
   avatarProfile UserProfile? @relation("UserProfileAvatar")
+  technicianProfileImage TechnicianContact? @relation("TechnicianProfileImage")
+  communityPostImages CommunityPostImage[] @relation("CommunityPostImageAsset")
   notificationMedia NotificationMedia[] @relation("NotificationMediaAsset")
   notificationEventChannelMessageMedia NotificationEventChannelMessageMedia[] @relation("NotificationEventChannelMessageMediaAsset")
   notificationRenderedMessageMedia NotificationRenderedMessageMedia[] @relation("NotificationRenderedMessageMediaAsset")
@@ -1548,6 +1589,12 @@ model SalesOrder {
   shipmentLoadGroups       ShipmentLoadGroup[]
   purchaseChainCorrections PurchaseChainCorrection[]
   terminationReversals     SalesOrderTerminationReversal[] @relation("SalesOrderTerminationReversal")
+  reconciliationSettlements  SlhReconciliationSettlement[]
+  reconciliationIssues       SlhReconciliationIssue[]
+  slhSeaExpressRows          SlhSeaExpressRow[]
+  youjiSeaExpressRows        YoujiSeaExpressRow[]
+  slhSeaExpressSettlements   SlhSeaExpressSettlement[]
+  youjiSeaExpressSettlements YoujiSeaExpressSettlement[]
 
   @@index([orderDate(sort: Desc), id(sort: Desc)], map: "sales_orders_order_date_id_idx")
   @@index([orderStatus, fulfillmentStatus, paymentStatus, orderDate(sort: Desc), id(sort: Desc)], map: "sales_orders_statuses_order_date_id_idx")
@@ -1555,12 +1602,6 @@ model SalesOrder {
   @@index([currencyCode, orderStatus, customerProvinceStateId, orderDate(sort: Desc), id(sort: Desc)], map: "sales_orders_currency_province_date_idx")
   @@index([currencyCode, orderStatus, customerCityId, orderDate(sort: Desc), id(sort: Desc)], map: "sales_orders_currency_city_date_idx")
   @@index([issuerUserId, orderDate(sort: Desc), id(sort: Desc)], map: "sales_orders_issuer_order_date_id_idx")
-  reconciliationSettlements SlhReconciliationSettlement[]
-  reconciliationIssues SlhReconciliationIssue[]
-  slhSeaExpressRows SlhSeaExpressRow[]
-  youjiSeaExpressRows YoujiSeaExpressRow[]
-  slhSeaExpressSettlements SlhSeaExpressSettlement[]
-  youjiSeaExpressSettlements YoujiSeaExpressSettlement[]
   @@map("sales_orders")
 }
 
@@ -1613,6 +1654,8 @@ model SalesOrderPayment {
   exchangeRateCapturedAt DateTime? @map("exchange_rate_captured_at") @db.Timestamptz(6)
   /// 代收回填的溯源锚点：非空时唯一指向产生这笔收款的结算记录；其余来源恒为空。
   slhReconciliationSettlementId String? @unique(map: "sales_order_payments_reconciliation_settlement_key") @map("slh_reconciliation_settlement_id") @db.Uuid
+  /// 已入账冲正锚点：COD 回填收款被红字行作废时，指向红字行的结算记录；资金冲正由该结算完成。
+  correctionSettlementId String? @unique(map: "sales_order_payments_correction_settlement_key") @map("correction_settlement_id") @db.Uuid
   /// 海快代收回填锚点：与海运锚点互斥，最多一个非空。
   slhSeaExpressSettlementId String? @unique(map: "sales_order_payments_slh_sea_express_settlement_key") @map("slh_sea_express_settlement_id") @db.Uuid
   youjiSeaExpressSettlementId String? @unique(map: "sales_order_payments_youji_sea_express_settlement_key") @map("youji_sea_express_settlement_id") @db.Uuid
@@ -1620,6 +1663,7 @@ model SalesOrderPayment {
   fundReversalBatch FundPostingBatch? @relation("ReceiptReversalBatch", fields: [fundReversalBatchId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   exchangeRate ExchangeRate? @relation(fields: [exchangeRateId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   slhReconciliationSettlement SlhReconciliationSettlement? @relation("SlhReconciliationSettlementPayments", fields: [slhReconciliationSettlementId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  correctionSettlement SlhReconciliationSettlement? @relation("SlhReconciliationSettlementCorrectionPayments", fields: [correctionSettlementId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   slhSeaExpressSettlement SlhSeaExpressSettlement? @relation("SlhSeaExpressSettlementPayments", fields: [slhSeaExpressSettlementId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   youjiSeaExpressSettlement YoujiSeaExpressSettlement? @relation("YoujiSeaExpressSettlementPayments", fields: [youjiSeaExpressSettlementId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   receiptRequest SalesReceiptRequest?
@@ -1749,13 +1793,13 @@ model PurchaseOrder {
   amountRevisions PurchaseOrderAmountRevision[]
   shipmentLoadGroups ShipmentLoadGroup[]
   purchaseChainCorrections PurchaseChainCorrectionOrder[]
+  reconciliationSettlements SlhReconciliationSettlement[]
 
   @@index([orderDate(sort: Desc), id(sort: Desc)], map: "purchase_orders_order_date_id_idx")
   @@index([orderStatus, fulfillmentStatus, paymentStatus, orderDate(sort: Desc), id(sort: Desc)], map: "purchase_orders_statuses_order_date_id_idx")
   @@index([salesOrderId, orderDate(sort: Desc), id(sort: Desc)], map: "purchase_orders_sales_order_date_id_idx")
   @@index([supplierValue, orderDate(sort: Desc), id(sort: Desc)], map: "purchase_orders_supplier_date_id_idx")
   @@index([customSupplierName, orderDate(sort: Desc), id(sort: Desc)], map: "purchase_orders_custom_supplier_date_id_idx")
-  reconciliationSettlements SlhReconciliationSettlement[]
   @@map("purchase_orders")
 }
 
@@ -2304,7 +2348,6 @@ model AdAccountSpendDaily {
   @@map("ad_account_spend_daily")
 }
 
-
 model PurchaseOrderPayable {
   voucherUploads MediaAsset[] @relation("PurchasePayableVoucherUpload")
   id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
@@ -2321,6 +2364,7 @@ model PurchaseOrderPayable {
   owner User? @relation("PurchasePayableOwner", fields: [ownerUserId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   createdBy User @relation("PurchasePayableCreatedBy", fields: [createdByUserId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   payments PurchaseOrderPayment[]
+
   @@unique([purchaseOrderId, paymentType], map: "purchase_order_payables_order_type_key")
   @@map("purchase_order_payables")
 }
@@ -2402,6 +2446,7 @@ model PaymentRecipientProfile {
   updatedBy User @relation("PaymentRecipientProfileUpdater", fields: [updatedByUserId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   purchaseOrder PurchaseOrder? @relation(fields: [purchaseOrderId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   accounts PaymentRecipientAccount[]
+
   @@map("payment_recipient_profiles")
 }
 
@@ -2419,6 +2464,7 @@ model PaymentRecipientAccount {
   updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
   profile PaymentRecipientProfile @relation(fields: [profileId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   qrMediaAsset MediaAsset? @relation(fields: [qrMediaAssetId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
   @@unique([profileId, paymentMethod], map: "payment_recipient_accounts_profile_method_key")
   @@index([qrMediaAssetId], map: "payment_recipient_accounts_qr_asset_idx")
   @@map("payment_recipient_accounts")
@@ -3093,9 +3139,8 @@ model PackagingCostRequest {
   paymentRemark String? @map("payment_remark") @db.VarChar(500)
   paymentFingerprintHash Bytes? @map("payment_fingerprint_hash") @db.ByteA
 
-  @@index([recipientQrMediaAssetId], map: "packaging_cost_requests_recipient_qr_idx")
-
   @@unique([submittedByUserId, idempotencyKeyHash], map: "packaging_cost_requests_submitter_idempotency_key")
+  @@index([recipientQrMediaAssetId], map: "packaging_cost_requests_recipient_qr_idx")
   @@index([status, submittedAt(sort: Desc), id(sort: Desc)], map: "packaging_cost_requests_status_submitted_idx")
   @@index([shipmentId, submittedAt(sort: Desc), id(sort: Desc)], map: "packaging_cost_requests_shipment_submitted_idx")
   @@map("packaging_cost_requests")
@@ -3103,8 +3148,8 @@ model PackagingCostRequest {
 
 model ContainerBatch {
   id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  containerBatchNo String @map("container_batch_no") @unique(map: "container_batches_number_key") @db.VarChar(64)
-  numberingIssuanceId String @map("numbering_issuance_id") @unique(map: "container_batches_issuance_key") @db.Uuid
+  containerBatchNo          String                        @unique(map: "container_batches_number_key") @map("container_batch_no") @db.VarChar(64)
+  numberingIssuanceId       String                        @unique(map: "container_batches_issuance_key") @map("numbering_issuance_id") @db.Uuid
   containerBatchName String @map("container_batch_name") @db.VarChar(128)
   loadingDate DateTime @map("loading_date") @db.Date
   sequenceInDay Int @map("sequence_in_day")
@@ -3116,19 +3161,20 @@ model ContainerBatch {
   creationPayloadHash String @map("creation_payload_hash") @db.Char(64)
   createdById String @map("created_by_id") @db.Uuid
   updatedById String @map("updated_by_id") @db.Uuid
-  createdAt DateTime @map("created_at") @default(now()) @db.Timestamptz(6)
-  updatedAt DateTime @map("updated_at") @default(now()) @updatedAt @db.Timestamptz(6)
+  createdAt                 DateTime                      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt                 DateTime                      @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
   createdBy User @relation("ContainerBatchCreatedBy", fields: [createdById], references: [id], onDelete: Restrict, onUpdate: Restrict)
   updatedBy User @relation("ContainerBatchUpdatedBy", fields: [updatedById], references: [id], onDelete: Restrict, onUpdate: Restrict)
   numberingIssuance NumberingIssuance @relation(fields: [numberingIssuanceId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   sourceFile MediaAsset? @relation(fields: [sourceFileId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   items ContainerLoadingItem[]
   slhBillLines SlhBillLine[]
+  reconciliationSettlements SlhReconciliationSettlement[]
+
   @@unique([warehouseValue, loadingDate, sequenceInDay], map: "container_batches_warehouse_date_sequence_key")
   @@unique([createdById, creationRequestKey], map: "container_batches_actor_request_key")
   @@index([loadingDate(sort: Desc), id(sort: Desc)], map: "container_batches_date_id_idx")
   @@index([sourceFileId], map: "container_batches_source_file_idx")
-  reconciliationSettlements SlhReconciliationSettlement[]
   @@map("container_batches")
 }
 
@@ -3166,19 +3212,20 @@ model ContainerLoadingItem {
   version Int @default(1)
   createdById String @map("created_by_id") @db.Uuid
   updatedById String @map("updated_by_id") @db.Uuid
-  createdAt DateTime @map("created_at") @default(now()) @db.Timestamptz(6)
-  updatedAt DateTime @map("updated_at") @default(now()) @updatedAt @db.Timestamptz(6)
+  createdAt                 DateTime                      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt                 DateTime                      @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
   createdBy User @relation("ContainerLoadingItemCreatedBy", fields: [createdById], references: [id], onDelete: Restrict, onUpdate: Restrict)
   updatedBy User @relation("ContainerLoadingItemUpdatedBy", fields: [updatedById], references: [id], onDelete: Restrict, onUpdate: Restrict)
   containerBatch ContainerBatch @relation(fields: [containerBatchId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   shipment PurchaseOrderPart? @relation(fields: [shipmentId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   reconciliationBatchLines SlhReconciliationBatchLine[]
   reconciliationIssues SlhReconciliationIssue[]
+  reconciliationSettlements SlhReconciliationSettlement[]
+
   @@unique([containerBatchId, lineNumber], map: "container_loading_items_batch_line_key")
   @@unique([containerBatchId, creationRequestKey], map: "container_loading_items_batch_request_key")
   @@index([shipmentId], map: "container_loading_items_shipment_idx")
   @@index([oceanShippingMarkText], map: "container_loading_items_ocean_mark_idx")
-  reconciliationSettlements SlhReconciliationSettlement[]
   @@map("container_loading_items")
 }
 
@@ -3242,6 +3289,7 @@ model ShipmentLoadGroupMember {
 enum ContainerLoadingItemChangeKind {
   RECIPIENT
   COD
+
   @@map("container_loading_item_change_kind")
 }
 
@@ -3258,11 +3306,12 @@ model ContainerLoadingItemChange {
   requestKey String @map("request_key") @db.Uuid
   payloadHash String @map("payload_hash") @db.Char(64)
   actorUserId String @map("actor_user_id") @db.Uuid
-  createdAt DateTime @map("created_at") @default(now()) @db.Timestamptz(6)
+  createdAt        DateTime                       @default(now()) @map("created_at") @db.Timestamptz(6)
   loadingItem ContainerLoadingItem @relation(fields: [loadingItemId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   reversesChange ContainerLoadingItemChange? @relation("ContainerLoadingItemChangeReversal", fields: [reversesChangeId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   reversedBy ContainerLoadingItemChange? @relation("ContainerLoadingItemChangeReversal")
   actor User @relation(fields: [actorUserId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
   @@unique([actorUserId, requestKey], map: "container_loading_item_changes_actor_request_key")
   @@index([loadingItemId, createdAt], map: "container_loading_item_changes_item_created_idx")
   @@map("container_loading_item_changes")
@@ -3318,8 +3367,8 @@ enum SlhBillLineMatchSource {
 /// 顺联航每月对账单。外部单据的结构化留痕，只被引用，不回写我方业务数据。
 model SlhBill {
   id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  slhBillNo String @map("slh_bill_no") @unique(map: "slh_bills_number_key") @db.VarChar(64)
-  numberingIssuanceId String @map("numbering_issuance_id") @unique(map: "slh_bills_issuance_key") @db.Uuid
+  slhBillNo                             String             @unique(map: "slh_bills_number_key") @map("slh_bill_no") @db.VarChar(64)
+  numberingIssuanceId                   String             @unique(map: "slh_bills_issuance_key") @map("numbering_issuance_id") @db.Uuid
   /// 归档信息由入库确认弹窗填写。名称必填，其唯一性只约束未被取代的账单，
   /// 用部分唯一索引实现（Prisma schema 表达不了 WHERE，因此只存在于迁移里）。
   billName String @map("bill_name") @db.VarChar(200)
@@ -3364,8 +3413,8 @@ model SlhBill {
   importPayloadHash Bytes @map("import_payload_hash") @db.ByteA
   createdById String @map("created_by_id") @db.Uuid
   updatedById String @map("updated_by_id") @db.Uuid
-  createdAt DateTime @map("created_at") @default(now()) @db.Timestamptz(6)
-  updatedAt DateTime @map("updated_at") @default(now()) @updatedAt @db.Timestamptz(6)
+  createdAt                             DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt                             DateTime           @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   numberingIssuance NumberingIssuance @relation(fields: [numberingIssuanceId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   sourceFile MediaAsset @relation(fields: [sourceFileId], references: [id], onDelete: Restrict, onUpdate: Restrict)
@@ -3426,7 +3475,10 @@ model SlhBillLine {
   sourceData Json @map("source_data") @db.JsonB
   /// 明细行的对账时刻；为空即未对账。账单级三态由本列汇总派生，不另存列。
   reconciledAt DateTime? @map("reconciled_at") @db.Timestamptz(6)
-  createdAt DateTime @map("created_at") @default(now()) @db.Timestamptz(6)
+  /// 红字冲减：四列任一为负时必填，指向被冲减的原账单行；原行不得再被其它红字行引用。
+  correctionOfLineId String? @unique(map: "slh_bill_lines_correction_of_line_id_key") @map("correction_of_line_id") @db.Uuid
+  correctionReason String? @map("correction_reason") @db.VarChar(500)
+  createdAt                 DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
 
   bill SlhBill @relation(fields: [billId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   containerBatch ContainerBatch? @relation(fields: [containerBatchId], references: [id], onDelete: Restrict, onUpdate: Restrict)
@@ -3434,6 +3486,8 @@ model SlhBillLine {
   reconciliationSettlements SlhReconciliationSettlement[]
   reconciliationBatchLines SlhReconciliationBatchLine[]
   reconciliationIssues SlhReconciliationIssue[]
+  correctionOf SlhBillLine? @relation("SlhBillLineCorrection", fields: [correctionOfLineId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  correctedBy SlhBillLine? @relation("SlhBillLineCorrection")
 
   @@unique([billId, lineNumber], map: "slh_bill_lines_bill_line_key")
   @@index([containerBatchId], map: "slh_bill_lines_container_batch_idx")
@@ -3449,7 +3503,7 @@ model SlhBillLineCharge {
   amount Decimal @db.Decimal(30, 2)
   pricingBasis SlhBillPricingBasis? @map("pricing_basis")
   sourceRemarkText String? @map("source_remark_text") @db.VarChar(2000)
-  createdAt DateTime @map("created_at") @default(now()) @db.Timestamptz(6)
+  createdAt        DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
 
   line SlhBillLine @relation(fields: [lineId], references: [id], onDelete: Restrict, onUpdate: Restrict)
 
@@ -3461,8 +3515,8 @@ model SlhBillLineCharge {
 /// 状态不落列：completed_at 为空即进行中；批次进度只由成员行自己的核对时刻统计。
 model SlhReconciliationBatch {
   id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  batchNo String @map("batch_no") @unique(map: "slh_reconciliation_batches_number_key") @db.VarChar(64)
-  numberingIssuanceId String @map("numbering_issuance_id") @unique(map: "slh_reconciliation_batches_issuance_key") @db.Uuid
+  batchNo                String    @unique(map: "slh_reconciliation_batches_number_key") @map("batch_no") @db.VarChar(64)
+  numberingIssuanceId    String    @unique(map: "slh_reconciliation_batches_issuance_key") @map("numbering_issuance_id") @db.Uuid
   billId String @map("bill_id") @db.Uuid
   completedAt DateTime? @map("completed_at") @db.Timestamptz(6)
   completedById String? @map("completed_by_id") @db.Uuid
@@ -3471,8 +3525,8 @@ model SlhReconciliationBatch {
   version Int @default(1)
   createdById String @map("created_by_id") @db.Uuid
   updatedById String @map("updated_by_id") @db.Uuid
-  createdAt DateTime @map("created_at") @default(now()) @db.Timestamptz(6)
-  updatedAt DateTime @map("updated_at") @default(now()) @updatedAt @db.Timestamptz(6)
+  createdAt              DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt              DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   bill SlhBill @relation(fields: [billId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   numberingIssuance NumberingIssuance @relation(fields: [numberingIssuanceId], references: [id], onDelete: Restrict, onUpdate: Restrict)
@@ -3502,21 +3556,21 @@ model SlhReconciliationBatchLine {
   /// 已通过「入账已核对项」完成资金入账与 COD 回填的时刻；入账后该行不可再撤销或修正。
   fundPostedAt DateTime? @map("fund_posted_at") @db.Timestamptz(6)
   fundPostedById String? @map("fund_posted_by_id") @db.Uuid
-  createdAt DateTime @map("created_at") @default(now()) @db.Timestamptz(6)
+  createdAt            DateTime               @default(now()) @map("created_at") @db.Timestamptz(6)
 
   batch SlhReconciliationBatch @relation(fields: [batchId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   line SlhBillLine @relation(fields: [lineId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   matchedLoadingItem ContainerLoadingItem @relation(fields: [matchedLoadingItemId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   reconciledBy User? @relation("SlhReconciliationBatchLineReconciledBy", fields: [reconciledById], references: [id], onDelete: Restrict, onUpdate: Restrict)
   fundPostedBy User? @relation("SlhReconciliationBatchLineFundPostedBy", fields: [fundPostedById], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  settlements        SlhReconciliationSettlement[]
+  issues             SlhReconciliationIssue[]
 
   @@unique([batchId, lineId], map: "slh_reconciliation_batch_lines_batch_line_key")
   @@index([lineId], map: "slh_reconciliation_batch_lines_line_idx")
   @@index([matchedLoadingItemId], map: "slh_reconciliation_batch_lines_loading_item_idx")
   @@index([batchId, reconciledAt], map: "slh_reconciliation_batch_lines_batch_reconciled_idx")
   @@index([batchId, fundPostedAt], map: "slh_reconciliation_batch_lines_batch_fund_posted_idx")
-  settlements SlhReconciliationSettlement[]
-  issues SlhReconciliationIssue[]
   @@map("slh_reconciliation_batch_lines")
 }
 
@@ -3535,6 +3589,14 @@ enum SlhReconciliationSettlementOrigin {
   AUTO
 
   @@map("slh_reconciliation_settlement_origin")
+}
+
+/// 代收是否生成销售收款回填：红字行与其原行必须 NO_BACKFILL，其余行只允许 BACKFILL。
+enum SlhCodBackfillPolicy {
+  BACKFILL
+  NO_BACKFILL
+
+  @@map("slh_cod_backfill_policy")
 }
 
 /// 对账结算结果：每次「确认结算」写入一条完整快照，同一成员行的后续结果会取代前一条。
@@ -3573,12 +3635,15 @@ model SlhReconciliationSettlement {
   salesCurrency String @map("sales_currency") @db.Char(3)
   paymentFeeAmountCny Decimal? @map("payment_fee_amount_cny") @db.Decimal(30, 2)
   paymentFeeCurrency String @map("payment_fee_currency") @db.Char(3)
+  /// 代收不回填时仍照常入资金账；策略由账单行链接强制派生。
+  codBackfillPolicy SlhCodBackfillPolicy @default(BACKFILL) @map("cod_backfill_policy")
+  codBackfillReason String? @map("cod_backfill_reason") @db.VarChar(500)
   allocationSnapshot Json? @map("allocation_snapshot") @db.JsonB
   requestKeyHash Bytes @map("request_key_hash") @db.ByteA
   payloadHash Bytes @map("payload_hash") @db.ByteA
   createdById String @map("created_by_id") @db.Uuid
-  createdAt DateTime @map("created_at") @default(now()) @db.Timestamptz(6)
-  updatedAt DateTime @map("updated_at") @default(now()) @updatedAt @db.Timestamptz(6)
+  createdAt                 DateTime                          @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt                 DateTime                          @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   batch SlhReconciliationBatch @relation(fields: [batchId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   batchLine SlhReconciliationBatchLine @relation(fields: [batchLineId], references: [id], onDelete: Restrict, onUpdate: Restrict)
@@ -3591,6 +3656,8 @@ model SlhReconciliationSettlement {
   createdBy User @relation("SlhReconciliationSettlementCreatedBy", fields: [createdById], references: [id], onDelete: Restrict, onUpdate: Restrict)
   /// 由本结算记录回填产生的销售收款（0..1）。
   payments SalesOrderPayment[] @relation("SlhReconciliationSettlementPayments")
+  /// 以本结算记录作为冲正依据被作废的 COD 回填收款（0..1）。
+  correctionPayments SalesOrderPayment[] @relation("SlhReconciliationSettlementCorrectionPayments")
   /// 由本结算关闭的对账问题单（重新核对后自动解决）。
   resolvedIssues SlhReconciliationIssue[]
 
@@ -3699,8 +3766,8 @@ enum InvoiceRequestAction {
 /// 发票字号（字轨号码）不记录，票面证据只有一张照片。
 model InvoiceRequest {
   id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  invoiceNo String @map("invoice_no") @unique(map: "invoice_requests_number_key") @db.VarChar(64)
-  numberingIssuanceId String @map("numbering_issuance_id") @unique(map: "invoice_requests_issuance_key") @db.Uuid
+  invoiceNo                   String               @unique(map: "invoice_requests_number_key") @map("invoice_no") @db.VarChar(64)
+  numberingIssuanceId         String               @unique(map: "invoice_requests_issuance_key") @map("numbering_issuance_id") @db.Uuid
   status InvoiceRequestStatus @default(PENDING_REVIEW)
   buyerName String @map("buyer_name") @db.VarChar(200)
   buyerTaxId String @map("buyer_tax_id") @db.VarChar(8)
@@ -3717,7 +3784,7 @@ model InvoiceRequest {
   notifiedByUserId String? @map("notified_by_user_id") @db.Uuid
   returnedAt DateTime? @map("returned_at") @db.Timestamptz(6)
   returnedByUserId String? @map("returned_by_user_id") @db.Uuid
-  documentMediaAssetId String? @map("document_media_asset_id") @unique(map: "invoice_requests_document_asset_key") @db.Uuid
+  documentMediaAssetId        String?              @unique(map: "invoice_requests_document_asset_key") @map("document_media_asset_id") @db.Uuid
   documentUploadedAt DateTime? @map("document_uploaded_at") @db.Timestamptz(6)
   documentUploadedByUserId String? @map("document_uploaded_by_user_id") @db.Uuid
   settledAt DateTime? @map("settled_at") @db.Timestamptz(6)
@@ -3736,8 +3803,8 @@ model InvoiceRequest {
   createdById String @map("created_by_id") @db.Uuid
   /// 代导入人：为空即本人提交；非空表示由特权账号代 createdById 建立，两者不得相同。
   submittedOnBehalfByUserId String? @map("submitted_on_behalf_by_user_id") @db.Uuid
-  createdAt DateTime @map("created_at") @default(now()) @db.Timestamptz(6)
-  updatedAt DateTime @map("updated_at") @default(now()) @updatedAt @db.Timestamptz(6)
+  createdAt                   DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt                   DateTime             @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   numberingIssuance NumberingIssuance @relation(fields: [numberingIssuanceId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   documentMediaAsset MediaAsset? @relation(fields: [documentMediaAssetId], references: [id], onDelete: Restrict, onUpdate: Restrict)
@@ -3771,8 +3838,8 @@ model InvoiceRequestLine {
   quantity Int
   unitPrice Decimal @map("unit_price") @db.Decimal(30, 0)
   amount Decimal @db.Decimal(30, 0)
-  createdAt DateTime @map("created_at") @default(now()) @db.Timestamptz(6)
-  updatedAt DateTime @map("updated_at") @default(now()) @updatedAt @db.Timestamptz(6)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   request InvoiceRequest @relation(fields: [requestId], references: [id], onDelete: Restrict, onUpdate: Restrict)
 
@@ -3792,7 +3859,7 @@ model InvoiceRequestStatusHistory {
   actorUserId String @map("actor_user_id") @db.Uuid
   /// 代导入时的受益开票人：与 actor 不同；为空表示这一步由本人执行。
   actingForUserId String? @map("acting_for_user_id") @db.Uuid
-  occurredAt DateTime @map("occurred_at") @default(now()) @db.Timestamptz(6)
+  occurredAt      DateTime              @default(now()) @map("occurred_at") @db.Timestamptz(6)
 
   request InvoiceRequest @relation(fields: [requestId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   actor User @relation("InvoiceRequestStatusHistoryActor", fields: [actorUserId], references: [id], onDelete: Restrict, onUpdate: Restrict)
@@ -4619,22 +4686,150 @@ model CommunityPost {
   category        CommunityPostCategory
   title           String                @db.VarChar(120)
   content         String                @db.Text
+  contentHtml     String?               @map("content_html") @db.Text
   status          CommunityPostStatus   @default(PUBLISHED)
+  isFeatured      Boolean               @default(false) @map("is_featured")
   publishedAt     DateTime              @default(now()) @map("published_at") @db.Timestamptz(6)
   hiddenAt        DateTime?             @map("hidden_at") @db.Timestamptz(6)
   hiddenByUserId  String?               @map("hidden_by_user_id") @db.Uuid
   deletedAt       DateTime?             @map("deleted_at") @db.Timestamptz(6)
   deletedByUserId String?               @map("deleted_by_user_id") @db.Uuid
+  viewCount       Int                   @default(0) @map("view_count")
+  editedAt        DateTime?             @map("edited_at") @db.Timestamptz(6)
   createdAt       DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt       DateTime              @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   author    User  @relation("CommunityPostAuthor", fields: [authorUserId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   hiddenBy  User? @relation("CommunityPostHiddenBy", fields: [hiddenByUserId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   deletedBy User? @relation("CommunityPostDeletedBy", fields: [deletedByUserId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  comments  CommunityComment[]
+  likes     CommunityPostLike[]
+  views     CommunityPostView[]
+  images    CommunityPostImage[]
 
   @@index([status, publishedAt(sort: Desc), id(sort: Desc)], map: "community_posts_status_published_idx")
   @@index([category, status, publishedAt(sort: Desc), id(sort: Desc)], map: "community_posts_category_status_published_idx")
+  @@index([isFeatured, status, publishedAt(sort: Desc), id(sort: Desc)], map: "community_posts_featured_status_published_idx")
   @@map("community_posts")
+}
+
+/// 社群正文图片引用；每个媒体资产只能属于一个帖子，发布事务内建立引用后再激活资产。
+model CommunityPostImage {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  postId       String   @map("post_id") @db.Uuid
+  mediaAssetId String   @unique(map: "community_post_images_media_asset_key") @map("media_asset_id") @db.Uuid
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  post       CommunityPost @relation(fields: [postId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  mediaAsset MediaAsset    @relation("CommunityPostImageAsset", fields: [mediaAssetId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([postId, createdAt], map: "community_post_images_post_created_idx")
+  @@map("community_post_images")
+}
+
+/// 评论与回复：parent 指向直接父级，root 指向根评论，depth 从 0 开始且最多 5 级。
+model CommunityComment {
+  id                String                 @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  postId            String                 @map("post_id") @db.Uuid
+  authorUserId      String                 @map("author_user_id") @db.Uuid
+  parentCommentId   String?                @map("parent_comment_id") @db.Uuid
+  rootCommentId     String?                @map("root_comment_id") @db.Uuid
+  depth             Int                    @default(0)
+  content           String                 @db.VarChar(1000)
+  status            CommunityCommentStatus @default(PUBLISHED)
+  deletedAt         DateTime?              @map("deleted_at") @db.Timestamptz(6)
+  deletedByUserId   String?                @map("deleted_by_user_id") @db.Uuid
+  createdAt         DateTime               @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  post        CommunityPost     @relation(fields: [postId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  author      User              @relation("CommunityCommentAuthor", fields: [authorUserId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  deletedBy   User?             @relation("CommunityCommentDeletedBy", fields: [deletedByUserId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  parent      CommunityComment? @relation("CommunityCommentParent", fields: [parentCommentId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  replies     CommunityComment[] @relation("CommunityCommentParent")
+  root        CommunityComment? @relation("CommunityCommentRoot", fields: [rootCommentId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  rootReplies CommunityComment[] @relation("CommunityCommentRoot")
+
+  @@index([postId, rootCommentId, createdAt, id], map: "community_comments_post_root_created_idx")
+  @@index([postId, parentCommentId], map: "community_comments_post_parent_idx")
+  @@map("community_comments")
+}
+
+model CommunityPostLike {
+  postId    String   @map("post_id") @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  post CommunityPost @relation(fields: [postId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  user User          @relation("CommunityPostLikeUser", fields: [userId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@id([postId, userId])
+  @@index([userId], map: "community_post_likes_user_idx")
+  @@map("community_post_likes")
+}
+
+model CommunityPostView {
+  postId   String   @map("post_id") @db.Uuid
+  userId   String   @map("user_id") @db.Uuid
+  viewedAt DateTime @default(now()) @map("viewed_at") @db.Timestamptz(6)
+
+  post CommunityPost @relation(fields: [postId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  user User          @relation("CommunityPostViewUser", fields: [userId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@id([postId, userId])
+  @@index([userId], map: "community_post_views_user_idx")
+  @@map("community_post_views")
+}
+
+/// 首页常用外链：管理员统一配置，所有登录用户可见；iconKey 对应前端内置图标集。
+model ExternalLink {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name            String   @db.VarChar(60)
+  url             String   @db.VarChar(2048)
+  description     String?  @db.VarChar(120)
+  iconKey         String   @map("icon_key") @db.VarChar(40)
+  sortOrder       Int      @default(0) @map("sort_order")
+  enabled         Boolean  @default(true)
+  createdByUserId String   @map("created_by_user_id") @db.Uuid
+  updatedByUserId String   @map("updated_by_user_id") @db.Uuid
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  createdBy User @relation("ExternalLinkCreatedBy", fields: [createdByUserId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  updatedBy User @relation("ExternalLinkUpdatedBy", fields: [updatedByUserId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([enabled, sortOrder, createdAt], map: "external_links_active_sort_idx")
+  @@map("external_links")
+}
+
+/// 首页师傅名录：REPAIR / FORKLIFT 两个独立名单共用结构；createdBy 决定普通运营的维护边界。
+model TechnicianContact {
+  id                       String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  kind                     TechnicianKind
+  name                     String         @db.VarChar(20)
+  area                     String         @db.VarChar(40)
+  areaCountryRegionId      String?        @map("area_country_region_id") @db.Uuid
+  areaProvinceStateId      String?        @map("area_province_state_id") @db.Uuid
+  areaCityId               String?        @map("area_city_id") @db.Uuid
+  address                  String?        @db.VarChar(200)
+  phone                    String         @db.VarChar(24)
+  lineId                   String?        @map("line_id") @db.VarChar(40)
+  specialties              Json           @default("[]") @db.JsonB
+  isStarred                Boolean        @default(false) @map("is_starred")
+  profileImageMediaAssetId String?        @unique(map: "technician_contacts_profile_image_media_asset_id_key") @map("profile_image_media_asset_id") @db.Uuid
+  createdByUserId          String         @map("created_by_user_id") @db.Uuid
+  updatedByUserId          String         @map("updated_by_user_id") @db.Uuid
+  createdAt                DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt                DateTime       @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  createdBy              User        @relation("TechnicianCreatedBy", fields: [createdByUserId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  updatedBy              User        @relation("TechnicianUpdatedBy", fields: [updatedByUserId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  profileImageMediaAsset MediaAsset? @relation("TechnicianProfileImage", fields: [profileImageMediaAssetId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  areaCountryRegion      Region?     @relation("TechnicianAreaCountryRegion", fields: [areaCountryRegionId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  areaProvinceState      Region?     @relation("TechnicianAreaProvinceState", fields: [areaProvinceStateId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  areaCity               Region?     @relation("TechnicianAreaCity", fields: [areaCityId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([kind, createdAt(sort: Desc)], map: "technician_contacts_kind_created_idx")
+  @@map("technician_contacts")
 }
 
 /// 顺联航海快行：发海快写入 DMS 段，账单导入/手工补全写入账单段，逐行核对与结算。

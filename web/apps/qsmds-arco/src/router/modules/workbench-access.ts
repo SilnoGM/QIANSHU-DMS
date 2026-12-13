@@ -10,14 +10,18 @@
  *   同时约束菜单过滤与直接 URL 准入；
  * - 组内页面继续用业务码收敛（叶子 `meta.auth` 与页面内 `auth()` 都不变）。
  *
- * 四条准入码都是可分配权限，由角色配置决定谁能进入哪个工作台；新增工作台时
+ * 五条准入码都是可分配权限，由角色配置决定谁能进入哪个工作台；新增工作台时
  * 必须同步服务端权限目录迁移，不能只在前端出现。
+ *
+ * 「千树运营报表」是原首页仪表盘迁入后的独立顶部工作台：它不属于运营工作台的
+ * 业务页，财务与采运也要查看个人首页，因此同样用独立准入码而不是共享业务码。
  *
  * 管理员工作台同样只认准入码：它曾用「四个子模块读取权限的并集」做门槛，任何业务
  * 角色一旦获得并集中的一条（运营与财务的 `exchange-rates:read` 就命中过）都会看到
  * 并进入该工作台，业务读码与管理区域准入因此必须分开。
  */
 export const OPERATIONS_WORKBENCH_PERMISSION = 'workbench:operations' as const
+export const OPERATIONS_REPORT_PERMISSION = 'workbench:operations-report' as const
 export const FINANCE_WORKBENCH_PERMISSION = 'workbench:finance' as const
 export const PURCHASE_TRANSPORT_WORKBENCH_PERMISSION = 'workbench:purchase-transport' as const
 export const ADMIN_WORKBENCH_PERMISSION = 'workbench:admin' as const

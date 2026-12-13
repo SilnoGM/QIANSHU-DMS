@@ -1,9 +1,11 @@
 import type { CommunityPostCategory, CommunityPostStatus } from '../../generated/prisma/enums'
 
-export const COMMUNITY_POST_CATEGORY_VALUES = ['EXPERIENCE', 'DEAL_WIN', 'TIPS'] as const
+export const COMMUNITY_POST_CATEGORY_VALUES = ['INDUSTRY_NEWS', 'EXPERIENCE', 'TIPS', 'CHATTER'] as const
 export const COMMUNITY_POST_STATUS_VALUES = ['PUBLISHED', 'HIDDEN', 'DELETED'] as const
 export const COMMUNITY_POST_ADMIN_STATUS_VALUES = ['PUBLISHED', 'HIDDEN', 'DELETED'] as const
 export const COMMUNITY_POST_STATUS_TRANSITION_VALUES = ['PUBLISHED', 'HIDDEN'] as const
+export const COMMUNITY_COMMENT_SORT_VALUES = ['time', 'hot'] as const
+export type CommunityCommentSort = typeof COMMUNITY_COMMENT_SORT_VALUES[number]
 
 export const COMMUNITY_POST_TITLE_MAX_LENGTH = 120
 export const COMMUNITY_POST_CONTENT_MAX_LENGTH = 5000
@@ -49,6 +51,15 @@ export class CommunityPostStateChangedError extends Error {
   }
 }
 
+export class CommunityCommentNotFoundError extends Error {
+  readonly code = 'COMMUNITY_COMMENT_NOT_FOUND'
+
+  constructor() {
+    super('评论不存在')
+    this.name = 'CommunityCommentNotFoundError'
+  }
+}
+
 function normalizeText(
   value: unknown,
   maxLength: number,
@@ -80,6 +91,10 @@ export interface NormalizedCommunityPostCreate {
   readonly content: string
 }
 
+export function normalizeCommunityCommentSort(value: unknown): CommunityCommentSort {
+  return value === 'hot' ? 'hot' : 'time'
+}
+
 export function normalizeCommunityPostCreate(input: {
   readonly category: unknown
   readonly title: unknown
@@ -99,4 +114,39 @@ export function normalizeCommunityPostCreate(input: {
 export function isCommunityPostStatus(value: unknown): value is CommunityPostStatus {
   return typeof value === 'string'
     && COMMUNITY_POST_STATUS_VALUES.includes(value as CommunityPostStatus)
+}
+
+export interface CommunityPostUpdateInput {
+  category?: CommunityPostCategory
+  title?: string
+  content?: string
+}
+
+export function normalizeCommunityPostUpdate(input: {
+  readonly category?: unknown
+  readonly title?: unknown
+  readonly content?: unknown
+}): CommunityPostUpdateInput {
+  if (input.category === undefined && input.title === undefined && input.content === undefined) {
+    throw new CommunityPostValidationError('至少需要修改一个字段')
+  }
+  const normalized: CommunityPostUpdateInput = {}
+  if (input.category !== undefined) {
+    if (typeof input.category !== 'string'
+      || !COMMUNITY_POST_CATEGORY_VALUES.includes(input.category as CommunityPostCategory)) {
+      throw new CommunityPostValidationError('帖子分类无效')
+    }
+    normalized.category = input.category as CommunityPostCategory
+  }
+  if (input.title !== undefined) {
+    normalized.title = normalizeText(input.title, COMMUNITY_POST_TITLE_MAX_LENGTH, '标题', false)
+  }
+  if (input.content !== undefined) {
+    normalized.content = normalizeText(input.content, COMMUNITY_POST_CONTENT_MAX_LENGTH, '正文', true)
+  }
+  return normalized
+}
+
+export function normalizeCommunityCommentContent(value: unknown): string {
+  return normalizeText(value, 1000, '评论', true)
 }

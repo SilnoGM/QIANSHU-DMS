@@ -1794,9 +1794,11 @@ test('真实 Chrome 覆盖管理员用户、角色、权限与审计 UI', {
     'slh-reconciliation:fix-loading-item',
     'supplier-payment-profiles:read',
     'supplier-payment-profiles:update',
+    'technicians:manage-own',
     'workbench:admin',
     'workbench:finance',
     'workbench:operations',
+    'workbench:operations-report',
     'workbench:purchase-transport',
   ])
   assert.equal(Math.round(permissionDrawerState.width), 768)

@@ -137,6 +137,7 @@ describe('permission constants', () => {
       'workbench:admin',
       'workbench:finance',
       'workbench:operations',
+      'workbench:operations-report',
       'workbench:purchase-transport',
       'data-scope:self',
       'data-scope:all',
@@ -172,6 +173,9 @@ describe('permission constants', () => {
       'sales-performance:read-team',
       'announcements:manage',
       'community:manage',
+      'external-links:manage',
+      'technicians:manage-own',
+      'technicians:manage-all',
       'sea-express:read',
       'sea-express:dispatch',
       'sea-express:void',
@@ -181,7 +185,7 @@ describe('permission constants', () => {
       'slh-reconciliation:fix-loading-item',
       'slh-reconciliation:adjust-sales-amount',
     ])
-    expect(new Set(MANAGEMENT_PERMISSION_CODES)).toHaveProperty('size', 149)
+    expect(new Set(MANAGEMENT_PERMISSION_CODES)).toHaveProperty('size', 153)
   })
 })
 

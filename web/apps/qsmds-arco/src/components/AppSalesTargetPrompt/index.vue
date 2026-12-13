@@ -4,8 +4,8 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import salesPerformanceApi from '@/api/modules/sales-performance'
 import { useAppAuth } from '@/composables/app/auth'
 import eventBus from '@/utils/eventBus'
-import HomeTargetEditorModal from '@/views/home/components/HomeTargetEditorModal.vue'
-import HomeTargetUpdateNoticeModal from '@/views/home/components/HomeTargetUpdateNoticeModal.vue'
+import HomeTargetEditorModal from '@/views/operations-report/personal-home/components/HomeTargetEditorModal.vue'
+import HomeTargetUpdateNoticeModal from '@/views/operations-report/personal-home/components/HomeTargetUpdateNoticeModal.vue'
 
 defineOptions({ name: 'AppSalesTargetPrompt' })
 

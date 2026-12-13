@@ -13,6 +13,8 @@ import { TEST_DESTINATION_WAREHOUSE } from './purchase-destination-warehouse.fix
 const permissions = [
   'slh-bills:read', 'slh-bills:create', 'slh-bills:reconcile',
   'slh-reconciliation:fix-loading-item', 'slh-reconciliation:adjust-sales-amount',
+  // 已入账代收冲正：完成红字批次时要作废原 COD 回填收款。
+  'sales-receipts:void',
 ]
 const XLSX_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
 const BASE = '/api/slh-reconciliation-batches'
@@ -188,7 +190,15 @@ describe('slh reconciliation batches with isolated PostgreSQL', () => {
   const reconcilableCounts = (billIds: string[]) => browser
     .post(`${BASE}/reconcilable-counts`).set(packagingHeaders).send({ billIds })
 
-  async function importBill(name: string, fixture: Buffer = createSlhBillFixture(), supersedesBillId: string | null = null): Promise<SlhBillDto> {
+  async function importBill(
+    name: string,
+    fixture: Buffer = createSlhBillFixture(),
+    supersedesBillId: string | null = null,
+    options: {
+      readonly corrections?: ReadonlyArray<{ lineNumber: number, originalLineId?: string, originalLineNumber?: number, reason: string }>
+      readonly postedCorrectionAcknowledged?: boolean
+    } = {},
+  ): Promise<SlhBillDto> {
     const staged = await browser.post('/api/slh-bills/source-file-uploads').set(packagingHeaders)
       .field('mediaType', 'DOCUMENT')
       .attach('file', fixture, { filename: `${name}.xlsx`, contentType: XLSX_MIME })
@@ -198,6 +208,8 @@ describe('slh reconciliation batches with isolated PostgreSQL', () => {
         mediaAssetId: (staged.body as { mediaAssetId: string }).mediaAssetId,
         billName: name, billMonth: '2026-01', remark: null, manualForeignUnitsPerCny: null,
         supersedesBillId, duplicateAcknowledged: true,
+        ...(options.corrections === undefined ? {} : { corrections: options.corrections }),
+        ...(options.postedCorrectionAcknowledged === true ? { postedCorrectionAcknowledged: true } : {}),
       })
     if (created.status !== 201) throw new Error(`bill create responded ${created.status}: ${JSON.stringify(created.body)}`)
     return created.body as SlhBillDto
@@ -2933,4 +2945,122 @@ describe('slh reconciliation batches with isolated PostgreSQL', () => {
       })).toBe(0)
     })
   })
+
+  describe('红字冲减更正', () => {
+    const originalRow = (serial: string, container: string, mark: string): Record<string, string> => ({
+      B: serial, C: container, D: '千树贸易', E: 'WG-CREDIT-0001', F: mark, G: '测试原行', H: '1', I: 'CTN',
+      J: '885', K: 'KGS', L: '215', M: '137', N: '113', O: '117.55', P: '5', Q: '5',
+      R: '1748.40', S: '30', T: '0', U: '1778.40', V: '50000', W: '0', Y: '测试收货人甲',
+    })
+    const creditRow = (serial: string, container: string, mark: string): Record<string, string> => ({
+      B: serial, C: container, D: '千树贸易', E: 'WG-CREDIT-0001', F: mark, G: '测试红字', H: '1', I: 'CTN',
+      K: 'KGS', R: '0', S: '-30', T: '0', U: '-30', V: '-50000', W: '0', Y: '测试收货人甲',
+    })
+    const originalOnlyFixture = (serial: string, container: string, mark: string): Buffer => createSlhBillFixture({
+      rows: [originalRow(serial, container, mark)],
+      subtotal: { payable: '1778.40', cod: '50000', ntd: '0' },
+      netFormula: '=V17-W17',
+      netValue: '50000',
+    })
+    const creditOnlyFixture = (serial: string, container: string, mark: string): Buffer => createSlhBillFixture({
+      rows: [creditRow(serial, container, mark)],
+      subtotal: { payable: '-30', cod: '-50000', ntd: '0' },
+      netFormula: '=V17-W17',
+      netValue: '-50000',
+    })
+    const pairFixture = (serial: string, container: string, mark: string): Buffer => createSlhBillFixture({
+      rows: [originalRow(serial, container, mark), creditRow(serial, container, mark)],
+      subtotal: { payable: '1748.40', cod: '0', ntd: '0' },
+      netFormula: '=V17-W17',
+      netValue: '0',
+    })
+
+    /** 每个用例独立的销售单 + 柜次：订单总额覆盖账单代收，签收后才能自动完成。 */
+    async function createCreditShipment(container: string, loadingDate: string, mark: string) {
+      const shipment = await h.shipment({ salesLinked: true, ownerUserId: h.fixture.actor.id })
+      if (shipment.source === null) throw new Error('sales linked shipment must create a sales order')
+      await widenSalesTotal(shipment.source.id, '50000.00')
+      await createContainer(container, loadingDate, [{ mark, shipmentId: shipment.part.id }])
+      await signOrderWithShipments(shipment.source.id)
+      return { salesOrderId: shipment.source.id, partId: shipment.part.id }
+    }
+
+    async function settleAllMembersAt(batchId: string, salesAmount: string): Promise<void> {
+      const detail = (await browser.get(`${BASE}/${batchId}`).expect(200)).body as BatchDetail
+      for (const member of detail.members.filter(entry => entry.reconciliationStatus === 'PENDING')) {
+        await settleMemberFromBillLine(batchId, member, salesAmount)
+      }
+    }
+
+    it('同账单成对：原行与红字行同批结算，回填 0 笔、资金净额为真实成本', async () => {
+      const shipment = await createCreditShipment('0210-01柜', '2026-02-10', 'CR-0210-01')
+      const bill = await importBill('红字-同账单', pairFixture('46063', '0210-01柜', 'CR-0210-01'), null, {
+        corrections: [{ lineNumber: 2, originalLineNumber: 1, reason: '同账单红字冲减' }],
+      })
+      const ids = await unreconciledLineIds(bill.id)
+      const batchId = ((await createBatch(bill.id, randomUUID(), ids).expect(201)).body as BatchDetail).id
+      await settleAllMembersAt(batchId, '50000.00')
+      await browser.post(`${BASE}/${batchId}/complete`).set(packagingHeaders).send({}).expect(200)
+
+      const settlements = await h.prisma.slhReconciliationSettlement.findMany({
+        where: { salesOrderId: shipment.salesOrderId, status: 'ACTIVE' },
+        select: { settlementAmountCny: true },
+      })
+      expect(settlements).toHaveLength(2)
+      const net = settlements.reduce((sum, row) => sum.plus(row.settlementAmountCny ?? 0), new Prisma.Decimal(0))
+      expect(net.toFixed(2)).toBe('-1748.40')
+      // 红字行与原行都不回填收款；真实转账不在本用例里，订单保持未付。
+      expect(await h.prisma.salesOrderPayment.count({ where: { salesOrderId: shipment.salesOrderId } })).toBe(0)
+      const order = await h.prisma.salesOrder.findUniqueOrThrow({ where: { id: shipment.salesOrderId } })
+      expect(order.paymentStatus).toBe('UNPAID')
+      const lines = await h.prisma.slhBillLine.findMany({ where: { billId: bill.id }, select: { reconciledAt: true } })
+      expect(lines.every(line => line.reconciledAt !== null)).toBe(true)
+    })
+
+    it('已入账冲正：红字行完成时作废原 COD 收款、重开已完成订单，资金净额仍是真实成本', async () => {
+      const shipment = await createCreditShipment('0212-01柜', '2026-02-12', 'CR-0212-01')
+      const originalBill = await importBill('红字-原单', originalOnlyFixture('46065', '0212-01柜', 'CR-0212-01'))
+      const originalLine = await h.prisma.slhBillLine.findFirstOrThrow({
+        where: { billId: originalBill.id, lineNumber: 1 },
+        select: { id: true },
+      })
+      const originalIds = await unreconciledLineIds(originalBill.id)
+      const originalBatchId = ((await createBatch(originalBill.id, randomUUID(), originalIds).expect(201)).body as BatchDetail).id
+      await settleAllMembersAt(originalBatchId, '50000.00')
+      await browser.post(`${BASE}/${originalBatchId}/complete`).set(packagingHeaders).send({}).expect(200)
+
+      const payment = await h.prisma.salesOrderPayment.findFirstOrThrow({
+        where: { salesOrderId: shipment.salesOrderId, origin: 'COD_SETTLEMENT' },
+      })
+      expect(payment.voidedAt).toBeNull()
+      expect((await h.prisma.salesOrder.findUniqueOrThrow({ where: { id: shipment.salesOrderId } })).orderStatus).toBe('COMPLETED')
+
+      const creditBill = await importBill('红字-冲减', creditOnlyFixture('46065', '0212-01柜', 'CR-0212-01'), null, {
+        corrections: [{ lineNumber: 1, originalLineId: originalLine.id, reason: '跨账单红字冲减' }],
+        postedCorrectionAcknowledged: true,
+      })
+      const creditIds = await unreconciledLineIds(creditBill.id)
+      const creditBatchId = ((await createBatch(creditBill.id, randomUUID(), creditIds).expect(201)).body as BatchDetail).id
+      await settleAllMembersAt(creditBatchId, '50000.00')
+      await browser.post(`${BASE}/${creditBatchId}/complete`).set(packagingHeaders)
+        .send({ acknowledgePostedCodReversal: true }).expect(200)
+
+      const voided = await h.prisma.salesOrderPayment.findUniqueOrThrow({ where: { id: payment.id } })
+      expect(voided.voidedAt).not.toBeNull()
+      expect(voided.correctionSettlementId).not.toBeNull()
+      // 资金对销由红字行结算完成，作废收款本身不生成资金冲正批次。
+      expect(voided.fundReversalBatchId).toBeNull()
+      const order = await h.prisma.salesOrder.findUniqueOrThrow({ where: { id: shipment.salesOrderId } })
+      expect(order.paymentStatus).toBe('UNPAID')
+      expect(order.orderStatus).toBe('PENDING_RECONCILIATION')
+
+      const settlements = await h.prisma.slhReconciliationSettlement.findMany({
+        where: { salesOrderId: shipment.salesOrderId, status: 'ACTIVE' },
+        select: { settlementAmountCny: true },
+      })
+      const net = settlements.reduce((sum, row) => sum.plus(row.settlementAmountCny ?? 0), new Prisma.Decimal(0))
+      expect(net.toFixed(2)).toBe('-1748.40')
+    })
+  })
+
 })

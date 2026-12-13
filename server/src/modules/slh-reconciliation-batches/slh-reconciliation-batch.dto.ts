@@ -529,6 +529,9 @@ export class SlhReconciliationSettlementDto {
   @ApiProperty({ enum: SlhReconciliationSettlementRateSourceDto }) rateSource!: SlhReconciliationSettlementRateSourceDto
   @ApiProperty({ type: 'string' }) foreignUnitsPerCny!: string
   @ApiProperty({ type: 'string' }) paymentFeeRate!: string
+  @ApiProperty({ enum: ['BACKFILL', 'NO_BACKFILL'], description: 'Whether this settlement generated a COD sales receipt. Red-line settlements and their originals are NO_BACKFILL.' })
+  codBackfillPolicy!: 'BACKFILL' | 'NO_BACKFILL'
+  @ApiPropertyOptional({ type: 'string', nullable: true }) codBackfillReason!: string | null
   @ApiProperty({ type: 'string' }) createdByDisplayName!: string
   @ApiPropertyOptional({ type: 'string', nullable: true }) createdByAvatarUrl!: string | null
   @ApiProperty({ type: 'string' }) createdAt!: string
@@ -724,12 +727,22 @@ export enum SlhReconciliationPostSkipReasonDto {
   HELD = 'HELD',
   ALREADY_POSTED = 'ALREADY_POSTED',
   ORDER_NOT_POSTABLE = 'ORDER_NOT_POSTABLE',
+  /** 含已入账代收冲正：必须走「完成批次」并显式确认作废收款，不能在提前入账里静默处理。 */
+  CORRECTION_REQUIRES_COMPLETE = 'CORRECTION_REQUIRES_COMPLETE',
 }
 
 /** 部分入账请求：dryRun 默认 true，只预检不写资金与 COD；执行显式传 false。 */
 export class SlhReconciliationPostReconciledRequestDto {
   @ApiPropertyOptional({ default: true, description: 'true 时只返回预检结果，不写资金/收款；省略时按 true 处理。' })
   @IsOptional() @IsBoolean() dryRun?: boolean
+  @ApiPropertyOptional({ default: false, description: '确认作废已入账原行的代收回填收款（红字冲正）；批次含此类冲正时必填。' })
+  @IsOptional() @IsBoolean() acknowledgePostedCodReversal?: boolean
+}
+
+/** 完成批次请求：含已入账代收冲正时必须显式确认。 */
+export class SlhReconciliationBatchCompleteDto {
+  @ApiPropertyOptional({ default: false, description: '确认作废已入账原行的代收回填收款（红字冲正）；批次含此类冲正时必填。' })
+  @IsOptional() @IsBoolean() acknowledgePostedCodReversal?: boolean
 }
 
 /** 一个当前销售归属订单的部分入账结果。 */
@@ -785,6 +798,8 @@ export enum SlhReconciliationAutoSkipReasonDto {
   AMOUNT_MISMATCH = 'AMOUNT_MISMATCH',
   /** 汇率或结算分摊计算失败。 */
   SETTLEMENT_FAILED = 'SETTLEMENT_FAILED',
+  /** 组内含红字冲减行或代收不回填的原行，必须人工核对并选择冲减关系。 */
+  CORRECTION_REQUIRES_MANUAL = 'CORRECTION_REQUIRES_MANUAL',
 }
 
 /**

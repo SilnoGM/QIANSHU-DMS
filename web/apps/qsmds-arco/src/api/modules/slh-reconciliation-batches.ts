@@ -4,6 +4,7 @@ import type {
   SlhReconciliationAutoReconcileRequestDto,
   SlhReconciliationAutoReconcileResultDto,
   SlhReconciliationBatchCandidatesData,
+  SlhReconciliationBatchCompleteDto,
   SlhReconciliationBatchCreateDto,
   SlhReconciliationBatchDetailDto,
   SlhReconciliationBatchesListData,
@@ -51,7 +52,7 @@ export function createSlhReconciliationBatchesApi(client: AxiosInstance) {
     // 创建会消耗批次编号，重复提交必须命中同一批次：携带幂等键且禁用自动重试。
     create: (data: SlhReconciliationBatchCreateDto, key: string, signal: AbortSignal) => client.post<SlhReconciliationBatchDetailDto>('slh-reconciliation-batches', data, { ...write(signal), headers: { 'Idempotency-Key': key } }),
     get: (id: string, signal: AbortSignal) => client.get<SlhReconciliationBatchDetailDto>(path(id), read(signal)),
-    complete: (id: string, signal: AbortSignal) => client.post<SlhReconciliationBatchDetailDto>(`${path(id)}/complete`, {}, write(signal)),
+    complete: (id: string, data: SlhReconciliationBatchCompleteDto, signal: AbortSignal) => client.post<SlhReconciliationBatchDetailDto>(`${path(id)}/complete`, data, write(signal)),
     // 确认结算：同样携带幂等键，双击或网络重试只会恢复同一条结算记录。
     settle: (id: string, data: SlhReconciliationSettlementCreateDto, key: string, signal: AbortSignal) => client.post<SlhReconciliationSettlementDto>(`${path(id)}/settlements`, data, { ...write(signal), headers: { 'Idempotency-Key': key } }),
     // 自动对账：dryRun 预检；执行按订单组整组写结算，只核对不完成批次。

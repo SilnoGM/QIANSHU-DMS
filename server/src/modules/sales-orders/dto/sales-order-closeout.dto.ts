@@ -264,6 +264,12 @@ export class SalesOrderCloseoutProfitDto {
   @ApiProperty({ type: 'string', description: '整单只计提一次的金流费（CNY）。' })
   readonly paymentFeeCny!: string
   @ApiProperty({ type: 'string' }) readonly grossProfitCny!: string
+  @ApiProperty({
+    type: 'string',
+    nullable: true,
+    description: '毛利率＝毛利 ÷ 收入，百分数两位小数；收入折算后为 0.00 时不提供。',
+  })
+  readonly grossMarginPercent!: string | null
   @ApiProperty({ type: 'boolean', description: '存在缺少采购行分配的货件，采购成本可能低估。' })
   readonly purchaseCostIncomplete!: boolean
 }

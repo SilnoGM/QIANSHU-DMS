@@ -288,6 +288,7 @@ test('权限目录以中文展示现有业务资源', () => {
     'data-scope',
     'dictionaries',
     'exchange-rates',
+    'external-links',
     'fund-accounts',
     'fund-business-sources',
     'fund-posting-types',
@@ -308,6 +309,7 @@ test('权限目录以中文展示现有业务资源', () => {
     'sea-express',
     'slh-bills',
     'supplier-payment-profiles',
+    'technicians',
     'users',
     'workbench',
   ])

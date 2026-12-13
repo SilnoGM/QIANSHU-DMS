@@ -1,6 +1,7 @@
 import type { Router } from 'vue-router'
 import { useNProgress } from '@vueuse/integrations/useNProgress'
 import { warnKeepAliveComponentNameMissing } from 'virtual:fantastic-admin/turbo-console'
+import { guardExternalLinkViewer } from './modules/external-link-viewer'
 import { asyncRoutes } from './routes'
 import '@/assets/styles/nprogress.css'
 
@@ -282,6 +283,16 @@ function setupIframeCache(router: Router) {
   })
 }
 
+// 外链 iframe：全局校验，覆盖首次进入与 viewer 内直接修改 query 两种情况
+function setupExternalLinkViewer(router: Router) {
+  router.beforeEach((to) => {
+    if (to.name !== 'externalLinkViewer') {
+      return true
+    }
+    return guardExternalLinkViewer(to)
+  })
+}
+
 // 其他
 function setupOther(router: Router) {
   router.afterEach(() => {
@@ -291,6 +302,7 @@ function setupOther(router: Router) {
 
 export default function setupGuards(router: Router) {
   setupRoutes(router)
+  setupExternalLinkViewer(router)
   setupRedirectAuthChildrenRoute(router)
   setupMaximize(router)
   setupProgress(router)

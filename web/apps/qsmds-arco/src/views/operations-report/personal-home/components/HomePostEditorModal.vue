@@ -12,6 +12,7 @@ defineOptions({ name: 'HomePostEditorModal' })
 
 const props = defineProps<{
   modelValue: boolean
+  post?: CommunityPostDto | null
 }>()
 
 const emit = defineEmits<{
@@ -28,19 +29,23 @@ const category = ref<CommunityCategory>('EXPERIENCE')
 const title = ref('')
 const content = ref('')
 
+const editing = computed(() => props.post != null)
+const modalTitle = computed(() => editing.value ? '编辑贴文' : t('home.posts.createTitle'))
+
 const categoryOptions = computed(() => [
+  { label: communityCategoryLabel('INDUSTRY_NEWS'), value: 'INDUSTRY_NEWS' },
   { label: communityCategoryLabel('EXPERIENCE'), value: 'EXPERIENCE' },
-  { label: communityCategoryLabel('DEAL_WIN'), value: 'DEAL_WIN' },
   { label: communityCategoryLabel('TIPS'), value: 'TIPS' },
+  { label: communityCategoryLabel('CHATTER'), value: 'CHATTER' },
 ])
 
 watch(() => props.modelValue, (open) => {
   localOpen.value = open
   if (open) {
     error.value = null
-    category.value = 'EXPERIENCE'
-    title.value = ''
-    content.value = ''
+    category.value = props.post?.category ?? 'EXPERIENCE'
+    title.value = props.post?.title ?? ''
+    content.value = props.post?.content ?? ''
   }
 })
 
@@ -67,14 +72,14 @@ async function submit(): Promise<void> {
   error.value = null
   const controller = new AbortController()
   try {
-    const response = await communityApi.create(
-      {
-        category: category.value,
-        title: normalizedTitle,
-        content: normalizedContent,
-      },
-      controller.signal,
-    )
+    const body = {
+      category: category.value,
+      title: normalizedTitle,
+      content: normalizedContent,
+    }
+    const response = props.post == null
+      ? await communityApi.create(body, controller.signal)
+      : await communityApi.update(props.post.id, body, controller.signal)
     emit('saved', response.data)
     submitting.value = false
     localOpen.value = false
@@ -91,7 +96,7 @@ async function submit(): Promise<void> {
 <template>
   <QsGenericModal
     v-model="localOpen"
-    :title="t('home.posts.createTitle')"
+    :title="modalTitle"
     size="md"
     :submitting="submitting"
   >
