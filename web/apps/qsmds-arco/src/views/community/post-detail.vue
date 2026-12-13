@@ -48,7 +48,6 @@ const commentPage = ref(1)
 const commentRootTotal = ref(0)
 const commentTotal = ref(0)
 const commentSort = ref<'time' | 'hot'>('time')
-const related = ref<CommunityPostDto[]>([])
 const neighbors = ref<CommunityPostNeighborsDto>({ previous: null, next: null })
 const postCardRef = ref<HTMLElement | null>(null)
 const relatedCardRef = ref<HTMLElement | null>(null)
@@ -112,7 +111,6 @@ async function load(): Promise<void> {
   loading.value = true
   error.value = null
   comments.value = []
-  related.value = []
   neighbors.value = { previous: null, next: null }
   commentPage.value = 1
   commentSort.value = 'time'
@@ -141,7 +139,6 @@ async function load(): Promise<void> {
         .catch(() => undefined)
       await Promise.all([
         loadComments(true),
-        loadRelated(),
         loadNeighbors(),
       ])
     }
@@ -242,15 +239,6 @@ async function loadComments(reset: boolean): Promise<void> {
       commentsLoading.value = false
       commentsLoadingMore.value = false
     }
-  }
-}
-
-async function loadRelated(): Promise<void> {
-  try {
-    related.value = (await communityApi.related(postId.value, new AbortController().signal)).data.items
-  }
-  catch {
-    related.value = []
   }
 }
 
@@ -686,37 +674,13 @@ onBeforeUnmount(() => {
             </div>
           </section>
 
-          <section v-if="isPublished" ref="relatedCardRef" class="related-card" aria-label="同类贴文推荐">
-            <div class="related-header">
-              <div>
-                <h2 class="section-title">
-                  同类贴文推荐
-                </h2>
-                <p class="section-subtitle">
-                  同一分类下的其他分享
-                </p>
-              </div>
-              <span v-if="related.length > 0" class="related-count">{{ related.length }}</span>
-            </div>
-            <div v-if="related.length > 0" class="related-grid">
-              <button
-                v-for="item in related"
-                :key="item.id"
-                type="button"
-                class="related-item"
-                @click="openPost(item.id)"
-              >
-                <span class="related-title">{{ item.title }}</span>
-                <span class="related-meta">
-                  {{ COMMUNITY_CATEGORY_LABELS[item.category] }} · {{ item.likeCount }} 赞 · {{ item.commentCount }} 评论
-                </span>
-              </button>
-            </div>
-            <p v-else class="related-empty">
-              暂时没有同分类贴文
-            </p>
-
-            <div v-if="neighbors.previous || neighbors.next" class="related-neighbors">
+          <section
+            v-if="isPublished && (neighbors.previous || neighbors.next)"
+            ref="relatedCardRef"
+            class="post-nav-card"
+            aria-label="继续阅读"
+          >
+            <div class="post-navigation">
               <button
                 type="button"
                 class="neighbor-item"
@@ -847,7 +811,7 @@ onBeforeUnmount(() => {
   display: grid;
   grid-template-areas:
     "article comments"
-    "related comments";
+    "navigation comments";
   grid-template-columns: minmax(0, 7fr) minmax(0, 3fr);
   gap: 16px;
   align-items: start;
@@ -855,7 +819,7 @@ onBeforeUnmount(() => {
 
 .post-card,
 .comments-card,
-.related-card {
+.post-nav-card {
   background: var(--detail-card);
   border: 1px solid color-mix(in oklab, var(--detail-border) 82%, transparent);
   border-radius: 18px;
@@ -1128,12 +1092,6 @@ onBeforeUnmount(() => {
   border-radius: 999px;
 }
 
-.section-subtitle {
-  margin: 4px 0 0;
-  font-size: 12px;
-  color: var(--detail-muted);
-}
-
 .comment-sort {
   display: inline-flex;
   flex-shrink: 0;
@@ -1299,92 +1257,15 @@ onBeforeUnmount(() => {
   opacity: 0.6;
 }
 
-.related-card {
-  grid-area: related;
-  padding: 22px 24px 24px;
-}
-
-.related-header {
-  display: flex;
-  gap: 16px;
-  align-items: flex-start;
-  justify-content: space-between;
-  padding-bottom: 14px;
-  border-bottom: 1px solid color-mix(in oklab, var(--detail-border) 68%, transparent);
-}
-
-.related-count {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 24px;
-  height: 22px;
-  padding: 0 8px;
-  font-size: 11px;
-  font-variant-numeric: tabular-nums;
-  color: var(--detail-muted);
-  background: color-mix(in oklab, var(--detail-muted) 8%, var(--detail-card));
-  border-radius: 999px;
-}
-
-.related-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-  margin-top: 14px;
-}
-
-.related-item {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 13px 14px;
-  text-align: left;
-  cursor: pointer;
-  background: color-mix(in oklab, var(--detail-muted) 4%, var(--detail-card));
-  border: 1px solid color-mix(in oklab, var(--detail-border) 72%, transparent);
-  border-radius: 12px;
-  transition: background-color 160ms ease, border-color 160ms ease;
-}
-
-.related-item:hover {
-  background: color-mix(in oklab, var(--detail-muted) 7%, var(--detail-card));
-  border-color: color-mix(in oklab, var(--detail-primary) 30%, var(--detail-border));
-}
-
-.related-title {
-  display: -webkit-box;
-  overflow: hidden;
-  -webkit-line-clamp: 2;
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 1.5;
-  -webkit-box-orient: vertical;
-}
-
-.related-meta {
-  font-size: 11px;
-  color: var(--detail-muted);
-}
-
-.related-empty {
+.post-nav-card {
+  grid-area: navigation;
   padding: 18px;
-  margin: 16px 0 0;
-  font-size: 12px;
-  color: var(--detail-muted);
-  text-align: center;
-  background: color-mix(in oklab, var(--detail-muted) 4%, var(--detail-card));
-  border: 1px dashed var(--detail-border);
-  border-radius: 12px;
 }
 
-.related-neighbors {
+.post-navigation {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
-  padding-top: 16px;
-  margin-top: 16px;
-  border-top: 1px solid color-mix(in oklab, var(--detail-border) 68%, transparent);
 }
 
 .neighbor-item {
@@ -1569,7 +1450,7 @@ onBeforeUnmount(() => {
     grid-template-areas:
       "article"
       "comments"
-      "related";
+      "navigation";
     grid-template-columns: minmax(0, 1fr);
   }
 
@@ -1596,7 +1477,7 @@ onBeforeUnmount(() => {
   }
 
   .comments-card,
-  .related-card {
+  .post-nav-card {
     padding: 20px 18px 22px;
   }
 
@@ -1631,8 +1512,7 @@ onBeforeUnmount(() => {
     margin-left: 0;
   }
 
-  .related-grid,
-  .related-neighbors {
+  .post-navigation {
     grid-template-columns: minmax(0, 1fr);
   }
 
@@ -1651,7 +1531,6 @@ onBeforeUnmount(() => {
   .icon-action,
   .comment-sort-button,
   .reply-cancel,
-  .related-item,
   .neighbor-item {
     transition: none;
   }
