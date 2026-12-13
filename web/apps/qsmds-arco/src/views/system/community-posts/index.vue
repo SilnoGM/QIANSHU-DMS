@@ -4,6 +4,7 @@ import type { CommunityCategory } from '@/views/operations-report/personal-home/
 import { computed, onMounted, ref, watch } from 'vue'
 import { getApiClientFailureMessage } from '@/api/errors'
 import communityApi from '@/api/modules/community'
+import { useQsToast } from '@/components/base/QsToast/useQsToast'
 import QsGenericModal from '@/components/business/QsGenericModal/index.vue'
 import QsPersonDisplay from '@/components/business/QsPersonDisplay/index.vue'
 import { useAppAuth } from '@/composables/app/auth'
@@ -14,6 +15,7 @@ defineOptions({ name: 'SystemCommunityPosts' })
 type StatusFilter = 'ALL' | 'PUBLISHED' | 'HIDDEN' | 'DELETED'
 
 const { auth } = useAppAuth()
+const toast = useQsToast()
 const canManage = computed(() => auth('community:manage'))
 
 const items = ref<CommunityAdminPostDto[]>([])
@@ -28,6 +30,7 @@ let controller: AbortController | null = null
 const actionPost = ref<CommunityAdminPostDto | null>(null)
 const actionOpen = ref(false)
 const actionSubmitting = ref(false)
+const featuringId = ref<string | null>(null)
 const actionError = ref<string | null>(null)
 
 const totalPages = computed(() => Math.max(1, Math.ceil(total.value / pageSize)))
@@ -107,6 +110,24 @@ async function confirmAction(): Promise<void> {
   }
 }
 
+async function toggleFeatured(post: CommunityAdminPostDto): Promise<void> {
+  if (featuringId.value !== null) {
+    return
+  }
+  featuringId.value = post.id
+  try {
+    await communityApi.setFeatured(post.id, !post.isFeatured, new AbortController().signal)
+    toast.success(post.isFeatured ? '已取消精选' : '已设为精选')
+    await load(page.value)
+  }
+  catch (failure) {
+    toast.error(getApiClientFailureMessage(failure, '精选操作失败'))
+  }
+  finally {
+    featuringId.value = null
+  }
+}
+
 function actionLabel(post: CommunityAdminPostDto): string {
   if (post.status === 'PUBLISHED') {
     return '隐藏'
@@ -139,7 +160,7 @@ onMounted(() => {
 <template>
   <FaPageHeader
     title="社群帖子"
-    description="查看全部帖子，隐藏或恢复已发布内容；作者删除的帖子为终态，不可恢复。"
+    description="查看全部帖子，设置精选、隐藏或恢复已发布内容；作者删除的帖子为终态，不可恢复。"
   >
     <div class="flex flex-wrap gap-2 items-center">
       <FaSelect v-model="statusFilter" :options="statusOptions" class="w-32" />
@@ -214,9 +235,17 @@ onMounted(() => {
                   {{ communityCategoryLabel(post.category as CommunityCategory) }}
                 </td>
                 <td class="px-3 py-2">
-                  <p class="qs-type-body-medium m-0 max-w-[320px] truncate">
-                    {{ post.title }}
-                  </p>
+                  <div class="flex gap-2 max-w-[320px] items-center">
+                    <span
+                      v-if="post.isFeatured"
+                      class="text-amber-700 qs-type-tag px-1.5 py-0.5 rounded bg-amber-500/10 shrink-0 dark:text-amber-300"
+                    >
+                      精选
+                    </span>
+                    <p class="qs-type-body-medium m-0 truncate">
+                      {{ post.title }}
+                    </p>
+                  </div>
                   <p class="qs-type-meta m-0 max-w-[320px] truncate">
                     {{ post.content }}
                   </p>
@@ -230,14 +259,24 @@ onMounted(() => {
                   {{ relativeTime(post.publishedAt) }}
                 </td>
                 <td class="px-3 py-2 text-end">
-                  <FaButton
-                    v-if="post.status !== 'DELETED'"
-                    size="sm"
-                    :variant="post.status === 'PUBLISHED' ? 'destructive' : 'outline'"
-                    @click="requestAction(post)"
-                  >
-                    {{ actionLabel(post) }}
-                  </FaButton>
+                  <div v-if="post.status !== 'DELETED'" class="flex flex-wrap gap-2 justify-end">
+                    <FaButton
+                      size="sm"
+                      variant="outline"
+                      :loading="featuringId === post.id"
+                      :disabled="featuringId !== null && featuringId !== post.id"
+                      @click="toggleFeatured(post)"
+                    >
+                      {{ post.isFeatured ? '取消精选' : '加精选' }}
+                    </FaButton>
+                    <FaButton
+                      size="sm"
+                      :variant="post.status === 'PUBLISHED' ? 'destructive' : 'outline'"
+                      @click="requestAction(post)"
+                    >
+                      {{ actionLabel(post) }}
+                    </FaButton>
+                  </div>
                   <span v-else class="qs-type-meta">不可恢复</span>
                 </td>
               </tr>

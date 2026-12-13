@@ -13,7 +13,7 @@ import {
 
 defineOptions({ name: 'HomeCommunityFeed' })
 
-type Filter = 'ALL' | CommunityCategory
+type Filter = 'ALL' | 'FEATURED' | CommunityCategory
 
 const PAGE_SIZE = 10
 const CATEGORY_TONES: Record<CommunityCategory, string> = {
@@ -23,6 +23,7 @@ const CATEGORY_TONES: Record<CommunityCategory, string> = {
   CHATTER: 'cat-chatter',
 }
 const FILTERS: Array<{ value: Filter, label: string }> = [
+  { value: 'FEATURED', label: '精选帖子' },
   { value: 'ALL', label: '全部' },
   { value: 'INDUSTRY_NEWS', label: COMMUNITY_CATEGORY_LABELS.INDUSTRY_NEWS },
   { value: 'EXPERIENCE', label: COMMUNITY_CATEGORY_LABELS.EXPERIENCE },
@@ -32,11 +33,18 @@ const FILTERS: Array<{ value: Filter, label: string }> = [
 
 const route = useRoute()
 const router = useRouter()
-const requestedCategory = route.query.communityCategory
-const initialFilter: Filter = typeof requestedCategory === 'string'
-  && Object.hasOwn(COMMUNITY_CATEGORY_LABELS, requestedCategory)
-  ? requestedCategory as CommunityCategory
-  : 'ALL'
+
+function resolveInitialFilter(value: unknown): Filter {
+  if (value === 'FEATURED') {
+    return 'FEATURED'
+  }
+  if (typeof value === 'string' && Object.hasOwn(COMMUNITY_CATEGORY_LABELS, value)) {
+    return value as CommunityCategory
+  }
+  return 'ALL'
+}
+
+const initialFilter = resolveInitialFilter(route.query.communityCategory)
 const filter = ref<Filter>(initialFilter)
 const page = ref(1)
 const items = ref<CommunityPostDto[]>([])
@@ -71,7 +79,11 @@ async function load(reset: boolean): Promise<void> {
   try {
     const response = await communityApi.list(
       {
-        category: filter.value === 'ALL' ? undefined : filter.value,
+        ...(filter.value === 'ALL'
+          ? {}
+          : filter.value === 'FEATURED'
+            ? { featured: true }
+            : { category: filter.value }),
         page: page.value,
         pageSize: PAGE_SIZE,
       },
@@ -243,7 +255,7 @@ onBeforeUnmount(() => {
 
     <div v-else-if="items.length === 0" class="home-empty">
       <FaIcon name="i-lucide:message-square" class="size-6" aria-hidden="true" />
-      <p>这个分类还没有贴文<br>发布第一条分享吧</p>
+      <p>{{ filter === 'FEATURED' ? '还没有精选帖子' : '这个分类还没有贴文' }}<br>发布第一条分享吧</p>
     </div>
 
     <div v-else ref="feedRef" class="home-feed" @scroll.passive="saveScroll">
@@ -270,8 +282,18 @@ onBeforeUnmount(() => {
             <FaIcon name="i-lucide:trash-2" class="size-3.5" aria-hidden="true" />
           </button>
         </div>
-        <h3 class="home-post-title">
-          {{ post.title }}
+        <h3 class="home-post-title" :class="{ 'is-featured': post.isFeatured }">
+          <template v-if="post.isFeatured">
+            <span class="home-featured-tag">
+              <FaTextShiny class="home-featured-shiny">精选</FaTextShiny>
+            </span>
+            <FaTextShiny class="home-featured-title">
+              {{ post.title }}
+            </FaTextShiny>
+          </template>
+          <template v-else>
+            {{ post.title }}
+          </template>
         </h3>
         <p class="home-post-content">
           {{ post.content }}
@@ -479,6 +501,30 @@ onBeforeUnmount(() => {
   font-weight: 650;
   line-height: 1.45;
   letter-spacing: 0.05px;
+}
+
+.home-post-title.is-featured {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.home-featured-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--home-amber);
+  background: var(--home-amber-soft);
+  border-radius: 4px;
+}
+
+.home-featured-title {
+  min-width: 0;
+  max-width: 100%;
+  color: var(--home-amber);
 }
 
 .home-post-content {

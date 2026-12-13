@@ -242,7 +242,10 @@ async function loadComments(reset: boolean): Promise<void> {
 }
 
 async function loadNeighbors(): Promise<void> {
-  const category = typeof route.query.category === 'string' ? route.query.category as CommunityCategory : undefined
+  const raw = typeof route.query.category === 'string' ? route.query.category : undefined
+  const category = raw !== undefined && Object.hasOwn(COMMUNITY_CATEGORY_LABELS, raw)
+    ? raw as CommunityCategory
+    : undefined
   try {
     neighbors.value = (await communityApi.neighbors(postId.value, category, new AbortController().signal)).data
   }
@@ -468,8 +471,18 @@ onBeforeUnmount(() => {
             <div class="post-card-inner">
               <header class="post-header">
                 <div class="post-title-row">
-                  <h1 class="post-title">
-                    {{ post.title }}
+                  <h1 class="post-title" :class="{ 'is-featured': post.isFeatured }">
+                    <template v-if="post.isFeatured">
+                      <span class="post-featured-tag">
+                        <FaTextShiny>精选</FaTextShiny>
+                      </span>
+                      <FaTextShiny class="post-featured-title">
+                        {{ post.title }}
+                      </FaTextShiny>
+                    </template>
+                    <template v-else>
+                      {{ post.title }}
+                    </template>
                   </h1>
                   <div v-if="(isPublished && post.isOwn) || canManage" class="post-title-actions">
                     <button
@@ -952,6 +965,39 @@ onBeforeUnmount(() => {
   font-weight: 700;
   line-height: 1.36;
   letter-spacing: -0.025em;
+}
+
+.post-title.is-featured {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.post-featured-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #b45309;
+  background: #fff3e2;
+  border-radius: 4px;
+}
+
+.post-featured-title {
+  min-width: 0;
+  max-width: 100%;
+  color: #b45309;
+}
+
+:global(.dark) .post-featured-tag,
+:global(.dark) .post-featured-title {
+  color: #fbbf24;
+}
+
+:global(.dark) .post-featured-tag {
+  background: color-mix(in oklab, #fbbf24 16%, var(--detail-card));
 }
 
 .post-content {

@@ -221,6 +221,8 @@ const EVENT_LABELS: Readonly<Record<AuditEventDto['eventType'], string>> = {
   COMMUNITY_POST_HIDDEN: '社群帖子已隐藏',
   COMMUNITY_POST_RESTORED: '社群帖子已恢复',
   COMMUNITY_POST_UPDATED: '社群帖子已编辑',
+  COMMUNITY_POST_FEATURED: '社群帖子已设精选',
+  COMMUNITY_POST_UNFEATURED: '社群帖子已取消精选',
   COMMUNITY_COMMENT_CREATED: '社群评论已发布',
   COMMUNITY_COMMENT_DELETED: '社群评论已删除',
   EXTERNAL_LINK_CREATED: '常用外链已创建',

@@ -30,7 +30,7 @@ export function createCommunityApi(client: AxiosInstance) {
 
   return {
     list: (
-      params: { category?: CommunityCategory, page?: number, pageSize?: number },
+      params: { category?: CommunityCategory, featured?: boolean, page?: number, pageSize?: number },
       signal: AbortSignal,
     ) =>
       client.get<CommunityPostPageDto>('community/posts', {
@@ -110,6 +110,12 @@ export function createCommunityApi(client: AxiosInstance) {
         write(signal),
       )
     },
+    setFeatured: (id: string, featured: boolean, signal: AbortSignal) =>
+      client.patch<void>(
+        `community/manage/posts/${encodeURIComponent(id)}/featured`,
+        { featured },
+        write(signal),
+      ),
   }
 }
 
