@@ -418,9 +418,53 @@ onBeforeUnmount(() => {
             <div class="post-accent" aria-hidden="true" />
             <div class="post-card-inner">
               <header class="post-header">
-                <h1 class="post-title">
-                  {{ post.title }}
-                </h1>
+                <div class="post-title-row">
+                  <h1 class="post-title">
+                    {{ post.title }}
+                  </h1>
+                  <div v-if="(isPublished && post.isOwn) || canManage" class="post-title-actions">
+                    <button
+                      v-if="isPublished && post.isOwn"
+                      type="button"
+                      class="icon-action"
+                      aria-label="编辑贴文"
+                      title="编辑贴文"
+                      @click="editOpen = true"
+                    >
+                      <FaIcon name="i-lucide:pencil" class="size-4" aria-hidden="true" />
+                    </button>
+                    <button
+                      v-if="isPublished && post.isOwn"
+                      type="button"
+                      class="icon-action is-danger"
+                      aria-label="删除贴文"
+                      title="删除贴文"
+                      @click="deleteOpen = true"
+                    >
+                      <FaIcon name="i-lucide:trash-2" class="size-4" aria-hidden="true" />
+                    </button>
+                    <button
+                      v-if="isPublished && canManage"
+                      type="button"
+                      class="icon-action"
+                      aria-label="隐藏贴文"
+                      title="隐藏贴文"
+                      @click="toggleVisibility"
+                    >
+                      <FaIcon name="i-lucide:eye-off" class="size-4" aria-hidden="true" />
+                    </button>
+                    <button
+                      v-else-if="!isPublished && canManage"
+                      type="button"
+                      class="icon-action"
+                      aria-label="恢复贴文"
+                      title="恢复贴文"
+                      @click="toggleVisibility"
+                    >
+                      <FaIcon name="i-lucide:eye" class="size-4" aria-hidden="true" />
+                    </button>
+                  </div>
+                </div>
                 <div class="post-meta-row">
                   <div class="post-author-line">
                     <QsPersonDisplay
@@ -449,6 +493,26 @@ onBeforeUnmount(() => {
 
               <footer class="post-footer">
                 <div class="post-stats">
+                  <span class="post-stat">
+                    <FaIcon name="i-lucide:eye" class="size-4" aria-hidden="true" />
+                    {{ post.viewCount }} 阅读
+                  </span>
+                  <span class="post-stat">
+                    <FaIcon name="i-lucide:message-circle" class="size-4" aria-hidden="true" />
+                    {{ commentDisplayCount }} 评论
+                  </span>
+                </div>
+                <div class="post-engagement">
+                  <button
+                    type="button"
+                    class="share-button"
+                    aria-label="分享贴文"
+                    title="分享贴文"
+                    @click="copyLink"
+                  >
+                    <FaIcon name="i-lucide:share-2" class="size-4" aria-hidden="true" />
+                    <span>分享</span>
+                  </button>
                   <button
                     type="button"
                     class="like-button"
@@ -462,53 +526,6 @@ onBeforeUnmount(() => {
                     <span>{{ post.likedByMe ? '已赞' : '点赞' }}</span>
                     <span class="like-count">{{ post.likeCount }}</span>
                   </button>
-                  <span class="post-stat">
-                    <FaIcon name="i-lucide:eye" class="size-4" aria-hidden="true" />
-                    {{ post.viewCount }} 阅读
-                  </span>
-                  <span class="post-stat">
-                    <FaIcon name="i-lucide:message-circle" class="size-4" aria-hidden="true" />
-                    {{ commentDisplayCount }} 评论
-                  </span>
-                </div>
-                <div class="post-actions">
-                  <button
-                    type="button"
-                    class="share-button"
-                    aria-label="分享贴文"
-                    title="分享贴文"
-                    @click="copyLink"
-                  >
-                    <FaIcon name="i-lucide:share-2" class="size-4" aria-hidden="true" />
-                  </button>
-                  <template v-if="isPublished">
-                    <template v-if="post.isOwn">
-                      <FaButton type="button" variant="outline" size="sm" @click="editOpen = true">
-                        编辑
-                      </FaButton>
-                      <FaButton type="button" variant="ghost" size="sm" class="text-destructive" @click="deleteOpen = true">
-                        删除
-                      </FaButton>
-                    </template>
-                    <FaButton
-                      v-if="canManage"
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      @click="toggleVisibility"
-                    >
-                      隐藏
-                    </FaButton>
-                  </template>
-                  <FaButton
-                    v-else-if="canManage"
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    @click="toggleVisibility"
-                  >
-                    恢复贴文
-                  </FaButton>
                 </div>
               </footer>
             </div>
@@ -738,8 +755,8 @@ onBeforeUnmount(() => {
 }
 
 .category-pill-dot {
-  width: 6px;
-  height: 6px;
+  width: 5px;
+  height: 5px;
   background: var(--tone);
   border-radius: 50%;
 }
@@ -775,7 +792,48 @@ onBeforeUnmount(() => {
 }
 
 .post-card-inner {
-  padding: 26px 30px 28px;
+  padding: 26px 30px 20px;
+}
+
+.post-title-row {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.post-title-actions {
+  display: flex;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.icon-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  color: var(--detail-muted);
+  cursor: pointer;
+  background: transparent;
+  border: 1px solid var(--detail-border);
+  border-radius: 50%;
+  transition: color 160ms ease, background-color 160ms ease, border-color 160ms ease;
+}
+
+.icon-action:hover {
+  color: var(--tone);
+  background: var(--tone-soft);
+  border-color: var(--tone-border);
+}
+
+.icon-action.is-danger:hover {
+  color: oklch(var(--destructive));
+  background: color-mix(in oklab, oklch(var(--destructive)) 8%, var(--detail-card));
+  border-color: color-mix(in oklab, oklch(var(--destructive)) 30%, var(--detail-border));
 }
 
 .post-meta-row {
@@ -808,21 +866,24 @@ onBeforeUnmount(() => {
 }
 
 .mine-badge {
-  padding: 2px 7px;
+  padding: 2px 8px;
   font-size: 11px;
   font-weight: 600;
+  line-height: 1.4;
   color: var(--detail-primary);
   background: color-mix(in oklab, var(--detail-primary) 10%, var(--detail-card));
+  border: 1px solid transparent;
   border-radius: 999px;
 }
 
 .category-pill {
   display: inline-flex;
-  gap: 6px;
+  gap: 5px;
   align-items: center;
-  padding: 4px 9px;
-  font-size: 12px;
+  padding: 2px 8px;
+  font-size: 11px;
   font-weight: 600;
+  line-height: 1.4;
   color: var(--tone);
   background: var(--tone-soft);
   border: 1px solid var(--tone-border);
@@ -830,6 +891,8 @@ onBeforeUnmount(() => {
 }
 
 .post-title {
+  flex: 1;
+  min-width: 0;
   margin: 0;
   font-size: clamp(24px, 2.3vw, 32px);
   font-weight: 700;
@@ -858,38 +921,19 @@ onBeforeUnmount(() => {
 }
 
 .post-stats,
-.post-actions {
+.post-engagement {
   display: flex;
   flex-wrap: wrap;
   gap: 10px 16px;
   align-items: center;
 }
 
-.post-actions {
+.post-engagement {
   gap: 8px;
   margin-left: auto;
 }
 
-.share-button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 34px;
-  height: 34px;
-  color: var(--detail-muted);
-  cursor: pointer;
-  background: transparent;
-  border: 1px solid var(--detail-border);
-  border-radius: 50%;
-  transition: color 160ms ease, background-color 160ms ease, border-color 160ms ease;
-}
-
-.share-button:hover {
-  color: var(--tone);
-  background: var(--tone-soft);
-  border-color: var(--tone-border);
-}
-
+.share-button,
 .like-button {
   display: inline-flex;
   gap: 7px;
@@ -906,9 +950,14 @@ onBeforeUnmount(() => {
   transition: color 160ms ease, background-color 160ms ease, border-color 160ms ease;
 }
 
+.share-button:hover,
 .like-button:hover:not(:disabled) {
   color: var(--tone);
   border-color: var(--tone-border);
+}
+
+.share-button:hover {
+  background: var(--tone-soft);
 }
 
 .like-button.active {
@@ -1402,7 +1451,7 @@ onBeforeUnmount(() => {
   }
 
   .post-card-inner {
-    padding: 20px 18px 22px;
+    padding: 20px 18px 16px;
   }
 
   .comments-card,
@@ -1436,7 +1485,7 @@ onBeforeUnmount(() => {
     width: 100%;
   }
 
-  .post-actions {
+  .post-engagement {
     width: 100%;
     margin-left: 0;
   }
@@ -1458,6 +1507,7 @@ onBeforeUnmount(() => {
 
   .like-button,
   .share-button,
+  .icon-action,
   .reply-cancel,
   .related-item,
   .neighbor-item {
