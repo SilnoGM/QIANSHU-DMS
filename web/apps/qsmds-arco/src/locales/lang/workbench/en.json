@@ -142,6 +142,24 @@
       "notice": "Some lines have remark charges that do not reconcile with the surcharge/NTD columns. Those lines cannot be settled until the bill or charges are corrected.",
       "acknowledge": "I understand the charge differences and want to continue"
     },
+    "credit": {
+      "title": "Credit-line corrections",
+      "notice": "These lines carry negative amounts. Select the original bill line each one reverses and give a reason; if the original was already posted with COD backfill, the payment will be voided.",
+      "line": "Credit line (bill row {row} / line {line})",
+      "amount": "COD {cod}",
+      "original": "Original bill line",
+      "chooseOriginal": "Select the original bill line",
+      "reason": "Correction reason",
+      "reasonPlaceholder": "Why this line is reversed",
+      "sameBill": "This bill",
+      "candidate": "{bill} line {line} · COD {cod}",
+      "postedShort": "posted",
+      "postedWarning": "The selected original line was already posted with COD backfill. Finishing the reconciliation batch will void that payment and may reopen a completed order.",
+      "postedAck": "I confirm voiding the original COD backfill payment",
+      "linkRequired": "Each credit line must link to an original line and give a reason",
+      "postedUnacknowledged": "Confirm voiding the original COD backfill payment",
+      "defaultReason": "Shunlianhang credit correction to {bill} line {line}"
+    },
     "continueReconciliation": "Continue reconciliation",
     "detailTitle": "Shunlianhang bill detail",
     "download": "Download source file",
@@ -166,7 +184,8 @@
       "DIMENSION_PRECISION": "Dimension precision warning",
       "WEIGHT_PRECISION": "Weight precision warning",
       "RATE_MISSING": "Bill embeds no exchange rate",
-      "REMARK_NOTE": "Remark fragment left out of charges"
+      "REMARK_NOTE": "Remark fragment left out of charges",
+      "CREDIT_LINE": "Credit correction line"
     },
     "import": "Import bill",
     "importDescription": "Upload the statement file, review the parsed result, then store it",
@@ -187,6 +206,8 @@
     "intro": "Receive, structure and review the Excel statements issued by Shunlianhang",
     "line": {
       "lineNumber": "Line",
+      "kind": "Type",
+      "correction": "Correction",
       "loadingDate": "Loading date",
       "containerBatchName": "Container",
       "warehouseReceiptReference": "Warehouse receipt",
@@ -504,6 +525,11 @@
       "completeTitle": "Complete this batch?",
       "completeHint": "After completing, this batch can no longer be reconciled and the bill becomes available again.",
       "completeConfirm": "Complete",
+      "postedCorrection": {
+        "notice": "This batch contains a posted COD correction. Completing it will void the original COD backfill payment and may reopen a completed sales order.",
+        "ack": "I confirm voiding the original COD backfill payment",
+        "ackRequired": "Confirm voiding the original COD backfill payment first"
+      },
       "completePreview": {
         "title": "Post-completion amount preview",
         "orderCount": "{count} orders",
@@ -801,7 +827,8 @@
         "NOT_ALL_RECONCILED": "The group still has unchecked rows",
         "HELD": "The group contains a held issue",
         "ALREADY_POSTED": "The group already has posted rows",
-        "ORDER_NOT_POSTABLE": "The sales order status or currency does not allow posting"
+        "ORDER_NOT_POSTABLE": "The sales order status or currency does not allow posting",
+        "CORRECTION_REQUIRES_COMPLETE": "Contains a posted COD correction; use Complete batch and confirm the payment void"
       },
       "execute": "Confirm posting",
       "cancel": "Cancel",

@@ -549,7 +549,7 @@ test('批次详情页：头部只给批次与账单标识、底部承接完成�
   assert.doesNotMatch(page, /:disabled="!canComplete/u)
   // 确认后的编排：确认即同步关弹窗，再开多步加载器；请求挂在最后一步。
   assert.match(page, /function confirmComplete\(\): void \{[\s\S]{0,400}?completeOpen\.value = false\n\s+completeLoading\.value = true/u)
-  assert.match(page, /await slhReconciliationBatchesApi\.complete\(batchId\.value, current\.signal\)/u)
+  assert.match(page, /await slhReconciliationBatchesApi\.complete\(batchId\.value, \{/u)
   assert.match(page, /const completeSteps = computed\(\(\) => buildSlhReconciliationCompleteSteps\(translate, runCompletion\)\)/u)
   assert.match(page, /:loading="completeLoading"/u)
   assert.match(page, /:steps="completeSteps"/u)
@@ -561,7 +561,7 @@ test('批次详情页：头部只给批次与账单标识、底部承接完成�
   assert.match(page, /function completeFinished\(\): void \{[\s\S]{0,240}?toast\.success\(t\('slhReconciliation\.detail\.completedToast'\)\)[\s\S]{0,120}?void load\(\)/u)
   assert.match(page, /function completeFailed\(failure: unknown\): void \{[\s\S]{0,200}?completeLoading\.value = false/u)
   // 超收退回会重置核对留痕：失败后同样重读批次，让切换器与完成门禁反映服务端状态。
-  assert.match(page, /function completeFailed\(failure: unknown\): void \{[\s\S]{0,400}?void load\(\)/u)
+  assert.match(page, /function completeFailed\(failure: unknown\): void \{[\s\S]{0,1200}?void load\(\)/u)
   // 确认弹窗不再接 submitting：关闭发生在请求之前，不存在提交期间关闭的窗口。
   const completeModal = page.slice(page.indexOf('completeOpen'), page.indexOf('@click="confirmComplete"'))
   assert.doesNotMatch(completeModal, /:submitting=/u)

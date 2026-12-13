@@ -158,6 +158,24 @@
       "notice": "账单有明细的备注费用合计与附加费/NTD 杂费不一致；这些行在结算时会被拦截，需要先更正账单或费用明细。",
       "acknowledge": "已知悉费用差异，仍继续导入"
     },
+    "credit": {
+      "title": "红字冲减关联",
+      "notice": "这些行是负数冲减行，必须逐行选择被冲减的原账单行并填写原因；原行已按代收回填入账时还会作废该笔收款。",
+      "line": "红字行（账单第 {row} 行 / 明细第 {line} 行）",
+      "amount": "代收 {cod}",
+      "original": "原账单行",
+      "chooseOriginal": "选择原账单行",
+      "reason": "冲减原因",
+      "reasonPlaceholder": "说明为什么需要冲减",
+      "sameBill": "本账单",
+      "candidate": "{bill} 第 {line} 行 · 代收 {cod}",
+      "postedShort": "已入账",
+      "postedWarning": "选中的原账单行已经按代收回填入账；完成对账批次时会作废原代收回填收款，并可能重开已完成订单。",
+      "postedAck": "确认作废已入账原行的代收回填收款",
+      "linkRequired": "红字行必须关联原账单行并填写原因",
+      "postedUnacknowledged": "请确认作废已入账原行的代收回填收款",
+      "defaultReason": "顺联航红字冲减 {bill} 第 {line} 行"
+    },
     "continueReconciliation": "继续对账",
     "detailTitle": "顺联航账单详情",
     "download": "下载原件",
@@ -182,7 +200,8 @@
       "DIMENSION_PRECISION": "尺寸精度告警",
       "WEIGHT_PRECISION": "重量精度告警",
       "RATE_MISSING": "账单未自带汇率",
-      "REMARK_NOTE": "备注片段未计入费用"
+      "REMARK_NOTE": "备注片段未计入费用",
+      "CREDIT_LINE": "红字冲减行"
     },
     "import": "导入账单",
     "importDescription": "上传顺联航对账单原件，解析确认后入库留痕",
@@ -203,6 +222,8 @@
     "intro": "接收、结构化并查阅顺联航提供的 Excel 对账单",
     "line": {
       "lineNumber": "行号",
+      "kind": "类型",
+      "correction": "红字关联",
       "loadingDate": "装柜日期",
       "containerBatchName": "柜号",
       "warehouseReceiptReference": "入仓单号",
@@ -520,6 +541,11 @@
       "completeTitle": "完成批次对账？",
       "completeHint": "完成后本批次不能再继续核对，账单会重新回到可发起对账的状态。",
       "completeConfirm": "确认完成",
+      "postedCorrection": {
+        "notice": "本批次包含已入账代收冲正：完成时会作废原账单行回填的代收收款，并可能把已完成的销售订单退回待对账。",
+        "ack": "确认作废已入账原行的代收回填收款",
+        "ackRequired": "请先确认作废已入账原行的代收回填收款"
+      },
       "completePreview": {
         "title": "完成后金额预检",
         "orderCount": "{count} 个订单",
@@ -817,7 +843,8 @@
         "NOT_ALL_RECONCILED": "组内仍有未核对行",
         "HELD": "组内存在挂起单",
         "ALREADY_POSTED": "组内已有入账行",
-        "ORDER_NOT_POSTABLE": "销售订单状态或币种不允许入账"
+        "ORDER_NOT_POSTABLE": "销售订单状态或币种不允许入账",
+        "CORRECTION_REQUIRES_COMPLETE": "含已入账代收冲正，请走「完成批次」并确认作废收款"
       },
       "execute": "确认入账",
       "cancel": "取消",

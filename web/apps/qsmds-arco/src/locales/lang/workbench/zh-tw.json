@@ -142,6 +142,24 @@
       "notice": "帳單有明細的備註費用合計與附加費/NTD 雜費不一致；這些列在結算時會被攔截，需要先更正帳單或費用明細。",
       "acknowledge": "已知悉費用差異，仍繼續匯入"
     },
+    "credit": {
+      "title": "紅字沖減關聯",
+      "notice": "這些列是負數沖減列，必須逐列選擇被沖減的原帳單列並填寫原因；原列已按代收回填入帳時還會作廢該筆收款。",
+      "line": "紅字列（帳單第 {row} 列 / 明細第 {line} 列）",
+      "amount": "代收 {cod}",
+      "original": "原帳單列",
+      "chooseOriginal": "選擇原帳單列",
+      "reason": "沖減原因",
+      "reasonPlaceholder": "說明為什麼需要沖減",
+      "sameBill": "本帳單",
+      "candidate": "{bill} 第 {line} 列 · 代收 {cod}",
+      "postedShort": "已入帳",
+      "postedWarning": "選中的原帳單列已經按代收回填入帳；完成對帳批次時會作廢原代收回填收款，並可能重開已完成訂單。",
+      "postedAck": "確認作廢已入帳原列的代收回填收款",
+      "linkRequired": "紅字列必須關聯原帳單列並填寫原因",
+      "postedUnacknowledged": "請確認作廢已入帳原列的代收回填收款",
+      "defaultReason": "順聯航紅字沖減 {bill} 第 {line} 列"
+    },
     "continueReconciliation": "繼續對帳",
     "detailTitle": "順聯航帳單詳情",
     "download": "下載原件",
@@ -166,7 +184,8 @@
       "DIMENSION_PRECISION": "尺寸精度告警",
       "WEIGHT_PRECISION": "重量精度告警",
       "RATE_MISSING": "帳單未自帶匯率",
-      "REMARK_NOTE": "備註片段未計入費用"
+      "REMARK_NOTE": "備註片段未計入費用",
+      "CREDIT_LINE": "紅字沖減列"
     },
     "import": "匯入帳單",
     "importDescription": "上傳順聯航對帳單原件，解析確認後入庫留痕",
@@ -187,6 +206,8 @@
     "intro": "接收、結構化並查閱順聯航提供的 Excel 對帳單",
     "line": {
       "lineNumber": "行號",
+      "kind": "類型",
+      "correction": "紅字關聯",
       "loadingDate": "裝櫃日期",
       "containerBatchName": "櫃號",
       "warehouseReceiptReference": "入倉單號",
@@ -504,6 +525,11 @@
       "completeTitle": "完成批次對帳？",
       "completeHint": "完成後本批次不能再繼續核對，帳單會重新回到可發起對帳的狀態。",
       "completeConfirm": "確認完成",
+      "postedCorrection": {
+        "notice": "本批次包含已入帳代收沖正：完成時會作廢原帳單列回填的代收收款，並可能把已完成的銷售訂單退回待對帳。",
+        "ack": "確認作廢已入帳原列的代收回填收款",
+        "ackRequired": "請先確認作廢已入帳原列的代收回填收款"
+      },
       "completePreview": {
         "title": "完成後金額預檢",
         "orderCount": "{count} 個訂單",
@@ -801,7 +827,8 @@
         "NOT_ALL_RECONCILED": "組內仍有未核對行",
         "HELD": "組內存在掛起單",
         "ALREADY_POSTED": "組內已有入帳行",
-        "ORDER_NOT_POSTABLE": "銷售訂單狀態或幣種不允許入帳"
+        "ORDER_NOT_POSTABLE": "銷售訂單狀態或幣種不允許入帳",
+        "CORRECTION_REQUIRES_COMPLETE": "含已入帳代收沖正，請走「完成批次」並確認作廢收款"
       },
       "execute": "確認入帳",
       "cancel": "取消",

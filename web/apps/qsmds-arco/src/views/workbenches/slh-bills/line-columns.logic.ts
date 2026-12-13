@@ -47,6 +47,33 @@ export function buildSlhBillLineColumns<TData extends SlhBillLineDto = SlhBillLi
       cellClass: 'qs-type-data tabular-nums',
     },
     { id: 'loadingDate', title: translate('slhBill.line.loadingDate'), accessorKey: 'loadingDate', width: 130, minWidth: 130, maxWidth: 130, cellClass: 'qs-type-data whitespace-nowrap' },
+    {
+      id: 'kind',
+      title: translate('slhBill.line.kind'),
+      accessorFn: line => line.kind === 'CREDIT' ? translate('slhBill.finding.CREDIT_LINE') : '',
+      width: 96,
+      minWidth: 96,
+      maxWidth: 96,
+      align: 'left',
+      cellClass: 'qs-type-meta text-destructive',
+    },
+    {
+      id: 'correction',
+      title: translate('slhBill.line.correction'),
+      // 红字行指向原行，原行反向指向红字行；两侧都给出账单号与行号，便于跨账单核对。
+      accessorFn: (line) => {
+        const link = line.correctionOf ?? line.correctedBy ?? null
+        if (link === null) {
+          return ''
+        }
+        return `${line.correctionOf === null || line.correctionOf === undefined ? '←' : '→'} ${link.billNo} #${link.lineNumber}`
+      },
+      width: 240,
+      minWidth: 240,
+      maxWidth: 240,
+      align: 'left',
+      cellClass: 'qs-type-data whitespace-nowrap',
+    },
     { id: 'containerBatchName', title: translate('slhBill.line.containerBatchName'), accessorFn: line => text(line.containerBatchNameText), width: 145, minWidth: 145, maxWidth: 145, align: 'right', cellClass: 'qs-type-data' },
     {
       id: 'warehouseReceiptReference',

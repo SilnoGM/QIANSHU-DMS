@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { FileItem } from '@fantastic-admin/components'
-import type { SlhBillArchiveDraft, SlhBillDuplicateResolution } from './import.logic'
-import type { SlhBillImportPreviewDto, SlhBillPreviewLineDto } from '@/api/generated/types.gen'
+import type { SlhBillArchiveDraft, SlhBillCreditDraft, SlhBillDuplicateResolution } from './import.logic'
+import type { SlhBillCreditCandidateDto, SlhBillImportPreviewDto, SlhBillPreviewLineDto } from '@/api/generated/types.gen'
 import type { QsGenericTableColumn } from '@/components/business/QsGenericTable/logic'
 import slhBillsApi from '@/api/modules/slh-bills'
 import { useQsToast } from '@/components/base/QsToast/useQsToast'
@@ -11,15 +11,20 @@ import { containerFailure } from '../containers/use-container-resource'
 import { collectSlhBillFlaggedRowNumbers, pageForSlhBillLine, SLH_BILL_FLAGGED_ROW_CLASS } from './comparison.logic'
 import { formatSlhBillRate } from './display.logic'
 import {
+  buildSlhBillCorrections,
   buildSlhBillImportPayload,
   collectSlhBillLineErrors,
   countSlhBillImportIssues,
+  createSlhBillCreditDraft,
   hasSlhBillChargeDifferences,
+  listSlhBillCreditLines,
   needsSlhBillManualRate,
+  resolveSlhBillCreditBlock,
   resolveSlhBillImportBlock,
   resolveSlhBillImportKeyAction,
   resolveSlhBillImportPhase,
   resolveSlhBillManualRate,
+  slhBillCreditCandidateKey,
 } from './import.logic'
 import { buildSlhBillLineColumns } from './line-columns.logic'
 import SlhBillCharges from './slh-bill-charges.vue'
@@ -52,6 +57,48 @@ const manualRateDraft = ref('')
 const duplicateResolution = ref<SlhBillDuplicateResolution | undefined>(undefined)
 // 费用拆解与票面列不一致时，用户必须显式确认后才能入库；确认会一起提交给服务端。
 const chargeDifferencesAcknowledged = ref(false)
+// 红字行必须逐行选择原账单行并填写原因；原行已按代收回填入账时还要显式确认作废收款。
+const creditDraft = ref<SlhBillCreditDraft>({})
+const postedCorrectionAcknowledged = ref(false)
+const creditLines = computed(() => listSlhBillCreditLines(preview.value?.lines ?? []))
+const creditBlock = computed(() => resolveSlhBillCreditBlock(creditLines.value, creditDraft.value, postedCorrectionAcknowledged.value))
+const creditOptions = computed(() => new Map(creditLines.value.map(line => [
+  line.lineNumber,
+  line.correctionCandidates?.map(candidate => ({
+    disabled: candidate.blockedReason !== null,
+    label: creditCandidateLabel(candidate),
+    value: slhBillCreditCandidateKey(candidate),
+  })) ?? [],
+])))
+function creditCandidateLabel(candidate: SlhBillCreditCandidateDto): string {
+  const source = candidate.source === 'SAME_BILL'
+    ? t('slhBill.credit.sameBill')
+    : candidate.billNo ?? '—'
+  const suffix = candidate.requiresPostedReversalAck ? `（${t('slhBill.credit.postedShort')}）` : ''
+  return `${t('slhBill.credit.candidate', { bill: source, line: candidate.lineNumber, cod: candidate.codAmountTwd ?? '—' })}${suffix}`
+}
+function selectCreditCandidate(line: SlhBillPreviewLineDto, candidateKey: string): void {
+  const candidate = line.correctionCandidates?.find(item => slhBillCreditCandidateKey(item) === candidateKey) ?? null
+  creditDraft.value = {
+    ...creditDraft.value,
+    [line.lineNumber]: {
+      candidateKey,
+      reason: candidate === null
+        ? ''
+        : t('slhBill.credit.defaultReason', {
+            bill: candidate.source === 'SAME_BILL' ? t('slhBill.credit.sameBill') : candidate.billNo ?? '—',
+            line: candidate.lineNumber,
+          }),
+    },
+  }
+}
+function setCreditReason(lineNumber: number, reason: string): void {
+  const current = creditDraft.value[lineNumber]
+  if (current === undefined) {
+    return
+  }
+  creditDraft.value = { ...creditDraft.value, [lineNumber]: { ...current, reason } }
+}
 const previewPage = ref(1)
 // 一张账单通常 30–50 行，默认 50 条一页，避免核对时频繁翻页。
 const previewPageSize = ref(50)
@@ -87,6 +134,8 @@ const blockReason = computed(() => preview.value === null
   ? null
   : resolveSlhBillImportBlock({
       chargeDifferencesAcknowledged: chargeDifferencesAcknowledged.value,
+      creditLinkRequired: creditBlock.value.linkRequired,
+      creditPostedUnacknowledged: creditBlock.value.postedUnacknowledged,
       duplicateResolution: duplicateResolution.value,
       manualRateError: manualRate.value.error,
       preview: preview.value,
@@ -105,6 +154,10 @@ const blockMessage = computed(() => {
         : ''
     case 'chargeDifferencesUnresolved':
       return t('slhBill.chargeDifferences.notice')
+    case 'creditLinkRequired':
+      return t('slhBill.credit.linkRequired')
+    case 'creditPostedUnacknowledged':
+      return t('slhBill.credit.postedUnacknowledged')
     default:
       return ''
   }
@@ -174,6 +227,11 @@ function importComplete(): void {
   previewPage.value = 1
   duplicateResolution.value = undefined
   chargeDifferencesAcknowledged.value = false
+  postedCorrectionAcknowledged.value = false
+  creditDraft.value = createSlhBillCreditDraft(result.lines, (_, candidate) => t('slhBill.credit.defaultReason', {
+    bill: candidate.source === 'SAME_BILL' ? t('slhBill.credit.sameBill') : candidate.billNo ?? '—',
+    line: candidate.lineNumber,
+  }))
   // 默认填系统汇率的两小数展示值；用户不改动时不提交手填汇率，服务端按 SYSTEM 冻结。
   manualRateDraft.value = formatSlhBillRate(result.systemForeignUnitsPerCny) ?? ''
 }
@@ -199,6 +257,8 @@ function resetUpload(): void {
   manualRateDraft.value = ''
   duplicateResolution.value = undefined
   chargeDifferencesAcknowledged.value = false
+  postedCorrectionAcknowledged.value = false
+  creditDraft.value = {}
   previewPage.value = 1
   pendingKey = null
   pendingSignature = null
@@ -219,9 +279,11 @@ async function submit(archive: SlhBillArchiveDraft): Promise<void> {
   const payload = buildSlhBillImportPayload({
     archive,
     chargeDifferencesAcknowledged: chargeDifferencesAcknowledged.value,
+    corrections: buildSlhBillCorrections(preview.value.lines, creditDraft.value),
     duplicateResolution: duplicateResolution.value,
     manualRate: manualRate.value.value,
     mediaAssetId: staged.value.mediaAssetId,
+    postedCorrectionAcknowledged: postedCorrectionAcknowledged.value && creditBlock.value.postedAckNeeded,
     // 只在取代时使用；选并存或没有重复时服务端不会读它。
     supersedesBillId: preview.value.duplicate?.billId,
   })
@@ -411,7 +473,7 @@ onBeforeUnmount(() => controller?.abort())
             </template>
           </FaAlert>
         </FaPageMain>
-        <FaPageMain v-if="manualRateNeeded || preview.duplicate || chargeDifferences">
+        <FaPageMain v-if="manualRateNeeded || preview.duplicate || chargeDifferences || creditLines.length">
           <section v-if="manualRateNeeded" class="min-w-0" :aria-label="t('slhBill.manualRate.label')">
             <FaLabel for="slh-bill-manual-rate" class="qs-type-body-medium mb-2 block">
               {{ t('slhBill.manualRate.label') }}
@@ -458,6 +520,65 @@ onBeforeUnmount(() => controller?.abort())
             <FaCheckbox v-model="chargeDifferencesAcknowledged" class="mt-3" :disabled="submitting">
               {{ t('slhBill.chargeDifferences.acknowledge') }}
             </FaCheckbox>
+          </section>
+          <section v-if="creditLines.length" class="mt-6 min-w-0" :aria-label="t('slhBill.credit.title')">
+            <div class="flex gap-2 items-start">
+              <FaIcon name="i-lucide:undo-2" class="text-destructive mt-0.5 shrink-0 size-4" aria-hidden="true" />
+              <div class="min-w-0">
+                <p class="qs-type-body-medium m-0">
+                  {{ t('slhBill.credit.title') }}
+                </p>
+                <p class="qs-type-meta text-muted-foreground m-0 mt-1">
+                  {{ t('slhBill.credit.notice') }}
+                </p>
+              </div>
+            </div>
+            <div class="mt-3 gap-3 grid">
+              <div v-for="line in creditLines" :key="line.lineNumber" class="p-3 border border-border rounded-lg min-w-0">
+                <p class="qs-type-body m-0">
+                  {{ t('slhBill.credit.line', { line: line.lineNumber, row: line.sourceRowNumber }) }}
+                  <span class="qs-type-meta text-muted-foreground">· {{ t('slhBill.credit.amount', { cod: line.codAmountTwd ?? t('slhBill.valueMissing') }) }}</span>
+                </p>
+                <div class="mt-2 gap-3 grid md:grid-cols-2">
+                  <div class="min-w-0">
+                    <FaLabel class="qs-type-meta mb-1 block">
+                      {{ t('slhBill.credit.original') }}
+                    </FaLabel>
+                    <FaSelect
+                      :model-value="creditDraft[line.lineNumber]?.candidateKey ?? ''"
+                      :options="creditOptions.get(line.lineNumber) ?? []"
+                      :placeholder="t('slhBill.credit.chooseOriginal')"
+                      :disabled="submitting"
+                      class="w-full"
+                      @update:model-value="(value: unknown) => selectCreditCandidate(line, typeof value === 'string' ? value : '')"
+                    />
+                    <p v-if="(creditDraft[line.lineNumber]?.candidateKey ?? '') === ''" class="qs-type-meta text-destructive m-0 mt-1">
+                      {{ t('slhBill.credit.linkRequired') }}
+                    </p>
+                  </div>
+                  <div class="min-w-0">
+                    <FaLabel class="qs-type-meta mb-1 block">
+                      {{ t('slhBill.credit.reason') }}
+                    </FaLabel>
+                    <FaInput
+                      :model-value="creditDraft[line.lineNumber]?.reason ?? ''"
+                      :disabled="submitting"
+                      :placeholder="t('slhBill.credit.reasonPlaceholder')"
+                      class="w-full"
+                      @update:model-value="(value: string | undefined) => setCreditReason(line.lineNumber, value ?? '')"
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div v-if="creditBlock.postedAckNeeded" class="mt-3 p-3 border border-amber-300/60 rounded-lg bg-amber-50/60 min-w-0 dark:bg-amber-950/20">
+              <p class="qs-type-meta m-0">
+                {{ t('slhBill.credit.postedWarning') }}
+              </p>
+              <FaCheckbox v-model="postedCorrectionAcknowledged" class="mt-2" :disabled="submitting">
+                {{ t('slhBill.credit.postedAck') }}
+              </FaCheckbox>
+            </div>
           </section>
         </FaPageMain>
         <FaPageMain>
