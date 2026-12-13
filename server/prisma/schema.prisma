@@ -1479,6 +1479,7 @@ model MediaAsset {
   advertisingRechargePaymentProofs AdvertisingRechargeRequest[] @relation("AdvertisingRechargeProof")
   avatarProfile UserProfile? @relation("UserProfileAvatar")
   technicianProfileImage TechnicianContact? @relation("TechnicianProfileImage")
+  communityPostImages CommunityPostImage[] @relation("CommunityPostImageAsset")
   notificationMedia NotificationMedia[] @relation("NotificationMediaAsset")
   notificationEventChannelMessageMedia NotificationEventChannelMessageMedia[] @relation("NotificationEventChannelMessageMediaAsset")
   notificationRenderedMessageMedia NotificationRenderedMessageMedia[] @relation("NotificationRenderedMessageMediaAsset")
@@ -4662,6 +4663,7 @@ model CommunityPost {
   category        CommunityPostCategory
   title           String                @db.VarChar(120)
   content         String                @db.Text
+  contentHtml     String?               @map("content_html") @db.Text
   status          CommunityPostStatus   @default(PUBLISHED)
   publishedAt     DateTime              @default(now()) @map("published_at") @db.Timestamptz(6)
   hiddenAt        DateTime?             @map("hidden_at") @db.Timestamptz(6)
@@ -4679,10 +4681,25 @@ model CommunityPost {
   comments  CommunityComment[]
   likes     CommunityPostLike[]
   views     CommunityPostView[]
+  images    CommunityPostImage[]
 
   @@index([status, publishedAt(sort: Desc), id(sort: Desc)], map: "community_posts_status_published_idx")
   @@index([category, status, publishedAt(sort: Desc), id(sort: Desc)], map: "community_posts_category_status_published_idx")
   @@map("community_posts")
+}
+
+/// 社群正文图片引用；每个媒体资产只能属于一个帖子，发布事务内建立引用后再激活资产。
+model CommunityPostImage {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  postId       String   @map("post_id") @db.Uuid
+  mediaAssetId String   @unique(map: "community_post_images_media_asset_key") @map("media_asset_id") @db.Uuid
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  post       CommunityPost @relation(fields: [postId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  mediaAsset MediaAsset    @relation("CommunityPostImageAsset", fields: [mediaAssetId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([postId, createdAt], map: "community_post_images_post_created_idx")
+  @@map("community_post_images")
 }
 
 /// 评论与回复：parent 指向直接父级，root 指向根评论，depth 从 0 开始且最多 5 级。

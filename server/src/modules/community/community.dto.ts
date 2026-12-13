@@ -12,6 +12,7 @@ import {
 
 import { IsUnicodeCodePointLength } from '../auth/dto/unicode-code-point-length.validator'
 import type { CommunityPostCategory, CommunityPostStatus } from '../../generated/prisma/enums'
+import { COMMUNITY_POST_HTML_MAX_LENGTH } from './community-content'
 import {
   COMMUNITY_COMMENT_SORT_VALUES,
   COMMUNITY_POST_ADMIN_STATUS_VALUES,
@@ -47,6 +48,12 @@ export class CommunityPostCreateDto {
 
   @ApiProperty({ maxLength: COMMUNITY_POST_CONTENT_MAX_LENGTH })
   @IsString() @IsUnicodeCodePointLength(1, COMMUNITY_POST_CONTENT_MAX_LENGTH) content!: string
+
+  @ApiPropertyOptional({
+    maxLength: COMMUNITY_POST_HTML_MAX_LENGTH,
+    description: '富文本 HTML；提交后由服务端净化并以提取出的纯文本覆盖 content。',
+  })
+  @IsOptional() @IsString() @IsUnicodeCodePointLength(1, COMMUNITY_POST_HTML_MAX_LENGTH) contentHtml?: string
 }
 
 /** PATCH 语义：至少提供一个字段；分类/标题/正文的校验规则与创建一致。 */
@@ -59,6 +66,12 @@ export class CommunityPostUpdateDto {
 
   @ApiPropertyOptional({ maxLength: COMMUNITY_POST_CONTENT_MAX_LENGTH })
   @IsOptional() @IsString() @IsUnicodeCodePointLength(1, COMMUNITY_POST_CONTENT_MAX_LENGTH) content?: string
+
+  @ApiPropertyOptional({
+    maxLength: COMMUNITY_POST_HTML_MAX_LENGTH,
+    description: '富文本 HTML；提交后由服务端净化并以提取出的纯文本覆盖 content。',
+  })
+  @IsOptional() @IsString() @IsUnicodeCodePointLength(1, COMMUNITY_POST_HTML_MAX_LENGTH) contentHtml?: string
 }
 
 export class CommunityCommentCreateDto {
@@ -102,6 +115,19 @@ export class CommunityPostIdParamsDto {
   @IsUUID('4') id!: string
 }
 
+export class CommunityPostImageParamsDto {
+  @ApiProperty({ type: 'string', format: 'uuid' })
+  @IsUUID('4') assetId!: string
+}
+
+export class CommunityPostImageUploadDto {
+  @ApiProperty({ type: 'string', format: 'uuid' })
+  mediaAssetId!: string
+
+  @ApiProperty({ type: 'string' })
+  fileName!: string
+}
+
 export class CommunityPostAuthorDto {
   @ApiProperty({ type: 'string', format: 'uuid' })
   id!: string
@@ -128,6 +154,9 @@ export class CommunityPostDto {
 
   @ApiProperty({ type: 'string' })
   content!: string
+
+  @ApiProperty({ type: 'string', nullable: true, description: '服务端净化后的富文本 HTML。' })
+  contentHtml!: string | null
 
   @ApiProperty({ type: 'string', format: 'date-time' })
   publishedAt!: string

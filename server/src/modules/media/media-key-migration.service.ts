@@ -33,6 +33,7 @@ const UPLOAD_PURPOSE_POOLS: Readonly<Record<string, MediaStoragePool>> = Object.
   PURCHASE_PAYMENT_VOUCHER: 'voucher',
   SLH_BILL_SOURCE_XLSX: 'bill',
   USER_AVATAR: 'misc',
+  COMMUNITY_POST_IMAGE: 'community',
 })
 
 /**

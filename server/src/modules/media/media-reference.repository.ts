@@ -21,6 +21,7 @@ export const MEDIA_ASSET_REFERENCE_TABLES = Object.freeze([
   'fund_withdrawal_requests',
   'user_profiles',
   'technician_contacts',
+  'community_post_images',
   'advertising_recharge_requests',
   'notification_media',
   'notification_event_channel_message_media',
@@ -29,7 +30,7 @@ export const MEDIA_ASSET_REFERENCE_TABLES = Object.freeze([
 
 type MediaReferenceReader = Pick<
   Prisma.TransactionClient,
-  'productMedia' | 'salesOrderDocument' | 'purchaseOrderDocument' | 'salesReceiptRequest' | 'purchaseOrderImageDraft' | 'packagingCostRequest' | 'paymentRecipientAccount' | 'purchaseOrderPayment' | 'containerBatch' | 'slhBill' | 'invoiceRequest' | 'fundWithdrawalRequest' | 'userProfile' | 'technicianContact' | 'advertisingRechargeRequest' | 'notificationMedia' | 'notificationEventChannelMessageMedia' | 'notificationRenderedMessageMedia'
+  'productMedia' | 'salesOrderDocument' | 'purchaseOrderDocument' | 'salesReceiptRequest' | 'purchaseOrderImageDraft' | 'packagingCostRequest' | 'paymentRecipientAccount' | 'purchaseOrderPayment' | 'containerBatch' | 'slhBill' | 'invoiceRequest' | 'fundWithdrawalRequest' | 'userProfile' | 'technicianContact' | 'communityPostImage' | 'advertisingRechargeRequest' | 'notificationMedia' | 'notificationEventChannelMessageMedia' | 'notificationRenderedMessageMedia'
 >
 
 /**
@@ -108,6 +109,8 @@ export class MediaAssetReferenceRepository {
     if (await reader.notificationEventChannelMessageMedia.findFirst({ where: { mediaAssetId: assetId }, select: { id: true } }) !== null) return true
     // 发布时动态解析进正文的业务图片必须随通知快照保留，重试与记录回看都依赖它。
     if (await reader.notificationRenderedMessageMedia.findFirst({ where: { mediaAssetId: assetId }, select: { id: true } }) !== null) return true
+    // 社群正文图片随帖子保留；删除帖子或移除图片时由业务事务主动回收。
+    if (await reader.communityPostImage.findFirst({ where: { mediaAssetId: assetId }, select: { id: true } }) !== null) return true
     // 账单原件是外部凭证的唯一留痕；账单本身不可删，原件同样不可回收。
     return await reader.slhBill.findFirst({ where: { sourceFileId: assetId }, select: { id: true } }) !== null
   }

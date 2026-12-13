@@ -7,6 +7,14 @@ import { applyTransactionTimeouts } from '../../infrastructure/database/transact
 import { PERSON_REFERENCE_SELECT, toPersonReference, type PersonReference } from '../../infrastructure/database/person-reference'
 import { ApiException } from '../../infrastructure/http/api.exception'
 import { AuditService } from '../audit/audit.service'
+import { MediaAssetService } from '../media/media-asset.service'
+import { MediaAssetLifecycleError } from '../media/media-asset.service'
+import { MediaAssetRetentionService } from '../media/media-retention.service'
+import {
+  COMMUNITY_POST_IMAGE_MAX_BYTES,
+  COMMUNITY_POST_IMAGE_MIME_TYPES,
+  prepareCommunityContentHtml,
+} from './community-content'
 import type {
   CommunityAdminPostDto,
   CommunityAdminPostListQueryDto,
@@ -48,6 +56,7 @@ const COMMUNITY_POST_SELECT = {
   category: true,
   title: true,
   content: true,
+  contentHtml: true,
   status: true,
   publishedAt: true,
   hiddenAt: true,
@@ -95,6 +104,8 @@ export class CommunityPostService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
+    private readonly media: MediaAssetService,
+    private readonly mediaRetention: MediaAssetRetentionService,
   ) {}
 
   async list(
@@ -159,6 +170,11 @@ export class CommunityPostService {
     input: CommunityPostUpdateDto,
   ): Promise<CommunityPostDto> {
     try {
+      const prepared = input.contentHtml === undefined ? null : prepareCommunityContentHtml(input.contentHtml)
+      const normalized = normalizeCommunityPostUpdate({
+        ...input,
+        ...(prepared === null ? {} : { content: prepared.text }),
+      })
       return await this.prisma.$transaction(async (transaction) => {
         await applyTransactionTimeouts(transaction)
         const existing = await transaction.communityPost.findUnique({
@@ -174,8 +190,11 @@ export class CommunityPostService {
         if (existing.status !== 'PUBLISHED') {
           throw new CommunityPostStateChangedError('只有已发布贴文可以编辑')
         }
-        const normalized = normalizeCommunityPostUpdate(input)
-        const changedFields = Object.entries(normalized)
+        const data = {
+          ...normalized,
+          ...(prepared === null ? {} : { contentHtml: prepared.html }),
+        }
+        const changedFields = Object.entries(data)
           .filter(([key, value]) => existing[key as keyof CommunityPostRow] !== value)
           .map(([key]) => key)
         if (changedFields.length === 0) {
@@ -183,9 +202,12 @@ export class CommunityPostService {
         }
         const updated = await transaction.communityPost.update({
           where: { id },
-          data: { ...normalized, editedAt: new Date() },
+          data: { ...data, editedAt: new Date() },
           select: COMMUNITY_POST_SELECT,
         })
+        if (prepared !== null) {
+          await this.syncImages(transaction, id, context.actorUserId, prepared.assetIds)
+        }
         await this.audit.record(transaction, {
           eventType: AuditEventType.COMMUNITY_POST_UPDATED,
           outcome: AuditOutcome.SUCCESS,
@@ -560,7 +582,11 @@ export class CommunityPostService {
     input: CommunityPostCreateDto,
   ): Promise<CommunityPostDto> {
     try {
-      const normalized = normalizeCommunityPostCreate(input)
+      const prepared = input.contentHtml === undefined ? null : prepareCommunityContentHtml(input.contentHtml)
+      const normalized = normalizeCommunityPostCreate({
+        ...input,
+        ...(prepared === null ? {} : { content: prepared.text }),
+      })
       return await this.prisma.$transaction(async (transaction) => {
         await applyTransactionTimeouts(transaction)
         const created = await transaction.communityPost.create({
@@ -569,9 +595,13 @@ export class CommunityPostService {
             category: normalized.category,
             title: normalized.title,
             content: normalized.content,
+            contentHtml: prepared?.html ?? null,
           },
           select: COMMUNITY_POST_SELECT,
         })
+        if (prepared !== null) {
+          await this.syncImages(transaction, created.id, context.actorUserId, prepared.assetIds)
+        }
         await this.audit.record(transaction, {
           eventType: AuditEventType.COMMUNITY_POST_CREATED,
           outcome: AuditOutcome.SUCCESS,
@@ -616,6 +646,16 @@ export class CommunityPostService {
             deletedByUserId: context.actorUserId,
           },
         })
+        const imageRows = await transaction.communityPostImage.findMany({
+          where: { postId: id },
+          select: { mediaAssetId: true },
+        })
+        if (imageRows.length > 0) {
+          await transaction.communityPostImage.deleteMany({ where: { postId: id } })
+          for (const row of imageRows) {
+            await this.mediaRetention.markUnreferencedForTrash(transaction, row.mediaAssetId)
+          }
+        }
         await this.audit.record(transaction, {
           eventType: AuditEventType.COMMUNITY_POST_DELETED,
           outcome: AuditOutcome.SUCCESS,
@@ -776,6 +816,7 @@ export class CommunityPostService {
       category: row.category,
       title: row.title,
       content: row.content,
+      contentHtml: row.contentHtml,
       publishedAt: row.publishedAt.toISOString(),
       updatedAt: row.updatedAt.toISOString(),
       editedAt: row.editedAt?.toISOString() ?? null,
@@ -824,6 +865,111 @@ export class CommunityPostService {
     return new CommunityPostNotFoundError()
   }
 
+  private async syncImages(
+    transaction: Prisma.TransactionClient,
+    postId: string,
+    actorUserId: string,
+    assetIds: readonly string[],
+  ): Promise<void> {
+    const desired = [...new Set(assetIds)]
+    const currentRows = await transaction.communityPostImage.findMany({
+      where: { postId },
+      select: { mediaAssetId: true },
+    })
+    const current = new Set(currentRows.map(row => row.mediaAssetId))
+    const desiredSet = new Set(desired)
+
+    for (const assetId of current) {
+      if (desiredSet.has(assetId)) {
+        continue
+      }
+      await transaction.communityPostImage.deleteMany({
+        where: { postId, mediaAssetId: assetId },
+      })
+      // 删除引用后由媒体保留策略决定是回收还是继续被其它业务引用。
+      await this.mediaRetention.markUnreferencedForTrash(transaction, assetId)
+    }
+
+    if (desired.length === 0) {
+      return
+    }
+
+    const assets = await transaction.mediaAsset.findMany({
+      where: { id: { in: desired } },
+      select: {
+        id: true,
+        createdByUserId: true,
+        uploadPurpose: true,
+        mediaType: true,
+        mimeType: true,
+        sizeBytes: true,
+        status: true,
+        deletedAt: true,
+        uploadExpiresAt: true,
+        objectKey: true,
+        checksumSha256: true,
+      },
+    })
+    if (assets.length !== desired.length) {
+      throw new CommunityPostValidationError('正文包含不可用的图片')
+    }
+    const assetsById = new Map(assets.map(asset => [asset.id, asset]))
+    const references = await transaction.communityPostImage.findMany({
+      where: { mediaAssetId: { in: desired } },
+      select: { mediaAssetId: true, postId: true },
+    })
+    const referencedElsewhere = new Set(
+      references
+        .filter(reference => reference.postId !== postId)
+        .map(reference => reference.mediaAssetId),
+    )
+
+    for (const assetId of desired) {
+      const asset = assetsById.get(assetId)
+      if (
+        asset === undefined
+        || asset.deletedAt !== null
+        || asset.uploadPurpose !== 'COMMUNITY_POST_IMAGE'
+        || asset.mediaType !== 'IMAGE'
+        || asset.mimeType === null
+        || !COMMUNITY_POST_IMAGE_MIME_TYPES.includes(asset.mimeType as typeof COMMUNITY_POST_IMAGE_MIME_TYPES[number])
+        || asset.sizeBytes === null
+        || asset.sizeBytes <= 0n
+        || asset.sizeBytes > COMMUNITY_POST_IMAGE_MAX_BYTES
+        || asset.objectKey === null
+        || asset.checksumSha256 === null
+        || referencedElsewhere.has(assetId)
+      ) {
+        throw new CommunityPostValidationError('正文包含不可用的图片')
+      }
+      if (current.has(assetId)) {
+        if (asset.status !== 'READY') {
+          throw new CommunityPostValidationError('正文图片状态已变化，请重新上传')
+        }
+        continue
+      }
+      if (
+        asset.createdByUserId !== actorUserId
+        || asset.status !== 'UPLOADING'
+        || asset.uploadExpiresAt === null
+        || asset.uploadExpiresAt.getTime() <= Date.now()
+      ) {
+        throw new CommunityPostValidationError('正文图片已失效，请重新上传')
+      }
+    }
+
+    const added = desired.filter(assetId => !current.has(assetId))
+    if (added.length === 0) {
+      return
+    }
+    await transaction.communityPostImage.createMany({
+      data: added.map(assetId => ({ postId, mediaAssetId: assetId })),
+    })
+    for (const assetId of added) {
+      await this.media.activate(transaction, assetId)
+    }
+  }
+
   private mapError(error: unknown): unknown {
     if (error instanceof CommunityPostValidationError) {
       return new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, error.code, error.message)
@@ -836,6 +982,13 @@ export class CommunityPostService {
     }
     if (error instanceof CommunityPostStateChangedError) {
       return new ApiException(HttpStatus.CONFLICT, error.code, error.message)
+    }
+    if (error instanceof MediaAssetLifecycleError) {
+      return new ApiException(
+        HttpStatus.CONFLICT,
+        'COMMUNITY_POST_IMAGE_UNAVAILABLE',
+        '正文图片状态已变化，请重新上传',
+      )
     }
     return error
   }

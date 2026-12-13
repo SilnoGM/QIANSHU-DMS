@@ -3,6 +3,7 @@ import {
   Controller,
   Delete,
   Get,
+  Head,
   HttpCode,
   HttpStatus,
   Param,
@@ -11,8 +12,10 @@ import {
   Put,
   Query,
   Req,
+  Res,
+  StreamableFile,
 } from '@nestjs/common'
-import { ApiTags } from '@nestjs/swagger'
+import { ApiBody, ApiConsumes, ApiTags } from '@nestjs/swagger'
 
 import { getRequestId } from '../../infrastructure/http/request-id.middleware'
 import { ApiApplicationContract } from '../../openapi/api-contract.decorator'
@@ -22,6 +25,7 @@ import { getRequestAuthContext } from '../auth/auth-context'
 import { RequireAuthenticatedSession, RequirePermissions } from '../auth/decorators/auth.decorators'
 import { CurrentUserId } from '../auth/decorators/current-user-id.decorator'
 import { COMMUNITY_PERMISSION_CODES } from '../access-control/permission.constants'
+import type { SalesOrderDocumentMultipartRequest } from '../sales-orders/documents/sales-order-document-multipart.parser'
 import {
   CommunityAdminPostDto,
   CommunityAdminPostListQueryDto,
@@ -35,6 +39,8 @@ import {
   CommunityPostCreateDto,
   CommunityPostDto,
   CommunityPostIdParamsDto,
+  CommunityPostImageParamsDto,
+  CommunityPostImageUploadDto,
   CommunityPostListQueryDto,
   CommunityPostNeighborsDto,
   CommunityPostPageDto,
@@ -43,6 +49,7 @@ import {
   CommunityRelatedPostListDto,
   CommunityViewResultDto,
 } from './community.dto'
+import { CommunityPostImageService, type CommunityPostImageContent } from './community-image.service'
 import { CommunityPostService, type CommunityCommandContext } from './community.service'
 
 const COMMUNITY_MANAGE_PERMISSION = COMMUNITY_PERMISSION_CODES[0]
@@ -91,10 +98,33 @@ function context(request: object): CommunityCommandContext {
   }
 }
 
+interface ContentResponse {
+  status(value: number): unknown
+  setHeader(name: string, value: string): unknown
+}
+
+function deliverImage(result: CommunityPostImageContent, response: ContentResponse) {
+  response.status(HttpStatus.OK)
+  for (const [name, value] of Object.entries(result.headers)) {
+    response.setHeader(name, value)
+  }
+  return result.stream ? new StreamableFile(result.stream) : undefined
+}
+
+const IMAGE_CONTENT = Object.fromEntries(
+  ['image/jpeg', 'image/png', 'image/webp'].map(mime => [
+    mime,
+    { schema: { type: 'string', format: 'binary' } },
+  ]),
+)
+
 @ApiTags('community')
 @Controller('community')
 export class CommunityPostController {
-  constructor(private readonly posts: CommunityPostService) {}
+  constructor(
+    private readonly posts: CommunityPostService,
+    private readonly images: CommunityPostImageService,
+  ) {}
 
   @Get('posts')
   @RequireAuthenticatedSession()
@@ -268,6 +298,66 @@ export class CommunityPostController {
     @Req() request: object,
   ): Promise<void> {
     await this.posts.deleteComment(context(request), params.id, true)
+  }
+
+  @Post('post-images')
+  @HttpCode(HttpStatus.CREATED)
+  @RequireAuthenticatedSession()
+  @ApiConsumes('multipart/form-data')
+  @ApiBody({
+    schema: {
+      type: 'object',
+      required: ['mediaType', 'file'],
+      additionalProperties: false,
+      properties: {
+        mediaType: { type: 'string', enum: ['IMAGE'] },
+        file: { type: 'string', format: 'binary' },
+      },
+    },
+  })
+  @ApiContractResponse({ status: HttpStatus.CREATED, type: CommunityPostImageUploadDto })
+  @loginContract('community_post_images_upload', true, [
+    {
+      status: 422,
+      codes: ['COMMUNITY_POST_IMAGE_INVALID', 'COMMUNITY_POST_IMAGE_TOO_LARGE'],
+    },
+    { status: 409, codes: ['COMMUNITY_POST_IMAGE_UNAVAILABLE'] },
+    { status: 503, codes: ['MEDIA_STORAGE_UNAVAILABLE'] },
+  ])
+  uploadPostImage(
+    @Req() request: SalesOrderDocumentMultipartRequest,
+  ): Promise<CommunityPostImageUploadDto> {
+    return this.images.upload(getRequestAuthContext(request).userId, request)
+  }
+
+  @Get('post-images/:assetId/content')
+  @RequireAuthenticatedSession()
+  @ApiContractResponse({ status: HttpStatus.OK, content: IMAGE_CONTENT })
+  @loginContract('community_post_images_content', false, [
+    { status: 404, codes: ['COMMUNITY_POST_IMAGE_NOT_FOUND'] },
+    { status: 503, codes: ['MEDIA_STORAGE_UNAVAILABLE'] },
+  ])
+  async postImageContent(
+    @Param() params: CommunityPostImageParamsDto,
+    @CurrentUserId() userId: string,
+    @Res({ passthrough: true }) response: ContentResponse,
+  ): Promise<StreamableFile | undefined> {
+    return deliverImage(await this.images.content(userId, params.assetId, 'GET'), response)
+  }
+
+  @Head('post-images/:assetId/content')
+  @RequireAuthenticatedSession()
+  @ApiContractResponse({ status: HttpStatus.OK, description: '社群正文图片响应头。' })
+  @loginContract('community_post_images_head_content', false, [
+    { status: 404, codes: ['COMMUNITY_POST_IMAGE_NOT_FOUND'] },
+    { status: 503, codes: ['MEDIA_STORAGE_UNAVAILABLE'] },
+  ])
+  async headPostImageContent(
+    @Param() params: CommunityPostImageParamsDto,
+    @CurrentUserId() userId: string,
+    @Res({ passthrough: true }) response: ContentResponse,
+  ): Promise<void> {
+    deliverImage(await this.images.content(userId, params.assetId, 'HEAD'), response)
   }
 
   @Post('posts')
