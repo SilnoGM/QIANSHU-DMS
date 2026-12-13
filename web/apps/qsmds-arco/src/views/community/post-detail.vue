@@ -6,7 +6,7 @@ import type {
   CommunityPostNeighborsDto,
 } from '@/api/generated/types.gen'
 import type { CommunityCategory } from '@/views/operations-report/personal-home/home.logic'
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { getApiClientFailureMessage } from '@/api/errors'
 import communityApi from '@/api/modules/community'
 import { useQsToast } from '@/components/base/QsToast/useQsToast'
@@ -50,8 +50,12 @@ const commentTotal = ref(0)
 const commentSort = ref<'time' | 'hot'>('time')
 const related = ref<CommunityPostDto[]>([])
 const neighbors = ref<CommunityPostNeighborsDto>({ previous: null, next: null })
+const postCardRef = ref<HTMLElement | null>(null)
+const relatedCardRef = ref<HTMLElement | null>(null)
+const commentsMaxHeight = ref(0)
 let controller: AbortController | null = null
 let commentsController: AbortController | null = null
+let leftColumnObserver: ResizeObserver | null = null
 const COMMENT_PAGE_SIZE = 20
 
 const CATEGORY_TONES: Record<CommunityCategory, string> = {
@@ -152,8 +156,50 @@ async function load(): Promise<void> {
     if (controller === current) {
       controller = null
       loading.value = false
+      void nextTick(() => {
+        if (!current.signal.aborted) {
+          observeLeftColumn()
+        }
+      })
     }
   }
+}
+
+/**
+ * 评论区最大高度跟随左列（贴文 + 同类推荐）的实际高度。
+ * 两列在窄屏会上下排列，此时由 CSS 取消 max-height。
+ */
+function measureLeftColumn(): void {
+  const article = postCardRef.value
+  if (article === null) {
+    commentsMaxHeight.value = 0
+    return
+  }
+  const articleRect = article.getBoundingClientRect()
+  const relatedRect = relatedCardRef.value?.getBoundingClientRect()
+  commentsMaxHeight.value = Math.round(
+    relatedRect === undefined ? articleRect.height : relatedRect.bottom - articleRect.top,
+  )
+}
+
+function observeLeftColumn(): void {
+  leftColumnObserver?.disconnect()
+  leftColumnObserver = null
+  const article = postCardRef.value
+  if (article === null) {
+    commentsMaxHeight.value = 0
+    return
+  }
+  if (typeof ResizeObserver === 'undefined') {
+    measureLeftColumn()
+    return
+  }
+  leftColumnObserver = new ResizeObserver(() => measureLeftColumn())
+  leftColumnObserver.observe(article)
+  if (relatedCardRef.value !== null) {
+    leftColumnObserver.observe(relatedCardRef.value)
+  }
+  measureLeftColumn()
 }
 
 async function loadComments(reset: boolean): Promise<void> {
@@ -382,6 +428,7 @@ watch(() => route.params.id, () => {
 onBeforeUnmount(() => {
   controller?.abort()
   commentsController?.abort()
+  leftColumnObserver?.disconnect()
 })
 </script>
 
@@ -426,7 +473,7 @@ onBeforeUnmount(() => {
         </div>
 
         <div class="detail-grid">
-          <article class="post-card" :class="categoryTone">
+          <article ref="postCardRef" class="post-card" :class="categoryTone">
             <div class="post-accent" aria-hidden="true" />
             <div class="post-card-inner">
               <header class="post-header">
@@ -543,7 +590,12 @@ onBeforeUnmount(() => {
             </div>
           </article>
 
-          <section v-if="isPublished" class="comments-card" aria-label="评论区">
+          <section
+            v-if="isPublished"
+            class="comments-card"
+            aria-label="评论区"
+            :style="{ '--comments-max-height': commentsMaxHeight > 0 ? `${commentsMaxHeight}px` : 'none' }"
+          >
             <div class="comments-header">
               <h2 class="section-title">
                 评论
@@ -594,45 +646,47 @@ onBeforeUnmount(() => {
               </div>
             </div>
 
-            <div v-if="commentsLoading" class="comments-state">
-              评论加载中…
-            </div>
-            <div v-else-if="comments.length === 0" class="comments-empty">
-              <span class="comments-empty-icon">
-                <FaIcon name="i-lucide:message-circle" class="size-5" aria-hidden="true" />
-              </span>
-              <div>
-                <p class="comments-empty-title">
-                  还没有评论
-                </p>
-                <p class="comments-empty-text">
-                  成为第一个参与讨论的人
-                </p>
+            <div class="comments-scroll">
+              <div v-if="commentsLoading" class="comments-state">
+                评论加载中…
               </div>
-            </div>
-            <div v-else class="comment-list">
-              <div v-for="comment in comments" :key="comment.id" class="comment-thread">
-                <CommunityCommentItem
-                  :comment="comment"
-                  :can-manage="canManage"
-                  @reply="replyTo"
-                  @delete="requestDeleteComment"
-                />
+              <div v-else-if="comments.length === 0" class="comments-empty">
+                <span class="comments-empty-icon">
+                  <FaIcon name="i-lucide:message-circle" class="size-5" aria-hidden="true" />
+                </span>
+                <div>
+                  <p class="comments-empty-title">
+                    还没有评论
+                  </p>
+                  <p class="comments-empty-text">
+                    成为第一个参与讨论的人
+                  </p>
+                </div>
               </div>
-              <button
-                v-if="hasMoreComments"
-                type="button"
-                class="load-more"
-                :disabled="commentsLoadingMore"
-                @click="loadMoreComments"
-              >
-                <FaIcon name="i-lucide:chevron-down" class="size-4" aria-hidden="true" />
-                {{ commentsLoadingMore ? '加载中…' : '查看更多评论' }}
-              </button>
+              <div v-else class="comment-list">
+                <div v-for="comment in comments" :key="comment.id" class="comment-thread">
+                  <CommunityCommentItem
+                    :comment="comment"
+                    :can-manage="canManage"
+                    @reply="replyTo"
+                    @delete="requestDeleteComment"
+                  />
+                </div>
+                <button
+                  v-if="hasMoreComments"
+                  type="button"
+                  class="load-more"
+                  :disabled="commentsLoadingMore"
+                  @click="loadMoreComments"
+                >
+                  <FaIcon name="i-lucide:chevron-down" class="size-4" aria-hidden="true" />
+                  {{ commentsLoadingMore ? '加载中…' : '查看更多评论' }}
+                </button>
+              </div>
             </div>
           </section>
 
-          <section v-if="isPublished" class="related-card" aria-label="同类贴文推荐">
+          <section v-if="isPublished" ref="relatedCardRef" class="related-card" aria-label="同类贴文推荐">
             <div class="related-header">
               <div>
                 <h2 class="section-title">
@@ -1018,7 +1072,28 @@ onBeforeUnmount(() => {
   display: flex;
   flex-direction: column;
   grid-area: comments;
+  max-height: var(--comments-max-height, none);
   padding: 24px 30px 28px;
+  overflow: hidden;
+}
+
+.comments-header,
+.comment-composer {
+  flex-shrink: 0;
+}
+
+.comments-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+
+.comments-scroll::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
 }
 
 .comments-header {
@@ -1498,6 +1573,10 @@ onBeforeUnmount(() => {
     grid-template-columns: minmax(0, 1fr);
   }
 
+  .comments-card {
+    max-height: none;
+  }
+
   .skeleton-grid {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -1570,6 +1649,7 @@ onBeforeUnmount(() => {
   .like-button,
   .share-button,
   .icon-action,
+  .comment-sort-button,
   .reply-cancel,
   .related-item,
   .neighbor-item {
