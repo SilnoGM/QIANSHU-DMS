@@ -147,7 +147,7 @@ onBeforeUnmount(() => {
 <template>
   <div class="post-editor-page">
     <div class="editor-shell">
-      <header class="editor-topbar">
+      <header class="editor-page-header">
         <div>
           <h1 class="editor-heading">
             {{ editing ? '编辑帖子' : '新建帖子' }}
@@ -246,13 +246,18 @@ onBeforeUnmount(() => {
   width: 100%;
 }
 
-.editor-topbar {
+.editor-page-header {
   display: flex;
   flex-wrap: wrap;
   gap: 12px 20px;
   align-items: center;
   justify-content: space-between;
+  padding: 16px 20px;
   margin-bottom: 16px;
+  background: oklch(var(--card));
+  border: 1px solid color-mix(in oklab, oklch(var(--border)) 82%, transparent);
+  border-radius: 18px;
+  box-shadow: 0 1px 2px rgb(18 32 24 / 4%), 0 16px 40px rgb(18 32 24 / 5%);
 }
 
 .editor-heading {
@@ -425,6 +430,10 @@ onBeforeUnmount(() => {
   .editor-card,
   .preview-card {
     padding: 18px;
+  }
+
+  .editor-page-header {
+    padding: 14px 16px;
   }
 
   .editor-actions {
