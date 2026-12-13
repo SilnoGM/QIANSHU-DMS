@@ -88,7 +88,7 @@ const systemRoutes: RouteRecordRaw[] = [
       {
         path: 'community',
         meta: {
-          title: '社区贴文',
+          title: '社群帖子',
           menu: false,
         },
         children: [

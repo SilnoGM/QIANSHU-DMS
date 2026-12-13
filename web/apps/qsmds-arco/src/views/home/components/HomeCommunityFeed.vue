@@ -89,7 +89,7 @@ async function load(reset: boolean): Promise<void> {
   }
   catch (failure) {
     if (!current.signal.aborted) {
-      error.value = getApiClientFailureMessage(failure, '社区贴文加载失败')
+      error.value = getApiClientFailureMessage(failure, '社群帖子加载失败')
     }
   }
   finally {
@@ -199,11 +199,11 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <section class="home-card home-community" aria-label="社区贴文">
+  <section class="home-card home-community" aria-label="社群帖子">
     <header class="home-card-head">
       <div class="home-card-head-left">
         <h2 class="home-card-title">
-          社区贴文
+          社群帖子
         </h2>
         <span class="home-card-sub">最新分享</span>
       </div>
