@@ -207,6 +207,31 @@ describe('slh bill workbook parser', () => {
     expect(result.findings.some(finding => finding.kind === 'WEIGHT_PRECISION' && finding.lineNumber === 1)).toBe(true)
   })
 
+  it('parses a negative credit line without treating it as an invalid amount', async () => {
+    const rows: ReadonlyArray<Record<string, string>> = [
+      { B: '46002', C: '1211-01柜', D: '千树贸易', E: 'WG-0078-0072', F: 'J-121125', G: '农用四轮微耕机', H: '1', I: 'CTN', K: 'KGS', R: '0', U: '0', W: '2000', X: '补 卸货费2000NT', Y: '测试收货人一' },
+      { B: '46024', C: '0102-01柜', D: '千树贸易', E: 'WG-0102-0092', F: 'L-010229', G: '农用履带旋耕机', H: '1', I: 'CTN', J: '885', K: 'KGS', L: '215', M: '137', N: '113', O: '117.545380703489', P: '5', Q: '5', R: '4425', S: '30', T: '100', U: '4555', V: '129000', W: '6000', X: '重货费100 偏遠費6000NT', Y: '测试收货人二' },
+      { B: '46315', C: '1020-02柜', D: '千树贸易', E: 'F-FSL-353-0354', F: 'J-102041-01', G: '工业焚烧炉', H: '1', I: 'CTN', K: 'KGS', R: '0', S: '-30', U: '-30', V: '-50000', Y: '测试收货人四' },
+    ]
+    const result = await parseSlhBillWorkbook(createSlhBillFixture({
+      rows,
+      subtotal: { payable: '4525', cod: '79000', ntd: '8000' },
+      netFormula: '=V17-W17',
+      netValue: '71000',
+    }))
+    expect(result.lines[2]).toMatchObject({
+      freightAmountCny: '0', codHandlingAmountCny: '-30', payableAmountCny: '-30', codAmountTwd: '-50000', errors: [],
+    })
+    expect(result.totals).toMatchObject({
+      codHandlingTotalAmountCny: '0.00', payableTotalAmountCny: '4525.00',
+      codTotalAmountTwd: '79000.00', ntdSurchargeTotalAmountTwd: '8000.00',
+    })
+    expect(result.findings).toEqual([
+      { kind: 'CREDIT_LINE', severity: 'warning', lineNumber: 3, sourceRowNumber: 16, message: '本行含负数金额，属于红字冲减行；入库时需关联原账单行' },
+      { kind: 'RATE_MISSING', severity: 'warning', lineNumber: null, sourceRowNumber: null, message: '账单公式未自带汇率，入库时需读取系统当前汇率或手工填写' },
+    ])
+  })
+
   it('rejects a workbook without the bill header', async () => {
     const other = containerImportZip({
       '[Content_Types].xml': '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/></Types>',

@@ -23,6 +23,17 @@ function formatRatio(value: Ratio, scale: number, precision: number, positive: b
   const digits = rounded.toString().padStart(scale + 1, '0')
   return scale ? `${digits.slice(0, -scale)}.${digits.slice(-scale)}`.replace(/\.?0+$/u, '') : digits
 }
+/** 有符号金额：正负都允许，负数的半值同样远离零；返回最短十进制字符串。 */
+function formatRatioSigned(value: Ratio, scale: number, precision: number): string {
+  const negative = value.numerator < 0n
+  const absolute = negative ? -value.numerator : value.numerator
+  const expanded = absolute * 10n ** BigInt(scale)
+  const rounded = (expanded * 2n + value.denominator) / (value.denominator * 2n)
+  if (rounded.toString().length > precision) throw new Error('Decimal out of range')
+  const digits = rounded.toString().padStart(scale + 1, '0')
+  const text = scale ? `${digits.slice(0, -scale)}.${digits.slice(-scale)}`.replace(/\.?0+$/u, '') : digits
+  return negative && rounded !== 0n ? `-${text}` : text
+}
 /** 只支持四则运算、括号和同工作表单元格引用；不执行函数、名称、外链或任意 JS。 */
 function evaluate(formula: string, sheet: WorkbookSheet, seen: Set<string>): Ratio {
   const source = formula.replace(/^=/u, '').replace(/\s/gu, '')
@@ -71,6 +82,14 @@ function cellRatio(cell: WorkbookCell | undefined, sheet: WorkbookSheet, seen: S
 export function importCellNumber(cell: WorkbookCell | undefined, sheet: WorkbookSheet, scale: number, precision: number, positive: boolean): string | null {
   if (!cell || (!cell.value?.trim() && cell.formula === null)) return null
   return formatRatio(cellRatio(cell, sheet, new Set()), scale, precision, positive)
+}
+/**
+ * 账单红字行专用：金额可为负；正数路径仍按四舍五入，负数按同样的远离零规则取整。
+ * 装柜等只接受非负数的导入路径继续使用 `importCellNumber`，两者不合并。
+ */
+export function importCellNumberSigned(cell: WorkbookCell | undefined, sheet: WorkbookSheet, scale: number, precision: number): string | null {
+  if (!cell || (!cell.value?.trim() && cell.formula === null)) return null
+  return formatRatioSigned(cellRatio(cell, sheet, new Set()), scale, precision)
 }
 /**
  * 尺寸专用：来源可带小数，按整数厘米向上取整；公式仍走同一受限求值器。

@@ -1,4 +1,4 @@
-import { importCellNumber, importCellNumberCeil, importCellNumberHalfUnit, importPackageCount } from '../container-batches/import-parser.numbers'
+import { importCellNumber, importCellNumberCeil, importCellNumberHalfUnit, importCellNumberSigned, importPackageCount } from '../container-batches/import-parser.numbers'
 import type { WorkbookCell, WorkbookSheet } from '../container-batches/import-parser.types'
 import { readContainerWorkbook } from '../container-batches/import-parser.workbook'
 import { formatDecimal, parseDecimal } from '../ocean-freight-calculation/ocean-decimal'
@@ -122,6 +122,12 @@ function numeric(cell: WorkbookCell | undefined, sheet: WorkbookSheet, label: st
   catch { errors.push(`${label}必须为有效数值`); return null }
 }
 
+/** 红字行金额列：运费、代收手续费、合计应付与代收货款允许为负（冲减承运商误记）。 */
+function signedNumeric(cell: WorkbookCell | undefined, sheet: WorkbookSheet, label: string, scale: number, precision: number, errors: string[]): string | null {
+  try { return importCellNumberSigned(cell, sheet, scale, precision) }
+  catch { errors.push(`${label}必须为有效数值`); return null }
+}
+
 function dimension(cell: WorkbookCell | undefined, sheet: WorkbookSheet, label: string, errors: string[]): string | null {
   try { return importCellNumberCeil(cell, sheet, 18, true) }
   catch { errors.push(`${label}必须为有效数值`); return null }
@@ -176,12 +182,18 @@ function parseLine(sheet: WorkbookSheet, rowNumber: number, cells: Map<number, W
   const reportedVolumeCai = numeric(cell('reportedVolumeCai'), sheet, '材数', 2, 24, errors)
   const unitPriceAmount = numeric(cell('unitPriceAmount'), sheet, '单价', 2, 30, errors)
   // 空单元格表示「本行不涉及此项」，与装柜明细同一口径；来源写 0 则保留 0，两者不再合并。
-  const freightAmountCny = numeric(cell('freightAmountCny'), sheet, '运费', 2, 30, errors)
-  const codHandlingAmountCny = numeric(cell('codHandlingAmountCny'), sheet, '代收手续费', 2, 30, errors)
+  // 四项金额允许为负：承运商把误记的代收/手续费冲回时，会在账单里出一行红字。
+  const freightAmountCny = signedNumeric(cell('freightAmountCny'), sheet, '运费', 2, 30, errors)
+  const codHandlingAmountCny = signedNumeric(cell('codHandlingAmountCny'), sheet, '代收手续费', 2, 30, errors)
   const surchargeAmountCny = numeric(cell('surchargeAmountCny'), sheet, '附加费', 2, 30, errors)
-  const payableAmountCny = numeric(cell('payableAmountCny'), sheet, '合计应付金额', 2, 30, errors)
-  const codAmountTwd = numeric(cell('codAmountTwd'), sheet, '代收货款', 2, 30, errors)
+  const payableAmountCny = signedNumeric(cell('payableAmountCny'), sheet, '合计应付金额', 2, 30, errors)
+  const codAmountTwd = signedNumeric(cell('codAmountTwd'), sheet, '代收货款', 2, 30, errors)
   const ntdSurchargeAmountTwd = numeric(cell('ntdSurchargeAmountTwd'), sheet, 'NTD 杂费', 2, 30, errors)
+
+  // 红字行需要关联原账单行才能入库；解析层先给出告警，链接与回填策略在导入/结算层处理。
+  if ([freightAmountCny, codHandlingAmountCny, payableAmountCny, codAmountTwd].some(value => value !== null && value.startsWith('-'))) {
+    findings.push(finding('CREDIT_LINE', 'warning', lineNumber, '本行含负数金额，属于红字冲减行；入库时需关联原账单行', rowNumber))
+  }
 
   const pricingBasis = deriveSlhPricingBasis(unitPriceAmount)
   const ratio = slhVolumeRatio({ lengthCm, widthCm, heightCm, packageCount })
