@@ -6,7 +6,7 @@ import { getApiClientFailureMessage } from '@/api/errors'
 import salesOrdersApi from '@/api/modules/sales-orders'
 import QsGenericModal from '@/components/business/QsGenericModal/index.vue'
 import { useAppAuth } from '@/composables/app/auth'
-import { formatComparisonPercent } from '../home.logic'
+import { formatComparisonPercent, resolveDayOverDayComparison } from '../home.logic'
 
 defineOptions({ name: 'HomeOrderCalendar' })
 
@@ -93,6 +93,9 @@ const todayComparisonHint = computed(() => {
     : t('home.orderCalendar.trendLastMonthSameDayHint', { date: previousMonthDate })
 })
 const daysByDate = computed(() => new Map((calendar.value?.days ?? []).map(day => [day.date, day])))
+const dayOverDayComparison = computed(() => (
+  resolveDayOverDayComparison(todayKey, currentMonth.value, daysByDate.value)
+))
 const selectedDay = computed(() => {
   // 月份数据未返回前不展示 0 单，避免把加载中误报成当日无出单。
   if (calendar.value === null) {
@@ -435,6 +438,14 @@ onBeforeUnmount(() => {
                     :title="todayComparisonHint"
                   >
                     {{ todayComparisonValue.text }}
+                  </span>
+                  <span
+                    v-if="dayOverDayComparison"
+                    class="today-trend"
+                    :class="`is-${dayOverDayComparison.direction}`"
+                    :title="t('home.orderCalendar.trendYesterdayHint', { date: dayOverDayComparison.previousDate })"
+                  >
+                    {{ dayOverDayComparison.text }}
                   </span>
                 </div>
               </div>
