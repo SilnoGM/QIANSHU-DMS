@@ -329,6 +329,42 @@ onBeforeUnmount(() => {
             </svg>
           </span>
           <h2>{{ t('home.orderCalendar.title') }}</h2>
+          <div class="title-trends">
+            <span
+              v-if="summary && orderCountComparison"
+              class="title-trend"
+              :class="`is-${orderCountComparison.direction}`"
+              :title="t('home.orderCalendar.trendYearOverYearHint')"
+            >
+              <span class="title-trend-prefix">{{ t('home.orderCalendar.trendYearOverYear') }}</span>
+              {{ orderCountComparison.text }}
+            </span>
+            <span
+              v-else-if="summary"
+              class="title-trend is-none"
+              :title="t('home.orderCalendar.trendNoBaseline')"
+            >
+              <span class="title-trend-prefix">{{ t('home.orderCalendar.trendYearOverYear') }}</span>
+              —
+            </span>
+            <span
+              v-if="summary && salesAmountComparison"
+              class="title-trend"
+              :class="`is-${salesAmountComparison.direction}`"
+              :title="t('home.orderCalendar.trendMonthOverMonthHint')"
+            >
+              <span class="title-trend-prefix">{{ t('home.orderCalendar.trendMonthOverMonth') }}</span>
+              {{ salesAmountComparison.text }}
+            </span>
+            <span
+              v-else-if="summary"
+              class="title-trend is-none"
+              :title="t('home.orderCalendar.trendNoBaseline')"
+            >
+              <span class="title-trend-prefix">{{ t('home.orderCalendar.trendMonthOverMonth') }}</span>
+              —
+            </span>
+          </div>
         </div>
         <div class="month-switcher">
           <button type="button" class="icon-btn" :aria-label="t('home.orderCalendar.prevMonth')" :title="t('home.orderCalendar.prevMonth')" @click="shiftMonth(-1)">
@@ -346,49 +382,11 @@ onBeforeUnmount(() => {
 
       <div class="metrics">
         <div class="metric">
-          <div class="metric-label-row">
-            <span class="metric-label">{{ t('home.orderCalendar.monthOrderCount') }}</span>
-            <span
-              v-if="summary && orderCountComparison"
-              class="metric-trend"
-              :class="`is-${orderCountComparison.direction}`"
-              :title="t('home.orderCalendar.trendYearOverYearHint')"
-            >
-              <span class="metric-trend-prefix">{{ t('home.orderCalendar.trendYearOverYear') }}</span>
-              {{ orderCountComparison.text }}
-            </span>
-            <span
-              v-else-if="summary"
-              class="metric-trend is-none"
-              :title="t('home.orderCalendar.trendNoBaseline')"
-            >
-              <span class="metric-trend-prefix">{{ t('home.orderCalendar.trendYearOverYear') }}</span>
-              —
-            </span>
-          </div>
+          <span class="metric-label">{{ t('home.orderCalendar.monthOrderCount') }}</span>
           <strong class="metric-value">{{ summary ? formatOrderCount(summary.orderCount) : '—' }}</strong>
         </div>
         <div class="metric">
-          <div class="metric-label-row">
-            <span class="metric-label">{{ t('home.orderCalendar.monthSalesAmount') }}</span>
-            <span
-              v-if="summary && salesAmountComparison"
-              class="metric-trend"
-              :class="`is-${salesAmountComparison.direction}`"
-              :title="t('home.orderCalendar.trendMonthOverMonthHint')"
-            >
-              <span class="metric-trend-prefix">{{ t('home.orderCalendar.trendMonthOverMonth') }}</span>
-              {{ salesAmountComparison.text }}
-            </span>
-            <span
-              v-else-if="summary"
-              class="metric-trend is-none"
-              :title="t('home.orderCalendar.trendNoBaseline')"
-            >
-              <span class="metric-trend-prefix">{{ t('home.orderCalendar.trendMonthOverMonth') }}</span>
-              —
-            </span>
-          </div>
+          <span class="metric-label">{{ t('home.orderCalendar.monthSalesAmount') }}</span>
           <strong class="metric-value sales">{{ summary ? formatAmount(summary.salesAmount, true) : '—' }}</strong>
         </div>
         <div class="metric">
@@ -693,6 +691,7 @@ onBeforeUnmount(() => {
 .calendar-head {
   display: flex;
   flex: none;
+  flex-wrap: wrap;
   gap: 10px;
   align-items: center;
   justify-content: space-between;
@@ -736,11 +735,52 @@ onBeforeUnmount(() => {
   white-space: nowrap;
 }
 
+/*
+ * 同比/环比跟随标题展示，属于标题的次级信息，不再占用指标卡宽度。
+ * 标题行放不下时由 calendar-head 换行，把月份切换器整体落到下一行。
+ */
+.title-trends {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.title-trend {
+  font-size: 10px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.title-trend-prefix {
+  margin-right: 1px;
+  font-size: 9px;
+  font-weight: 500;
+  color: var(--calendar-muted-2);
+}
+
+.title-trend.is-up {
+  color: #047857;
+}
+
+.title-trend.is-down {
+  color: #b42318;
+}
+
+.title-trend.is-flat,
+.title-trend.is-none {
+  color: var(--calendar-muted-2);
+}
+
 .month-switcher {
   display: flex;
   flex: none;
   gap: 4px;
   align-items: center;
+  margin-left: auto;
 }
 
 .icon-btn {
@@ -809,17 +849,8 @@ onBeforeUnmount(() => {
   border-left: 1px solid #e1e7e3;
 }
 
-.metric-label-row {
-  display: flex;
-  gap: 4px;
-  align-items: baseline;
-  justify-content: space-between;
-  min-width: 0;
-}
-
 .metric-label {
   display: block;
-  flex: 1;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -827,35 +858,6 @@ onBeforeUnmount(() => {
   line-height: 1.4;
   color: var(--calendar-muted);
   white-space: nowrap;
-}
-
-.metric-trend {
-  flex: none;
-  font-size: 9px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  line-height: 1.4;
-  white-space: nowrap;
-}
-
-.metric-trend-prefix {
-  margin-right: 1px;
-  font-size: 8.5px;
-  font-weight: 500;
-  color: var(--calendar-muted-2);
-}
-
-.metric-trend.is-up {
-  color: #047857;
-}
-
-.metric-trend.is-down {
-  color: #b42318;
-}
-
-.metric-trend.is-flat,
-.metric-trend.is-none {
-  color: var(--calendar-muted-2);
 }
 
 .metric-value {
@@ -1627,12 +1629,12 @@ onBeforeUnmount(() => {
     font-size: 12px;
   }
 
-  .metric-trend {
-    font-size: 8px;
+  .title-trend {
+    font-size: 9px;
   }
 
-  .metric-trend-prefix {
-    font-size: 7.5px;
+  .title-trend-prefix {
+    font-size: 8.5px;
   }
 
   .weekdays {

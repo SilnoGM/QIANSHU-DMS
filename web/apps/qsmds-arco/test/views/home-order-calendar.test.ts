@@ -164,10 +164,16 @@ test('本月指标展示同比与环比，今天格子展示较上月同日涨�
   assert.equal(f.state.todayComparison.value?.date, f.state.todayKey)
 })
 
-test('涨跌幅挂在指标标题行与今天标记下方', async () => {
+test('涨跌幅挂在出单日历标题右侧与今天标记下方', async () => {
   const source = await readFile(new URL('../../src/views/operations-report/personal-home/components/HomeOrderCalendar.vue', import.meta.url), 'utf8')
-  assert.match(source, /class="metric-label-row"/u)
-  assert.match(source, /class="metric-trend"/u)
+  const headerStart = source.indexOf('<header class="calendar-head">')
+  assert.ok(headerStart >= 0)
+  const header = source.slice(headerStart, source.indexOf('</header>', headerStart))
+  assert.match(header, /class="title-trend"/u)
+  assert.match(header, /trendYearOverYear/u)
+  assert.match(header, /trendMonthOverMonth/u)
+  assert.doesNotMatch(source, /class="metric-trend"/u)
+  assert.doesNotMatch(source, /class="metric-label-row"/u)
   assert.match(source, /class="today-meta"/u)
   assert.match(source, /class="today-trend"/u)
   assert.match(source, /todayComparisonValue/u)
