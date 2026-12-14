@@ -1566,7 +1566,7 @@ onBeforeUnmount(() => {
   flex: none;
   gap: 10px;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   min-height: 42px;
   padding: 8px 14px;
   background: var(--calendar-surface);
@@ -1628,6 +1628,7 @@ onBeforeUnmount(() => {
 }
 
 .modal-trends {
+  justify-content: flex-end;
   padding-top: 9px;
   border-top: 1px solid var(--calendar-line);
 }
