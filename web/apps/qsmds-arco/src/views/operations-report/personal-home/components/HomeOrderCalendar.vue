@@ -382,7 +382,7 @@ onBeforeUnmount(() => {
               v-if="summary && salesAmountPreviousMonthSamePeriodComparison"
               class="title-trend"
               :class="`is-${salesAmountPreviousMonthSamePeriodComparison.direction}`"
-              :title="t('home.orderCalendar.trendPreviousMonthSamePeriod')"
+              :title="t('home.orderCalendar.trendPreviousMonthSamePeriodHint')"
             >
               <span class="title-trend-prefix">{{ t('home.orderCalendar.trendPreviousMonthSamePeriod') }}</span>
               {{ salesAmountPreviousMonthSamePeriodComparison.text }}

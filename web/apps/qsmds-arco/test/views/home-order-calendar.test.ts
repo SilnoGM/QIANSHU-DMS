@@ -200,6 +200,7 @@ test('涨跌幅挂在出单日历标题右侧与当日出单记录下方', async
   assert.match(header, /trendYearOverYear/u)
   assert.match(header, /trendMonthOverMonth/u)
   assert.match(header, /trendPreviousMonthSamePeriod/u)
+  assert.match(header, /trendPreviousMonthSamePeriodHint/u)
   // 同比提示需要带月份数字（较去年N月）。
   assert.match(header, /month: monthDate\.month/u)
   assert.doesNotMatch(source, /class="metric-trend"/u)
