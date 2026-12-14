@@ -19,6 +19,7 @@ import {
 } from '../../infrastructure/database/person-reference'
 import { ApiException } from '../../infrastructure/http/api.exception'
 import { DataScopeService, dataScopeFallback, resolveDataScopeActor } from '../access-control/data-scope.service'
+import { resolveBusinessDateParts } from '../sales-performance/sales-performance.logic'
 import { salesOrderScopeWhere } from './sales-order-access'
 import { SALES_RECEIPT_IN_FLIGHT_STATUSES } from './receipts/sales-receipt-status'
 import {
@@ -292,12 +293,20 @@ export interface SalesOrderCalendarSummary {
   readonly orderCount: number
   readonly salesAmount: string
   readonly averageOrderValue: string
+  readonly orderCountYearOverYearPercent: string | null
+  readonly salesAmountMonthOverMonthPercent: string | null
 }
 
 export interface SalesOrderCalendarDay {
   readonly date: string
   readonly orderCount: number
   readonly salesAmount: string
+}
+
+export interface SalesOrderCalendarTodayComparison {
+  readonly date: string
+  readonly previousMonthDate: string | null
+  readonly salesAmountMonthOverMonthPercent: string | null
 }
 
 export interface SalesOrderCalendarOrder {
@@ -316,6 +325,7 @@ export interface SalesOrderCalendar {
   readonly summary: SalesOrderCalendarSummary
   readonly days: readonly SalesOrderCalendarDay[]
   readonly selectedDate: string | null
+  readonly todayComparison: SalesOrderCalendarTodayComparison | null
   readonly orders: readonly SalesOrderCalendarOrder[]
 }
 
@@ -806,29 +816,63 @@ export class SalesOrderQueryService {
   /**
    * 首页出单日历：固定 TWD 与三个有效订单状态，叠加与销售订单列表相同的
    * data scope。日期按 orderDate 自然日聚合；传入 date 时额外返回当日明细。
+   *
+   * 同比/环比统一按“同期”口径：当前月取 1 日到业务今天，上月与去年同月取
+   * 对应日期截断；已结束月份整月对整月。去年同月与上月均沿用同一 data scope，
+   * 避免个人视角与团队视角的对比基数串口径。
    */
   async calendar(
     input: SalesOrderCalendarQueryInput,
     actorUserId: string = resolveDataScopeActor(),
+    now: Date = new Date(),
   ): Promise<SalesOrderCalendar> {
     const range = resolveCalendarRange(input.month)
     const selectedDate = input.date === undefined
       ? null
       : resolveCalendarDate(input.date, range)
     const scope = await this.dataScope.resolve(actorUserId)
-    const where: Prisma.SalesOrderWhereInput = {
+    const baseWhere: Prisma.SalesOrderWhereInput = {
       currencyCode: 'TWD',
       orderStatus: { in: [...CALENDAR_ORDER_STATUSES] },
-      orderDate: { gte: range.start, lt: range.next },
       ...salesOrderScopeWhere(scope, actorUserId),
     }
-    const [groups, orders] = await Promise.all([
+    const where: Prisma.SalesOrderWhereInput = {
+      ...baseWhere,
+      orderDate: { gte: range.start, lt: range.next },
+    }
+    const comparison = resolveCalendarComparison(input.month, now)
+    const [groups, previousGroups, lastYearSummary, orders] = await Promise.all([
       this.prisma.salesOrder.groupBy({
         by: ['orderDate'],
         where,
         _sum: { agreedTotalAmount: true },
         _count: { _all: true },
       }),
+      comparison === null
+        ? Promise.resolve([])
+        : this.prisma.salesOrder.groupBy({
+            by: ['orderDate'],
+            where: {
+              ...baseWhere,
+              orderDate: {
+                gte: comparison.previousRange.start,
+                lt: comparison.previousRange.next,
+              },
+            },
+            _sum: { agreedTotalAmount: true },
+          }),
+      comparison === null
+        ? Promise.resolve(null)
+        : this.prisma.salesOrder.aggregate({
+            where: {
+              ...baseWhere,
+              orderDate: {
+                gte: comparison.lastYearRange.start,
+                lt: comparison.lastYearRange.next,
+              },
+            },
+            _count: { _all: true },
+          }),
       selectedDate === null
         ? Promise.resolve([])
         : this.prisma.salesOrder.findMany({
@@ -861,6 +905,11 @@ export class SalesOrderQueryService {
         salesAmount: (group._sum.agreedTotalAmount ?? new Prisma.Decimal(0)).toFixed(2),
       }))
       .sort((left, right) => left.date.localeCompare(right.date))
+    const previousTotal = previousGroups.reduce(
+      (total, group) => total.plus(group._sum.agreedTotalAmount ?? 0),
+      new Prisma.Decimal(0),
+    )
+    const lastYearOrderCount = lastYearSummary?._count._all ?? 0
 
     return {
       month: input.month,
@@ -869,9 +918,16 @@ export class SalesOrderQueryService {
         orderCount,
         salesAmount: totalAmount.toFixed(2),
         averageOrderValue: orderCount === 0 ? '0.00' : totalAmount.div(orderCount).toFixed(2),
+        orderCountYearOverYearPercent: comparison === null
+          ? null
+          : percentageChange(new Prisma.Decimal(orderCount), new Prisma.Decimal(lastYearOrderCount)),
+        salesAmountMonthOverMonthPercent: comparison === null
+          ? null
+          : percentageChange(totalAmount, previousTotal),
       },
       days,
       selectedDate: input.date ?? null,
+      todayComparison: buildCalendarTodayComparison(comparison, groups, previousGroups),
       orders: orders.map(order => ({
         id: order.id,
         orderNo: order.orderNo,
@@ -1360,6 +1416,134 @@ interface CalendarRange {
   readonly next: Date
 }
 
+interface CalendarComparison {
+  readonly previousRange: CalendarRange
+  readonly lastYearRange: CalendarRange
+  readonly todayDate: string | null
+  readonly previousMonthDate: string | null
+}
+
+interface CalendarAmountGroup {
+  readonly orderDate: Date
+  readonly _sum: { readonly agreedTotalAmount: Prisma.Decimal | null }
+}
+
+interface CalendarDayGroup extends CalendarAmountGroup {
+  readonly _count: { readonly _all: number }
+}
+
+function calendarRange(year: number, monthNumber: number): CalendarRange {
+  return {
+    start: new Date(Date.UTC(year, monthNumber - 1, 1)),
+    next: new Date(Date.UTC(year, monthNumber, 1)),
+  }
+}
+
+function shiftCalendarMonth(
+  year: number,
+  monthNumber: number,
+  offset: number,
+): { readonly year: number, readonly month: number } {
+  const shifted = new Date(Date.UTC(year, monthNumber - 1 + offset, 1))
+  return { year: shifted.getUTCFullYear(), month: shifted.getUTCMonth() + 1 }
+}
+
+function calendarDaysInMonth(year: number, monthNumber: number): number {
+  return new Date(Date.UTC(year, monthNumber, 0)).getUTCDate()
+}
+
+function calendarRangeThroughDay(
+  year: number,
+  monthNumber: number,
+  day: number,
+): CalendarRange {
+  const lastDay = Math.min(day, calendarDaysInMonth(year, monthNumber))
+  return {
+    start: new Date(Date.UTC(year, monthNumber - 1, 1)),
+    next: new Date(Date.UTC(year, monthNumber - 1, lastDay + 1)),
+  }
+}
+
+function calendarMonthKey(year: number, monthNumber: number): string {
+  return `${String(year).padStart(4, '0')}-${String(monthNumber).padStart(2, '0')}`
+}
+
+function calendarDayKey(year: number, monthNumber: number, day: number): string {
+  return `${calendarMonthKey(year, monthNumber)}-${String(day).padStart(2, '0')}`
+}
+
+/**
+ * 对比基期只在当前月按“同期”截断；已结束月份整月对整月。未来月没有
+ * 可解释的对比基数，直接返回 null，避免 0 对整月出现 -100%。
+ */
+function resolveCalendarComparison(month: string, now: Date): CalendarComparison | null {
+  const [year, monthNumber] = month.split('-').map(Number)
+  const today = resolveBusinessDateParts(now)
+  const currentMonth = calendarMonthKey(today.year, today.month)
+  if (month > currentMonth) {
+    return null
+  }
+  const isCurrentMonth = month === currentMonth
+  const previous = shiftCalendarMonth(year, monthNumber, -1)
+  const lastYear = shiftCalendarMonth(year, monthNumber, -12)
+  const previousRange = isCurrentMonth
+    ? calendarRangeThroughDay(previous.year, previous.month, today.day)
+    : calendarRange(previous.year, previous.month)
+  const lastYearRange = isCurrentMonth
+    ? calendarRangeThroughDay(lastYear.year, lastYear.month, today.day)
+    : calendarRange(lastYear.year, lastYear.month)
+  const hasPreviousSameDay = today.day <= calendarDaysInMonth(previous.year, previous.month)
+  return {
+    previousRange,
+    lastYearRange,
+    todayDate: isCurrentMonth ? calendarDayKey(today.year, today.month, today.day) : null,
+    previousMonthDate: isCurrentMonth && hasPreviousSameDay
+      ? calendarDayKey(previous.year, previous.month, today.day)
+      : null,
+  }
+}
+
+function percentageChange(current: Prisma.Decimal, base: Prisma.Decimal): string | null {
+  // 销售金额与单量都应为非负；基期为 0 时不提供比率，避免除零或无限大。
+  if (!base.greaterThan(0)) {
+    return null
+  }
+  const value = current
+    .minus(base)
+    .div(base)
+    .times(100)
+    .toDecimalPlaces(2, Prisma.Decimal.ROUND_HALF_UP)
+  return value.isZero() ? '0.00' : value.toFixed(2)
+}
+
+function buildCalendarTodayComparison(
+  comparison: CalendarComparison | null,
+  currentGroups: readonly CalendarDayGroup[],
+  previousGroups: readonly CalendarAmountGroup[],
+): SalesOrderCalendarTodayComparison | null {
+  if (comparison === null || comparison.todayDate === null) {
+    return null
+  }
+  const todayAmount = currentGroups.find(group => (
+    group.orderDate.toISOString().slice(0, 10) === comparison.todayDate
+  ))?._sum.agreedTotalAmount ?? new Prisma.Decimal(0)
+  if (comparison.previousMonthDate === null) {
+    return {
+      date: comparison.todayDate,
+      previousMonthDate: null,
+      salesAmountMonthOverMonthPercent: null,
+    }
+  }
+  const previousAmount = previousGroups.find(group => (
+    group.orderDate.toISOString().slice(0, 10) === comparison.previousMonthDate
+  ))?._sum.agreedTotalAmount ?? new Prisma.Decimal(0)
+  return {
+    date: comparison.todayDate,
+    previousMonthDate: comparison.previousMonthDate,
+    salesAmountMonthOverMonthPercent: percentageChange(todayAmount, previousAmount),
+  }
+}
+
 function resolveCalendarRange(month: string): CalendarRange {
   const match = month.match(/^(\d{4})-(0[1-9]|1[0-2])$/u)
   const year = match === null ? Number.NaN : Number(match[1])
@@ -1371,10 +1555,7 @@ function resolveCalendarRange(month: string): CalendarRange {
       'month 必须为 YYYY-MM',
     )
   }
-  return {
-    start: new Date(Date.UTC(year, monthNumber - 1, 1)),
-    next: new Date(Date.UTC(year, monthNumber, 1)),
-  }
+  return calendarRange(year, monthNumber)
 }
 
 function resolveCalendarDate(value: string, range: CalendarRange): Date {

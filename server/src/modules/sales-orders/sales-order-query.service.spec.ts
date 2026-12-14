@@ -871,20 +871,72 @@ describe('SalesOrderQueryService product options', () => {
   })
 })
 
-function createCalendarFixture(scope: 'ALL' | 'SELF' = 'ALL') {
+interface CalendarQueryWhere {
+  readonly currencyCode: string
+  readonly orderStatus: { readonly in: readonly string[] }
+  readonly orderDate: { readonly gte: Date, readonly lt: Date }
+  readonly issuerUserId?: string
+}
+
+interface CalendarGroupQuery {
+  readonly where: CalendarQueryWhere
+}
+
+interface CalendarAggregateQuery {
+  readonly where: CalendarQueryWhere
+}
+
+interface CalendarGroupRow {
+  readonly orderDate: Date
+  readonly _sum: { readonly agreedTotalAmount: Prisma.Decimal | null }
+  readonly _count?: { readonly _all: number }
+}
+
+interface CalendarFixtureOptions {
+  readonly month?: string
+  readonly currentGroups?: readonly CalendarGroupRow[]
+  readonly previousGroups?: readonly CalendarGroupRow[]
+  readonly lastYearCount?: number
+}
+
+function createCalendarFixture(
+  scope: 'ALL' | 'SELF' = 'ALL',
+  options: CalendarFixtureOptions = {},
+) {
+  const month = options.month ?? '2026-11'
+  const [year, monthNumber] = month.split('-').map(Number)
+  const previousStart = new Date(Date.UTC(year, monthNumber - 2, 1))
+  const currentGroups = options.currentGroups ?? [
+    {
+      orderDate: new Date('2026-11-03T00:00:00.000Z'),
+      _sum: { agreedTotalAmount: new Prisma.Decimal('6000.00') },
+      _count: { _all: 2 },
+    },
+    {
+      orderDate: new Date('2026-11-11T00:00:00.000Z'),
+      _sum: { agreedTotalAmount: new Prisma.Decimal('21000.00') },
+      _count: { _all: 3 },
+    },
+  ]
+  const previousGroups = options.previousGroups ?? [
+    {
+      orderDate: new Date('2026-10-05T00:00:00.000Z'),
+      _sum: { agreedTotalAmount: new Prisma.Decimal('30000.00') },
+    },
+  ]
+  const groupBy = jest.fn<Promise<readonly CalendarGroupRow[]>, [CalendarGroupQuery]>()
+    .mockImplementation(args => (
+      Promise.resolve(
+        args.where.orderDate.gte.getTime() === previousStart.getTime()
+          ? previousGroups
+          : currentGroups,
+      )
+    ))
+  const aggregate = jest.fn<Promise<{ _count: { _all: number } }>, [CalendarAggregateQuery]>()
+    .mockResolvedValue({ _count: { _all: options.lastYearCount ?? 2 } })
   const salesOrder = {
-    groupBy: jest.fn().mockResolvedValue([
-      {
-        orderDate: new Date('2026-11-03T00:00:00.000Z'),
-        _sum: { agreedTotalAmount: new Prisma.Decimal('6000.00') },
-        _count: { _all: 2 },
-      },
-      {
-        orderDate: new Date('2026-11-11T00:00:00.000Z'),
-        _sum: { agreedTotalAmount: new Prisma.Decimal('21000.00') },
-        _count: { _all: 3 },
-      },
-    ]),
+    groupBy,
+    aggregate,
     findMany: jest.fn().mockResolvedValue([{
       id: SALES_ORDER_ID,
       orderNo: 'SO-20261129-0001',
@@ -908,10 +960,12 @@ function createCalendarFixture(scope: 'ALL' | 'SELF' = 'ALL') {
 }
 
 describe('SalesOrderQueryService calendar', () => {
+  const testNow = new Date('2026-12-14T04:00:00.000Z')
+
   it('aggregates TWD valid orders by Shanghai business date', async () => {
     const { service, salesOrder, dataScope } = createCalendarFixture()
 
-    const result = await service.calendar({ month: '2026-11' }, 'actor-1')
+    const result = await service.calendar({ month: '2026-11' }, 'actor-1', testNow)
 
     expect(result).toEqual({
       month: '2026-11',
@@ -920,12 +974,15 @@ describe('SalesOrderQueryService calendar', () => {
         orderCount: 5,
         salesAmount: '27000.00',
         averageOrderValue: '5400.00',
+        orderCountYearOverYearPercent: '150.00',
+        salesAmountMonthOverMonthPercent: '-10.00',
       },
       days: [
         { date: '2026-11-03', orderCount: 2, salesAmount: '6000.00' },
         { date: '2026-11-11', orderCount: 3, salesAmount: '21000.00' },
       ],
       selectedDate: null,
+      todayComparison: null,
       orders: [],
     })
     expect(dataScope.resolve).toHaveBeenCalledWith('actor-1')
@@ -952,19 +1009,171 @@ describe('SalesOrderQueryService calendar', () => {
     expect(groupWhere.issuerUserId).toBeUndefined()
   })
 
-  it('adds the actor filter when data scope is SELF', async () => {
+  it('computes same-period year-over-year and month-over-month percentages for the current month', async () => {
+    const { service, salesOrder } = createCalendarFixture('ALL', {
+      month: '2026-12',
+      currentGroups: [
+        {
+          orderDate: new Date('2026-12-01T00:00:00.000Z'),
+          _sum: { agreedTotalAmount: new Prisma.Decimal('100000.00') },
+          _count: { _all: 10 },
+        },
+        {
+          orderDate: new Date('2026-12-14T00:00:00.000Z'),
+          _sum: { agreedTotalAmount: new Prisma.Decimal('50000.00') },
+          _count: { _all: 5 },
+        },
+      ],
+      previousGroups: [
+        {
+          orderDate: new Date('2026-11-01T00:00:00.000Z'),
+          _sum: { agreedTotalAmount: new Prisma.Decimal('120000.00') },
+        },
+        {
+          orderDate: new Date('2026-11-14T00:00:00.000Z'),
+          _sum: { agreedTotalAmount: new Prisma.Decimal('80000.00') },
+        },
+      ],
+      lastYearCount: 10,
+    })
+
+    const result = await service.calendar({ month: '2026-12' }, 'actor-1', testNow)
+
+    expect(result.summary.orderCountYearOverYearPercent).toBe('50.00')
+    expect(result.summary.salesAmountMonthOverMonthPercent).toBe('-25.00')
+    expect(result.todayComparison).toEqual({
+      date: '2026-12-14',
+      previousMonthDate: '2026-11-14',
+      salesAmountMonthOverMonthPercent: '-37.50',
+    })
+
+    const groupCalls = salesOrder.groupBy.mock.calls
+    expect(groupCalls[0][0].where.orderDate).toEqual({
+      gte: new Date('2026-12-01T00:00:00.000Z'),
+      lt: new Date('2027-01-01T00:00:00.000Z'),
+    })
+    expect(groupCalls[1][0].where.orderDate).toEqual({
+      gte: new Date('2026-11-01T00:00:00.000Z'),
+      lt: new Date('2026-11-15T00:00:00.000Z'),
+    })
+    const aggregateCall = salesOrder.aggregate.mock.calls[0]
+    expect(aggregateCall[0].where.orderDate).toEqual({
+      gte: new Date('2025-12-01T00:00:00.000Z'),
+      lt: new Date('2025-12-15T00:00:00.000Z'),
+    })
+  })
+
+  it('returns null comparison percentages when the comparison bases are zero', async () => {
+    const { service } = createCalendarFixture('ALL', {
+      month: '2026-12',
+      currentGroups: [{
+        orderDate: new Date('2026-12-01T00:00:00.000Z'),
+        _sum: { agreedTotalAmount: new Prisma.Decimal('10000.00') },
+        _count: { _all: 1 },
+      }],
+      previousGroups: [],
+      lastYearCount: 0,
+    })
+
+    const result = await service.calendar({ month: '2026-12' }, 'actor-1', testNow)
+
+    expect(result.summary.orderCountYearOverYearPercent).toBeNull()
+    expect(result.summary.salesAmountMonthOverMonthPercent).toBeNull()
+    expect(result.todayComparison).toEqual({
+      date: '2026-12-14',
+      previousMonthDate: '2026-11-14',
+      salesAmountMonthOverMonthPercent: null,
+    })
+  })
+
+  it('skips comparison queries for a future month', async () => {
+    const { service, salesOrder } = createCalendarFixture('ALL', {
+      month: '2027-01',
+      currentGroups: [],
+    })
+
+    const result = await service.calendar({ month: '2027-01' }, 'actor-1', testNow)
+
+    expect(result.summary.orderCountYearOverYearPercent).toBeNull()
+    expect(result.summary.salesAmountMonthOverMonthPercent).toBeNull()
+    expect(result.todayComparison).toBeNull()
+    expect(salesOrder.groupBy).toHaveBeenCalledTimes(1)
+    expect(salesOrder.aggregate).not.toHaveBeenCalled()
+  })
+
+  it('returns null today comparison when the previous month lacks the same day', async () => {
+    const { service, salesOrder } = createCalendarFixture('ALL', {
+      month: '2026-03',
+      currentGroups: [{
+        orderDate: new Date('2026-03-31T00:00:00.000Z'),
+        _sum: { agreedTotalAmount: new Prisma.Decimal('5000.00') },
+        _count: { _all: 1 },
+      }],
+      previousGroups: [{
+        orderDate: new Date('2026-02-28T00:00:00.000Z'),
+        _sum: { agreedTotalAmount: new Prisma.Decimal('9000.00') },
+      }],
+      lastYearCount: 1,
+    })
+
+    const result = await service.calendar(
+      { month: '2026-03' },
+      'actor-1',
+      new Date('2026-03-31T04:00:00.000Z'),
+    )
+
+    expect(result.todayComparison).toEqual({
+      date: '2026-03-31',
+      previousMonthDate: null,
+      salesAmountMonthOverMonthPercent: null,
+    })
+    const groupCalls = salesOrder.groupBy.mock.calls
+    expect(groupCalls[1][0].where.orderDate).toEqual({
+      gte: new Date('2026-02-01T00:00:00.000Z'),
+      lt: new Date('2026-03-01T00:00:00.000Z'),
+    })
+  })
+
+  it('resolves comparison ranges across the year boundary', async () => {
+    const { service, salesOrder } = createCalendarFixture('ALL', {
+      month: '2026-01',
+      currentGroups: [],
+    })
+
+    await service.calendar({ month: '2026-01' }, 'actor-1', new Date('2026-02-14T04:00:00.000Z'))
+
+    const groupCalls = salesOrder.groupBy.mock.calls
+    expect(groupCalls[1][0].where.orderDate).toEqual({
+      gte: new Date('2025-12-01T00:00:00.000Z'),
+      lt: new Date('2026-01-01T00:00:00.000Z'),
+    })
+    const aggregateCall = salesOrder.aggregate.mock.calls[0]
+    expect(aggregateCall[0].where.orderDate).toEqual({
+      gte: new Date('2025-01-01T00:00:00.000Z'),
+      lt: new Date('2025-02-01T00:00:00.000Z'),
+    })
+  })
+
+  it('adds the actor filter to calendar and comparison queries when data scope is SELF', async () => {
     const { service, salesOrder } = createCalendarFixture('SELF')
 
-    await service.calendar({ month: '2026-11' }, 'actor-1')
+    await service.calendar({ month: '2026-11' }, 'actor-1', testNow)
 
-    const groupCall = salesOrder.groupBy.mock.calls[0] as [{ where: { issuerUserId?: string } }]
-    expect(groupCall[0].where.issuerUserId).toBe('actor-1')
+    const groupCalls = salesOrder.groupBy.mock.calls as Array<[
+      { where: { issuerUserId?: string } },
+    ]>
+    expect(groupCalls).toHaveLength(2)
+    expect(groupCalls.every(([call]) => call.where.issuerUserId === 'actor-1')).toBe(true)
+    const aggregateCall = salesOrder.aggregate.mock.calls[0] as [
+      { where: { issuerUserId?: string } },
+    ]
+    expect(aggregateCall[0].where.issuerUserId).toBe('actor-1')
   })
 
   it('returns selected-day details in descending creation order', async () => {
     const { service, salesOrder } = createCalendarFixture()
 
-    const result = await service.calendar({ month: '2026-11', date: '2026-11-29' }, 'actor-1')
+    const result = await service.calendar({ month: '2026-11', date: '2026-11-29' }, 'actor-1', testNow)
 
     expect(result.selectedDate).toBe('2026-11-29')
     expect(result.orders).toEqual([{
