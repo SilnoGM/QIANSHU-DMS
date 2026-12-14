@@ -146758,10 +146758,10 @@
             "type": "string",
             "description": "TWD 平均客单价，两位小数。"
           },
-          "orderCountYearOverYearPercent": {
+          "salesAmountYearOverYearPercent": {
             "type": "string",
             "nullable": true,
-            "description": "有效单量同比（较去年同期）百分比，两位小数；去年同期为 0 或查询未来月时为 null。"
+            "description": "销售额同比（较去年同期同期）百分比，两位小数；去年同期为 0 或查询未来月时为 null。"
           },
           "salesAmountMonthOverMonthPercent": {
             "type": "string",
@@ -146773,7 +146773,7 @@
           "orderCount",
           "salesAmount",
           "averageOrderValue",
-          "orderCountYearOverYearPercent",
+          "salesAmountYearOverYearPercent",
           "salesAmountMonthOverMonthPercent"
         ]
       },

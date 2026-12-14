@@ -54,7 +54,7 @@ async function fixture(options: { management?: boolean, read?: boolean, narrow?:
             orderCount: 2,
             salesAmount: '12500.00',
             averageOrderValue: '6250.00',
-            orderCountYearOverYearPercent: '12.34',
+            salesAmountYearOverYearPercent: '12.34',
             salesAmountMonthOverMonthPercent: '-5.67',
           },
           days: [
@@ -99,7 +99,7 @@ async function fixture(options: { management?: boolean, read?: boolean, narrow?:
     },
   }
   const scope = effectScope()
-  const state = scope.run(() => runInNewContext(ts.transpileModule(`${script}\n;({ todayKey, canRead, currentMonth, selectedDate, calendar, summary, calendarCells, orders, selectedDay, isNarrow, detailModalOpen, loadCalendar, shiftMonth, goToday, selectDate, formatAmount, heatClass, legendLabels, truncateCustomerName, orderCountComparison, salesAmountComparison, selectedDayComparison, previousMonthSameDayComparison, previousDayComparison, previousDayHint, previousMonthSameDayHint })`, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.None } }).outputText, {
+  const state = scope.run(() => runInNewContext(ts.transpileModule(`${script}\n;({ todayKey, canRead, currentMonth, selectedDate, calendar, summary, calendarCells, orders, selectedDay, isNarrow, detailModalOpen, loadCalendar, shiftMonth, goToday, selectDate, formatAmount, heatClass, legendLabels, truncateCustomerName, salesAmountYearOverYearComparison, salesAmountComparison, selectedDayComparison, previousMonthSameDayComparison, previousDayComparison, previousDayHint, previousMonthSameDayHint })`, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.None } }).outputText, {
     AbortController,
     computed,
     ref,
@@ -143,7 +143,7 @@ async function fixture(options: { management?: boolean, read?: boolean, narrow?:
     heatClass: (amount: number) => string
     legendLabels: { value: { low: string, mid: string, high: string } }
     truncateCustomerName: (value: string) => string
-    orderCountComparison: { value: { direction: string, text: string } | null }
+    salesAmountYearOverYearComparison: { value: { direction: string, text: string } | null }
     salesAmountComparison: { value: { direction: string, text: string } | null }
     selectedDayComparison: { value: { date: string, previousDayDate: string, salesAmountDayOverDayPercent: string | null, previousMonthSameDayDate: string | null, salesAmountPreviousMonthSameDayPercent: string | null } | null }
     previousMonthSameDayComparison: { value: { direction: string, text: string } | null }
@@ -183,7 +183,7 @@ test('首页出单日历按当前月份与今天读取真实订单并渲染汇�
 test('本月指标展示同比与环比', async (context) => {
   const f = await fixture()
   context.after(f.dispose)
-  assert.deepEqual(f.state.orderCountComparison.value, { direction: 'up', text: '↑12.34%' })
+  assert.deepEqual(f.state.salesAmountYearOverYearComparison.value, { direction: 'up', text: '↑12.34%' })
   assert.deepEqual(f.state.salesAmountComparison.value, { direction: 'down', text: '↓5.67%' })
 })
 

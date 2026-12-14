@@ -654,9 +654,9 @@ export class SalesOrderCalendarSummaryDto {
   @ApiProperty({
     type: 'string',
     nullable: true,
-    description: '有效单量同比（较去年同期）百分比，两位小数；去年同期为 0 或查询未来月时为 null。',
+    description: '销售额同比（较去年同期同期）百分比，两位小数；去年同期为 0 或查询未来月时为 null。',
   })
-  readonly orderCountYearOverYearPercent!: string | null
+  readonly salesAmountYearOverYearPercent!: string | null
 
   @ApiProperty({
     type: 'string',

@@ -69,8 +69,8 @@ const monthDate = computed(() => {
 })
 const monthLabel = computed(() => t('home.orderCalendar.monthLabel', monthDate.value))
 const summary = computed(() => calendar.value?.summary ?? null)
-const orderCountComparison = computed(() => (
-  formatComparisonPercent(summary.value?.orderCountYearOverYearPercent)
+const salesAmountYearOverYearComparison = computed(() => (
+  formatComparisonPercent(summary.value?.salesAmountYearOverYearPercent)
 ))
 const salesAmountComparison = computed(() => (
   formatComparisonPercent(summary.value?.salesAmountMonthOverMonthPercent)
@@ -342,13 +342,13 @@ onBeforeUnmount(() => {
           <h2>{{ t('home.orderCalendar.title') }}</h2>
           <div class="title-trends">
             <span
-              v-if="summary && orderCountComparison"
+              v-if="summary && salesAmountYearOverYearComparison"
               class="title-trend"
-              :class="`is-${orderCountComparison.direction}`"
+              :class="`is-${salesAmountYearOverYearComparison.direction}`"
               :title="t('home.orderCalendar.trendYearOverYearHint')"
             >
               <span class="title-trend-prefix">{{ t('home.orderCalendar.trendYearOverYear') }}</span>
-              {{ orderCountComparison.text }}
+              {{ salesAmountYearOverYearComparison.text }}
             </span>
             <span
               v-else-if="summary"

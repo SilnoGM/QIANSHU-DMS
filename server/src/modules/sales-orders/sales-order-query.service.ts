@@ -293,7 +293,7 @@ export interface SalesOrderCalendarSummary {
   readonly orderCount: number
   readonly salesAmount: string
   readonly averageOrderValue: string
-  readonly orderCountYearOverYearPercent: string | null
+  readonly salesAmountYearOverYearPercent: string | null
   readonly salesAmountMonthOverMonthPercent: string | null
 }
 
@@ -884,7 +884,7 @@ export class SalesOrderQueryService {
                 lt: comparison.lastYearRange.next,
               },
             },
-            _count: { _all: true },
+            _sum: { agreedTotalAmount: true },
           }),
       selectedDate === null
         ? Promise.resolve([])
@@ -928,7 +928,7 @@ export class SalesOrderQueryService {
       ),
       new Prisma.Decimal(0),
     )
-    const lastYearOrderCount = lastYearSummary?._count._all ?? 0
+    const lastYearTotalAmount = lastYearSummary?._sum.agreedTotalAmount ?? new Prisma.Decimal(0)
 
     return {
       month: input.month,
@@ -937,9 +937,9 @@ export class SalesOrderQueryService {
         orderCount,
         salesAmount: totalAmount.toFixed(2),
         averageOrderValue: orderCount === 0 ? '0.00' : totalAmount.div(orderCount).toFixed(2),
-        orderCountYearOverYearPercent: comparison === null
+        salesAmountYearOverYearPercent: comparison === null
           ? null
-          : percentageChange(new Prisma.Decimal(orderCount), new Prisma.Decimal(lastYearOrderCount)),
+          : percentageChange(totalAmount, lastYearTotalAmount),
         salesAmountMonthOverMonthPercent: comparison === null
           ? null
           : percentageChange(totalAmount, previousTotal),

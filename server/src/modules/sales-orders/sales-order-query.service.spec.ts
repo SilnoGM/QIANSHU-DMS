@@ -896,7 +896,7 @@ interface CalendarFixtureOptions {
   readonly month?: string
   readonly currentGroups?: readonly CalendarGroupRow[]
   readonly previousGroups?: readonly CalendarGroupRow[]
-  readonly lastYearCount?: number
+  readonly lastYearAmount?: string
 }
 
 function createCalendarFixture(
@@ -932,8 +932,10 @@ function createCalendarFixture(
           : currentGroups,
       )
     ))
-  const aggregate = jest.fn<Promise<{ _count: { _all: number } }>, [CalendarAggregateQuery]>()
-    .mockResolvedValue({ _count: { _all: options.lastYearCount ?? 2 } })
+  const aggregate = jest.fn<Promise<{ _sum: { agreedTotalAmount: Prisma.Decimal | null } }>, [CalendarAggregateQuery]>()
+    .mockResolvedValue({
+      _sum: { agreedTotalAmount: new Prisma.Decimal(options.lastYearAmount ?? '18000.00') },
+    })
   const salesOrder = {
     groupBy,
     aggregate,
@@ -974,7 +976,7 @@ describe('SalesOrderQueryService calendar', () => {
         orderCount: 5,
         salesAmount: '27000.00',
         averageOrderValue: '5400.00',
-        orderCountYearOverYearPercent: '150.00',
+        salesAmountYearOverYearPercent: '50.00',
         salesAmountMonthOverMonthPercent: '-10.00',
       },
       days: [
@@ -1057,12 +1059,12 @@ describe('SalesOrderQueryService calendar', () => {
           _sum: { agreedTotalAmount: new Prisma.Decimal('80000.00') },
         },
       ],
-      lastYearCount: 10,
+      lastYearAmount: '120000.00',
     })
 
     const result = await service.calendar({ month: '2026-12' }, 'actor-1', testNow)
 
-    expect(result.summary.orderCountYearOverYearPercent).toBe('50.00')
+    expect(result.summary.salesAmountYearOverYearPercent).toBe('25.00')
     expect(result.summary.salesAmountMonthOverMonthPercent).toBe('-25.00')
     expect(result.todayComparison).toEqual({
       date: '2026-12-14',
@@ -1119,12 +1121,12 @@ describe('SalesOrderQueryService calendar', () => {
         _count: { _all: 1 },
       }],
       previousGroups: [],
-      lastYearCount: 0,
+      lastYearAmount: '0.00',
     })
 
     const result = await service.calendar({ month: '2026-12' }, 'actor-1', testNow)
 
-    expect(result.summary.orderCountYearOverYearPercent).toBeNull()
+    expect(result.summary.salesAmountYearOverYearPercent).toBeNull()
     expect(result.summary.salesAmountMonthOverMonthPercent).toBeNull()
     expect(result.todayComparison).toEqual({
       date: '2026-12-14',
@@ -1150,7 +1152,7 @@ describe('SalesOrderQueryService calendar', () => {
 
     const result = await service.calendar({ month: '2027-01' }, 'actor-1', testNow)
 
-    expect(result.summary.orderCountYearOverYearPercent).toBeNull()
+    expect(result.summary.salesAmountYearOverYearPercent).toBeNull()
     expect(result.summary.salesAmountMonthOverMonthPercent).toBeNull()
     expect(result.todayComparison).toBeNull()
     expect(result.dayComparisons).toEqual([])
@@ -1170,7 +1172,7 @@ describe('SalesOrderQueryService calendar', () => {
         orderDate: new Date('2026-02-28T00:00:00.000Z'),
         _sum: { agreedTotalAmount: new Prisma.Decimal('9000.00') },
       }],
-      lastYearCount: 1,
+      lastYearAmount: '9000.00',
     })
 
     const result = await service.calendar(
