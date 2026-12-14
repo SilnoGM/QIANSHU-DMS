@@ -133,7 +133,6 @@
       "salesAmount": "銷售額",
       "emptyTitle": "當日暫無出單記錄",
       "emptyHint": "切換日期查看其他出單記錄",
-      "footerTip": "已取消和已終止訂單不再統計內",
       "noPermission": "目前帳號沒有查看出單日曆的權限",
       "loadFailed": "出單日曆載入失敗",
       "detailLoadFailed": "出單明細載入失敗",

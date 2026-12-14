@@ -431,22 +431,6 @@ onBeforeUnmount(() => {
                 <span class="day-number">{{ cell.day }}</span>
                 <div v-if="cell.isToday" class="today-meta">
                   <span class="today-mark">{{ t('home.orderCalendar.today') }}</span>
-                  <span
-                    v-if="todayComparisonValue"
-                    class="today-trend"
-                    :class="`is-${todayComparisonValue.direction}`"
-                    :title="todayComparisonHint"
-                  >
-                    {{ todayComparisonValue.text }}
-                  </span>
-                  <span
-                    v-if="dayOverDayComparison"
-                    class="today-trend"
-                    :class="`is-${dayOverDayComparison.direction}`"
-                    :title="t('home.orderCalendar.trendYesterdayHint', { date: dayOverDayComparison.previousDate })"
-                  >
-                    {{ dayOverDayComparison.text }}
-                  </span>
                 </div>
               </div>
               <div v-if="cell.orderCount > 0" class="day-stats">
@@ -558,8 +542,28 @@ onBeforeUnmount(() => {
         </div>
       </div>
 
-      <footer class="detail-foot">
-        <span class="detail-tip">{{ t('home.orderCalendar.footerTip') }}</span>
+      <footer
+        v-if="isSelectedToday && (todayComparisonValue || dayOverDayComparison)"
+        class="detail-foot"
+      >
+        <div class="detail-trends">
+          <span
+            v-if="todayComparisonValue"
+            class="detail-trend"
+            :class="`is-${todayComparisonValue.direction}`"
+            :title="todayComparisonHint"
+          >
+            {{ todayComparisonValue.text }}
+          </span>
+          <span
+            v-if="dayOverDayComparison"
+            class="detail-trend"
+            :class="`is-${dayOverDayComparison.direction}`"
+            :title="t('home.orderCalendar.trendYesterdayHint', { date: dayOverDayComparison.previousDate })"
+          >
+            {{ dayOverDayComparison.text }}
+          </span>
+        </div>
       </footer>
     </aside>
 
@@ -639,9 +643,27 @@ onBeforeUnmount(() => {
             </p>
           </div>
         </div>
-        <p class="detail-tip modal-tip">
-          {{ t('home.orderCalendar.footerTip') }}
-        </p>
+        <div
+          v-if="isSelectedToday && (todayComparisonValue || dayOverDayComparison)"
+          class="detail-trends modal-trends"
+        >
+          <span
+            v-if="todayComparisonValue"
+            class="detail-trend"
+            :class="`is-${todayComparisonValue.direction}`"
+            :title="todayComparisonHint"
+          >
+            {{ todayComparisonValue.text }}
+          </span>
+          <span
+            v-if="dayOverDayComparison"
+            class="detail-trend"
+            :class="`is-${dayOverDayComparison.direction}`"
+            :title="t('home.orderCalendar.trendYesterdayHint', { date: dayOverDayComparison.previousDate })"
+          >
+            {{ dayOverDayComparison.text }}
+          </span>
+        </div>
       </div>
     </QsGenericModal>
   </div>
@@ -1087,26 +1109,6 @@ onBeforeUnmount(() => {
   min-width: 0;
 }
 
-.today-trend {
-  font-size: 8px;
-  font-weight: 650;
-  font-variant-numeric: tabular-nums;
-  line-height: 1;
-  white-space: nowrap;
-}
-
-.today-trend.is-up {
-  color: #047857;
-}
-
-.today-trend.is-down {
-  color: #b42318;
-}
-
-.today-trend.is-flat {
-  color: var(--calendar-muted-2);
-}
-
 .today-mark {
   font-size: 8px;
   font-weight: 700;
@@ -1542,12 +1544,36 @@ onBeforeUnmount(() => {
   border-top: 1px solid var(--calendar-line);
 }
 
-.detail-tip {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  font-size: 9.5px;
-  color: var(--calendar-muted-2);
+/*
+ * 今日口径的两行涨跌幅（较上月同日、较昨日）放在当日出单记录下方，
+ * 只在选中今天时出现；不带文字前缀，悬停 title 区分对比对象。
+ */
+.detail-trends {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  min-width: 0;
+}
+
+.detail-trend {
+  font-size: 10px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.3;
   white-space: nowrap;
+}
+
+.detail-trend.is-up {
+  color: #047857;
+}
+
+.detail-trend.is-down {
+  color: #b42318;
+}
+
+.detail-trend.is-flat {
+  color: var(--calendar-muted-2);
 }
 
 .detail-sheet {
@@ -1565,8 +1591,7 @@ onBeforeUnmount(() => {
   padding: 10px 0;
 }
 
-.modal-tip {
-  display: block;
+.modal-trends {
   padding-top: 9px;
   border-top: 1px solid var(--calendar-line);
 }

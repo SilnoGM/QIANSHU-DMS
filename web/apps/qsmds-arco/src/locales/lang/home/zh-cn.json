@@ -133,7 +133,6 @@
       "salesAmount": "销售额",
       "emptyTitle": "当日暂无出单记录",
       "emptyHint": "切换日期查看其他出单记录",
-      "footerTip": "已取消和已终止订单不再统计内",
       "noPermission": "当前账号没有查看出单日历的权限",
       "loadFailed": "出单日历加载失败",
       "detailLoadFailed": "出单明细加载失败",

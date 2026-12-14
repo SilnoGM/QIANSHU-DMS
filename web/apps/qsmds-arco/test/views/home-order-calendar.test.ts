@@ -182,7 +182,7 @@ test('本月指标展示同比与环比，今天格子展示较上月同日涨�
   assert.equal(f.state.todayComparison.value?.date, f.state.todayKey)
 })
 
-test('涨跌幅挂在出单日历标题右侧与今天标记下方', async () => {
+test('涨跌幅挂在出单日历标题右侧与当日出单记录下方', async () => {
   const source = await readFile(new URL('../../src/views/operations-report/personal-home/components/HomeOrderCalendar.vue', import.meta.url), 'utf8')
   const headerStart = source.indexOf('<header class="calendar-head">')
   assert.ok(headerStart >= 0)
@@ -192,12 +192,18 @@ test('涨跌幅挂在出单日历标题右侧与今天标记下方', async () =>
   assert.match(header, /trendMonthOverMonth/u)
   assert.doesNotMatch(source, /class="metric-trend"/u)
   assert.doesNotMatch(source, /class="metric-label-row"/u)
-  assert.match(source, /class="today-meta"/u)
-  assert.match(source, /class="today-trend"/u)
+  // 今天格子里不再挂涨跌幅，两行对比统一放到当日明细列表下方（桌面侧栏与窄屏弹窗各一份）。
+  assert.doesNotMatch(source, /class="today-trend"/u)
+  assert.equal(source.match(/class="detail-trend"/gu)?.length, 4)
+  assert.match(source, /class="detail-trends modal-trends"/u)
   assert.match(source, /todayComparisonValue/u)
-  // 今天标记下同时展示「较上月同日」与「今日比昨日」两行，且不使用文字前缀区分。
-  assert.equal(source.match(/class="today-trend"/gu)?.length, 2)
   assert.match(source, /dayOverDayComparison\.text/u)
+  // 只在选中今天时展示，切到其他日期不出现「今日」口径的对比。
+  const footerStart = source.indexOf('<footer')
+  assert.ok(footerStart >= 0)
+  assert.match(source.slice(footerStart, source.indexOf('</footer>', footerStart)), /isSelectedToday/u)
+  // 原「已取消和已终止订单不再统计内」文案及其 i18n key 一并删除。
+  assert.doesNotMatch(source, /footerTip/u)
 })
 
 test('今日比昨日只在昨日同月且基期非零时提供百分比', () => {
@@ -246,7 +252,7 @@ test('今日比昨日按两位小数四舍五入，与服务端 Decimal 口径�
   assert.equal(computeComparisonPercent(null, '100.00'), null)
 })
 
-test('今天格子展示今日比昨日涨跌幅', async (context) => {
+test('当日明细展示今日比昨日涨跌幅', async (context) => {
   const f = await fixture({ dayOverDaySample: true })
   context.after(f.dispose)
   assert.deepEqual(f.state.dayOverDayComparison.value, {
