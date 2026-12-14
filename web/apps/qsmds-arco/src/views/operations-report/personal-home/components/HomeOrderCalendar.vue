@@ -561,6 +561,7 @@ onBeforeUnmount(() => {
             :class="`is-${previousMonthSameDayComparison.direction}`"
             :title="previousMonthSameDayHint ?? undefined"
           >
+            <span class="detail-trend-prefix">{{ t('home.orderCalendar.trendLastMonthSameDay') }}</span>
             {{ previousMonthSameDayComparison.text }}
           </span>
           <span
@@ -569,6 +570,7 @@ onBeforeUnmount(() => {
             :class="`is-${previousDayComparison.direction}`"
             :title="previousDayHint ?? undefined"
           >
+            <span class="detail-trend-prefix">{{ t('home.orderCalendar.trendPreviousDay') }}</span>
             {{ previousDayComparison.text }}
           </span>
         </div>
@@ -661,6 +663,7 @@ onBeforeUnmount(() => {
             :class="`is-${previousMonthSameDayComparison.direction}`"
             :title="previousMonthSameDayHint ?? undefined"
           >
+            <span class="detail-trend-prefix">{{ t('home.orderCalendar.trendLastMonthSameDay') }}</span>
             {{ previousMonthSameDayComparison.text }}
           </span>
           <span
@@ -669,6 +672,7 @@ onBeforeUnmount(() => {
             :class="`is-${previousDayComparison.direction}`"
             :title="previousDayHint ?? undefined"
           >
+            <span class="detail-trend-prefix">{{ t('home.orderCalendar.trendPreviousDay') }}</span>
             {{ previousDayComparison.text }}
           </span>
         </div>
@@ -1553,8 +1557,8 @@ onBeforeUnmount(() => {
 }
 
 /*
- * 今日口径的两行涨跌幅（较上月同日、较昨日）放在当日出单记录下方，
- * 只在选中今天时出现；不带文字前缀，悬停 title 区分对比对象。
+ * 两行涨跌幅（较上月同日、较前一日）放在当日出单记录下方，任意选中日都可显示；
+ * 行内用短前缀区分对比对象，悬停 title 补充具体对比日期。
  */
 .detail-trends {
   display: flex;
@@ -1570,6 +1574,13 @@ onBeforeUnmount(() => {
   font-variant-numeric: tabular-nums;
   line-height: 1.3;
   white-space: nowrap;
+}
+
+.detail-trend-prefix {
+  margin-right: 2px;
+  font-size: 9px;
+  font-weight: 500;
+  color: var(--calendar-muted-2);
 }
 
 .detail-trend.is-up {

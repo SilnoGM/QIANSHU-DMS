@@ -200,6 +200,10 @@ test('涨跌幅挂在出单日历标题右侧与当日出单记录下方', async
   // 今天格子里不再挂涨跌幅，两行对比统一放到当日明细列表下方（桌面侧栏与窄屏弹窗各一份）。
   assert.doesNotMatch(source, /class="today-trend"/u)
   assert.equal(source.match(/class="detail-trend"/gu)?.length, 4)
+  // 两行都必须带可见前缀，避免两个百分比无法区分。
+  assert.equal(source.match(/class="detail-trend-prefix"/gu)?.length, 4)
+  assert.match(source, /trendLastMonthSameDay/u)
+  assert.match(source, /trendPreviousDay/u)
   assert.match(source, /class="detail-trends modal-trends"/u)
   // 单日对比全部来自服务端 dayComparisons，任何选中日期都可以展示。
   assert.match(source, /dayComparisons/u)
