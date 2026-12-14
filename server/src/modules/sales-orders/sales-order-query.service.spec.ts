@@ -1197,6 +1197,30 @@ describe('SalesOrderQueryService calendar', () => {
     })
   })
 
+  it('uses the Shanghai business date for the today comparison at the month boundary', async () => {
+    const { service, salesOrder } = createCalendarFixture('ALL', {
+      month: '2027-01',
+      currentGroups: [],
+    })
+
+    const result = await service.calendar(
+      { month: '2027-01' },
+      'actor-1',
+      new Date('2026-12-31T16:30:00.000Z'),
+    )
+
+    expect(result.todayComparison).toEqual({
+      date: '2027-01-01',
+      previousMonthDate: '2026-12-01',
+      salesAmountMonthOverMonthPercent: null,
+    })
+    const groupCalls = salesOrder.groupBy.mock.calls
+    expect(groupCalls[1][0].where.orderDate).toEqual({
+      gte: new Date('2026-12-01T00:00:00.000Z'),
+      lt: new Date('2026-12-02T00:00:00.000Z'),
+    })
+  })
+
   it('rejects a date outside the requested month', async () => {
     const { service } = createCalendarFixture()
 
