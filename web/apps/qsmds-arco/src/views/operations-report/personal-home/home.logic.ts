@@ -80,6 +80,34 @@ export function formatPercent(value: string | null | undefined): string {
   return `${value}%`
 }
 
+export interface ComparisonPercent {
+  readonly direction: 'up' | 'down' | 'flat'
+  readonly text: string
+}
+
+/**
+ * 涨跌幅统一按两位小数展示；四舍五入后为 0 的变化按持平处理，避免出现
+ * ↓0.00% 这类方向与数值矛盾的文案。空值与不可解析值不下发 badge。
+ */
+export function formatComparisonPercent(
+  value: string | null | undefined,
+): ComparisonPercent | null {
+  if (value === null || value === undefined || value.trim() === '') {
+    return null
+  }
+  const parsed = Number(value)
+  if (!Number.isFinite(parsed)) {
+    return null
+  }
+  const magnitude = Math.abs(parsed).toFixed(2)
+  if (Number(magnitude) === 0) {
+    return { direction: 'flat', text: '→0.00%' }
+  }
+  return parsed > 0
+    ? { direction: 'up', text: `↑${magnitude}%` }
+    : { direction: 'down', text: `↓${magnitude}%` }
+}
+
 /** 进度环最多画满一圈，文字仍显示真实百分比。 */
 export function clampProgressPercent(value: string | null | undefined): number {
   if (value === null || value === undefined) {

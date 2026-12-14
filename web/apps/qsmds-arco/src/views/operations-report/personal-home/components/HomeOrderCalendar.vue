@@ -6,6 +6,7 @@ import { getApiClientFailureMessage } from '@/api/errors'
 import salesOrdersApi from '@/api/modules/sales-orders'
 import QsGenericModal from '@/components/business/QsGenericModal/index.vue'
 import { useAppAuth } from '@/composables/app/auth'
+import { formatComparisonPercent } from '../home.logic'
 
 defineOptions({ name: 'HomeOrderCalendar' })
 
@@ -68,7 +69,42 @@ const monthDate = computed(() => {
 })
 const monthLabel = computed(() => t('home.orderCalendar.monthLabel', monthDate.value))
 const summary = computed(() => calendar.value?.summary ?? null)
+const salesAmountYearOverYearComparison = computed(() => (
+  formatComparisonPercent(summary.value?.salesAmountYearOverYearPercent)
+))
+const salesAmountComparison = computed(() => (
+  formatComparisonPercent(summary.value?.salesAmountMonthOverMonthPercent)
+))
+const salesAmountPreviousMonthSamePeriodComparison = computed(() => (
+  formatComparisonPercent(summary.value?.salesAmountPreviousMonthSamePeriodPercent)
+))
 const daysByDate = computed(() => new Map((calendar.value?.days ?? []).map(day => [day.date, day])))
+// 单日对比由服务端按「前一日 + 上月同日」下发；未来日期不生成条目。
+const dayComparisonsByDate = computed(() => (
+  new Map((calendar.value?.dayComparisons ?? []).map(comparison => [comparison.date, comparison]))
+))
+const selectedDayComparison = computed(() => (
+  dayComparisonsByDate.value.get(selectedDate.value) ?? null
+))
+const previousMonthSameDayComparison = computed(() => (
+  formatComparisonPercent(selectedDayComparison.value?.salesAmountPreviousMonthSameDayPercent)
+))
+const previousDayComparison = computed(() => (
+  formatComparisonPercent(selectedDayComparison.value?.salesAmountDayOverDayPercent)
+))
+const previousMonthSameDayHint = computed(() => {
+  const comparison = selectedDayComparison.value
+  if (comparison === null || comparison.previousMonthSameDayDate === null) {
+    return null
+  }
+  return t('home.orderCalendar.trendLastMonthSameDayHint', { date: comparison.previousMonthSameDayDate })
+})
+const previousDayHint = computed(() => {
+  const comparison = selectedDayComparison.value
+  return comparison === null
+    ? null
+    : t('home.orderCalendar.trendPreviousDayHint', { date: comparison.previousDayDate })
+})
 const selectedDay = computed(() => {
   // 月份数据未返回前不展示 0 单，避免把加载中误报成当日无出单。
   if (calendar.value === null) {
@@ -366,7 +402,9 @@ onBeforeUnmount(() => {
             >
               <div class="cell-top">
                 <span class="day-number">{{ cell.day }}</span>
-                <span v-if="cell.isToday" class="today-mark">{{ t('home.orderCalendar.today') }}</span>
+                <div v-if="cell.isToday" class="today-meta">
+                  <span class="today-mark">{{ t('home.orderCalendar.today') }}</span>
+                </div>
               </div>
               <div v-if="cell.orderCount > 0" class="day-stats">
                 <div class="day-count">
@@ -392,13 +430,68 @@ onBeforeUnmount(() => {
       </div>
 
       <div class="calendar-legend">
-        <span>{{ isNarrow ? t('home.orderCalendar.clickHintNarrow') : t('home.orderCalendar.clickHint') }}</span>
         <div class="legend-items">
           <span class="legend-item"><i class="swatch heat-none" />{{ t('home.orderCalendar.legendNone') }}</span>
           <span class="legend-item"><i class="swatch heat-low" />{{ legendLabels.low }}</span>
           <span class="legend-item"><i class="swatch heat-mid" />{{ legendLabels.mid }}</span>
           <span class="legend-item"><i class="swatch heat-high" />{{ legendLabels.high }}</span>
           <span class="legend-item"><i class="swatch heat-gold" />{{ legendLabels.gold }}</span>
+        </div>
+        <div class="summary-trends">
+          <FaTooltip
+            v-if="summary && salesAmountYearOverYearComparison"
+            :text="t('home.orderCalendar.trendYearOverYearHint', { month: monthDate.month })"
+          >
+            <span
+              class="summary-trend"
+              :class="`is-${salesAmountYearOverYearComparison.direction}`"
+            >
+              <span class="summary-trend-prefix">{{ t('home.orderCalendar.trendYearOverYear') }}</span>
+              {{ salesAmountYearOverYearComparison.text }}
+            </span>
+          </FaTooltip>
+          <FaTooltip v-else-if="summary" :text="t('home.orderCalendar.trendNoBaseline')">
+            <span class="summary-trend is-none">
+              <span class="summary-trend-prefix">{{ t('home.orderCalendar.trendYearOverYear') }}</span>
+              —
+            </span>
+          </FaTooltip>
+          <FaTooltip
+            v-if="summary && salesAmountComparison"
+            :text="t('home.orderCalendar.trendMonthOverMonthHint')"
+          >
+            <span
+              class="summary-trend"
+              :class="`is-${salesAmountComparison.direction}`"
+            >
+              <span class="summary-trend-prefix">{{ t('home.orderCalendar.trendMonthOverMonth') }}</span>
+              {{ salesAmountComparison.text }}
+            </span>
+          </FaTooltip>
+          <FaTooltip v-else-if="summary" :text="t('home.orderCalendar.trendNoBaseline')">
+            <span class="summary-trend is-none">
+              <span class="summary-trend-prefix">{{ t('home.orderCalendar.trendMonthOverMonth') }}</span>
+              —
+            </span>
+          </FaTooltip>
+          <FaTooltip
+            v-if="summary && salesAmountPreviousMonthSamePeriodComparison"
+            :text="t('home.orderCalendar.trendPreviousMonthSamePeriodHint')"
+          >
+            <span
+              class="summary-trend"
+              :class="`is-${salesAmountPreviousMonthSamePeriodComparison.direction}`"
+            >
+              <span class="summary-trend-prefix">{{ t('home.orderCalendar.trendPreviousMonthSamePeriod') }}</span>
+              {{ salesAmountPreviousMonthSamePeriodComparison.text }}
+            </span>
+          </FaTooltip>
+          <FaTooltip v-else-if="summary" :text="t('home.orderCalendar.trendNoBaseline')">
+            <span class="summary-trend is-none">
+              <span class="summary-trend-prefix">{{ t('home.orderCalendar.trendPreviousMonthSamePeriod') }}</span>
+              —
+            </span>
+          </FaTooltip>
         </div>
       </div>
     </section>
@@ -477,8 +570,30 @@ onBeforeUnmount(() => {
         </div>
       </div>
 
-      <footer class="detail-foot">
-        <span class="detail-tip">{{ t('home.orderCalendar.footerTip') }}</span>
+      <footer
+        v-if="previousMonthSameDayComparison || previousDayComparison"
+        class="detail-foot"
+      >
+        <div class="detail-trends">
+          <FaTooltip v-if="previousMonthSameDayComparison" :text="previousMonthSameDayHint ?? ''">
+            <span
+              class="detail-trend"
+              :class="`is-${previousMonthSameDayComparison.direction}`"
+            >
+              <span class="detail-trend-prefix">{{ t('home.orderCalendar.trendYearOverYear') }}</span>
+              {{ previousMonthSameDayComparison.text }}
+            </span>
+          </FaTooltip>
+          <FaTooltip v-if="previousDayComparison" :text="previousDayHint ?? ''">
+            <span
+              class="detail-trend"
+              :class="`is-${previousDayComparison.direction}`"
+            >
+              <span class="detail-trend-prefix">{{ t('home.orderCalendar.trendMonthOverMonth') }}</span>
+              {{ previousDayComparison.text }}
+            </span>
+          </FaTooltip>
+        </div>
       </footer>
     </aside>
 
@@ -558,9 +673,29 @@ onBeforeUnmount(() => {
             </p>
           </div>
         </div>
-        <p class="detail-tip modal-tip">
-          {{ t('home.orderCalendar.footerTip') }}
-        </p>
+        <div
+          v-if="previousMonthSameDayComparison || previousDayComparison"
+          class="detail-trends modal-trends"
+        >
+          <FaTooltip v-if="previousMonthSameDayComparison" :text="previousMonthSameDayHint ?? ''">
+            <span
+              class="detail-trend"
+              :class="`is-${previousMonthSameDayComparison.direction}`"
+            >
+              <span class="detail-trend-prefix">{{ t('home.orderCalendar.trendYearOverYear') }}</span>
+              {{ previousMonthSameDayComparison.text }}
+            </span>
+          </FaTooltip>
+          <FaTooltip v-if="previousDayComparison" :text="previousDayHint ?? ''">
+            <span
+              class="detail-trend"
+              :class="`is-${previousDayComparison.direction}`"
+            >
+              <span class="detail-trend-prefix">{{ t('home.orderCalendar.trendMonthOverMonth') }}</span>
+              {{ previousDayComparison.text }}
+            </span>
+          </FaTooltip>
+        </div>
       </div>
     </QsGenericModal>
   </div>
@@ -621,6 +756,7 @@ onBeforeUnmount(() => {
 .calendar-head {
   display: flex;
   flex: none;
+  flex-wrap: wrap;
   gap: 10px;
   align-items: center;
   justify-content: space-between;
@@ -664,11 +800,52 @@ onBeforeUnmount(() => {
   white-space: nowrap;
 }
 
+/*
+ * 月级三组涨跌幅放在原图例位置（底部右侧）：左侧图例、右侧统计。
+ * 窄屏时随 calendar-legend 换行，统计整体落到图例下方。
+ */
+.summary-trends {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+
+.summary-trend {
+  font-size: 10px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.summary-trend-prefix {
+  margin-right: 1px;
+  font-size: 9px;
+  font-weight: 500;
+  color: var(--calendar-muted-2);
+}
+
+.summary-trend.is-up {
+  color: #047857;
+}
+
+.summary-trend.is-down {
+  color: #b42318;
+}
+
+.summary-trend.is-flat,
+.summary-trend.is-none {
+  color: var(--calendar-muted-2);
+}
+
 .month-switcher {
   display: flex;
   flex: none;
   gap: 4px;
   align-items: center;
+  margin-left: auto;
 }
 
 .icon-btn {
@@ -739,6 +916,7 @@ onBeforeUnmount(() => {
 
 .metric-label {
   display: block;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   font-size: 9.5px;
@@ -953,6 +1131,14 @@ onBeforeUnmount(() => {
 .calendar-cell.is-today .day-number {
   color: #fff;
   background: var(--calendar-brand);
+}
+
+.today-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  align-items: flex-end;
+  min-width: 0;
 }
 
 .today-mark {
@@ -1383,19 +1569,50 @@ onBeforeUnmount(() => {
   flex: none;
   gap: 10px;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   min-height: 42px;
   padding: 8px 14px;
   background: var(--calendar-surface);
   border-top: 1px solid var(--calendar-line);
 }
 
-.detail-tip {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  font-size: 9.5px;
-  color: var(--calendar-muted-2);
+/*
+ * 两行涨跌幅（较上月同日、较前一日）放在当日出单记录下方，任意选中日都可显示；
+ * 行内用短前缀区分对比对象，悬停 title 补充具体对比日期。
+ */
+.detail-trends {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  min-width: 0;
+}
+
+.detail-trend {
+  font-size: 10px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.3;
   white-space: nowrap;
+}
+
+.detail-trend-prefix {
+  margin-right: 2px;
+  font-size: 9px;
+  font-weight: 500;
+  color: var(--calendar-muted-2);
+}
+
+.detail-trend.is-up {
+  color: #047857;
+}
+
+.detail-trend.is-down {
+  color: #b42318;
+}
+
+.detail-trend.is-flat {
+  color: var(--calendar-muted-2);
 }
 
 .detail-sheet {
@@ -1413,8 +1630,8 @@ onBeforeUnmount(() => {
   padding: 10px 0;
 }
 
-.modal-tip {
-  display: block;
+.modal-trends {
+  justify-content: flex-end;
   padding-top: 9px;
   border-top: 1px solid var(--calendar-line);
 }
@@ -1488,6 +1705,14 @@ onBeforeUnmount(() => {
     font-size: 12px;
   }
 
+  .summary-trend {
+    font-size: 9px;
+  }
+
+  .summary-trend-prefix {
+    font-size: 8.5px;
+  }
+
   .weekdays {
     font-size: 8.5px;
   }
@@ -1506,7 +1731,7 @@ onBeforeUnmount(() => {
     font-size: 9px;
   }
 
-  .today-mark {
+  .today-meta {
     display: none;
   }
 

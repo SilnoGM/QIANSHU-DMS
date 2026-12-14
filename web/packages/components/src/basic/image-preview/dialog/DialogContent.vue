@@ -27,14 +27,18 @@ const forwarded = useForwardPropsEmits(delegatedProps, emits)
 </script>
 
 <template>
+  <!--
+    图片预览是命令式挂载的全屏终态查看层，必须高于业务浮层最高档 3000
+    （抬高弹窗、菜单浮层）；sonner toast 自带更高层级，不受影响。
+  -->
   <DialogPortal>
-    <DialogOverlay class="z-2000" />
+    <DialogOverlay class="z-4000" />
     <DialogContent
       data-slot="dialog-content"
       v-bind="{ ...$attrs, ...forwarded }"
       :class="
         cn(
-          'data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 fixed inset-0 z-2000 size-full duration-200',
+          'data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 fixed inset-0 z-4000 size-full duration-200',
           props.class,
         )"
       @animationend="emits('animationEnd')"

@@ -5,10 +5,28 @@ import test from 'node:test'
 import { runInNewContext } from 'node:vm'
 import ts from 'typescript'
 import { computed, effectScope, nextTick, ref } from 'vue'
+import { formatComparisonPercent } from '../../src/views/operations-report/personal-home/home.logic'
 
 interface CalendarQuery {
   month: string
   date: string
+}
+
+function shanghaiTodayKey(): string {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'Asia/Shanghai',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(new Date())
+  const part = (type: string): string => parts.find(item => item.type === type)?.value ?? ''
+  return `${part('year')}-${part('month')}-${part('day')}`
+}
+
+function previousMonthKey(month: string): string {
+  const [year, monthNumber] = month.split('-').map(Number)
+  const previous = new Date(Date.UTC(year!, monthNumber! - 2, 1))
+  return `${previous.getUTCFullYear()}-${String(previous.getUTCMonth() + 1).padStart(2, '0')}`
 }
 
 async function fixture(options: { management?: boolean, read?: boolean, narrow?: boolean } = {}) {
@@ -23,6 +41,7 @@ async function fixture(options: { management?: boolean, read?: boolean, narrow?:
   const lifecycle: Record<string, () => void> = {}
   const mediaListeners: Array<(event: { matches: boolean }) => void> = []
   const media = { matches: options.narrow ?? false }
+  const todayKey = shanghaiTodayKey()
   const api = {
     calendar: async (query: CalendarQuery, signal: AbortSignal) => {
       calls.push({ query, signal })
@@ -31,12 +50,40 @@ async function fixture(options: { management?: boolean, read?: boolean, narrow?:
         data: {
           month,
           currencyCode: 'TWD',
-          summary: { orderCount: 2, salesAmount: '12500.00', averageOrderValue: '6250.00' },
+          summary: {
+            orderCount: 2,
+            salesAmount: '12500.00',
+            averageOrderValue: '6250.00',
+            salesAmountYearOverYearPercent: '12.34',
+            salesAmountMonthOverMonthPercent: '-5.67',
+            salesAmountPreviousMonthSamePeriodPercent: '3.21',
+          },
           days: [
             { date: `${month}-04`, orderCount: 1, salesAmount: '10000.00' },
             { date: `${month}-05`, orderCount: 1, salesAmount: '2500.00' },
           ],
+          dayComparisons: [
+            {
+              date: `${month}-04`,
+              previousDayDate: `${month}-03`,
+              salesAmountDayOverDayPercent: '50.00',
+              previousMonthSameDayDate: `${previousMonthKey(month)}-04`,
+              salesAmountPreviousMonthSameDayPercent: '-25.00',
+            },
+            {
+              date: `${month}-05`,
+              previousDayDate: `${month}-04`,
+              salesAmountDayOverDayPercent: '-10.00',
+              previousMonthSameDayDate: `${previousMonthKey(month)}-05`,
+              salesAmountPreviousMonthSameDayPercent: null,
+            },
+          ],
           selectedDate: query.date,
+          todayComparison: {
+            date: todayKey,
+            previousMonthDate: '2026-11-14',
+            salesAmountMonthOverMonthPercent: '8.90',
+          },
           orders: query.date === `${month}-04`
             ? [{
                 id: 'order-1',
@@ -53,10 +100,11 @@ async function fixture(options: { management?: boolean, read?: boolean, narrow?:
     },
   }
   const scope = effectScope()
-  const state = scope.run(() => runInNewContext(ts.transpileModule(`${script}\n;({ todayKey, canRead, currentMonth, selectedDate, calendar, summary, calendarCells, orders, selectedDay, isNarrow, detailModalOpen, loadCalendar, shiftMonth, goToday, selectDate, formatAmount, heatClass, legendLabels, truncateCustomerName })`, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.None } }).outputText, {
+  const state = scope.run(() => runInNewContext(ts.transpileModule(`${script}\n;({ todayKey, canRead, currentMonth, selectedDate, calendar, summary, calendarCells, orders, selectedDay, isNarrow, detailModalOpen, loadCalendar, shiftMonth, goToday, selectDate, formatAmount, heatClass, legendLabels, truncateCustomerName, salesAmountYearOverYearComparison, salesAmountComparison, salesAmountPreviousMonthSamePeriodComparison, selectedDayComparison, previousMonthSameDayComparison, previousDayComparison, previousDayHint, previousMonthSameDayHint })`, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.None } }).outputText, {
     AbortController,
     computed,
     ref,
+    formatComparisonPercent,
     useI18n: () => ({ t: (key: string) => key }),
     useAppAuth: () => ({
       auth: (value: string | string[]) => {
@@ -96,6 +144,14 @@ async function fixture(options: { management?: boolean, read?: boolean, narrow?:
     heatClass: (amount: number) => string
     legendLabels: { value: { low: string, mid: string, high: string } }
     truncateCustomerName: (value: string) => string
+    salesAmountYearOverYearComparison: { value: { direction: string, text: string } | null }
+    salesAmountComparison: { value: { direction: string, text: string } | null }
+    salesAmountPreviousMonthSamePeriodComparison: { value: { direction: string, text: string } | null }
+    selectedDayComparison: { value: { date: string, previousDayDate: string, salesAmountDayOverDayPercent: string | null, previousMonthSameDayDate: string | null, salesAmountPreviousMonthSameDayPercent: string | null } | null }
+    previousMonthSameDayComparison: { value: { direction: string, text: string } | null }
+    previousDayComparison: { value: { direction: string, text: string } | null }
+    previousDayHint: { value: string | null }
+    previousMonthSameDayHint: { value: string | null }
   }
   lifecycle.mount!()
   await nextTick()
@@ -124,6 +180,89 @@ test('首页出单日历按当前月份与今天读取真实订单并渲染汇�
   assert.equal(f.state.summary.value.salesAmount, '12500.00')
   assert.equal(f.state.calendarCells.value.find(cell => cell?.date === `${todayKey.slice(0, 7)}-04`)?.heatClass, 'heat-low')
   assert.equal(f.state.calendarCells.value.find(cell => cell?.date === todayKey)?.isSelected, true)
+})
+
+test('本月指标展示同比、环比与较上月同期', async (context) => {
+  const f = await fixture()
+  context.after(f.dispose)
+  assert.deepEqual(f.state.salesAmountYearOverYearComparison.value, { direction: 'up', text: '↑12.34%' })
+  assert.deepEqual(f.state.salesAmountComparison.value, { direction: 'down', text: '↓5.67%' })
+  assert.deepEqual(f.state.salesAmountPreviousMonthSamePeriodComparison.value, { direction: 'up', text: '↑3.21%' })
+})
+
+test('月涨跌幅放在图例行右侧，明细涨跌幅在当日记录下方', async () => {
+  const source = await readFile(new URL('../../src/views/operations-report/personal-home/components/HomeOrderCalendar.vue', import.meta.url), 'utf8')
+  const locale = JSON.parse(await readFile(new URL('../../src/locales/lang/home/zh-cn.json', import.meta.url), 'utf8')) as {
+    home: { orderCalendar: Record<string, string> }
+  }
+  const headerStart = source.indexOf('<header class="calendar-head">')
+  assert.ok(headerStart >= 0)
+  const header = source.slice(headerStart, source.indexOf('</header>', headerStart))
+  // 标题行只保留标题与月份切换器，月级涨跌幅移到图例行右侧。
+  assert.doesNotMatch(header, /summary-trend/u)
+  assert.equal(source.match(/class="summary-trend"/gu)?.length, 3)
+  assert.match(source, /class="summary-trends"/u)
+  assert.match(source, /trendYearOverYear/u)
+  assert.match(source, /trendMonthOverMonth/u)
+  assert.match(source, /trendPreviousMonthSamePeriod/u)
+  assert.match(source, /trendPreviousMonthSamePeriodHint/u)
+  // 同比提示需要带月份数字（较去年N月）。
+  assert.match(source, /month: monthDate\.month/u)
+  // 三组月统计与两处日统计（桌面 + 窄屏）都用 FaTooltip 解释含义，不再使用原生 title。
+  assert.equal(source.match(/<FaTooltip/gu)?.length, 10)
+  assert.doesNotMatch(source, /:title="t\('home\.orderCalendar\.trend/u)
+  assert.doesNotMatch(source, /:title="previousMonthSameDayHint|:title="previousDayHint/u)
+  // 图例在左、月涨跌幅在右，且不再显示「点击日期查看明细」提示。
+  const legendStart = source.indexOf('<div class="calendar-legend">')
+  assert.ok(legendStart >= 0)
+  const legend = source.slice(legendStart, source.indexOf('</section>', legendStart))
+  assert.ok(legend.indexOf('legend-items') < legend.indexOf('summary-trends'))
+  assert.equal(locale.home.orderCalendar.clickHint, undefined)
+  assert.equal(locale.home.orderCalendar.clickHintNarrow, undefined)
+  assert.doesNotMatch(source, /class="metric-trend"/u)
+  assert.doesNotMatch(source, /class="metric-label-row"/u)
+  // 今天格子里不再挂涨跌幅，两行对比统一放到当日明细列表下方（桌面侧栏与窄屏弹窗各一份）。
+  assert.doesNotMatch(source, /class="today-trend"/u)
+  assert.equal(source.match(/class="detail-trend"/gu)?.length, 4)
+  // 两行都必须带可见前缀，避免两个百分比无法区分。
+  assert.equal(source.match(/class="detail-trend-prefix"/gu)?.length, 4)
+  // 明细两行改用同比/环比标签，悬停提示继续说明对比对象与日期。
+  assert.equal(source.match(/detail-trend-prefix">\{\{ t\('home\.orderCalendar\.trendYearOverYear'\)\s*\}\}/gu)?.length, 2)
+  assert.equal(source.match(/detail-trend-prefix">\{\{ t\('home\.orderCalendar\.trendMonthOverMonth'\)\s*\}\}/gu)?.length, 2)
+  assert.match(source, /trendLastMonthSameDayHint/u)
+  assert.match(source, /trendPreviousDayHint/u)
+  assert.match(source, /class="detail-trends modal-trends"/u)
+  // 单日对比全部来自服务端 dayComparisons，任何选中日期都可以展示。
+  assert.match(source, /dayComparisons/u)
+  assert.match(source, /previousMonthSameDayComparison\.text/u)
+  assert.match(source, /previousDayComparison\.text/u)
+  assert.doesNotMatch(source, /todayComparisonValue|dayOverDayComparison/u)
+  const footerStart = source.indexOf('<footer')
+  assert.ok(footerStart >= 0)
+  const footer = source.slice(footerStart, source.indexOf('</footer>', footerStart))
+  assert.match(footer, /previousMonthSameDayComparison \|\| previousDayComparison/u)
+  assert.doesNotMatch(footer, /isSelectedToday/u)
+  // 原「已取消和已终止订单不再统计内」文案及其 i18n key 一并删除。
+  assert.doesNotMatch(source, /footerTip/u)
+})
+
+test('选中日期展示前一日与上月同日涨跌幅', async (context) => {
+  const f = await fixture()
+  context.after(f.dispose)
+  const month = f.state.todayKey.slice(0, 7)
+
+  f.state.selectDate(`${month}-04`)
+  await new Promise(resolve => setImmediate(resolve))
+  assert.deepEqual(f.state.previousDayComparison.value, { direction: 'up', text: '↑50.00%' })
+  assert.deepEqual(f.state.previousMonthSameDayComparison.value, { direction: 'down', text: '↓25.00%' })
+  assert.equal(f.state.previousDayHint.value, 'home.orderCalendar.trendPreviousDayHint')
+  assert.equal(f.state.previousMonthSameDayHint.value, 'home.orderCalendar.trendLastMonthSameDayHint')
+
+  f.state.selectDate(`${month}-05`)
+  await new Promise(resolve => setImmediate(resolve))
+  assert.deepEqual(f.state.previousDayComparison.value, { direction: 'down', text: '↓10.00%' })
+  // 上月同日基数为空时只剩前一日对比。
+  assert.equal(f.state.previousMonthSameDayComparison.value, null)
 })
 
 test('选择日期只读取该日明细并更新右侧有效单量与销售额', async (context) => {
