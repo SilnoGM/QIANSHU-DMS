@@ -37,6 +37,7 @@
 | `ADVERTISING_RECHARGE_REJECTED` / `VOIDED` | `advertising.qr` / `advertising.proof` | 取当前存在的来源，空值不传 |
 | `SHIPMENT_SIGNED` | `salesOrder.deliveryReceipt` | 签收前置要求签收单存在 |
 | `PURCHASE_ORDER_COMPLETED` | `purchase.paymentVoucher` / `purchase.deliveryReceipt` | 取当前有效的付款凭证与签收单 |
+| `PURCHASE_PAYABLE_PAID` | `purchase.paymentVoucher` | 本次付款上传的凭证，在同一事务内先激活并归档后发布 |
 
 明确不接入附件：`PURCHASE_REVIEW_PENDING`（审核图片尚未生成）、`PURCHASE_REVIEW_REJECTED`（驳回不归档图片）、`SALES_ORDER_COMPLETED`（避免与签收通知重复带同一张签收单）、销售单终止/采购取消（终态，低价值）、`PURCHASE_PAYABLE_PENDING` 与 `PACKAGING_COST_PAYMENT_PENDING`（跨多单汇总摘要，没有单一来源）、`SLH_RECONCILIATION_COMPLETED`（账单原件是 XLSX，不属于图片）、运输/寄仓/看机/代理/资金调整/小助理离线等无媒体事件。
 - 实际首批事件为采购审核、开票审核、货件到仓；`SLH_RECONCILIATION_COMPLETED` 章节保留为后续候选，当前没有业务发布点。
@@ -241,6 +242,7 @@
 | `INVOICE_REQUEST_REVIEW_PENDING` | 发票 | 开票申请提交/进入待审 | 权限 `invoice-requests:review`，1:1 | 开票时效 |
 | `PACKAGING_COST_PAYMENT_PENDING` | 财务 | 包装成本进入待付款 | 权限 `packaging-costs:pay`，1:1 | 建议按日汇总，避免逐单 |
 | `PURCHASE_PAYABLE_PENDING` | 财务 | 采购单存在未付清的定金/尾款 | 财务付款权限，1:1 | 待付款提醒，不依赖到期日；每日扫描需要 CLI + systemd timer，`dedupeKey` 带日期 |
+| `PURCHASE_PAYABLE_PAID` | 采购 | 财务记录采购付款成功（单笔或批量逐笔） | 采购单创建人，1:1 | 付款成功即发；`dedupeKey` 按付款记录 ID；迁移预建渠道，需管理员配置内容 |
 
 业务域统一为销售、采购、货件运输、财务、发票、对账、运营、系统八个域；`PURCHASE_PAYABLE_PENDING` 与包装、提现统一归财务域。其余阶段 2 业务域与模板域一一对应。
 
@@ -249,7 +251,7 @@
 2026-11-10 起，以下事件已登记并接入业务发布点：
 
 - 销售：`SALES_RECEIPT_REVIEW_PENDING`、`SALES_RECEIPT_APPROVED`、`SALES_RECEIPT_REJECTED`
-- 采购：`PURCHASE_REVIEW_APPROVED`、`PURCHASE_REVIEW_REJECTED`、`PURCHASE_ORDER_CANCELLED`
+- 采购：`PURCHASE_REVIEW_APPROVED`、`PURCHASE_REVIEW_REJECTED`、`PURCHASE_ORDER_CANCELLED`、`PURCHASE_PAYABLE_PAID`
 - 货件运输：`STORAGE_CLAIM_REQUEST_PENDING`、`STORAGE_CLAIM_REQUEST_APPROVED`、`STORAGE_CLAIM_REQUEST_REJECTED`、`SHIPMENT_RELEASED_TO_STORAGE`
 - 财务：`FUND_WITHDRAWAL_APPROVED`、`FUND_WITHDRAWAL_REJECTED`、`PACKAGING_COST_PAID`
 - 发票：`INVOICE_REQUEST_RETURNED`、`INVOICE_REQUEST_NOTIFIED`、`INVOICE_REQUEST_ISSUED`、`INVOICE_REQUEST_SETTLED`、`INVOICE_REQUEST_CANCELLED`

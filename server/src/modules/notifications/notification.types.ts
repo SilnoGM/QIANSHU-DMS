@@ -52,6 +52,7 @@ export const NOTIFICATION_EVENT_TYPES = [
   'PROXY_NODE_EXPIRED',
   'FUND_ACCOUNT_REVERSED',
   'AD_ACCOUNT_BALANCE_LOW',
+  'PURCHASE_PAYABLE_PAID',
 ] as const
 
 export type NotificationEventType = (typeof NOTIFICATION_EVENT_TYPES)[number]
@@ -131,6 +132,7 @@ export const NOTIFICATION_EVENT_DOMAIN: Readonly<Record<NotificationEventType, N
   PROXY_NODE_EXPIRED: 'operations',
   FUND_ACCOUNT_REVERSED: 'finance',
   AD_ACCOUNT_BALANCE_LOW: 'operations',
+  PURCHASE_PAYABLE_PAID: 'purchase',
 })
 
 export const NOTIFICATION_EVENT_LABELS: Readonly<Record<NotificationEventType, string>> = Object.freeze({
@@ -179,6 +181,7 @@ export const NOTIFICATION_EVENT_LABELS: Readonly<Record<NotificationEventType, s
   PROXY_NODE_EXPIRED: '节点已过期',
   FUND_ACCOUNT_REVERSED: '资金冲账',
   AD_ACCOUNT_BALANCE_LOW: '广告户余额预警',
+  PURCHASE_PAYABLE_PAID: '采购已付款',
 })
 
 /** 已有业务发布点的事件；未登记的事件允许提前配置但不会触发。 */
@@ -228,6 +231,7 @@ export const IMPLEMENTED_NOTIFICATION_EVENT_TYPES: readonly NotificationEventTyp
   'PROXY_NODE_EXPIRED',
   'FUND_ACCOUNT_REVERSED',
   'AD_ACCOUNT_BALANCE_LOW',
+  'PURCHASE_PAYABLE_PAID',
 ])
 
 /**
@@ -282,6 +286,7 @@ export const NOTIFICATION_EVENT_DYNAMIC_TARGET_LABELS: Readonly<Record<Notificat
   PROXY_NODE_EXPIRED: '节点负责人；未绑定时发给拥有代理节点管理权限的人',
   FUND_ACCOUNT_REVERSED: '原流水归属用户',
   AD_ACCOUNT_BALANCE_LOW: '广告户绑定负责人；未绑定时发给拥有广告户管理权限的人',
+  PURCHASE_PAYABLE_PAID: '采购单创建人',
 })
 
 export function notificationEventDynamicTargetLabel(eventType: string): string | null {
@@ -380,6 +385,7 @@ export const NOTIFICATION_EVENT_VARIABLES: Readonly<Partial<Record<NotificationE
   PROXY_NODE_EXPIRED: ['nodeLabel', 'host', 'expiresAt', 'assignedUserName'],
   FUND_ACCOUNT_REVERSED: ['amount', 'currencyCode', 'reason', 'occurredAt'],
   AD_ACCOUNT_BALANCE_LOW: ['adAccountName', 'adAccountNo', 'availableBalance', 'balanceThreshold', 'sevenDayAverage', 'expectedDays', 'companyName'],
+  PURCHASE_PAYABLE_PAID: ['orderNo', 'orderId', 'vendorName', 'paymentType', 'amount', 'currencyCode', 'paidAt', 'paymentStatus'],
 })
 
 /**
@@ -507,6 +513,13 @@ export const NOTIFICATION_EVENT_MEDIA: Readonly<Partial<Record<NotificationEvent
     sources: Object.freeze([
       Object.freeze({ key: 'purchase.paymentVoucher', label: '付款凭证' }),
       Object.freeze({ key: 'purchase.deliveryReceipt', label: '签收单' }),
+    ]),
+  }),
+  PURCHASE_PAYABLE_PAID: Object.freeze({
+    maxCount: MAX_NOTIFICATION_MEDIA_ATTACHMENTS,
+    kinds: NOTIFICATION_MEDIA_ALLOWED_KINDS,
+    sources: Object.freeze([
+      Object.freeze({ key: 'purchase.paymentVoucher', label: '付款凭证' }),
     ]),
   }),
 })
@@ -1396,6 +1409,13 @@ const NOTIFICATION_DOMAIN_VARIABLE_OVERRIDES: Readonly<Partial<Record<Notificati
       label: '收款时间',
       description: '收款实际到账时间，按 Asia/Shanghai 格式化。',
       example: '2026-11-12 14:30',
+    }),
+  }),
+  purchase: Object.freeze({
+    paymentType: Object.freeze({
+      label: '付款类型',
+      description: '本次采购付款的阶段类型：定金、尾款或其他。',
+      example: '定金',
     }),
   }),
   finance: Object.freeze({

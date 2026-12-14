@@ -2,6 +2,8 @@ import {
   IMPLEMENTED_NOTIFICATION_EVENT_TYPES,
   NOTIFICATION_EVENT_DYNAMIC_TARGET_LABELS,
   NOTIFICATION_EVENT_VARIABLES,
+  notificationEventDynamicTargetLabel,
+  notificationEventMediaCapability,
   notificationEventVariableDefinitions,
 } from './notification.types'
 
@@ -28,5 +30,30 @@ describe('sales receipt notification submitter variable', () => {
       sensitive: false,
       maxLength: 128,
     })
+  })
+})
+
+describe('purchase payable paid notification contract', () => {
+  it('declares the order creator target, variables and voucher attachment source', () => {
+    expect(IMPLEMENTED_NOTIFICATION_EVENT_TYPES as readonly string[]).toContain('PURCHASE_PAYABLE_PAID')
+    expect(notificationEventDynamicTargetLabel('PURCHASE_PAYABLE_PAID')).toBe('采购单创建人')
+    const definitions = notificationEventVariableDefinitions('PURCHASE_PAYABLE_PAID')
+    expect(definitions?.map(item => item.name)).toEqual([
+      'orderNo',
+      'orderId',
+      'vendorName',
+      'paymentType',
+      'amount',
+      'currencyCode',
+      'paidAt',
+      'paymentStatus',
+    ])
+    expect(definitions?.find(item => item.name === 'paymentType')).toMatchObject({
+      label: '付款类型',
+      required: true,
+    })
+    expect(notificationEventMediaCapability('PURCHASE_PAYABLE_PAID')?.sources).toEqual([
+      { key: 'purchase.paymentVoucher', label: '付款凭证' },
+    ])
   })
 })

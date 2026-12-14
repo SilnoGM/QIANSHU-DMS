@@ -18,6 +18,7 @@ import type { PreparedPayablePayment, PurchasePayableService } from './payables/
 import { PURCHASE_AUTO_REVIEW_ACTOR_ID } from './auto-review/purchase-auto-review.constants'
 
 const ACTOR_ID = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
+const CREATOR_ID = '99999999-9999-4999-8999-999999999999'
 const ORDER_ID = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'
 const PAYMENT_ID = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc'
 const MEDIA_ID = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd'
@@ -62,6 +63,7 @@ function setup() {
     supplierValue: null as string | null,
     customSupplierName: null as string | null,
     shippingMarkText: null as string | null,
+    createdByUserId: CREATOR_ID,
     version: 1,
     createRequestFingerprintVersion: 'purchase-order.create.v4',
   }
@@ -785,6 +787,38 @@ describe('PurchaseOrderMutationService', () => {
     expect(fixture.media.activate).not.toHaveBeenCalled()
   })
 
+  it('publishes the paid notification to the order creator with the uploaded voucher', async () => {
+    const fixture = setup()
+    fixture.order.supplierValue = 'acme'
+    await fixture.service.recordPayment(context, ORDER_ID, {
+      recipientAccountId: ACTOR_ID, recipientProfileVersion: 1,
+      paymentType: 'DEPOSIT',
+      amount: '30',
+      paidAt: '2026-08-26T19:30:00.000Z',
+      paymentMethod: 'BANK',
+      voucher: { mediaAssetId: MEDIA_ID },
+    })
+    expect(fixture.notifications.publish).toHaveBeenCalledWith({
+      eventType: 'PURCHASE_PAYABLE_PAID',
+      source: { type: 'PURCHASE_ORDER_PAYMENT', id: PAYMENT_ID },
+      target: { kind: 'USERS', userIds: [CREATOR_ID] },
+      variables: {
+        orderNo: fixture.order.orderNo,
+        orderId: ORDER_ID,
+        vendorName: '示例供应商',
+        paymentType: '定金',
+        amount: '30.00',
+        currencyCode: 'CNY',
+        paidAt: '2026-08-27 03:30',
+        paymentStatus: '部分付款',
+      },
+      media: [{ assetId: MEDIA_ID, sourceKey: 'purchase.paymentVoucher' }],
+      dedupeKey: `purchase-payable-paid:${PAYMENT_ID}`,
+      priority: 'NORMAL',
+      requestedByUserId: ACTOR_ID,
+    }, { transaction: fixture.transaction })
+  })
+
   it('uses the locked payable remaining amount for funds, payment persistence and status calculation', async () => {
     const fixture = setup()
     const prepared = preparedPayment('25.00')
@@ -818,6 +852,7 @@ describe('PurchaseOrderMutationService', () => {
     expect(fixture.transaction.purchaseOrderPayment.create).not.toHaveBeenCalled()
     expect(fixture.transaction.purchaseOrder.update).not.toHaveBeenCalled()
     expect(fixture.audit.record).not.toHaveBeenCalled()
+    expect(fixture.notifications.publish).not.toHaveBeenCalled()
   })
 
   it('propagates fund posting failure before writing payment or returning success', async () => {
