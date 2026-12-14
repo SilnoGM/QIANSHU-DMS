@@ -1,5 +1,7 @@
+import { Prisma } from '../../generated/prisma/client'
 import type { ParsedSlhBillLine } from './slh-bill-parser.types'
 import {
+  findSlhCreditCandidates,
   isSlhCreditLine,
   normalizeSlhCreditMark,
   planSlhCreditCorrections,
@@ -128,6 +130,49 @@ describe('slh bill credit link', () => {
       false,
     )
     expect(plans[0].original).toMatchObject({ source: 'SAME_BILL', lineNumber: 1 })
+  })
+
+  it('returns an unreconciled candidate when the existing original has no settlement', async () => {
+    const client = {
+      slhBillLine: {
+        findMany: jest.fn().mockResolvedValue([{
+          id: 'line-46',
+          lineNumber: 46,
+          sourceRowNumber: 59,
+          shippingMarkText: 'J-102041-01',
+          containerBatchNameText: '1020-02柜',
+          loadingDate: new Date('2026-10-20T00:00:00.000Z'),
+          freightAmountCny: new Prisma.Decimal(0),
+          codHandlingAmountCny: new Prisma.Decimal(0),
+          payableAmountCny: new Prisma.Decimal(0),
+          codAmountTwd: new Prisma.Decimal(50000),
+          bill: { id: 'bill-36', slhBillNo: 'CBILL/202612-36', billName: null },
+          reconciliationSettlements: [],
+        }]),
+      },
+      salesOrderPayment: { findMany: jest.fn().mockResolvedValue([]) },
+    }
+    const parsed = [
+      line({ lineNumber: 2, codAmountTwd: '-50000', codHandlingAmountCny: '-30', payableAmountCny: '-30' }),
+    ]
+
+    const candidates = await findSlhCreditCandidates(
+      client as unknown as Parameters<typeof findSlhCreditCandidates>[0],
+      parsed,
+    )
+
+    expect(candidates.get(2)).toEqual([
+      expect.objectContaining({
+        source: 'EXISTING',
+        lineId: 'line-46',
+        billNo: 'CBILL/202612-36',
+        state: 'UNRECONCILED',
+        settlementId: null,
+        requiresPostedReversalAck: false,
+        blockedReason: null,
+      }),
+    ])
+    expect(client.salesOrderPayment.findMany).not.toHaveBeenCalled()
   })
 
   it('rejects missing, duplicate or blocked corrections', () => {

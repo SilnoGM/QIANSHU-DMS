@@ -3017,6 +3017,23 @@ describe('slh reconciliation batches with isolated PostgreSQL', () => {
       expect(lines.every(line => line.reconciledAt !== null)).toBe(true)
     })
 
+    it('跨账单未结算原行：红字行可直接链接，不要求已入账冲正确认', async () => {
+      await createCreditShipment('0211-01柜', '2026-02-11', 'CR-0211-01')
+      const originalBill = await importBill('红字-未结算原单', originalOnlyFixture('46064', '0211-01柜', 'CR-0211-01'))
+      const originalLine = await h.prisma.slhBillLine.findFirstOrThrow({
+        where: { billId: originalBill.id, lineNumber: 1 },
+        select: { id: true },
+      })
+      const creditBill = await importBill('红字-未结算冲减', creditOnlyFixture('46064', '0211-01柜', 'CR-0211-01'), null, {
+        corrections: [{ lineNumber: 1, originalLineId: originalLine.id, reason: '跨账单未结算红字冲减' }],
+      })
+      const creditLine = await h.prisma.slhBillLine.findFirstOrThrow({
+        where: { billId: creditBill.id, lineNumber: 1 },
+        select: { correctionOfLineId: true },
+      })
+      expect(creditLine.correctionOfLineId).toBe(originalLine.id)
+    })
+
     it('已入账冲正：红字行完成时作废原 COD 收款、重开已完成订单，资金净额仍是真实成本', async () => {
       const shipment = await createCreditShipment('0212-01柜', '2026-02-12', 'CR-0212-01')
       const originalBill = await importBill('红字-原单', originalOnlyFixture('46065', '0212-01柜', 'CR-0212-01'))
