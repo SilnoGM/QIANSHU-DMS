@@ -218,7 +218,8 @@ export async function findSlhCreditCandidates(
         && normalizeSlhCreditMark(row.shippingMarkText)
           === normalizeSlhCreditMark(credit.shippingMarkText))
       .map((row) => {
-        const settlement = row.reconciliationSettlements[0]
+        // 数组可能为空；未开 noUncheckedIndexedAccess 时下标类型不会带上 undefined。
+        const settlement = row.reconciliationSettlements[0] ?? null
         const payment = settlement === null ? undefined : paymentBySettlement.get(settlement.id)
         let state: SlhCreditCandidateState = 'UNRECONCILED'
         let blockedReason: string | null = null
