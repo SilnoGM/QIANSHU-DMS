@@ -190,19 +190,31 @@ test('本月指标展示同比、环比与较上月同期', async (context) => {
   assert.deepEqual(f.state.salesAmountPreviousMonthSamePeriodComparison.value, { direction: 'up', text: '↑3.21%' })
 })
 
-test('涨跌幅挂在出单日历标题右侧与当日出单记录下方', async () => {
+test('月涨跌幅放在图例行右侧，明细涨跌幅在当日记录下方', async () => {
   const source = await readFile(new URL('../../src/views/operations-report/personal-home/components/HomeOrderCalendar.vue', import.meta.url), 'utf8')
+  const locale = JSON.parse(await readFile(new URL('../../src/locales/lang/home/zh-cn.json', import.meta.url), 'utf8')) as {
+    home: { orderCalendar: Record<string, string> }
+  }
   const headerStart = source.indexOf('<header class="calendar-head">')
   assert.ok(headerStart >= 0)
   const header = source.slice(headerStart, source.indexOf('</header>', headerStart))
-  assert.match(header, /class="title-trend"/u)
-  assert.equal(header.match(/class="title-trend"/gu)?.length, 3)
-  assert.match(header, /trendYearOverYear/u)
-  assert.match(header, /trendMonthOverMonth/u)
-  assert.match(header, /trendPreviousMonthSamePeriod/u)
-  assert.match(header, /trendPreviousMonthSamePeriodHint/u)
+  // 标题行只保留标题与月份切换器，月级涨跌幅移到图例行右侧。
+  assert.doesNotMatch(header, /summary-trend/u)
+  assert.equal(source.match(/class="summary-trend"/gu)?.length, 3)
+  assert.match(source, /class="summary-trends"/u)
+  assert.match(source, /trendYearOverYear/u)
+  assert.match(source, /trendMonthOverMonth/u)
+  assert.match(source, /trendPreviousMonthSamePeriod/u)
+  assert.match(source, /trendPreviousMonthSamePeriodHint/u)
   // 同比提示需要带月份数字（较去年N月）。
-  assert.match(header, /month: monthDate\.month/u)
+  assert.match(source, /month: monthDate\.month/u)
+  // 图例在左、月涨跌幅在右，且不再显示「点击日期查看明细」提示。
+  const legendStart = source.indexOf('<div class="calendar-legend">')
+  assert.ok(legendStart >= 0)
+  const legend = source.slice(legendStart, source.indexOf('</section>', legendStart))
+  assert.ok(legend.indexOf('legend-items') < legend.indexOf('summary-trends'))
+  assert.equal(locale.home.orderCalendar.clickHint, undefined)
+  assert.equal(locale.home.orderCalendar.clickHintNarrow, undefined)
   assert.doesNotMatch(source, /class="metric-trend"/u)
   assert.doesNotMatch(source, /class="metric-label-row"/u)
   // 今天格子里不再挂涨跌幅，两行对比统一放到当日明细列表下方（桌面侧栏与窄屏弹窗各一份）。

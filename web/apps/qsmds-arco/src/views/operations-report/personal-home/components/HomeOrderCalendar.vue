@@ -341,59 +341,6 @@ onBeforeUnmount(() => {
             </svg>
           </span>
           <h2>{{ t('home.orderCalendar.title') }}</h2>
-          <div class="title-trends">
-            <span
-              v-if="summary && salesAmountYearOverYearComparison"
-              class="title-trend"
-              :class="`is-${salesAmountYearOverYearComparison.direction}`"
-              :title="t('home.orderCalendar.trendYearOverYearHint', { month: monthDate.month })"
-            >
-              <span class="title-trend-prefix">{{ t('home.orderCalendar.trendYearOverYear') }}</span>
-              {{ salesAmountYearOverYearComparison.text }}
-            </span>
-            <span
-              v-else-if="summary"
-              class="title-trend is-none"
-              :title="t('home.orderCalendar.trendNoBaseline')"
-            >
-              <span class="title-trend-prefix">{{ t('home.orderCalendar.trendYearOverYear') }}</span>
-              —
-            </span>
-            <span
-              v-if="summary && salesAmountComparison"
-              class="title-trend"
-              :class="`is-${salesAmountComparison.direction}`"
-              :title="t('home.orderCalendar.trendMonthOverMonthHint')"
-            >
-              <span class="title-trend-prefix">{{ t('home.orderCalendar.trendMonthOverMonth') }}</span>
-              {{ salesAmountComparison.text }}
-            </span>
-            <span
-              v-else-if="summary"
-              class="title-trend is-none"
-              :title="t('home.orderCalendar.trendNoBaseline')"
-            >
-              <span class="title-trend-prefix">{{ t('home.orderCalendar.trendMonthOverMonth') }}</span>
-              —
-            </span>
-            <span
-              v-if="summary && salesAmountPreviousMonthSamePeriodComparison"
-              class="title-trend"
-              :class="`is-${salesAmountPreviousMonthSamePeriodComparison.direction}`"
-              :title="t('home.orderCalendar.trendPreviousMonthSamePeriodHint')"
-            >
-              <span class="title-trend-prefix">{{ t('home.orderCalendar.trendPreviousMonthSamePeriod') }}</span>
-              {{ salesAmountPreviousMonthSamePeriodComparison.text }}
-            </span>
-            <span
-              v-else-if="summary"
-              class="title-trend is-none"
-              :title="t('home.orderCalendar.trendNoBaseline')"
-            >
-              <span class="title-trend-prefix">{{ t('home.orderCalendar.trendPreviousMonthSamePeriod') }}</span>
-              —
-            </span>
-          </div>
         </div>
         <div class="month-switcher">
           <button type="button" class="icon-btn" :aria-label="t('home.orderCalendar.prevMonth')" :title="t('home.orderCalendar.prevMonth')" @click="shiftMonth(-1)">
@@ -483,13 +430,65 @@ onBeforeUnmount(() => {
       </div>
 
       <div class="calendar-legend">
-        <span>{{ isNarrow ? t('home.orderCalendar.clickHintNarrow') : t('home.orderCalendar.clickHint') }}</span>
         <div class="legend-items">
           <span class="legend-item"><i class="swatch heat-none" />{{ t('home.orderCalendar.legendNone') }}</span>
           <span class="legend-item"><i class="swatch heat-low" />{{ legendLabels.low }}</span>
           <span class="legend-item"><i class="swatch heat-mid" />{{ legendLabels.mid }}</span>
           <span class="legend-item"><i class="swatch heat-high" />{{ legendLabels.high }}</span>
           <span class="legend-item"><i class="swatch heat-gold" />{{ legendLabels.gold }}</span>
+        </div>
+        <div class="summary-trends">
+          <span
+            v-if="summary && salesAmountYearOverYearComparison"
+            class="summary-trend"
+            :class="`is-${salesAmountYearOverYearComparison.direction}`"
+            :title="t('home.orderCalendar.trendYearOverYearHint', { month: monthDate.month })"
+          >
+            <span class="summary-trend-prefix">{{ t('home.orderCalendar.trendYearOverYear') }}</span>
+            {{ salesAmountYearOverYearComparison.text }}
+          </span>
+          <span
+            v-else-if="summary"
+            class="summary-trend is-none"
+            :title="t('home.orderCalendar.trendNoBaseline')"
+          >
+            <span class="summary-trend-prefix">{{ t('home.orderCalendar.trendYearOverYear') }}</span>
+            —
+          </span>
+          <span
+            v-if="summary && salesAmountComparison"
+            class="summary-trend"
+            :class="`is-${salesAmountComparison.direction}`"
+            :title="t('home.orderCalendar.trendMonthOverMonthHint')"
+          >
+            <span class="summary-trend-prefix">{{ t('home.orderCalendar.trendMonthOverMonth') }}</span>
+            {{ salesAmountComparison.text }}
+          </span>
+          <span
+            v-else-if="summary"
+            class="summary-trend is-none"
+            :title="t('home.orderCalendar.trendNoBaseline')"
+          >
+            <span class="summary-trend-prefix">{{ t('home.orderCalendar.trendMonthOverMonth') }}</span>
+            —
+          </span>
+          <span
+            v-if="summary && salesAmountPreviousMonthSamePeriodComparison"
+            class="summary-trend"
+            :class="`is-${salesAmountPreviousMonthSamePeriodComparison.direction}`"
+            :title="t('home.orderCalendar.trendPreviousMonthSamePeriodHint')"
+          >
+            <span class="summary-trend-prefix">{{ t('home.orderCalendar.trendPreviousMonthSamePeriod') }}</span>
+            {{ salesAmountPreviousMonthSamePeriodComparison.text }}
+          </span>
+          <span
+            v-else-if="summary"
+            class="summary-trend is-none"
+            :title="t('home.orderCalendar.trendNoBaseline')"
+          >
+            <span class="summary-trend-prefix">{{ t('home.orderCalendar.trendPreviousMonthSamePeriod') }}</span>
+            —
+          </span>
         </div>
       </div>
     </section>
@@ -799,18 +798,18 @@ onBeforeUnmount(() => {
 }
 
 /*
- * 同比/环比跟随标题展示，属于标题的次级信息，不再占用指标卡宽度。
- * 标题行放不下时由 calendar-head 换行，把月份切换器整体落到下一行。
+ * 月级三组涨跌幅放在原图例位置（底部右侧）：左侧图例、右侧统计。
+ * 窄屏时随 calendar-legend 换行，统计整体落到图例下方。
  */
-.title-trends {
+.summary-trends {
   display: flex;
   flex: none;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 10px;
   align-items: center;
 }
 
-.title-trend {
+.summary-trend {
   font-size: 10px;
   font-weight: 650;
   font-variant-numeric: tabular-nums;
@@ -818,23 +817,23 @@ onBeforeUnmount(() => {
   white-space: nowrap;
 }
 
-.title-trend-prefix {
+.summary-trend-prefix {
   margin-right: 1px;
   font-size: 9px;
   font-weight: 500;
   color: var(--calendar-muted-2);
 }
 
-.title-trend.is-up {
+.summary-trend.is-up {
   color: #047857;
 }
 
-.title-trend.is-down {
+.summary-trend.is-down {
   color: #b42318;
 }
 
-.title-trend.is-flat,
-.title-trend.is-none {
+.summary-trend.is-flat,
+.summary-trend.is-none {
   color: var(--calendar-muted-2);
 }
 
@@ -1702,11 +1701,11 @@ onBeforeUnmount(() => {
     font-size: 12px;
   }
 
-  .title-trend {
+  .summary-trend {
     font-size: 9px;
   }
 
-  .title-trend-prefix {
+  .summary-trend-prefix {
     font-size: 8.5px;
   }
 

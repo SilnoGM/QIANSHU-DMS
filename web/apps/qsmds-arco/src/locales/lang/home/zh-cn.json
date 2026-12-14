@@ -126,8 +126,6 @@
       "legendMidManagement": "20万-45万",
       "legendHighManagement": ">45万",
       "legendGoldManagement": ">80万",
-      "clickHint": "点击日期在右侧查看明细",
-      "clickHintNarrow": "点击日期查看出单明细",
       "loading": "加载中…",
       "detailTitle": "出单明细",
       "validOrders": "有效订单",

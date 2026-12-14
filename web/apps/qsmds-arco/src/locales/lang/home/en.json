@@ -126,8 +126,6 @@
       "legendMidManagement": "200k-450k",
       "legendHighManagement": ">450k",
       "legendGoldManagement": ">800k",
-      "clickHint": "Select a date to view details",
-      "clickHintNarrow": "Select a date to view order details",
       "loading": "Loading…",
       "detailTitle": "Order details",
       "validOrders": "Valid orders",
