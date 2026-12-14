@@ -438,57 +438,60 @@ onBeforeUnmount(() => {
           <span class="legend-item"><i class="swatch heat-gold" />{{ legendLabels.gold }}</span>
         </div>
         <div class="summary-trends">
-          <span
+          <FaTooltip
             v-if="summary && salesAmountYearOverYearComparison"
-            class="summary-trend"
-            :class="`is-${salesAmountYearOverYearComparison.direction}`"
-            :title="t('home.orderCalendar.trendYearOverYearHint', { month: monthDate.month })"
+            :text="t('home.orderCalendar.trendYearOverYearHint', { month: monthDate.month })"
           >
-            <span class="summary-trend-prefix">{{ t('home.orderCalendar.trendYearOverYear') }}</span>
-            {{ salesAmountYearOverYearComparison.text }}
-          </span>
-          <span
-            v-else-if="summary"
-            class="summary-trend is-none"
-            :title="t('home.orderCalendar.trendNoBaseline')"
-          >
-            <span class="summary-trend-prefix">{{ t('home.orderCalendar.trendYearOverYear') }}</span>
-            —
-          </span>
-          <span
+            <span
+              class="summary-trend"
+              :class="`is-${salesAmountYearOverYearComparison.direction}`"
+            >
+              <span class="summary-trend-prefix">{{ t('home.orderCalendar.trendYearOverYear') }}</span>
+              {{ salesAmountYearOverYearComparison.text }}
+            </span>
+          </FaTooltip>
+          <FaTooltip v-else-if="summary" :text="t('home.orderCalendar.trendNoBaseline')">
+            <span class="summary-trend is-none">
+              <span class="summary-trend-prefix">{{ t('home.orderCalendar.trendYearOverYear') }}</span>
+              —
+            </span>
+          </FaTooltip>
+          <FaTooltip
             v-if="summary && salesAmountComparison"
-            class="summary-trend"
-            :class="`is-${salesAmountComparison.direction}`"
-            :title="t('home.orderCalendar.trendMonthOverMonthHint')"
+            :text="t('home.orderCalendar.trendMonthOverMonthHint')"
           >
-            <span class="summary-trend-prefix">{{ t('home.orderCalendar.trendMonthOverMonth') }}</span>
-            {{ salesAmountComparison.text }}
-          </span>
-          <span
-            v-else-if="summary"
-            class="summary-trend is-none"
-            :title="t('home.orderCalendar.trendNoBaseline')"
-          >
-            <span class="summary-trend-prefix">{{ t('home.orderCalendar.trendMonthOverMonth') }}</span>
-            —
-          </span>
-          <span
+            <span
+              class="summary-trend"
+              :class="`is-${salesAmountComparison.direction}`"
+            >
+              <span class="summary-trend-prefix">{{ t('home.orderCalendar.trendMonthOverMonth') }}</span>
+              {{ salesAmountComparison.text }}
+            </span>
+          </FaTooltip>
+          <FaTooltip v-else-if="summary" :text="t('home.orderCalendar.trendNoBaseline')">
+            <span class="summary-trend is-none">
+              <span class="summary-trend-prefix">{{ t('home.orderCalendar.trendMonthOverMonth') }}</span>
+              —
+            </span>
+          </FaTooltip>
+          <FaTooltip
             v-if="summary && salesAmountPreviousMonthSamePeriodComparison"
-            class="summary-trend"
-            :class="`is-${salesAmountPreviousMonthSamePeriodComparison.direction}`"
-            :title="t('home.orderCalendar.trendPreviousMonthSamePeriodHint')"
+            :text="t('home.orderCalendar.trendPreviousMonthSamePeriodHint')"
           >
-            <span class="summary-trend-prefix">{{ t('home.orderCalendar.trendPreviousMonthSamePeriod') }}</span>
-            {{ salesAmountPreviousMonthSamePeriodComparison.text }}
-          </span>
-          <span
-            v-else-if="summary"
-            class="summary-trend is-none"
-            :title="t('home.orderCalendar.trendNoBaseline')"
-          >
-            <span class="summary-trend-prefix">{{ t('home.orderCalendar.trendPreviousMonthSamePeriod') }}</span>
-            —
-          </span>
+            <span
+              class="summary-trend"
+              :class="`is-${salesAmountPreviousMonthSamePeriodComparison.direction}`"
+            >
+              <span class="summary-trend-prefix">{{ t('home.orderCalendar.trendPreviousMonthSamePeriod') }}</span>
+              {{ salesAmountPreviousMonthSamePeriodComparison.text }}
+            </span>
+          </FaTooltip>
+          <FaTooltip v-else-if="summary" :text="t('home.orderCalendar.trendNoBaseline')">
+            <span class="summary-trend is-none">
+              <span class="summary-trend-prefix">{{ t('home.orderCalendar.trendPreviousMonthSamePeriod') }}</span>
+              —
+            </span>
+          </FaTooltip>
         </div>
       </div>
     </section>
@@ -572,24 +575,24 @@ onBeforeUnmount(() => {
         class="detail-foot"
       >
         <div class="detail-trends">
-          <span
-            v-if="previousMonthSameDayComparison"
-            class="detail-trend"
-            :class="`is-${previousMonthSameDayComparison.direction}`"
-            :title="previousMonthSameDayHint ?? undefined"
-          >
-            <span class="detail-trend-prefix">{{ t('home.orderCalendar.trendYearOverYear') }}</span>
-            {{ previousMonthSameDayComparison.text }}
-          </span>
-          <span
-            v-if="previousDayComparison"
-            class="detail-trend"
-            :class="`is-${previousDayComparison.direction}`"
-            :title="previousDayHint ?? undefined"
-          >
-            <span class="detail-trend-prefix">{{ t('home.orderCalendar.trendMonthOverMonth') }}</span>
-            {{ previousDayComparison.text }}
-          </span>
+          <FaTooltip v-if="previousMonthSameDayComparison" :text="previousMonthSameDayHint ?? ''">
+            <span
+              class="detail-trend"
+              :class="`is-${previousMonthSameDayComparison.direction}`"
+            >
+              <span class="detail-trend-prefix">{{ t('home.orderCalendar.trendYearOverYear') }}</span>
+              {{ previousMonthSameDayComparison.text }}
+            </span>
+          </FaTooltip>
+          <FaTooltip v-if="previousDayComparison" :text="previousDayHint ?? ''">
+            <span
+              class="detail-trend"
+              :class="`is-${previousDayComparison.direction}`"
+            >
+              <span class="detail-trend-prefix">{{ t('home.orderCalendar.trendMonthOverMonth') }}</span>
+              {{ previousDayComparison.text }}
+            </span>
+          </FaTooltip>
         </div>
       </footer>
     </aside>
@@ -674,24 +677,24 @@ onBeforeUnmount(() => {
           v-if="previousMonthSameDayComparison || previousDayComparison"
           class="detail-trends modal-trends"
         >
-          <span
-            v-if="previousMonthSameDayComparison"
-            class="detail-trend"
-            :class="`is-${previousMonthSameDayComparison.direction}`"
-            :title="previousMonthSameDayHint ?? undefined"
-          >
-            <span class="detail-trend-prefix">{{ t('home.orderCalendar.trendYearOverYear') }}</span>
-            {{ previousMonthSameDayComparison.text }}
-          </span>
-          <span
-            v-if="previousDayComparison"
-            class="detail-trend"
-            :class="`is-${previousDayComparison.direction}`"
-            :title="previousDayHint ?? undefined"
-          >
-            <span class="detail-trend-prefix">{{ t('home.orderCalendar.trendMonthOverMonth') }}</span>
-            {{ previousDayComparison.text }}
-          </span>
+          <FaTooltip v-if="previousMonthSameDayComparison" :text="previousMonthSameDayHint ?? ''">
+            <span
+              class="detail-trend"
+              :class="`is-${previousMonthSameDayComparison.direction}`"
+            >
+              <span class="detail-trend-prefix">{{ t('home.orderCalendar.trendYearOverYear') }}</span>
+              {{ previousMonthSameDayComparison.text }}
+            </span>
+          </FaTooltip>
+          <FaTooltip v-if="previousDayComparison" :text="previousDayHint ?? ''">
+            <span
+              class="detail-trend"
+              :class="`is-${previousDayComparison.direction}`"
+            >
+              <span class="detail-trend-prefix">{{ t('home.orderCalendar.trendMonthOverMonth') }}</span>
+              {{ previousDayComparison.text }}
+            </span>
+          </FaTooltip>
         </div>
       </div>
     </QsGenericModal>

@@ -208,6 +208,10 @@ test('月涨跌幅放在图例行右侧，明细涨跌幅在当日记录下方',
   assert.match(source, /trendPreviousMonthSamePeriodHint/u)
   // 同比提示需要带月份数字（较去年N月）。
   assert.match(source, /month: monthDate\.month/u)
+  // 三组月统计与两处日统计（桌面 + 窄屏）都用 FaTooltip 解释含义，不再使用原生 title。
+  assert.equal(source.match(/<FaTooltip/gu)?.length, 10)
+  assert.doesNotMatch(source, /:title="t\('home\.orderCalendar\.trend/u)
+  assert.doesNotMatch(source, /:title="previousMonthSameDayHint|:title="previousDayHint/u)
   // 图例在左、月涨跌幅在右，且不再显示「点击日期查看明细」提示。
   const legendStart = source.indexOf('<div class="calendar-legend">')
   assert.ok(legendStart >= 0)
