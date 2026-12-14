@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
   clampProgressPercent,
+  formatComparisonPercent,
   formatLeaderboardAmount,
   formatPercent,
   formatTwdAmount,
@@ -47,6 +48,18 @@ test('完成率、进度环与差额使用同一口径', () => {
   assert.equal(remainingAmount('392500.00', '500000.00'), '107500.00')
   assert.equal(remainingAmount('600000.00', '500000.00'), '-100000.00')
   assert.equal(remainingAmount('1.00', null), '—')
+})
+
+test('涨跌幅按方向格式化，零值与空基数使用中性展示', () => {
+  assert.deepEqual(formatComparisonPercent('12.3456'), { direction: 'up', text: '↑12.35%' })
+  assert.deepEqual(formatComparisonPercent('-5.6'), { direction: 'down', text: '↓5.60%' })
+  assert.deepEqual(formatComparisonPercent('0.006'), { direction: 'up', text: '↑0.01%' })
+  assert.deepEqual(formatComparisonPercent('-0.004'), { direction: 'flat', text: '→0.00%' })
+  assert.deepEqual(formatComparisonPercent('0.00'), { direction: 'flat', text: '→0.00%' })
+  assert.equal(formatComparisonPercent(null), null)
+  assert.equal(formatComparisonPercent(undefined), null)
+  assert.equal(formatComparisonPercent(''), null)
+  assert.equal(formatComparisonPercent('abc'), null)
 })
 
 test('相对时间覆盖刚刚、分钟、小时与日期', () => {

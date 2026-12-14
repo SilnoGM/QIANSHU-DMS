@@ -5,10 +5,22 @@ import test from 'node:test'
 import { runInNewContext } from 'node:vm'
 import ts from 'typescript'
 import { computed, effectScope, nextTick, ref } from 'vue'
+import { formatComparisonPercent } from '../../src/views/operations-report/personal-home/home.logic'
 
 interface CalendarQuery {
   month: string
   date: string
+}
+
+function shanghaiTodayKey(): string {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'Asia/Shanghai',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(new Date())
+  const part = (type: string): string => parts.find(item => item.type === type)?.value ?? ''
+  return `${part('year')}-${part('month')}-${part('day')}`
 }
 
 async function fixture(options: { management?: boolean, read?: boolean, narrow?: boolean } = {}) {
@@ -23,6 +35,7 @@ async function fixture(options: { management?: boolean, read?: boolean, narrow?:
   const lifecycle: Record<string, () => void> = {}
   const mediaListeners: Array<(event: { matches: boolean }) => void> = []
   const media = { matches: options.narrow ?? false }
+  const todayKey = shanghaiTodayKey()
   const api = {
     calendar: async (query: CalendarQuery, signal: AbortSignal) => {
       calls.push({ query, signal })
@@ -31,12 +44,23 @@ async function fixture(options: { management?: boolean, read?: boolean, narrow?:
         data: {
           month,
           currencyCode: 'TWD',
-          summary: { orderCount: 2, salesAmount: '12500.00', averageOrderValue: '6250.00' },
+          summary: {
+            orderCount: 2,
+            salesAmount: '12500.00',
+            averageOrderValue: '6250.00',
+            orderCountYearOverYearPercent: '12.34',
+            salesAmountMonthOverMonthPercent: '-5.67',
+          },
           days: [
             { date: `${month}-04`, orderCount: 1, salesAmount: '10000.00' },
             { date: `${month}-05`, orderCount: 1, salesAmount: '2500.00' },
           ],
           selectedDate: query.date,
+          todayComparison: {
+            date: todayKey,
+            previousMonthDate: '2026-11-14',
+            salesAmountMonthOverMonthPercent: '8.90',
+          },
           orders: query.date === `${month}-04`
             ? [{
                 id: 'order-1',
@@ -53,10 +77,11 @@ async function fixture(options: { management?: boolean, read?: boolean, narrow?:
     },
   }
   const scope = effectScope()
-  const state = scope.run(() => runInNewContext(ts.transpileModule(`${script}\n;({ todayKey, canRead, currentMonth, selectedDate, calendar, summary, calendarCells, orders, selectedDay, isNarrow, detailModalOpen, loadCalendar, shiftMonth, goToday, selectDate, formatAmount, heatClass, legendLabels, truncateCustomerName })`, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.None } }).outputText, {
+  const state = scope.run(() => runInNewContext(ts.transpileModule(`${script}\n;({ todayKey, canRead, currentMonth, selectedDate, calendar, summary, calendarCells, orders, selectedDay, isNarrow, detailModalOpen, loadCalendar, shiftMonth, goToday, selectDate, formatAmount, heatClass, legendLabels, truncateCustomerName, orderCountComparison, salesAmountComparison, todayComparison, todayComparisonValue })`, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.None } }).outputText, {
     AbortController,
     computed,
     ref,
+    formatComparisonPercent,
     useI18n: () => ({ t: (key: string) => key }),
     useAppAuth: () => ({
       auth: (value: string | string[]) => {
@@ -96,6 +121,10 @@ async function fixture(options: { management?: boolean, read?: boolean, narrow?:
     heatClass: (amount: number) => string
     legendLabels: { value: { low: string, mid: string, high: string } }
     truncateCustomerName: (value: string) => string
+    orderCountComparison: { value: { direction: string, text: string } | null }
+    salesAmountComparison: { value: { direction: string, text: string } | null }
+    todayComparison: { value: { date: string, previousMonthDate: string | null, salesAmountMonthOverMonthPercent: string | null } | null }
+    todayComparisonValue: { value: { direction: string, text: string } | null }
   }
   lifecycle.mount!()
   await nextTick()
@@ -124,6 +153,24 @@ test('首页出单日历按当前月份与今天读取真实订单并渲染汇�
   assert.equal(f.state.summary.value.salesAmount, '12500.00')
   assert.equal(f.state.calendarCells.value.find(cell => cell?.date === `${todayKey.slice(0, 7)}-04`)?.heatClass, 'heat-low')
   assert.equal(f.state.calendarCells.value.find(cell => cell?.date === todayKey)?.isSelected, true)
+})
+
+test('本月指标展示同比与环比，今天格子展示较上月同日涨跌幅', async (context) => {
+  const f = await fixture()
+  context.after(f.dispose)
+  assert.deepEqual(f.state.orderCountComparison.value, { direction: 'up', text: '↑12.34%' })
+  assert.deepEqual(f.state.salesAmountComparison.value, { direction: 'down', text: '↓5.67%' })
+  assert.deepEqual(f.state.todayComparisonValue.value, { direction: 'up', text: '↑8.90%' })
+  assert.equal(f.state.todayComparison.value?.date, f.state.todayKey)
+})
+
+test('涨跌幅挂在指标标题行与今天标记下方', async () => {
+  const source = await readFile(new URL('../../src/views/operations-report/personal-home/components/HomeOrderCalendar.vue', import.meta.url), 'utf8')
+  assert.match(source, /class="metric-label-row"/u)
+  assert.match(source, /class="metric-trend"/u)
+  assert.match(source, /class="today-meta"/u)
+  assert.match(source, /class="today-trend"/u)
+  assert.match(source, /todayComparisonValue/u)
 })
 
 test('选择日期只读取该日明细并更新右侧有效单量与销售额', async (context) => {

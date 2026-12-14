@@ -6,6 +6,7 @@ import { getApiClientFailureMessage } from '@/api/errors'
 import salesOrdersApi from '@/api/modules/sales-orders'
 import QsGenericModal from '@/components/business/QsGenericModal/index.vue'
 import { useAppAuth } from '@/composables/app/auth'
+import { formatComparisonPercent } from '../home.logic'
 
 defineOptions({ name: 'HomeOrderCalendar' })
 
@@ -68,6 +69,29 @@ const monthDate = computed(() => {
 })
 const monthLabel = computed(() => t('home.orderCalendar.monthLabel', monthDate.value))
 const summary = computed(() => calendar.value?.summary ?? null)
+const orderCountComparison = computed(() => (
+  formatComparisonPercent(summary.value?.orderCountYearOverYearPercent)
+))
+const salesAmountComparison = computed(() => (
+  formatComparisonPercent(summary.value?.salesAmountMonthOverMonthPercent)
+))
+const todayComparison = computed(() => {
+  // 服务端只按业务今天下发；客户端再用本地上海日期兜底，避免跨午夜把昨天
+  // 的对比挂到今天的格子上。
+  const comparison = calendar.value?.todayComparison
+  return comparison !== undefined && comparison !== null && comparison.date === todayKey
+    ? comparison
+    : null
+})
+const todayComparisonValue = computed(() => (
+  formatComparisonPercent(todayComparison.value?.salesAmountMonthOverMonthPercent)
+))
+const todayComparisonHint = computed(() => {
+  const previousMonthDate = todayComparison.value?.previousMonthDate
+  return previousMonthDate === undefined || previousMonthDate === null
+    ? t('home.orderCalendar.trendLastMonthSameDay')
+    : t('home.orderCalendar.trendLastMonthSameDayHint', { date: previousMonthDate })
+})
 const daysByDate = computed(() => new Map((calendar.value?.days ?? []).map(day => [day.date, day])))
 const selectedDay = computed(() => {
   // 月份数据未返回前不展示 0 单，避免把加载中误报成当日无出单。
@@ -322,11 +346,49 @@ onBeforeUnmount(() => {
 
       <div class="metrics">
         <div class="metric">
-          <span class="metric-label">{{ t('home.orderCalendar.monthOrderCount') }}</span>
+          <div class="metric-label-row">
+            <span class="metric-label">{{ t('home.orderCalendar.monthOrderCount') }}</span>
+            <span
+              v-if="summary && orderCountComparison"
+              class="metric-trend"
+              :class="`is-${orderCountComparison.direction}`"
+              :title="t('home.orderCalendar.trendYearOverYearHint')"
+            >
+              <span class="metric-trend-prefix">{{ t('home.orderCalendar.trendYearOverYear') }}</span>
+              {{ orderCountComparison.text }}
+            </span>
+            <span
+              v-else-if="summary"
+              class="metric-trend is-none"
+              :title="t('home.orderCalendar.trendNoBaseline')"
+            >
+              <span class="metric-trend-prefix">{{ t('home.orderCalendar.trendYearOverYear') }}</span>
+              —
+            </span>
+          </div>
           <strong class="metric-value">{{ summary ? formatOrderCount(summary.orderCount) : '—' }}</strong>
         </div>
         <div class="metric">
-          <span class="metric-label">{{ t('home.orderCalendar.monthSalesAmount') }}</span>
+          <div class="metric-label-row">
+            <span class="metric-label">{{ t('home.orderCalendar.monthSalesAmount') }}</span>
+            <span
+              v-if="summary && salesAmountComparison"
+              class="metric-trend"
+              :class="`is-${salesAmountComparison.direction}`"
+              :title="t('home.orderCalendar.trendMonthOverMonthHint')"
+            >
+              <span class="metric-trend-prefix">{{ t('home.orderCalendar.trendMonthOverMonth') }}</span>
+              {{ salesAmountComparison.text }}
+            </span>
+            <span
+              v-else-if="summary"
+              class="metric-trend is-none"
+              :title="t('home.orderCalendar.trendNoBaseline')"
+            >
+              <span class="metric-trend-prefix">{{ t('home.orderCalendar.trendMonthOverMonth') }}</span>
+              —
+            </span>
+          </div>
           <strong class="metric-value sales">{{ summary ? formatAmount(summary.salesAmount, true) : '—' }}</strong>
         </div>
         <div class="metric">
@@ -366,7 +428,17 @@ onBeforeUnmount(() => {
             >
               <div class="cell-top">
                 <span class="day-number">{{ cell.day }}</span>
-                <span v-if="cell.isToday" class="today-mark">{{ t('home.orderCalendar.today') }}</span>
+                <div v-if="cell.isToday" class="today-meta">
+                  <span class="today-mark">{{ t('home.orderCalendar.today') }}</span>
+                  <span
+                    v-if="todayComparisonValue"
+                    class="today-trend"
+                    :class="`is-${todayComparisonValue.direction}`"
+                    :title="todayComparisonHint"
+                  >
+                    {{ todayComparisonValue.text }}
+                  </span>
+                </div>
               </div>
               <div v-if="cell.orderCount > 0" class="day-stats">
                 <div class="day-count">
@@ -737,14 +809,53 @@ onBeforeUnmount(() => {
   border-left: 1px solid #e1e7e3;
 }
 
+.metric-label-row {
+  display: flex;
+  gap: 4px;
+  align-items: baseline;
+  justify-content: space-between;
+  min-width: 0;
+}
+
 .metric-label {
   display: block;
+  flex: 1;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   font-size: 9.5px;
   line-height: 1.4;
   color: var(--calendar-muted);
   white-space: nowrap;
+}
+
+.metric-trend {
+  flex: none;
+  font-size: 9px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.metric-trend-prefix {
+  margin-right: 1px;
+  font-size: 8.5px;
+  font-weight: 500;
+  color: var(--calendar-muted-2);
+}
+
+.metric-trend.is-up {
+  color: #047857;
+}
+
+.metric-trend.is-down {
+  color: #b42318;
+}
+
+.metric-trend.is-flat,
+.metric-trend.is-none {
+  color: var(--calendar-muted-2);
 }
 
 .metric-value {
@@ -953,6 +1064,34 @@ onBeforeUnmount(() => {
 .calendar-cell.is-today .day-number {
   color: #fff;
   background: var(--calendar-brand);
+}
+
+.today-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  align-items: flex-end;
+  min-width: 0;
+}
+
+.today-trend {
+  font-size: 8px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.today-trend.is-up {
+  color: #047857;
+}
+
+.today-trend.is-down {
+  color: #b42318;
+}
+
+.today-trend.is-flat {
+  color: var(--calendar-muted-2);
 }
 
 .today-mark {
@@ -1488,6 +1627,14 @@ onBeforeUnmount(() => {
     font-size: 12px;
   }
 
+  .metric-trend {
+    font-size: 8px;
+  }
+
+  .metric-trend-prefix {
+    font-size: 7.5px;
+  }
+
   .weekdays {
     font-size: 8.5px;
   }
@@ -1506,7 +1653,7 @@ onBeforeUnmount(() => {
     font-size: 9px;
   }
 
-  .today-mark {
+  .today-meta {
     display: none;
   }
 
