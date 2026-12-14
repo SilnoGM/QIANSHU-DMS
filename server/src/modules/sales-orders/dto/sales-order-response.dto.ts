@@ -654,16 +654,23 @@ export class SalesOrderCalendarSummaryDto {
   @ApiProperty({
     type: 'string',
     nullable: true,
-    description: '销售额同比（较去年同期同期）百分比，两位小数；去年同期为 0 或查询未来月时为 null。',
+    description: '销售额同比（本月累计较去年同月整月累计）百分比，两位小数；去年同月为 0 或查询未来月时为 null。',
   })
   readonly salesAmountYearOverYearPercent!: string | null
 
   @ApiProperty({
     type: 'string',
     nullable: true,
-    description: '销售额环比（较上月同期）百分比，两位小数；上月同期为 0 或查询未来月时为 null。',
+    description: '销售额环比（本月累计较上月整月累计）百分比，两位小数；上月为 0 或查询未来月时为 null。',
   })
   readonly salesAmountMonthOverMonthPercent!: string | null
+
+  @ApiProperty({
+    type: 'string',
+    nullable: true,
+    description: '销售额较上月同期（本月累计较上月 1 日到同日累计）百分比，两位小数；上月同期为 0 或查询未来月时为 null。',
+  })
+  readonly salesAmountPreviousMonthSamePeriodPercent!: string | null
 }
 
 export class SalesOrderCalendarTodayComparisonDto {

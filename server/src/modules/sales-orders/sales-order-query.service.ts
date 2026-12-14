@@ -295,6 +295,7 @@ export interface SalesOrderCalendarSummary {
   readonly averageOrderValue: string
   readonly salesAmountYearOverYearPercent: string | null
   readonly salesAmountMonthOverMonthPercent: string | null
+  readonly salesAmountPreviousMonthSamePeriodPercent: string | null
 }
 
 export interface SalesOrderCalendarDay {
@@ -918,14 +919,18 @@ export class SalesOrderQueryService {
         salesAmount: (group._sum.agreedTotalAmount ?? new Prisma.Decimal(0)).toFixed(2),
       }))
       .sort((left, right) => left.date.localeCompare(right.date))
-    // 上月数据按整月读取；当前月汇总仍只累加到业务今天，保持「同期」口径。
+    // 上月数据按整月读取：环比用整月合计，「较上月同期」只累加到业务今天。
     const previousThroughDay = comparison?.previousThroughDay ?? null
-    const previousTotal = previousGroups.reduce(
+    const previousSamePeriodTotal = previousGroups.reduce(
       (total, group) => (
         previousThroughDay === null || group.orderDate.getUTCDate() <= previousThroughDay
           ? total.plus(group._sum.agreedTotalAmount ?? 0)
           : total
       ),
+      new Prisma.Decimal(0),
+    )
+    const previousTotal = previousGroups.reduce(
+      (total, group) => total.plus(group._sum.agreedTotalAmount ?? 0),
       new Prisma.Decimal(0),
     )
     const lastYearTotalAmount = lastYearSummary?._sum.agreedTotalAmount ?? new Prisma.Decimal(0)
@@ -943,6 +948,9 @@ export class SalesOrderQueryService {
         salesAmountMonthOverMonthPercent: comparison === null
           ? null
           : percentageChange(totalAmount, previousTotal),
+        salesAmountPreviousMonthSamePeriodPercent: comparison === null
+          ? null
+          : percentageChange(totalAmount, previousSamePeriodTotal),
       },
       days,
       dayComparisons: buildCalendarDayComparisons(input.month, comparison, groups, previousGroups),
@@ -1475,18 +1483,6 @@ function calendarDaysInMonth(year: number, monthNumber: number): number {
   return new Date(Date.UTC(year, monthNumber, 0)).getUTCDate()
 }
 
-function calendarRangeThroughDay(
-  year: number,
-  monthNumber: number,
-  day: number,
-): CalendarRange {
-  const lastDay = Math.min(day, calendarDaysInMonth(year, monthNumber))
-  return {
-    start: new Date(Date.UTC(year, monthNumber - 1, 1)),
-    next: new Date(Date.UTC(year, monthNumber - 1, lastDay + 1)),
-  }
-}
-
 function calendarMonthKey(year: number, monthNumber: number): string {
   return `${String(year).padStart(4, '0')}-${String(monthNumber).padStart(2, '0')}`
 }
@@ -1510,9 +1506,8 @@ function resolveCalendarComparison(month: string, now: Date): CalendarComparison
   const isCurrentMonth = month === currentMonth
   const previous = shiftCalendarMonth(year, monthNumber, -1)
   const lastYear = shiftCalendarMonth(year, monthNumber, -12)
-  const lastYearRange = isCurrentMonth
-    ? calendarRangeThroughDay(lastYear.year, lastYear.month, today.day)
-    : calendarRange(lastYear.year, lastYear.month)
+  // 同比始终对比去年同月整月，不按今天截断。
+  const lastYearRange = calendarRange(lastYear.year, lastYear.month)
   const hasPreviousSameDay = today.day <= calendarDaysInMonth(previous.year, previous.month)
   return {
     previousRange: calendarRange(previous.year, previous.month),

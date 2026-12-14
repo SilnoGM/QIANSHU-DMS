@@ -75,6 +75,9 @@ const salesAmountYearOverYearComparison = computed(() => (
 const salesAmountComparison = computed(() => (
   formatComparisonPercent(summary.value?.salesAmountMonthOverMonthPercent)
 ))
+const salesAmountPreviousMonthSamePeriodComparison = computed(() => (
+  formatComparisonPercent(summary.value?.salesAmountPreviousMonthSamePeriodPercent)
+))
 const daysByDate = computed(() => new Map((calendar.value?.days ?? []).map(day => [day.date, day])))
 // 单日对比由服务端按「前一日 + 上月同日」下发；未来日期不生成条目。
 const dayComparisonsByDate = computed(() => (
@@ -345,7 +348,7 @@ onBeforeUnmount(() => {
               v-if="summary && salesAmountYearOverYearComparison"
               class="title-trend"
               :class="`is-${salesAmountYearOverYearComparison.direction}`"
-              :title="t('home.orderCalendar.trendYearOverYearHint')"
+              :title="t('home.orderCalendar.trendYearOverYearHint', { month: monthDate.month })"
             >
               <span class="title-trend-prefix">{{ t('home.orderCalendar.trendYearOverYear') }}</span>
               {{ salesAmountYearOverYearComparison.text }}
@@ -373,6 +376,23 @@ onBeforeUnmount(() => {
               :title="t('home.orderCalendar.trendNoBaseline')"
             >
               <span class="title-trend-prefix">{{ t('home.orderCalendar.trendMonthOverMonth') }}</span>
+              —
+            </span>
+            <span
+              v-if="summary && salesAmountPreviousMonthSamePeriodComparison"
+              class="title-trend"
+              :class="`is-${salesAmountPreviousMonthSamePeriodComparison.direction}`"
+              :title="t('home.orderCalendar.trendPreviousMonthSamePeriod')"
+            >
+              <span class="title-trend-prefix">{{ t('home.orderCalendar.trendPreviousMonthSamePeriod') }}</span>
+              {{ salesAmountPreviousMonthSamePeriodComparison.text }}
+            </span>
+            <span
+              v-else-if="summary"
+              class="title-trend is-none"
+              :title="t('home.orderCalendar.trendNoBaseline')"
+            >
+              <span class="title-trend-prefix">{{ t('home.orderCalendar.trendPreviousMonthSamePeriod') }}</span>
               —
             </span>
           </div>

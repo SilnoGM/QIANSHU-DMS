@@ -978,6 +978,7 @@ describe('SalesOrderQueryService calendar', () => {
         averageOrderValue: '5400.00',
         salesAmountYearOverYearPercent: '50.00',
         salesAmountMonthOverMonthPercent: '-10.00',
+        salesAmountPreviousMonthSamePeriodPercent: '-10.00',
       },
       days: [
         { date: '2026-11-03', orderCount: 2, salesAmount: '6000.00' },
@@ -1034,7 +1035,7 @@ describe('SalesOrderQueryService calendar', () => {
     expect(groupWhere.issuerUserId).toBeUndefined()
   })
 
-  it('computes same-period year-over-year and month-over-month percentages for the current month', async () => {
+  it('compares the current month against full previous month, last-year month and previous-month same period', async () => {
     const { service, salesOrder } = createCalendarFixture('ALL', {
       month: '2026-12',
       currentGroups: [
@@ -1058,14 +1059,20 @@ describe('SalesOrderQueryService calendar', () => {
           orderDate: new Date('2026-11-14T00:00:00.000Z'),
           _sum: { agreedTotalAmount: new Prisma.Decimal('80000.00') },
         },
+        {
+          orderDate: new Date('2026-11-20T00:00:00.000Z'),
+          _sum: { agreedTotalAmount: new Prisma.Decimal('100000.00') },
+        },
       ],
       lastYearAmount: '120000.00',
     })
 
     const result = await service.calendar({ month: '2026-12' }, 'actor-1', testNow)
 
+    // 同比对去年同月整月（120000），环比对上月整月（300000），「较上月同期」只算到 14 日（200000）。
     expect(result.summary.salesAmountYearOverYearPercent).toBe('25.00')
-    expect(result.summary.salesAmountMonthOverMonthPercent).toBe('-25.00')
+    expect(result.summary.salesAmountMonthOverMonthPercent).toBe('-50.00')
+    expect(result.summary.salesAmountPreviousMonthSamePeriodPercent).toBe('-25.00')
     expect(result.todayComparison).toEqual({
       date: '2026-12-14',
       previousMonthDate: '2026-11-14',
@@ -1100,15 +1107,16 @@ describe('SalesOrderQueryService calendar', () => {
       gte: new Date('2026-12-01T00:00:00.000Z'),
       lt: new Date('2027-01-01T00:00:00.000Z'),
     })
-    // 上月整月读取：汇总在求和时按业务今天截断，单日对比需要上月最后一天。
+    // 上月整月读取：环比用整月，较上月同期在求和时按业务今天截断。
     expect(groupCalls[1][0].where.orderDate).toEqual({
       gte: new Date('2026-11-01T00:00:00.000Z'),
       lt: new Date('2026-12-01T00:00:00.000Z'),
     })
+    // 同比固定读取去年同月整月，不再按今天截断。
     const aggregateCall = salesOrder.aggregate.mock.calls[0]
     expect(aggregateCall[0].where.orderDate).toEqual({
       gte: new Date('2025-12-01T00:00:00.000Z'),
-      lt: new Date('2025-12-15T00:00:00.000Z'),
+      lt: new Date('2026-01-01T00:00:00.000Z'),
     })
   })
 
@@ -1128,6 +1136,7 @@ describe('SalesOrderQueryService calendar', () => {
 
     expect(result.summary.salesAmountYearOverYearPercent).toBeNull()
     expect(result.summary.salesAmountMonthOverMonthPercent).toBeNull()
+    expect(result.summary.salesAmountPreviousMonthSamePeriodPercent).toBeNull()
     expect(result.todayComparison).toEqual({
       date: '2026-12-14',
       previousMonthDate: '2026-11-14',
@@ -1154,6 +1163,7 @@ describe('SalesOrderQueryService calendar', () => {
 
     expect(result.summary.salesAmountYearOverYearPercent).toBeNull()
     expect(result.summary.salesAmountMonthOverMonthPercent).toBeNull()
+    expect(result.summary.salesAmountPreviousMonthSamePeriodPercent).toBeNull()
     expect(result.todayComparison).toBeNull()
     expect(result.dayComparisons).toEqual([])
     expect(salesOrder.groupBy).toHaveBeenCalledTimes(1)
