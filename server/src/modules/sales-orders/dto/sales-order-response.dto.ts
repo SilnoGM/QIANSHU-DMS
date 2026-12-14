@@ -697,6 +697,36 @@ export class SalesOrderCalendarDayDto {
   readonly salesAmount!: string
 }
 
+export class SalesOrderCalendarDayComparisonDto {
+  @ApiProperty({ type: 'string', format: 'date', description: '被对比的日期。' })
+  readonly date!: string
+
+  @ApiProperty({ type: 'string', format: 'date', description: '前一日；月初 1 号取上月最后一天。' })
+  readonly previousDayDate!: string
+
+  @ApiProperty({
+    type: 'string',
+    nullable: true,
+    description: '销售额较前一日变化率，两位小数；前一日基数为 0 时为 null。',
+  })
+  readonly salesAmountDayOverDayPercent!: string | null
+
+  @ApiProperty({
+    type: 'string',
+    format: 'date',
+    nullable: true,
+    description: '上月同日；上月不存在该日时为 null。',
+  })
+  readonly previousMonthSameDayDate!: string | null
+
+  @ApiProperty({
+    type: 'string',
+    nullable: true,
+    description: '销售额较上月同日变化率，两位小数；上月无同日或基数为 0 时为 null。',
+  })
+  readonly salesAmountPreviousMonthSameDayPercent!: string | null
+}
+
 export class SalesOrderCalendarOrderDto {
   @ApiProperty({ type: 'string', format: 'uuid' })
   readonly id!: string
@@ -736,6 +766,12 @@ export class SalesOrderCalendarDto {
 
   @ApiProperty({ type: () => [SalesOrderCalendarDayDto] })
   readonly days!: SalesOrderCalendarDayDto[]
+
+  @ApiProperty({
+    type: () => [SalesOrderCalendarDayComparisonDto],
+    description: '可对比日期的单日涨跌幅；当前月只到今天，已结束月份覆盖整月，未来月份为空数组。',
+  })
+  readonly dayComparisons!: SalesOrderCalendarDayComparisonDto[]
 
   @ApiProperty({ type: 'string', format: 'date', nullable: true })
   readonly selectedDate!: string | null

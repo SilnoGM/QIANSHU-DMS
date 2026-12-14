@@ -309,6 +309,18 @@ export interface SalesOrderCalendarTodayComparison {
   readonly salesAmountMonthOverMonthPercent: string | null
 }
 
+/**
+ * 单日对比：选中日分别对比前一日与上月同日。
+ * 未来日期不生成条目；基期为 0 时百分比为 null。
+ */
+export interface SalesOrderCalendarDayComparison {
+  readonly date: string
+  readonly previousDayDate: string
+  readonly salesAmountDayOverDayPercent: string | null
+  readonly previousMonthSameDayDate: string | null
+  readonly salesAmountPreviousMonthSameDayPercent: string | null
+}
+
 export interface SalesOrderCalendarOrder {
   readonly id: string
   readonly orderNo: string
@@ -324,6 +336,7 @@ export interface SalesOrderCalendar {
   readonly currencyCode: 'TWD'
   readonly summary: SalesOrderCalendarSummary
   readonly days: readonly SalesOrderCalendarDay[]
+  readonly dayComparisons: readonly SalesOrderCalendarDayComparison[]
   readonly selectedDate: string | null
   readonly todayComparison: SalesOrderCalendarTodayComparison | null
   readonly orders: readonly SalesOrderCalendarOrder[]
@@ -905,8 +918,14 @@ export class SalesOrderQueryService {
         salesAmount: (group._sum.agreedTotalAmount ?? new Prisma.Decimal(0)).toFixed(2),
       }))
       .sort((left, right) => left.date.localeCompare(right.date))
+    // 上月数据按整月读取；当前月汇总仍只累加到业务今天，保持「同期」口径。
+    const previousThroughDay = comparison?.previousThroughDay ?? null
     const previousTotal = previousGroups.reduce(
-      (total, group) => total.plus(group._sum.agreedTotalAmount ?? 0),
+      (total, group) => (
+        previousThroughDay === null || group.orderDate.getUTCDate() <= previousThroughDay
+          ? total.plus(group._sum.agreedTotalAmount ?? 0)
+          : total
+      ),
       new Prisma.Decimal(0),
     )
     const lastYearOrderCount = lastYearSummary?._count._all ?? 0
@@ -926,6 +945,7 @@ export class SalesOrderQueryService {
           : percentageChange(totalAmount, previousTotal),
       },
       days,
+      dayComparisons: buildCalendarDayComparisons(input.month, comparison, groups, previousGroups),
       selectedDate: input.date ?? null,
       todayComparison: buildCalendarTodayComparison(comparison, groups, previousGroups),
       orders: orders.map(order => ({
@@ -1417,10 +1437,13 @@ interface CalendarRange {
 }
 
 interface CalendarComparison {
+  /** 上月整月范围：既服务「同期」汇总，也服务任意选中日的单日对比（含 1 号取上月最后一天）。 */
   readonly previousRange: CalendarRange
   readonly lastYearRange: CalendarRange
   readonly todayDate: string | null
   readonly previousMonthDate: string | null
+  /** 当前月按业务今天截断求和；已结束月份为 null，表示整月。 */
+  readonly previousThroughDay: number | null
 }
 
 interface CalendarAmountGroup {
@@ -1473,8 +1496,9 @@ function calendarDayKey(year: number, monthNumber: number, day: number): string 
 }
 
 /**
- * 对比基期只在当前月按“同期”截断；已结束月份整月对整月。未来月没有
- * 可解释的对比基数，直接返回 null，避免 0 对整月出现 -100%。
+ * 对比基期统一读取上月整月：汇总口径仍在求和时按业务今天截断，单日对比
+ * 则需要上月任意一天（含 1 号的前一日）。未来月没有可解释的对比基数，
+ * 直接返回 null，避免 0 对整月出现 -100%。
  */
 function resolveCalendarComparison(month: string, now: Date): CalendarComparison | null {
   const [year, monthNumber] = month.split('-').map(Number)
@@ -1486,20 +1510,18 @@ function resolveCalendarComparison(month: string, now: Date): CalendarComparison
   const isCurrentMonth = month === currentMonth
   const previous = shiftCalendarMonth(year, monthNumber, -1)
   const lastYear = shiftCalendarMonth(year, monthNumber, -12)
-  const previousRange = isCurrentMonth
-    ? calendarRangeThroughDay(previous.year, previous.month, today.day)
-    : calendarRange(previous.year, previous.month)
   const lastYearRange = isCurrentMonth
     ? calendarRangeThroughDay(lastYear.year, lastYear.month, today.day)
     : calendarRange(lastYear.year, lastYear.month)
   const hasPreviousSameDay = today.day <= calendarDaysInMonth(previous.year, previous.month)
   return {
-    previousRange,
+    previousRange: calendarRange(previous.year, previous.month),
     lastYearRange,
     todayDate: isCurrentMonth ? calendarDayKey(today.year, today.month, today.day) : null,
     previousMonthDate: isCurrentMonth && hasPreviousSameDay
       ? calendarDayKey(previous.year, previous.month, today.day)
       : null,
+    previousThroughDay: isCurrentMonth ? today.day : null,
   }
 }
 
@@ -1542,6 +1564,66 @@ function buildCalendarTodayComparison(
     previousMonthDate: comparison.previousMonthDate,
     salesAmountMonthOverMonthPercent: percentageChange(todayAmount, previousAmount),
   }
+}
+
+/**
+ * 每个可对比的日期生成一条「前一日 + 上月同日」记录：当前月只到业务今天，
+ * 已结束月份覆盖整月，未来月份为空。上月不存在同日（如 3 月 31 日）时
+ * 同日对比为 null；基期为 0 时百分比为 null。
+ */
+function buildCalendarDayComparisons(
+  month: string,
+  comparison: CalendarComparison | null,
+  currentGroups: readonly CalendarDayGroup[],
+  previousGroups: readonly CalendarAmountGroup[],
+): SalesOrderCalendarDayComparison[] {
+  if (comparison === null) {
+    return []
+  }
+  const [year, monthNumber] = month.split('-').map(Number)
+  const previous = shiftCalendarMonth(year, monthNumber, -1)
+  const lastDay = calendarDaysInMonth(year, monthNumber)
+  const previousMonthDays = calendarDaysInMonth(previous.year, previous.month)
+  const throughDay = comparison.todayDate === null
+    ? lastDay
+    : Math.min(Number(comparison.todayDate.slice(8, 10)), lastDay)
+  const currentByDate = new Map(currentGroups.map(group => [
+    group.orderDate.toISOString().slice(0, 10),
+    group._sum.agreedTotalAmount ?? new Prisma.Decimal(0),
+  ] as const))
+  const previousByDate = new Map(previousGroups.map(group => [
+    group.orderDate.toISOString().slice(0, 10),
+    group._sum.agreedTotalAmount ?? new Prisma.Decimal(0),
+  ] as const))
+  const zero = new Prisma.Decimal(0)
+  const comparisons: SalesOrderCalendarDayComparison[] = []
+  for (let day = 1; day <= throughDay; day++) {
+    const date = calendarDayKey(year, monthNumber, day)
+    const currentAmount = currentByDate.get(date) ?? zero
+    // 1 号的前一日落在上个月最后一天，其余日期都在本月。
+    const previousDayDate = day === 1
+      ? calendarDayKey(previous.year, previous.month, previousMonthDays)
+      : calendarDayKey(year, monthNumber, day - 1)
+    const previousDayAmount = day === 1
+      ? previousByDate.get(previousDayDate)
+      : currentByDate.get(previousDayDate)
+    const previousMonthSameDayDate = day <= previousMonthDays
+      ? calendarDayKey(previous.year, previous.month, day)
+      : null
+    const previousMonthSameDayAmount = previousMonthSameDayDate === null
+      ? undefined
+      : previousByDate.get(previousMonthSameDayDate)
+    comparisons.push({
+      date,
+      previousDayDate,
+      salesAmountDayOverDayPercent: percentageChange(currentAmount, previousDayAmount ?? zero),
+      previousMonthSameDayDate,
+      salesAmountPreviousMonthSameDayPercent: previousMonthSameDayDate === null
+        ? null
+        : percentageChange(currentAmount, previousMonthSameDayAmount ?? zero),
+    })
+  }
+  return comparisons
 }
 
 function resolveCalendarRange(month: string): CalendarRange {

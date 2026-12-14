@@ -106,7 +106,7 @@
       "trendMonthOverMonthHint": "较上月同期",
       "trendLastMonthSameDay": "较上月同日",
       "trendLastMonthSameDayHint": "较上月同日（{date}）",
-      "trendYesterdayHint": "较昨日（{date}）",
+      "trendPreviousDayHint": "较前一日（{date}）",
       "trendNoBaseline": "暂无可比基数",
       "orderCountValue": "{count}单",
       "weekdayMon": "一",

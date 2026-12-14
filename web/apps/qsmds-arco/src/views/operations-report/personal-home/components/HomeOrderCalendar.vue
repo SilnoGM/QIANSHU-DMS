@@ -6,7 +6,7 @@ import { getApiClientFailureMessage } from '@/api/errors'
 import salesOrdersApi from '@/api/modules/sales-orders'
 import QsGenericModal from '@/components/business/QsGenericModal/index.vue'
 import { useAppAuth } from '@/composables/app/auth'
-import { formatComparisonPercent, resolveDayOverDayComparison } from '../home.logic'
+import { formatComparisonPercent } from '../home.logic'
 
 defineOptions({ name: 'HomeOrderCalendar' })
 
@@ -75,27 +75,35 @@ const orderCountComparison = computed(() => (
 const salesAmountComparison = computed(() => (
   formatComparisonPercent(summary.value?.salesAmountMonthOverMonthPercent)
 ))
-const todayComparison = computed(() => {
-  // 服务端只按业务今天下发；客户端再用本地上海日期兜底，避免跨午夜把昨天
-  // 的对比挂到今天的格子上。
-  const comparison = calendar.value?.todayComparison
-  return comparison !== undefined && comparison !== null && comparison.date === todayKey
-    ? comparison
-    : null
-})
-const todayComparisonValue = computed(() => (
-  formatComparisonPercent(todayComparison.value?.salesAmountMonthOverMonthPercent)
-))
-const todayComparisonHint = computed(() => {
-  const previousMonthDate = todayComparison.value?.previousMonthDate
-  return previousMonthDate === undefined || previousMonthDate === null
-    ? t('home.orderCalendar.trendLastMonthSameDay')
-    : t('home.orderCalendar.trendLastMonthSameDayHint', { date: previousMonthDate })
-})
 const daysByDate = computed(() => new Map((calendar.value?.days ?? []).map(day => [day.date, day])))
-const dayOverDayComparison = computed(() => (
-  resolveDayOverDayComparison(todayKey, currentMonth.value, daysByDate.value)
+// 单日对比由服务端按「前一日 + 上月同日」下发；未来日期不生成条目。
+const dayComparisonsByDate = computed(() => (
+  new Map((calendar.value?.dayComparisons ?? []).map(comparison => [comparison.date, comparison]))
 ))
+const selectedDayComparison = computed(() => (
+  dayComparisonsByDate.value.get(selectedDate.value) ?? null
+))
+const previousMonthSameDayComparison = computed(() => (
+  formatComparisonPercent(selectedDayComparison.value?.salesAmountPreviousMonthSameDayPercent)
+))
+const previousDayComparison = computed(() => (
+  formatComparisonPercent(selectedDayComparison.value?.salesAmountDayOverDayPercent)
+))
+const previousMonthSameDayHint = computed(() => {
+  const comparison = selectedDayComparison.value
+  if (comparison === null) {
+    return null
+  }
+  return comparison.previousMonthSameDayDate === null
+    ? t('home.orderCalendar.trendLastMonthSameDay')
+    : t('home.orderCalendar.trendLastMonthSameDayHint', { date: comparison.previousMonthSameDayDate })
+})
+const previousDayHint = computed(() => {
+  const comparison = selectedDayComparison.value
+  return comparison === null
+    ? null
+    : t('home.orderCalendar.trendPreviousDayHint', { date: comparison.previousDayDate })
+})
 const selectedDay = computed(() => {
   // 月份数据未返回前不展示 0 单，避免把加载中误报成当日无出单。
   if (calendar.value === null) {
@@ -543,25 +551,25 @@ onBeforeUnmount(() => {
       </div>
 
       <footer
-        v-if="isSelectedToday && (todayComparisonValue || dayOverDayComparison)"
+        v-if="previousMonthSameDayComparison || previousDayComparison"
         class="detail-foot"
       >
         <div class="detail-trends">
           <span
-            v-if="todayComparisonValue"
+            v-if="previousMonthSameDayComparison"
             class="detail-trend"
-            :class="`is-${todayComparisonValue.direction}`"
-            :title="todayComparisonHint"
+            :class="`is-${previousMonthSameDayComparison.direction}`"
+            :title="previousMonthSameDayHint ?? undefined"
           >
-            {{ todayComparisonValue.text }}
+            {{ previousMonthSameDayComparison.text }}
           </span>
           <span
-            v-if="dayOverDayComparison"
+            v-if="previousDayComparison"
             class="detail-trend"
-            :class="`is-${dayOverDayComparison.direction}`"
-            :title="t('home.orderCalendar.trendYesterdayHint', { date: dayOverDayComparison.previousDate })"
+            :class="`is-${previousDayComparison.direction}`"
+            :title="previousDayHint ?? undefined"
           >
-            {{ dayOverDayComparison.text }}
+            {{ previousDayComparison.text }}
           </span>
         </div>
       </footer>
@@ -644,24 +652,24 @@ onBeforeUnmount(() => {
           </div>
         </div>
         <div
-          v-if="isSelectedToday && (todayComparisonValue || dayOverDayComparison)"
+          v-if="previousMonthSameDayComparison || previousDayComparison"
           class="detail-trends modal-trends"
         >
           <span
-            v-if="todayComparisonValue"
+            v-if="previousMonthSameDayComparison"
             class="detail-trend"
-            :class="`is-${todayComparisonValue.direction}`"
-            :title="todayComparisonHint"
+            :class="`is-${previousMonthSameDayComparison.direction}`"
+            :title="previousMonthSameDayHint ?? undefined"
           >
-            {{ todayComparisonValue.text }}
+            {{ previousMonthSameDayComparison.text }}
           </span>
           <span
-            v-if="dayOverDayComparison"
+            v-if="previousDayComparison"
             class="detail-trend"
-            :class="`is-${dayOverDayComparison.direction}`"
-            :title="t('home.orderCalendar.trendYesterdayHint', { date: dayOverDayComparison.previousDate })"
+            :class="`is-${previousDayComparison.direction}`"
+            :title="previousDayHint ?? undefined"
           >
-            {{ dayOverDayComparison.text }}
+            {{ previousDayComparison.text }}
           </span>
         </div>
       </div>

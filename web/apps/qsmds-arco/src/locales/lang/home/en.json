@@ -106,7 +106,7 @@
       "trendMonthOverMonthHint": "vs. same period last month",
       "trendLastMonthSameDay": "vs. same day last month",
       "trendLastMonthSameDayHint": "vs. same day last month ({date})",
-      "trendYesterdayHint": "vs. yesterday ({date})",
+      "trendPreviousDayHint": "vs. previous day ({date})",
       "trendNoBaseline": "No comparable baseline",
       "orderCountValue": "{count} orders",
       "weekdayMon": "Mon",
