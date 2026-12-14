@@ -401,6 +401,8 @@ pnpm -C server notifications:machine-viewing-scan --dry-run
 
 `MACHINE_VIEWING_APPOINTMENT_FEEDBACK` 由迁移预建站内与企业微信两条事件渠道，默认 `COMMAND_TARGET` 且 `enabled=false`、不带任何消息内容；上线前需在事件配置页为两条渠道补充正文并启用，否则通知只落 `FAILED`，但不会阻断反馈提交。反馈只通知预约提交人，且仅在首次填写反馈时发布。
 
+`PURCHASE_PAYABLE_PAID` 由迁移预建站内与企业微信两条事件渠道，默认 `COMMAND_TARGET` 且 `enabled=false`、不带任何消息内容；上线前需在事件配置页为两条渠道补充正文并启用，否则通知只落 `FAILED`，但不会阻断付款记录与付款状态更新。财务记录付款成功（含批量付款逐笔）后通知采购单创建人并附带本次付款凭证。
+
 仓库资产：
 
 - [`qianshu-dms-machine-viewing-notification-scan.service`](../../deploy/docker/systemd/qianshu-dms-machine-viewing-notification-scan.service)

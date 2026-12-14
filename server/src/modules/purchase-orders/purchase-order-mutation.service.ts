@@ -97,6 +97,11 @@ const PAYMENT_VOUCHER_TITLE_LABELS: Readonly<Record<PurchaseOrderPaymentType, st
   BALANCE: '尾款凭证',
   OTHER: '其他付款凭证',
 }
+const PURCHASE_PAYMENT_TYPE_LABELS: Readonly<Record<PurchaseOrderPaymentType, string>> = {
+  DEPOSIT: '定金',
+  BALANCE: '尾款',
+  OTHER: '其他',
+}
 const FULFILLMENT_STATUSES = new Set<PurchaseOrderFulfillmentStatus>([
   'ORDERED',
   'PREPARING',
@@ -1011,6 +1016,28 @@ export class PurchaseOrderMutationService {
       targetId: payment.id,
       metadata: { purchaseOrderId, paymentType, fundPostingBatchId: fundLink.fundPostingBatchId },
     })
+    // 付款成功即通知采购单创建人；批量付款共用此方法，按每笔付款记录各发一条并携带本次凭证。
+    await this.notifications.publish({
+      eventType: 'PURCHASE_PAYABLE_PAID',
+      source: { type: 'PURCHASE_ORDER_PAYMENT', id: payment.id },
+      target: { kind: 'USERS', userIds: [order.createdByUserId] },
+      variables: {
+        orderNo: order.orderNo,
+        orderId: purchaseOrderId,
+        vendorName: await this.notificationVendorName(transaction, order),
+        paymentType: PURCHASE_PAYMENT_TYPE_LABELS[paymentType],
+        amount,
+        currencyCode: order.currencyCode,
+        paidAt: notificationTime(paidAt),
+        paymentStatus: purchaseOrderPaymentStatusLabel(newStatus),
+      },
+      ...(mediaAssetId === null
+        ? {}
+        : { media: [{ assetId: mediaAssetId, sourceKey: 'purchase.paymentVoucher' }] }),
+      dedupeKey: `purchase-payable-paid:${payment.id}`,
+      priority: 'NORMAL',
+      requestedByUserId: trusted.actorUserId,
+    }, { transaction })
   }
 
   async voidPayment(
@@ -1805,7 +1832,7 @@ export class PurchaseOrderMutationService {
 
   /**
    * 通知里的供货方名称必须与复制文案抬头一致：字典值取显示名，自定义名称原样返回，
-   * 字典项停用或无法解析时回退存储值。四个采购事件发布点共用同一口径。
+   * 字典项停用或无法解析时回退存储值。五个采购事件发布点共用同一口径。
    */
   private async notificationVendorName(
     transaction: Prisma.TransactionClient,
