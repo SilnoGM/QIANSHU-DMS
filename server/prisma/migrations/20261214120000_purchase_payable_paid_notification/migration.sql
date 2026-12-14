@@ -25,7 +25,7 @@ VALUES
     '{}'::jsonb,
     NULL,
     NULL,
-    true,
+    false,
     1
   ),
   (
