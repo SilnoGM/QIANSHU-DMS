@@ -94,12 +94,10 @@ const previousDayComparison = computed(() => (
 ))
 const previousMonthSameDayHint = computed(() => {
   const comparison = selectedDayComparison.value
-  if (comparison === null) {
+  if (comparison === null || comparison.previousMonthSameDayDate === null) {
     return null
   }
-  return comparison.previousMonthSameDayDate === null
-    ? t('home.orderCalendar.trendLastMonthSameDay')
-    : t('home.orderCalendar.trendLastMonthSameDayHint', { date: comparison.previousMonthSameDayDate })
+  return t('home.orderCalendar.trendLastMonthSameDayHint', { date: comparison.previousMonthSameDayDate })
 })
 const previousDayHint = computed(() => {
   const comparison = selectedDayComparison.value
@@ -581,7 +579,7 @@ onBeforeUnmount(() => {
             :class="`is-${previousMonthSameDayComparison.direction}`"
             :title="previousMonthSameDayHint ?? undefined"
           >
-            <span class="detail-trend-prefix">{{ t('home.orderCalendar.trendLastMonthSameDay') }}</span>
+            <span class="detail-trend-prefix">{{ t('home.orderCalendar.trendYearOverYear') }}</span>
             {{ previousMonthSameDayComparison.text }}
           </span>
           <span
@@ -590,7 +588,7 @@ onBeforeUnmount(() => {
             :class="`is-${previousDayComparison.direction}`"
             :title="previousDayHint ?? undefined"
           >
-            <span class="detail-trend-prefix">{{ t('home.orderCalendar.trendPreviousDay') }}</span>
+            <span class="detail-trend-prefix">{{ t('home.orderCalendar.trendMonthOverMonth') }}</span>
             {{ previousDayComparison.text }}
           </span>
         </div>
@@ -683,7 +681,7 @@ onBeforeUnmount(() => {
             :class="`is-${previousMonthSameDayComparison.direction}`"
             :title="previousMonthSameDayHint ?? undefined"
           >
-            <span class="detail-trend-prefix">{{ t('home.orderCalendar.trendLastMonthSameDay') }}</span>
+            <span class="detail-trend-prefix">{{ t('home.orderCalendar.trendYearOverYear') }}</span>
             {{ previousMonthSameDayComparison.text }}
           </span>
           <span
@@ -692,7 +690,7 @@ onBeforeUnmount(() => {
             :class="`is-${previousDayComparison.direction}`"
             :title="previousDayHint ?? undefined"
           >
-            <span class="detail-trend-prefix">{{ t('home.orderCalendar.trendPreviousDay') }}</span>
+            <span class="detail-trend-prefix">{{ t('home.orderCalendar.trendMonthOverMonth') }}</span>
             {{ previousDayComparison.text }}
           </span>
         </div>

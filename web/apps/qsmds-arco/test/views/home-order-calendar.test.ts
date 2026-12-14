@@ -210,8 +210,11 @@ test('涨跌幅挂在出单日历标题右侧与当日出单记录下方', async
   assert.equal(source.match(/class="detail-trend"/gu)?.length, 4)
   // 两行都必须带可见前缀，避免两个百分比无法区分。
   assert.equal(source.match(/class="detail-trend-prefix"/gu)?.length, 4)
-  assert.match(source, /trendLastMonthSameDay/u)
-  assert.match(source, /trendPreviousDay/u)
+  // 明细两行改用同比/环比标签，悬停提示继续说明对比对象与日期。
+  assert.equal(source.match(/detail-trend-prefix">\{\{ t\('home\.orderCalendar\.trendYearOverYear'\)\s*\}\}/gu)?.length, 2)
+  assert.equal(source.match(/detail-trend-prefix">\{\{ t\('home\.orderCalendar\.trendMonthOverMonth'\)\s*\}\}/gu)?.length, 2)
+  assert.match(source, /trendLastMonthSameDayHint/u)
+  assert.match(source, /trendPreviousDayHint/u)
   assert.match(source, /class="detail-trends modal-trends"/u)
   // 单日对比全部来自服务端 dayComparisons，任何选中日期都可以展示。
   assert.match(source, /dayComparisons/u)
