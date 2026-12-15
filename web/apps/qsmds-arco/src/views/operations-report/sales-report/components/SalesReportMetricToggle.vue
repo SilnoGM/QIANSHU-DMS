@@ -18,7 +18,7 @@ const { t } = useI18n()
 
 <template>
   <div
-    class="p-0.5 border border-border/50 rounded-lg bg-muted/40 flex shrink-0 gap-0.5 items-center"
+    class="p-0.5 border border-border/50 rounded-md bg-muted/40 flex shrink-0 gap-0.5 items-center"
     role="group"
     :aria-label="t('salesReport.charts.metricToggleLabel')"
   >
@@ -29,7 +29,7 @@ const { t } = useI18n()
       size="sm"
       :variant="props.modelValue === option ? 'default' : 'ghost'"
       :aria-pressed="props.modelValue === option"
-      class="px-2.5 min-w-0"
+      class="text-xs px-2 h-7 min-w-0"
       @click="emit('update:modelValue', option)"
     >
       {{ t(`salesReport.charts.metric.${option}`) }}
