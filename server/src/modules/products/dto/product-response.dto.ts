@@ -193,3 +193,11 @@ export class ProductPageDto {
   readonly total!: number
 }
 
+export class ProductBatchReportStatisticsResultDto {
+  @ApiProperty({ type: 'integer', minimum: 0, description: '实际更新的产品数量' })
+  readonly updatedCount!: number
+
+  @ApiProperty({ type: 'integer', minimum: 0, description: '已处于目标状态而跳过的产品数量' })
+  readonly unchangedCount!: number
+}
+

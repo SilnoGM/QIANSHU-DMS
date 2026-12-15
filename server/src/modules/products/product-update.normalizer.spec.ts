@@ -2,6 +2,7 @@ import { ProductStatus } from '../../generated/prisma/enums'
 import { UpdateProductRequestDto } from './dto/product-update.dto'
 import {
   buildProductUpdateTarget,
+  normalizeProductBatchReportStatisticsInput,
   normalizeProductUpdatePatch,
 } from './product-update.normalizer'
 
@@ -137,5 +138,52 @@ describe('product update normalizer', () => {
     expect(() => buildProductUpdateTarget(current, patch)).toThrow(
       expect.objectContaining({ code: 'PRODUCT_SUPPLIER_REQUIRED' }),
     )
+  })
+})
+
+
+describe('normalizeProductBatchReportStatisticsInput', () => {
+  const ID_A = '11111111-1111-4111-8111-111111111111'
+  const ID_B = '33333333-3333-4333-8333-333333333333'
+
+  it('normalizes and freezes the batch command', () => {
+    const source = {
+      productIds: [ID_A, ID_B],
+      excludeFromSalesReport: true,
+    }
+    const normalized = normalizeProductBatchReportStatisticsInput(source)
+
+    expect(normalized).toEqual({
+      productIds: [ID_A, ID_B],
+      excludeFromSalesReport: true,
+    })
+    expect(Object.isFrozen(normalized)).toBe(true)
+    expect(Object.isFrozen(normalized.productIds)).toBe(true)
+    source.productIds.push('44444444-4444-4444-8444-444444444444')
+    expect(normalized.productIds).toEqual([ID_A, ID_B])
+  })
+
+  it('rejects duplicate, empty and oversized product id lists', () => {
+    const tooMany = Array.from({ length: 51 }, (_value, index) =>
+      `00000000-0000-4000-8000-${String(index).padStart(12, '0')}`)
+    for (const productIds of [[], [ID_A, ID_A], tooMany]) {
+      expect(() => normalizeProductBatchReportStatisticsInput({
+        productIds,
+        excludeFromSalesReport: true,
+      })).toThrow(expect.objectContaining({ code: 'VALIDATION_FAILED' }))
+    }
+  })
+
+  it.each([
+    null,
+    {},
+    { productIds: [ID_A] },
+    { excludeFromSalesReport: true },
+    { productIds: ['not-a-uuid'], excludeFromSalesReport: true },
+    { productIds: [ID_A], excludeFromSalesReport: 'yes' },
+    { productIds: [ID_A], excludeFromSalesReport: true, expectedVersion: 1 },
+  ])('rejects invalid batch input: %j', (input) => {
+    expect(() => normalizeProductBatchReportStatisticsInput(input))
+      .toThrow(expect.objectContaining({ code: 'VALIDATION_FAILED' }))
   })
 })

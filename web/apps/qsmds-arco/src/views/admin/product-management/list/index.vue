@@ -36,6 +36,7 @@ import {
   toggleProductBatchSelection,
   updateProductBatchSelectionSnapshot,
 } from './product-batch-images.logic'
+import ProductBatchStatisticsModal from './product-batch-statistics-modal.vue'
 import ProductDetailDrawer from './product-detail-drawer.vue'
 import {
   adaptProductListItemDto,
@@ -70,9 +71,10 @@ const canUpdate = computed(() => authAll([
 ]))
 const canEditDefaultAlias = computed(() => auth('products:update'))
 const canReadProductMedia = computed(() => auth('product-media:read'))
-const canBatchSetImages = computed(() => auth('products:update'))
+const canBatchUpdate = computed(() => auth('products:update'))
 const selectedProducts = ref<ReadonlyMap<string, ProductListItemViewModel>>(new Map())
 const batchImagesVisible = ref(false)
+const batchStatisticsVisible = ref(false)
 const rows = ref<ProductListItemViewModel[]>([])
 const page = ref(1)
 const pageSize = ref(20)
@@ -319,7 +321,7 @@ const productColumns: QsGenericTableColumn<ProductListItemViewModel>[] = [
 ]
 
 const columns = computed<QsGenericTableColumn<ProductListItemViewModel>[]>(() => (
-  canBatchSetImages.value
+  canBatchUpdate.value
     ? [selectionColumn, ...productColumns]
     : productColumns
 ))
@@ -658,10 +660,25 @@ function toggleCurrentPageSelection(
 }
 
 function openBatchImages(): void {
-  if (!canBatchSetImages.value || selectedProductCount.value === 0) {
+  if (!canBatchUpdate.value || selectedProductCount.value === 0) {
     return
   }
   batchImagesVisible.value = true
+}
+
+function openBatchStatistics(): void {
+  if (!canBatchUpdate.value || selectedProductCount.value === 0) {
+    return
+  }
+  batchStatisticsVisible.value = true
+}
+
+function handleBatchStatisticsClosed(changed: boolean): void {
+  batchStatisticsVisible.value = false
+  if (changed) {
+    clearProductSelection()
+    void loadProducts()
+  }
 }
 
 function handleBatchImagesFinished(result: ProductBatchRunResult): void {
@@ -1017,6 +1034,7 @@ watch(
     const identityChanged = nextAuthEpoch !== previousAuthEpoch
     clearProductSelection()
     batchImagesVisible.value = false
+    batchStatisticsVisible.value = false
     listRequestVersion += 1
     listAbortController?.abort()
     detailRequestVersion += 1
@@ -1053,10 +1071,11 @@ watch(
   },
 )
 
-watch(canBatchSetImages, (allowed) => {
+watch(canBatchUpdate, (allowed) => {
   if (!allowed) {
     clearProductSelection()
     batchImagesVisible.value = false
+    batchStatisticsVisible.value = false
   }
 })
 
@@ -1092,7 +1111,18 @@ onBeforeUnmount(() => {
       default-class="flex flex-wrap gap-2"
     >
       <FaButton
-        v-if="canBatchSetImages"
+        v-if="canBatchUpdate"
+        variant="outline"
+        class="min-h-11 sm:min-h-9"
+        :disabled="selectedProductCount === 0"
+        :aria-label="`批量设置是否统计，已选 ${selectedProductCount} 个产品`"
+        @click="openBatchStatistics"
+      >
+        <FaIcon name="i-lucide:list-checks" />
+        批量设置是否统计<span v-if="selectedProductCount > 0">（{{ selectedProductCount }}）</span>
+      </FaButton>
+      <FaButton
+        v-if="canBatchUpdate"
         variant="outline"
         class="min-h-11 sm:min-h-9"
         :disabled="selectedProductCount === 0"
@@ -1306,7 +1336,7 @@ onBeforeUnmount(() => {
 
         <section class="min-w-0">
           <div
-            v-if="canBatchSetImages && selectedProductCount > 0"
+            v-if="canBatchUpdate && selectedProductCount > 0"
             class="mb-3 px-3 py-2 border border-border rounded-xl bg-muted/20 flex flex-wrap gap-2 items-center justify-between"
           >
             <p class="qs-type-meta m-0" aria-live="polite">
@@ -1578,7 +1608,7 @@ onBeforeUnmount(() => {
               <div class="mb-4 pb-3 border-b border-border flex gap-3 items-start justify-between">
                 <div class="flex flex-1 gap-2 min-w-0 items-start">
                   <FaCheckbox
-                    v-if="canBatchSetImages"
+                    v-if="canBatchUpdate"
                     :model-value="selectedProducts.has(row.id)"
                     :disabled="isProductSelectionDisabled(row)"
                     class="mt-0.5"
@@ -1830,6 +1860,11 @@ onBeforeUnmount(() => {
       :products="selectedProductList"
       @closed="handleBatchImagesClosed"
       @finished="handleBatchImagesFinished"
+    />
+    <ProductBatchStatisticsModal
+      v-model="batchStatisticsVisible"
+      :products="selectedProductList"
+      @closed="handleBatchStatisticsClosed"
     />
 
     <QsGenericModal

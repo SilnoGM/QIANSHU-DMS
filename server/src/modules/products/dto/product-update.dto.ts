@@ -2,6 +2,8 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 import { Transform, Type } from 'class-transformer'
 import {
   ArrayMaxSize,
+  ArrayMinSize,
+  ArrayUnique,
   IsArray,
   IsBoolean,
   IsEnum,
@@ -44,6 +46,30 @@ export class UpdateProductStatusRequestDto {
   @Min(1, { message: '不能小于 1' })
   @Max(MAX_INT32, { message: '不能超过 2147483647' })
   expectedVersion!: number
+}
+
+/** 批量设置报表统计：单事务全有或全无；已处于目标状态的产品跳过。 */
+export class BatchUpdateProductReportStatisticsRequestDto {
+  @ApiProperty({
+    type: [String],
+    format: 'uuid',
+    minItems: 1,
+    maxItems: 50,
+    description: '待批量设置的产品 id，1–50 个且不能重复。',
+  })
+  @IsArray({ message: '必须选择产品' })
+  @ArrayMinSize(1, { message: '至少选择 1 个产品' })
+  @ArrayMaxSize(50, { message: '一次最多设置 50 个产品' })
+  @ArrayUnique({ message: 'productIds 不能重复' })
+  @IsUUID('4', { each: true, message: 'productIds 必须是 UUID v4' })
+  readonly productIds!: readonly string[]
+
+  @ApiProperty({
+    type: 'boolean',
+    description: 'true 表示不参与销售报表产品排行；false 表示参与。',
+  })
+  @IsBoolean({ message: 'excludeFromSalesReport 必须是布尔值' })
+  readonly excludeFromSalesReport!: boolean
 }
 
 /** 产品级默认别名：管理员维护，null 表示清除并回退产品名。 */

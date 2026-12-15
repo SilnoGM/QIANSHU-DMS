@@ -6,6 +6,7 @@ import { createValidationException } from '../../../infrastructure/http/validati
 import { CreateProductRequestDto } from './product-create.dto'
 import { ProductListQueryDto } from './product-list-query.dto'
 import {
+  BatchUpdateProductReportStatisticsRequestDto,
   ProductIdParamDto,
   UpdateProductRequestDto,
   UpdateProductStatusRequestDto,
@@ -218,6 +219,44 @@ describe('Product detail and update DTOs', () => {
     }, {
       type: 'body',
       metatype: UpdateProductRequestDto,
+    })).rejects.toMatchObject({ code: 'VALIDATION_FAILED' })
+  })
+})
+
+
+describe('BatchUpdateProductReportStatisticsRequestDto', () => {
+  const ids = [
+    '11111111-1111-4111-8111-111111111111',
+    '22222222-2222-4222-8222-222222222222',
+  ]
+  const validBody = { productIds: ids, excludeFromSalesReport: true }
+
+  it('accepts the exact batch body', async () => {
+    const transformed = await createDtoPipe.transform(validBody, {
+      type: 'body',
+      metatype: BatchUpdateProductReportStatisticsRequestDto,
+    }) as unknown
+    expect(transformed).toEqual(validBody)
+    expect(transformed).toBeInstanceOf(BatchUpdateProductReportStatisticsRequestDto)
+  })
+
+  it.each([
+    { excludeFromSalesReport: true },
+    { productIds: ids },
+    { productIds: [], excludeFromSalesReport: true },
+    { productIds: [ids[0], ids[0]], excludeFromSalesReport: true },
+    { productIds: ['not-a-uuid'], excludeFromSalesReport: true },
+    {
+      productIds: Array.from({ length: 51 }, (_value, index) =>
+        `00000000-0000-4000-8000-${String(index).padStart(12, '0')}`),
+      excludeFromSalesReport: true,
+    },
+    { productIds: ids, excludeFromSalesReport: 'yes' },
+    { ...validBody, expectedVersion: 1 },
+  ])('rejects invalid batch body: %j', async (body) => {
+    await expect(createDtoPipe.transform(body, {
+      type: 'body',
+      metatype: BatchUpdateProductReportStatisticsRequestDto,
     })).rejects.toMatchObject({ code: 'VALIDATION_FAILED' })
   })
 })

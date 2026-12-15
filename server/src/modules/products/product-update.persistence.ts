@@ -52,6 +52,14 @@ export interface ProductUpdateRecordData {
   readonly remark?: string | null
 }
 
+export interface ProductReportStatisticsLockRow {
+  readonly id: string
+  readonly productNo: string
+  readonly excludeFromSalesReport: boolean
+  readonly status: ProductStatusValue
+  readonly version: number
+}
+
 /**
  * 乐观锁比较前先锁定 Product。`trim_scale` 只移除数据库 DECIMAL(30,4) 的无意义
  * 尾零，使后续 minorUnit 校验看到金额的真实有效小数位，而不是存储列固定 scale。
@@ -131,5 +139,43 @@ export async function readProductUpdateResponse(
   return transaction.product.findUnique({
     where: { id: productId },
     select: PRODUCT_RESPONSE_SELECT,
+  })
+}
+
+/** 批量设置报表统计前按 UUID 升序锁定全部产品，固定锁序避免并发死锁。 */
+export async function lockProductsForReportStatistics(
+  transaction: Prisma.TransactionClient,
+  productIds: readonly string[],
+): Promise<ProductReportStatisticsLockRow[]> {
+  if (productIds.length === 0) return []
+  return transaction.$queryRaw<ProductReportStatisticsLockRow[]>(Prisma.sql`
+    SELECT
+      product."id",
+      product."product_no" AS "productNo",
+      product."exclude_from_sales_report" AS "excludeFromSalesReport",
+      product."status",
+      product."version"
+    FROM "products" AS product
+    WHERE product."id" IN (${Prisma.join(productIds.map(id => Prisma.sql`${id}::uuid`))})
+    ORDER BY product."id" ASC
+    FOR UPDATE
+  `)
+}
+
+export async function updateProductsReportStatistics(
+  transaction: Prisma.TransactionClient,
+  input: {
+    readonly actorUserId: string
+    readonly productIds: readonly string[]
+    readonly excludeFromSalesReport: boolean
+  },
+): Promise<{ count: number }> {
+  return transaction.product.updateMany({
+    where: { id: { in: [...input.productIds] } },
+    data: {
+      excludeFromSalesReport: input.excludeFromSalesReport,
+      updatedByUserId: input.actorUserId,
+      version: { increment: 1 },
+    },
   })
 }

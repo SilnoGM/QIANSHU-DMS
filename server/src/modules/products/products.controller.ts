@@ -39,6 +39,7 @@ import {
   ProductMediaUploadResponseDto,
 } from './dto/product-media.dto'
 import {
+  BatchUpdateProductReportStatisticsRequestDto,
   MoveProductRequestDto,
   ProductIdParamDto,
   UpdateProductDefaultAliasRequestDto,
@@ -46,6 +47,7 @@ import {
   UpdateProductStatusRequestDto,
 } from './dto/product-update.dto'
 import {
+  ProductBatchReportStatisticsResultDto,
   ProductListItemDto,
   ProductPageDto,
 } from './dto/product-response.dto'
@@ -177,6 +179,40 @@ export class ProductsController {
       actorUserId: getRequestAuthContext(request).userId,
       requestId: getRequestId(request),
       idempotencyKey,
+    }, dto)
+  }
+
+  @Post('batch-report-statistics')
+  @HttpCode(HttpStatus.OK)
+  @RequirePermissions('products:update')
+  @ApiContractResponse({
+    status: HttpStatus.OK,
+    type: ProductBatchReportStatisticsResultDto,
+  })
+  @ApiApplicationContract({
+    operationId: 'products_batch_update_report_statistics',
+    session: 'required',
+    authorization: true,
+    csrf: true,
+    badRequest: true,
+    validation: true,
+    privateNoStore: true,
+    errors: [
+      {
+        status: 403,
+        codes: ['CSRF_REJECTED', 'FORBIDDEN', 'PASSWORD_CHANGE_REQUIRED'],
+      },
+      { status: 404, codes: ['PRODUCT_NOT_FOUND'] },
+      { status: 422, codes: ['VALIDATION_FAILED'] },
+    ],
+  })
+  batchUpdateReportStatistics(
+    @Body() dto: BatchUpdateProductReportStatisticsRequestDto,
+    @Req() request: object,
+  ): Promise<ProductBatchReportStatisticsResultDto> {
+    return this.updates.batchUpdateReportStatistics({
+      actorUserId: getRequestAuthContext(request).userId,
+      requestId: getRequestId(request),
     }, dto)
   }
 

@@ -247,6 +247,10 @@ export function parseProductIdempotencyKey(value: unknown): string {
   return value
 }
 
-export function isCanonicalProductActorId(value: unknown): value is string {
+export function isCanonicalUuidV4(value: unknown): value is string {
   return typeof value === 'string' && CANONICAL_UUID_V4_PATTERN.test(value)
+}
+
+export function isCanonicalProductActorId(value: unknown): value is string {
+  return isCanonicalUuidV4(value)
 }

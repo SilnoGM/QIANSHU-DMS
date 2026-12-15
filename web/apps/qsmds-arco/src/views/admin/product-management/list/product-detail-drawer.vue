@@ -300,6 +300,11 @@ function supplierDisplay(product: ProductListItemViewModel): string {
             </dd>
           </div>
         </dl>
+        <p class="qs-type-meta text-muted-foreground m-0 mt-3">
+          报表统计：
+          <span class="text-foreground">{{ product.excludeFromSalesReport ? '不参与统计' : '参与统计' }}</span>
+          （不参与统计的产品不计入销售报表「产品 Top 10」）
+        </p>
       </section>
 
       <section class="p-4 border border-border rounded-lg min-w-0">

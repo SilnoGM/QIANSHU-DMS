@@ -1,5 +1,6 @@
 import type { AxiosInstance } from 'axios'
 import type {
+  BatchUpdateProductReportStatisticsRequestDto,
   CreateProductRequestDto,
   UpdateProductDefaultAliasRequestDto,
   UpdateProductRequestDto,
@@ -69,6 +70,7 @@ test('产品 API 列表读取带精确 query、AbortSignal 与局部呈错', asy
     'update',
     'updateStatus',
     'updateDefaultAlias',
+    'batchUpdateReportStatistics',
   ])
 
   await products.taxonomyOptions(controller.signal)
@@ -220,5 +222,38 @@ test('产品创建使用 generated DTO、内存幂等 Key、AbortSignal 且禁�
     data,
     method: 'post',
     url: 'products',
+  }])
+})
+
+test('产品批量设置报表统计使用专用原子接口、AbortSignal 且禁止自动重试', async () => {
+  const calls: Call[] = []
+  const response = Promise.resolve({ data: {} })
+  const client = {
+    post(url: string, data?: unknown, config?: unknown) {
+      calls.push({ config, data, method: 'post', url })
+      return response
+    },
+  } as unknown as AxiosInstance
+  const products = createProductsApi(client)
+  const controller = new AbortController()
+  const data: BatchUpdateProductReportStatisticsRequestDto = {
+    productIds: [
+      '11111111-1111-4111-8111-111111111111',
+      '22222222-2222-4222-8222-222222222222',
+    ],
+    excludeFromSalesReport: true,
+  }
+
+  await products.batchUpdateReportStatistics(data, controller.signal)
+
+  assert.deepEqual(calls, [{
+    config: {
+      errorPresentation: 'local',
+      retry: false,
+      signal: controller.signal,
+    },
+    data,
+    method: 'post',
+    url: 'products/batch-report-statistics',
   }])
 })
