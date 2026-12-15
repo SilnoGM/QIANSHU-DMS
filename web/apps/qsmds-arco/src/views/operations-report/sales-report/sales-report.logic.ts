@@ -285,6 +285,34 @@ export function sortRankingByMetric<T extends { salesAmount: string, orderCount:
   return [...items].sort(metric === 'salesAmount' ? bySales : byCount).slice(0, limit)
 }
 
+export function formatSalesReportAmount(amount: string | null | undefined): string {
+  if (amount === null || amount === undefined || amount.trim() === '') {
+    return '—'
+  }
+  const value = Number(amount)
+  if (!Number.isFinite(value)) {
+    return '—'
+  }
+  const absolute = Math.abs(value)
+  const roundedWan = Math.abs(Number((value / 10_000).toFixed(2)))
+  if (absolute >= 100_000_000 || roundedWan >= 10_000) {
+    return `NT$${(value / 100_000_000).toLocaleString('zh-TW', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    })}亿`
+  }
+  if (absolute >= 10_000) {
+    return `NT$${(value / 10_000).toLocaleString('zh-TW', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    })}万`
+  }
+  return `NT$${value.toLocaleString('zh-TW', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })}`
+}
+
 export function buildSalesTrendOption(
   points: readonly SalesReportTrendPoint[],
   granularity: SalesReportGranularity,

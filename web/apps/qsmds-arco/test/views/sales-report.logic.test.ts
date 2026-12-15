@@ -12,6 +12,7 @@ import {
   defaultGranularityForPreset,
   formatBucketAxisLabel,
   formatBucketRangeLabel,
+  formatSalesReportAmount,
   resolveCollectionSeries,
   resolveIssuerFilterValue,
   resolvePresetRange,
@@ -287,4 +288,14 @@ test('趋势双口径切换支持销售额柱状与订单数折线', () => {
   assert.equal(countSeries[0]?.type, 'line')
   assert.deepEqual(countSeries[0]?.data, [2, 1])
   assert.equal((countLine.xAxis as { boundaryGap: boolean }).boundaryGap, false)
+})
+
+test('销售额金额展示统一保留两位小数', () => {
+  assert.equal(formatSalesReportAmount('2978000.00'), 'NT$297.80万')
+  assert.equal(formatSalesReportAmount('103000.00'), 'NT$10.30万')
+  assert.equal(formatSalesReportAmount('0.00'), 'NT$0.00')
+  assert.equal(formatSalesReportAmount('1234.50'), 'NT$1,234.50')
+  assert.equal(formatSalesReportAmount('162200100.00'), 'NT$1.62亿')
+  assert.equal(formatSalesReportAmount('100000000.00'), 'NT$1.00亿')
+  assert.equal(formatSalesReportAmount(null), '—')
 })

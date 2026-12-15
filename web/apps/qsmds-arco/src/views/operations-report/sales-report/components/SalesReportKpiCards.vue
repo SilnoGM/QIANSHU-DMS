@@ -2,7 +2,8 @@
 import type { SalesReportKpisDto } from '@/api/generated/types.gen'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { formatTwdAmount, formatTwdFull } from '../../personal-home/home.logic'
+import { formatTwdFull } from '../../personal-home/home.logic'
+import { formatSalesReportAmount } from '../sales-report.logic'
 
 defineOptions({ name: 'SalesReportKpiCards' })
 
@@ -22,7 +23,7 @@ const cards = computed(() => {
       key: 'salesAmount',
       icon: 'i-lucide:banknote',
       label: t('salesReport.kpi.salesAmount'),
-      value: kpis === null ? '—' : formatTwdAmount(kpis.salesAmount),
+      value: kpis === null ? '—' : formatSalesReportAmount(kpis.salesAmount),
       full: kpis === null ? '—' : formatTwdFull(kpis.salesAmount),
       hint: t('salesReport.kpi.salesAmountHint'),
     },
@@ -40,7 +41,7 @@ const cards = computed(() => {
       key: 'averageOrderValue',
       icon: 'i-lucide:receipt-text',
       label: t('salesReport.kpi.averageOrderValue'),
-      value: kpis === null ? '—' : formatTwdAmount(kpis.averageOrderValue),
+      value: kpis === null ? '—' : formatSalesReportAmount(kpis.averageOrderValue),
       full: kpis === null ? '—' : formatTwdFull(kpis.averageOrderValue),
       hint: t('salesReport.kpi.averageOrderValueHint'),
     },
@@ -48,7 +49,7 @@ const cards = computed(() => {
       key: 'receivedAmount',
       icon: 'i-lucide:hand-coins',
       label: t('salesReport.kpi.receivedAmount'),
-      value: kpis === null ? '—' : formatTwdAmount(kpis.receivedAmount),
+      value: kpis === null ? '—' : formatSalesReportAmount(kpis.receivedAmount),
       full: kpis === null ? '—' : formatTwdFull(kpis.receivedAmount),
       hint: t('salesReport.kpi.receivedAmountHint'),
     },
@@ -56,7 +57,7 @@ const cards = computed(() => {
       key: 'outstandingAmount',
       icon: 'i-lucide:wallet',
       label: t('salesReport.kpi.outstandingAmount'),
-      value: kpis === null ? '—' : formatTwdAmount(kpis.outstandingAmount),
+      value: kpis === null ? '—' : formatSalesReportAmount(kpis.outstandingAmount),
       full: kpis === null ? '—' : formatTwdFull(kpis.outstandingAmount),
       hint: t('salesReport.kpi.outstandingAmountHint'),
     },
@@ -98,7 +99,7 @@ const cards = computed(() => {
           </span>
         </div>
         <strong
-          class="text-[22px] leading-8 tracking-tight font-mono font-semibold truncate tabular-nums"
+          class="text-base leading-6 tracking-tight font-mono font-semibold truncate tabular-nums sm:text-[22px] sm:leading-8"
           :title="card.full"
         >
           {{ card.value }}
