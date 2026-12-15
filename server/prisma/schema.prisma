@@ -1372,8 +1372,8 @@ model Product {
   remark               String?       @db.VarChar(512)
   /// 为 true 时该产品的采购行不进入货件唛头后缀；不影响金额、数量与货件构成。
   excludeFromShippingMark Boolean    @default(false) @map("exclude_from_shipping_mark")
-  /// 为 true 时该产品不进入销售报表产品排行（产品 Top 10）；不影响订单汇总与其他维度统计。
-  excludeFromSalesReport  Boolean    @default(false) @map("exclude_from_sales_report")
+  /// 为 true 时该产品不进入销售报表产品排行（产品 Top 10）；默认不参与，需显式开启参与；不影响订单汇总与其他维度统计。
+  excludeFromSalesReport  Boolean    @default(true) @map("exclude_from_sales_report")
   createdByUserId      String?       @map("created_by_user_id") @db.Uuid
   updatedByUserId      String?       @map("updated_by_user_id") @db.Uuid
   version              Int           @default(1)

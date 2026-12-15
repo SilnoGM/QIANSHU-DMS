@@ -35,9 +35,9 @@ export interface NormalizedProductCreateCommand {
   readonly purchaseCost: NormalizedProductCreateMoney
   readonly attributes: readonly NormalizedProductCreateAttribute[]
   readonly remark: string | null
-  /** 创建接口不开放该字段，恒为 false；编辑链路复用它承载产品级唛头排除标记。 */
+  /** 创建接口不开放该字段，缺省 false；编辑链路复用它承载产品级唛头排除标记。 */
   readonly excludeFromShippingMark: boolean
-  /** 创建接口不开放该字段，恒为 false；编辑链路复用它承载产品级报表统计排除标记。 */
+  /** 创建接口不开放该字段，缺省 true（默认不参与）；编辑链路复用它承载产品级报表统计排除标记。 */
   readonly excludeFromSalesReport: boolean
 }
 
@@ -171,9 +171,13 @@ function normalizeAttributes(value: unknown): readonly NormalizedProductCreateAt
 }
 
 /** 创建请求没有这两个字段；编辑链路必须显式提交布尔值。 */
-function normalizeBooleanFlag(value: unknown, field: string): boolean {
+function normalizeBooleanFlag(
+  value: unknown,
+  field: string,
+  defaultValue = false,
+): boolean {
   if (value === undefined) {
-    return false
+    return defaultValue
   }
   if (typeof value !== 'boolean') {
     return validationFailure(field)
@@ -235,6 +239,7 @@ export function normalizeProductCreateCommand(
     excludeFromSalesReport: normalizeBooleanFlag(
       record.excludeFromSalesReport,
       'excludeFromSalesReport',
+      true,
     ),
   })
 }

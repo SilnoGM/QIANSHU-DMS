@@ -105,7 +105,7 @@ describe('normalizeProductCreateCommand', () => {
       ],
       remark: null,
       excludeFromShippingMark: false,
-      excludeFromSalesReport: false,
+      excludeFromSalesReport: true,
     })
     expect(Object.isFrozen(normalized)).toBe(true)
     expect(Object.isFrozen(normalized.twdSalePrice)).toBe(true)
