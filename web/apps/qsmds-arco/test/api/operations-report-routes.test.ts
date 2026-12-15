@@ -106,7 +106,7 @@ test('销售报表页面使用正式报表实现', () => {
     'utf8',
   )
   assert.match(pageSource, /defineOptions\(\{ name: 'OperationsReportSalesReport' \}\)/u)
-  assert.match(pageSource, /<FaPageMain/u)
+  assert.doesNotMatch(pageSource, /<FaPageMain/u)
   assert.match(pageSource, /QsChart/u)
   assert.doesNotMatch(pageSource, /workbench\.pending/u)
 })

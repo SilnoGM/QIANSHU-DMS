@@ -284,15 +284,13 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="min-w-0">
-    <FaPageHeader :title="t('salesReport.title')" :description="t('salesReport.description')" />
-
-    <FaPageMain v-if="!canRead" class="min-w-0">
+  <div class="p-3 min-w-0">
+    <div v-if="!canRead" class="min-w-0">
       <FaEmpty icon="i-lucide:shield-alert" :title="t('salesReport.noPermission')" class="py-12" />
-    </FaPageMain>
+    </div>
 
-    <FaPageMain v-else class="min-w-0">
-      <div class="flex flex-col gap-4 min-w-0">
+    <div v-else class="min-w-0">
+      <div class="flex flex-col gap-3 min-w-0">
         <SalesReportFilterBar
           :preset="preset"
           :date-range="dateRange"
@@ -330,7 +328,7 @@ onBeforeUnmount(() => {
 
         <div
           v-if="overview !== null || loading"
-          class="gap-4 grid grid-cols-1 min-w-0 xl:grid-cols-2"
+          class="gap-3 grid grid-cols-1 min-w-0 xl:grid-cols-2"
         >
           <FaCard
             class="py-0 gap-0 min-w-0 xl:col-span-2"
@@ -443,6 +441,6 @@ onBeforeUnmount(() => {
           />
         </div>
       </div>
-    </FaPageMain>
+    </div>
   </div>
 </template>

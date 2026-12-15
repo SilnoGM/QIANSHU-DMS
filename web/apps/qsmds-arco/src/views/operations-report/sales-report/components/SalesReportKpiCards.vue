@@ -73,7 +73,7 @@ const cards = computed(() => {
   <section :aria-label="t('salesReport.kpi.sectionLabel')" :aria-busy="loading">
     <div
       v-if="loading"
-      class="gap-3 grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5"
+      class="gap-2.5 grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5"
     >
       <div
         v-for="index in 5"
@@ -89,7 +89,7 @@ const cards = computed(() => {
         <span class="rounded bg-muted h-3 w-24" />
       </div>
     </div>
-    <div v-else class="gap-3 grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5">
+    <div v-else class="gap-2.5 grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5">
       <FaCard
         v-for="card in cards"
         :key="card.key"
