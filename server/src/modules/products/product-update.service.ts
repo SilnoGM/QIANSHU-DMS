@@ -40,13 +40,16 @@ import {
 } from './product-query.mapper'
 import {
   buildProductUpdateTarget,
+  normalizeProductBatchReportStatisticsInput,
   normalizeProductUpdatePatch,
   type ProductUpdateCurrent,
 } from './product-update.normalizer'
 import {
+  lockProductsForReportStatistics,
   readProductForUpdate,
   readProductUpdateResponse,
   updateProductRecord,
+  updateProductsReportStatistics,
   type ProductUpdateLockRecord,
   type ProductUpdateRecordData,
 } from './product-update.persistence'
@@ -81,6 +84,11 @@ export interface ProductUpdateContext {
   readonly actorUserId: string
   /** request-id middleware 已校验的请求标识。 */
   readonly requestId: string
+}
+
+export interface ProductBatchReportStatisticsResult {
+  readonly updatedCount: number
+  readonly unchangedCount: number
 }
 
 function productException(
@@ -206,6 +214,7 @@ function toCurrentProduct(row: ProductUpdateLockRecord): ProductUpdateCurrent {
     attributes: row.attributes,
     remark: row.remark,
     excludeFromShippingMark: row.excludeFromShippingMark,
+    excludeFromSalesReport: row.excludeFromSalesReport,
   }
 }
 
@@ -244,6 +253,9 @@ function buildUpdateData(
   if (changed.has('remark')) data.remark = command.remark
   if (changed.has('excludeFromShippingMark')) {
     data.excludeFromShippingMark = command.excludeFromShippingMark
+  }
+  if (changed.has('excludeFromSalesReport')) {
+    data.excludeFromSalesReport = command.excludeFromSalesReport
   }
 
   return data
@@ -437,6 +449,69 @@ export class ProductUpdateService {
         })
 
         return this.readResponse(transaction, productId)
+      })
+    }
+    catch (error) {
+      return mapUpdateError(error)
+    }
+  }
+
+  async batchUpdateReportStatistics(
+    context: ProductUpdateContext,
+    input: unknown,
+  ): Promise<ProductBatchReportStatisticsResult> {
+    const trusted = validateTrustedContext(context)
+    const command = normalizeProductBatchReportStatisticsInput(input)
+
+    try {
+      return await this.prisma.$transaction(async (transaction) => {
+        await applyTransactionTimeouts(transaction)
+        const rows = await lockProductsForReportStatistics(
+          transaction,
+          command.productIds,
+        )
+        if (rows.length !== command.productIds.length) {
+          throw productException(
+            HttpStatus.NOT_FOUND,
+            'PRODUCT_NOT_FOUND',
+            '产品不存在',
+          )
+        }
+
+        const changed = rows.filter(row =>
+          row.excludeFromSalesReport !== command.excludeFromSalesReport)
+        const unchangedCount = rows.length - changed.length
+        if (changed.length === 0) {
+          return { updatedCount: 0, unchangedCount }
+        }
+
+        const result = await updateProductsReportStatistics(transaction, {
+          actorUserId: trusted.actorUserId,
+          productIds: changed.map(row => row.id),
+          excludeFromSalesReport: command.excludeFromSalesReport,
+        })
+        if (result.count !== changed.length) throw internalProductError()
+
+        for (const row of changed) {
+          await this.audit.record(transaction, {
+            eventType: AuditEventType.PRODUCT_UPDATED,
+            outcome: AuditOutcome.SUCCESS,
+            actorType: AuditActorType.USER,
+            actorUserId: trusted.actorUserId,
+            targetType: 'PRODUCT',
+            targetId: row.id,
+            requestId: trusted.requestId,
+            metadata: {
+              productNo: row.productNo,
+              changedFields: 'excludeFromSalesReport',
+              previousVersion: row.version,
+              version: row.version + 1,
+              previousStatus: row.status,
+              status: row.status,
+            },
+          })
+        }
+        return { updatedCount: changed.length, unchangedCount }
       })
     }
     catch (error) {

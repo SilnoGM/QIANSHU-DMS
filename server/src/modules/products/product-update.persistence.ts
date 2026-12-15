@@ -17,6 +17,7 @@ export interface ProductUpdateLockRecord {
   readonly productNo: string
   readonly defaultAlias: string | null
   readonly excludeFromShippingMark: boolean
+  readonly excludeFromSalesReport: boolean
   readonly status: ProductStatusValue
   readonly supplierValue: string
   readonly sortOrder: number
@@ -37,6 +38,7 @@ export interface ProductUpdateRecordData {
   readonly productHeadId?: string | null
   readonly defaultAlias?: string | null
   readonly excludeFromShippingMark?: boolean
+  readonly excludeFromSalesReport?: boolean
   readonly status?: ProductStatusValue
   readonly supplierValue?: string
   readonly sortOrder?: number
@@ -48,6 +50,14 @@ export interface ProductUpdateRecordData {
   readonly purchaseCostCurrency?: string
   readonly attributes?: readonly Readonly<{ title: string; value: string }>[]
   readonly remark?: string | null
+}
+
+export interface ProductReportStatisticsLockRow {
+  readonly id: string
+  readonly productNo: string
+  readonly excludeFromSalesReport: boolean
+  readonly status: ProductStatusValue
+  readonly version: number
 }
 
 /**
@@ -69,6 +79,7 @@ export async function readProductForUpdate(
       product."product_no" AS "productNo",
       product."default_alias" AS "defaultAlias",
       product."exclude_from_shipping_mark" AS "excludeFromShippingMark",
+      product."exclude_from_sales_report" AS "excludeFromSalesReport",
       product."status",
       product."supplier_value" AS "supplierValue",
       product."sort_order" AS "sortOrder",
@@ -128,5 +139,43 @@ export async function readProductUpdateResponse(
   return transaction.product.findUnique({
     where: { id: productId },
     select: PRODUCT_RESPONSE_SELECT,
+  })
+}
+
+/** 批量设置报表统计前按 UUID 升序锁定全部产品，固定锁序避免并发死锁。 */
+export async function lockProductsForReportStatistics(
+  transaction: Prisma.TransactionClient,
+  productIds: readonly string[],
+): Promise<ProductReportStatisticsLockRow[]> {
+  if (productIds.length === 0) return []
+  return transaction.$queryRaw<ProductReportStatisticsLockRow[]>(Prisma.sql`
+    SELECT
+      product."id",
+      product."product_no" AS "productNo",
+      product."exclude_from_sales_report" AS "excludeFromSalesReport",
+      product."status",
+      product."version"
+    FROM "products" AS product
+    WHERE product."id" IN (${Prisma.join(productIds.map(id => Prisma.sql`${id}::uuid`))})
+    ORDER BY product."id" ASC
+    FOR UPDATE
+  `)
+}
+
+export async function updateProductsReportStatistics(
+  transaction: Prisma.TransactionClient,
+  input: {
+    readonly actorUserId: string
+    readonly productIds: readonly string[]
+    readonly excludeFromSalesReport: boolean
+  },
+): Promise<{ count: number }> {
+  return transaction.product.updateMany({
+    where: { id: { in: [...input.productIds] } },
+    data: {
+      excludeFromSalesReport: input.excludeFromSalesReport,
+      updatedByUserId: input.actorUserId,
+      version: { increment: 1 },
+    },
   })
 }

@@ -201,15 +201,18 @@ test('属性弹窗完整有序展示，视频弹窗消费领域 contentUrl 并�
   assert.match(videosModal, /关闭视频/u)
 })
 
-test('批量设置图片入口受 products:update 控制，未选择产品时禁用', () => {
+test('批量设置图片与批量设置统计入口受 products:update 控制，未选择产品时禁用', () => {
   assert.match(
     source,
-    /const canBatchSetImages = computed\(\(\) => auth\('products:update'\)\)/u,
+    /const canBatchUpdate = computed\(\(\) => auth\('products:update'\)\)/u,
   )
-  assert.match(source, /v-if="canBatchSetImages"/u)
+  assert.match(source, /v-if="canBatchUpdate"/u)
   assert.match(source, /批量设置图片/u)
-  assert.match(source, /:disabled="selectedProductCount === 0"/u)
+  assert.match(source, /批量设置是否统计/u)
   assert.match(source, /i-lucide:images/u)
+  assert.match(source, /i-lucide:list-checks/u)
+  assert.match(source, /:disabled="selectedProductCount === 0"/u)
+  assert.match(source, /aria-label="`批量设置是否统计，已选 \$\{selectedProductCount\} 个产品`"/u)
 })
 
 test('列表提供固定左侧选择列、全选本页和 50 个选择上限', () => {
@@ -234,6 +237,19 @@ test('搜索、筛选和分类树变化清空批量选择，弹窗消费选择�
   assert.match(source, /function applyTreeSelection\([\s\S]{0,160}clearProductSelection\(\)/u)
   assert.match(source, /updateProductBatchSelectionSnapshot/u)
   assert.match(source, /<ProductBatchImagesModal/u)
+  assert.match(source, /<ProductBatchStatisticsModal/u)
   assert.match(source, /:products="selectedProductList"/u)
   assert.match(source, /@finished="handleBatchImagesFinished"/u)
+  assert.match(source, /@closed="handleBatchStatisticsClosed"/u)
+})
+
+test('管理端产品详情抽屉只读展示报表统计状态', () => {
+  const drawerSource = readFileSync(new URL(
+    '../../src/views/admin/product-management/list/product-detail-drawer.vue',
+    import.meta.url,
+  ), 'utf8')
+  assert.match(drawerSource, /报表统计/u)
+  assert.match(drawerSource, /excludeFromSalesReport/u)
+  assert.match(drawerSource, /不参与统计/u)
+  assert.match(drawerSource, /参与统计/u)
 })

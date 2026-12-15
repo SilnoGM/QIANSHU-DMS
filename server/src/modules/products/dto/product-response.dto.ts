@@ -133,6 +133,9 @@ export class ProductListItemDto {
   @ApiProperty({ type: 'boolean', description: '为 true 时该产品不进入货件唛头后缀' })
   readonly excludeFromShippingMark!: boolean
 
+  @ApiProperty({ type: 'boolean', description: '为 true 时该产品不进入销售报表产品排行' })
+  readonly excludeFromSalesReport!: boolean
+
   @ApiProperty({ enum: ProductStatus })
   readonly status!: ProductStatus
 
@@ -188,5 +191,13 @@ export class ProductPageDto {
 
   @ApiProperty({ type: 'integer', minimum: 0 })
   readonly total!: number
+}
+
+export class ProductBatchReportStatisticsResultDto {
+  @ApiProperty({ type: 'integer', minimum: 0, description: '实际更新的产品数量' })
+  readonly updatedCount!: number
+
+  @ApiProperty({ type: 'integer', minimum: 0, description: '已处于目标状态而跳过的产品数量' })
+  readonly unchangedCount!: number
 }
 

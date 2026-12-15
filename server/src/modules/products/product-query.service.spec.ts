@@ -24,6 +24,7 @@ function createRow(
     productNo: `NO-${id}`,
     defaultAlias: null,
     excludeFromShippingMark: false,
+    excludeFromSalesReport: false,
     status: ProductStatus.INACTIVE,
     supplierValue,
     sortOrder: 10,

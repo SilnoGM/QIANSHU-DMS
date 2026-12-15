@@ -20,7 +20,10 @@ import type {
   StoredDictionaryValueResolution,
 } from '../dictionaries/dictionary-lookup.service'
 import type { ProductQueryRow } from './product-query.mapper'
-import type { ProductUpdateLockRecord } from './product-update.persistence'
+import type {
+  ProductReportStatisticsLockRow,
+  ProductUpdateLockRecord,
+} from './product-update.persistence'
 import { ProductUpdateService } from './product-update.service'
 
 const PRODUCT_ID = '11111111-1111-4111-8111-111111111111'
@@ -50,6 +53,7 @@ function createLock(
     purchaseCostCurrency: 'CNY',
     attributes: [{ title: '颜色', value: '红色' }],
     remark: null,
+    excludeFromSalesReport: false,
     version: 1,
     ...overrides,
   }
@@ -77,6 +81,7 @@ function createResponse(
     purchaseCostCurrency: 'CNY',
     attributes: [{ title: '颜色', value: '红色' }],
     remark: null,
+    excludeFromSalesReport: false,
     createdBy: { id: ACTOR_ID, displayName: '管理员', profile: null },
     updatedBy: { id: ACTOR_ID, displayName: '管理员', profile: null },
     version: 2,
@@ -90,6 +95,7 @@ interface Fixture {
   readonly service: ProductUpdateService
   readonly events: string[]
   readonly productUpdate: jest.Mock<Promise<{ id: string }>, [unknown]>
+  readonly productUpdateMany: jest.Mock<Promise<{ count: number }>, [unknown]>
   readonly productFindUnique: jest.Mock<Promise<ProductQueryRow | null>, [unknown]>
   readonly requireEffectiveValue: jest.Mock<
     Promise<EffectiveDictionaryValue>,
@@ -114,6 +120,7 @@ interface Fixture {
 }
 
 function createFixture(options: {
+  readonly batchRows?: readonly ProductReportStatisticsLockRow[]
   readonly lock?: ProductUpdateLockRecord | null
   readonly response?: ProductQueryRow | null
 } = {}): Fixture {
@@ -126,6 +133,9 @@ function createFixture(options: {
       return Promise.resolve([])
     }
     events.push('product.lock')
+    if (options.batchRows !== undefined) {
+      return Promise.resolve([...options.batchRows])
+    }
     return Promise.resolve(options.lock === null
       ? []
       : [options.lock ?? createLock()])
@@ -133,6 +143,10 @@ function createFixture(options: {
   const productUpdate = jest.fn<Promise<{ id: string }>, [unknown]>(() => {
     events.push('product.update')
     return Promise.resolve({ id: PRODUCT_ID })
+  })
+  const productUpdateMany = jest.fn<Promise<{ count: number }>, [unknown]>(() => {
+    events.push('product.batch-update')
+    return Promise.resolve({ count: 0 })
   })
   const productFindUnique = jest.fn<
     Promise<ProductQueryRow | null>,
@@ -152,6 +166,7 @@ function createFixture(options: {
     product: {
       aggregate: jest.fn(() => Promise.resolve({ _max: { sortOrder: 0 } })),
       update: productUpdate,
+      updateMany: productUpdateMany,
       findUnique: productFindUnique,
     },
     productMedia: { findMany: productMediaFindMany },
@@ -232,6 +247,7 @@ function createFixture(options: {
     ),
     events,
     productUpdate,
+    productUpdateMany,
     productFindUnique,
     requireEffectiveValue,
     requireEnabledCodes,
@@ -346,6 +362,26 @@ describe('ProductUpdateService', () => {
     expect(fixture.auditRecord.mock.calls[0]?.[1]).toMatchObject({
       eventType: AuditEventType.PRODUCT_UPDATED,
       metadata: { changedFields: 'excludeFromShippingMark' },
+    })
+  })
+
+  it('writes and audits the report statistics exclusion flag on its own', async () => {
+    const fixture = createFixture()
+
+    await expect(updateProduct(fixture, {
+      excludeFromSalesReport: true,
+      expectedVersion: 1,
+    })).resolves.toMatchObject({ version: 2 })
+
+    const updateCalls = fixture.productUpdate.mock.calls as unknown as Array<
+      readonly [Record<string, unknown>]
+    >
+    expect(updateCalls[0]?.[0]).toMatchObject({
+      data: { excludeFromSalesReport: true },
+    })
+    expect(fixture.auditRecord.mock.calls[0]?.[1]).toMatchObject({
+      eventType: AuditEventType.PRODUCT_UPDATED,
+      metadata: { changedFields: 'excludeFromSalesReport' },
     })
   })
 
@@ -516,5 +552,168 @@ describe('ProductUpdateService', () => {
       code: 'VALIDATION_FAILED',
     })
     expect(fixture.events).toEqual([])
+  })
+})
+
+
+function reportStatisticsRow(
+  overrides: Partial<ProductReportStatisticsLockRow> = {},
+): ProductReportStatisticsLockRow {
+  return {
+    id: PRODUCT_ID,
+    productNo: 'P202608130001',
+    excludeFromSalesReport: false,
+    status: ProductStatus.INACTIVE,
+    version: 1,
+    ...overrides,
+  }
+}
+
+function batchUpdateReportStatistics(fixture: Fixture, input: unknown) {
+  return fixture.service.batchUpdateReportStatistics({
+    actorUserId: ACTOR_ID,
+    requestId: 'request-1',
+  }, input)
+}
+
+describe('ProductUpdateService batch report statistics', () => {
+  const ID_A = '11111111-1111-4111-8111-111111111111'
+  const ID_B = '33333333-3333-4333-8333-333333333333'
+  const ID_C = '44444444-4444-4444-8444-444444444444'
+
+  it('updates only changed products and audits each one in the same transaction', async () => {
+    const rows = [
+      reportStatisticsRow({ id: ID_A, productNo: 'P-A', version: 1 }),
+      reportStatisticsRow({
+        id: ID_B,
+        productNo: 'P-B',
+        excludeFromSalesReport: true,
+        version: 2,
+      }),
+      reportStatisticsRow({ id: ID_C, productNo: 'P-C', version: 3 }),
+    ]
+    const fixture = createFixture({ batchRows: rows })
+    fixture.productUpdateMany.mockImplementation(() => {
+      fixture.events.push('product.batch-update')
+      return Promise.resolve({ count: 2 })
+    })
+
+    await expect(batchUpdateReportStatistics(fixture, {
+      productIds: [ID_A, ID_B, ID_C],
+      excludeFromSalesReport: true,
+    })).resolves.toEqual({ updatedCount: 2, unchangedCount: 1 })
+
+    expect(fixture.events).toEqual([
+      'transaction',
+      'timeout',
+      'product.lock',
+      'product.batch-update',
+      'audit',
+      'audit',
+    ])
+    expect(fixture.productUpdateMany).toHaveBeenCalledWith({
+      where: { id: { in: [ID_A, ID_C] } },
+      data: {
+        excludeFromSalesReport: true,
+        updatedByUserId: ACTOR_ID,
+        version: { increment: 1 },
+      },
+    })
+    expect(fixture.auditRecord.mock.calls.map(call => call[1])).toEqual([
+      expect.objectContaining({
+        eventType: AuditEventType.PRODUCT_UPDATED,
+        outcome: AuditOutcome.SUCCESS,
+        actorType: AuditActorType.USER,
+        actorUserId: ACTOR_ID,
+        targetType: 'PRODUCT',
+        targetId: ID_A,
+        requestId: 'request-1',
+        metadata: {
+          productNo: 'P-A',
+          changedFields: 'excludeFromSalesReport',
+          previousVersion: 1,
+          version: 2,
+          previousStatus: ProductStatus.INACTIVE,
+          status: ProductStatus.INACTIVE,
+        },
+      }),
+      expect.objectContaining({
+        targetId: ID_C,
+        metadata: {
+          productNo: 'P-C',
+          changedFields: 'excludeFromSalesReport',
+          previousVersion: 3,
+          version: 4,
+          previousStatus: ProductStatus.INACTIVE,
+          status: ProductStatus.INACTIVE,
+        },
+      }),
+    ])
+  })
+
+  it('skips writes and audits when every selected product already matches the target', async () => {
+    const fixture = createFixture({
+      batchRows: [
+        reportStatisticsRow({ id: ID_A, excludeFromSalesReport: true }),
+        reportStatisticsRow({ id: ID_B, excludeFromSalesReport: true }),
+      ],
+    })
+
+    await expect(batchUpdateReportStatistics(fixture, {
+      productIds: [ID_A, ID_B],
+      excludeFromSalesReport: true,
+    })).resolves.toEqual({ updatedCount: 0, unchangedCount: 2 })
+
+    expect(fixture.events).toEqual(['transaction', 'timeout', 'product.lock'])
+    expect(fixture.productUpdateMany).not.toHaveBeenCalled()
+    expect(fixture.auditRecord).not.toHaveBeenCalled()
+  })
+
+  it('fails closed when any selected product does not exist', async () => {
+    const fixture = createFixture({
+      batchRows: [reportStatisticsRow({ id: ID_A })],
+    })
+
+    await expect(batchUpdateReportStatistics(fixture, {
+      productIds: [ID_A, ID_B],
+      excludeFromSalesReport: true,
+    })).rejects.toMatchObject({
+      status: 404,
+      code: 'PRODUCT_NOT_FOUND',
+    })
+    expect(fixture.productUpdateMany).not.toHaveBeenCalled()
+    expect(fixture.auditRecord).not.toHaveBeenCalled()
+  })
+
+  it('rejects invalid input before opening a transaction', async () => {
+    const fixture = createFixture()
+
+    await expect(batchUpdateReportStatistics(fixture, {
+      productIds: [],
+      excludeFromSalesReport: true,
+    })).rejects.toMatchObject({
+      status: 422,
+      code: 'VALIDATION_FAILED',
+    })
+    expect(fixture.events).toEqual([])
+  })
+
+  it('fails closed when the batch update affects an unexpected row count', async () => {
+    const fixture = createFixture({
+      batchRows: [
+        reportStatisticsRow({ id: ID_A }),
+        reportStatisticsRow({ id: ID_B }),
+      ],
+    })
+    fixture.productUpdateMany.mockResolvedValue({ count: 1 })
+
+    await expect(batchUpdateReportStatistics(fixture, {
+      productIds: [ID_A, ID_B],
+      excludeFromSalesReport: true,
+    })).rejects.toMatchObject({
+      status: 500,
+      code: 'INTERNAL_ERROR',
+    })
+    expect(fixture.auditRecord).not.toHaveBeenCalled()
   })
 })

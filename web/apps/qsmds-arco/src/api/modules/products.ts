@@ -1,7 +1,9 @@
 import type { AxiosInstance } from 'axios'
 import type {
+  BatchUpdateProductReportStatisticsRequestDto,
   CreateProductRequestDto,
   MoveProductRequestDto,
+  ProductBatchReportStatisticsResultDto,
   ProductListItemDto,
   ProductPageDto,
   ProductsListData,
@@ -106,6 +108,19 @@ export function createProductsApi(client: AxiosInstance) {
       data,
       {
         errorPresentation: 'local',
+        retry: false,
+        signal,
+      },
+    ),
+    batchUpdateReportStatistics: (
+      data: BatchUpdateProductReportStatisticsRequestDto,
+      signal: AbortSignal,
+    ) => client.post<ProductBatchReportStatisticsResultDto>(
+      'products/batch-report-statistics',
+      data,
+      {
+        errorPresentation: 'local',
+        // 单事务原子批量设置；网络/5xx 后由用户确认后人工重放，不自动重试。
         retry: false,
         signal,
       },

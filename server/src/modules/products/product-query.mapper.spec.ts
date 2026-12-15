@@ -19,6 +19,7 @@ function createRow(
     productNo: 'P202608120001',
     defaultAlias: null,
     excludeFromShippingMark: false,
+    excludeFromSalesReport: false,
     status: ProductStatus.INACTIVE,
     supplierValue: 'SUPPLIER_A',
     sortOrder: 10,
@@ -82,6 +83,7 @@ describe('mapProductListItem', () => {
       productNo: 'P202608120001',
       defaultAlias: null,
       excludeFromShippingMark: false,
+      excludeFromSalesReport: false,
       status: 'INACTIVE',
       supplier: {
         value: 'SUPPLIER_A',
@@ -132,6 +134,19 @@ describe('mapProductListItem', () => {
       itemEnabled: true,
       effectiveEnabled: true,
     }, EMPTY_MEDIA).excludeFromShippingMark).toBe(true)
+  })
+
+  it('passes the report statistics exclusion flag through unchanged', () => {
+    expect(mapProductListItem(createRow({ excludeFromSalesReport: true }), {
+      known: true,
+      dictionaryCode: 'service_provider.supplier',
+      value: 'SUPPLIER_A',
+      label: '供应商 A',
+      tone: DictionaryTone.DEFAULT,
+      typeEnabled: true,
+      itemEnabled: true,
+      effectiveEnabled: true,
+    }, EMPTY_MEDIA).excludeFromSalesReport).toBe(true)
   })
 
   it('maps disabled and unknown supplier history without changing raw values', () => {    expect(mapProductListItem(createRow(), {

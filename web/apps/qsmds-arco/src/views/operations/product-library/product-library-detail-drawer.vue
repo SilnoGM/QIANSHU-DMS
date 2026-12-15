@@ -143,6 +143,12 @@ const imageItems = computed(() => props.product === null
               <dd class="qs-type-meta text-muted-foreground m-0">
                 {{ product.excludeFromShippingMark ? '不参与拼接' : '按别名规则参与' }}
               </dd>
+              <dt class="qs-type-compact-label m-0">
+                报表统计
+              </dt>
+              <dd class="qs-type-meta text-muted-foreground m-0">
+                {{ product.excludeFromSalesReport ? '不参与统计' : '参与统计' }}
+              </dd>
             </dl>
             <FaButton
               v-if="canManageAlias"

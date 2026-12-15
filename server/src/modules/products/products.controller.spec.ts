@@ -65,6 +65,10 @@ function createController(): {
     Promise<{ id: string; version: number }>,
     [ProductUpdateContext, string, unknown]
   >
+  readonly batchUpdateReportStatistics: jest.Mock<
+    Promise<{ updatedCount: number; unchangedCount: number }>,
+    [ProductUpdateContext, unknown]
+  >
 } {
   const list = jest.fn().mockResolvedValue({
     items: [],
@@ -92,12 +96,20 @@ function createController(): {
     id: '44444444-4444-4444-8444-444444444444',
     version: 2,
   })
+  const batchUpdateReportStatistics = jest.fn<
+    Promise<{ updatedCount: number; unchangedCount: number }>,
+    [ProductUpdateContext, unknown]
+  >().mockResolvedValue({ updatedCount: 1, unchangedCount: 0 })
   return {
     controller: new ProductsController(
       { list, getById } as unknown as ProductQueryService,
       { options: jest.fn() } as unknown as import('./product-taxonomy.service').ProductTaxonomyService,
       { create } as unknown as ProductCommandService,
-      { update, updateDefaultAlias } as unknown as ProductUpdateService,
+      {
+        update,
+        updateDefaultAlias,
+        batchUpdateReportStatistics,
+      } as unknown as ProductUpdateService,
       {
         upload: jest.fn(),
         updateLayout: jest.fn(),
@@ -110,6 +122,7 @@ function createController(): {
     create,
     update,
     updateDefaultAlias,
+    batchUpdateReportStatistics,
   }
 }
 
@@ -126,7 +139,11 @@ function createController(): {
     useValue: { create: jest.fn() },
   }, {
     provide: ProductUpdateService,
-    useValue: { update: jest.fn(), updateDefaultAlias: jest.fn() },
+    useValue: {
+      update: jest.fn(),
+      updateDefaultAlias: jest.fn(),
+      batchUpdateReportStatistics: jest.fn(),
+    },
   }, {
     provide: ProductMediaHttpService,
     useValue: { upload: jest.fn(), updateLayout: jest.fn(), detach: jest.fn() },
@@ -167,6 +184,11 @@ describe('ProductsController', () => {
     await fixture.controller.update({ productId }, updateDto, request)
     const defaultAliasDto = { defaultAlias: '默认破碎机', expectedVersion: 1 }
     await fixture.controller.updateDefaultAlias({ productId }, defaultAliasDto, request)
+    const batchStatisticsDto = {
+      productIds: [productId],
+      excludeFromSalesReport: true,
+    }
+    await fixture.controller.batchUpdateReportStatistics(batchStatisticsDto, request)
 
     expect(fixture.list).toHaveBeenCalledWith(query)
     const createContext = fixture.create.mock.calls[0]?.[0]
@@ -192,6 +214,13 @@ describe('ProductsController', () => {
       aliasUpdateContext,
       productId,
       defaultAliasDto,
+    )
+    const batchContext = fixture.batchUpdateReportStatistics.mock.calls[0]?.[0]
+    expect(batchContext).toMatchObject({ actorUserId: ACTOR_ID })
+    expect(typeof batchContext?.requestId).toBe('string')
+    expect(fixture.batchUpdateReportStatistics).toHaveBeenCalledWith(
+      batchContext,
+      batchStatisticsDto,
     )
     const reflector = new Reflector()
     expect(reflector.get(
@@ -219,6 +248,10 @@ describe('ProductsController', () => {
       ProductsController.prototype.updateDefaultAlias,
     )).toEqual(['products:update'])
     expect(reflector.get(
+      REQUIRED_PERMISSIONS_METADATA,
+      ProductsController.prototype.batchUpdateReportStatistics,
+    )).toEqual(['products:update'])
+    expect(reflector.get(
       REQUIRE_AUTHENTICATED_SESSION_METADATA,
       ProductsController,
     )).toBeUndefined()
@@ -228,6 +261,7 @@ describe('ProductsController', () => {
     )).toBe(HttpStatus.CREATED)
     expect(Object.getOwnPropertyNames(ProductsController.prototype).sort())
       .toEqual([
+        'batchUpdateReportStatistics',
         'constructor',
         'create',
         'detachMedia',
@@ -274,6 +308,7 @@ describe('ProductsController OpenAPI contract', () => {
     expect(Object.keys(document.paths).filter(path =>
       path.startsWith('/api/products')).sort()).toEqual([
       '/api/products',
+      '/api/products/batch-report-statistics',
       '/api/products/taxonomy-options',
       '/api/products/taxonomy-tree',
       '/api/products/{productId}',
@@ -458,6 +493,75 @@ describe('ProductsController OpenAPI contract', () => {
       }
     }
 
+    const batchPath = document.paths['/api/products/batch-report-statistics']
+    expect(Object.keys(batchPath ?? {})).toEqual(['post'])
+    const batchOperation = batchPath?.post
+    expect(batchOperation?.operationId).toBe('products_batch_update_report_statistics')
+    expect(Object.keys(batchOperation?.responses ?? {}).sort()).toEqual([
+      '200',
+      '400',
+      '401',
+      '403',
+      '404',
+      '422',
+      '500',
+    ])
+    expect(Reflect.get(batchOperation ?? {}, 'x-qianshu-contract')).toEqual({
+      kind: 'application',
+      authentication: true,
+      authorization: true,
+      resourceLocator: false,
+      conflict: false,
+      validation: true,
+      session: 'required',
+      csrf: true,
+      privateNoStore: true,
+      errors: [
+        {
+          status: 403,
+          codes: ['CSRF_REJECTED', 'FORBIDDEN', 'PASSWORD_CHANGE_REQUIRED'],
+        },
+        { status: 404, codes: ['PRODUCT_NOT_FOUND'] },
+        { status: 422, codes: ['VALIDATION_FAILED'] },
+      ],
+    })
+    expect(batchOperation?.requestBody).toEqual({
+      required: true,
+      content: {
+        'application/json': {
+          schema: {
+            $ref: '#/components/schemas/BatchUpdateProductReportStatisticsRequestDto',
+          },
+        },
+      },
+    })
+    const batchRequestSchema = document.components?.schemas
+      ?.BatchUpdateProductReportStatisticsRequestDto
+    if (batchRequestSchema === undefined || '$ref' in batchRequestSchema) {
+      throw new Error('Missing inline BatchUpdateProductReportStatisticsRequestDto schema')
+    }
+    expect(batchRequestSchema.required).toEqual([
+      'productIds',
+      'excludeFromSalesReport',
+    ])
+    expect(Object.keys(batchRequestSchema.properties ?? {})).toEqual([
+      'productIds',
+      'excludeFromSalesReport',
+    ])
+    const batchResponseSchema = document.components?.schemas
+      ?.ProductBatchReportStatisticsResultDto
+    if (batchResponseSchema === undefined || '$ref' in batchResponseSchema) {
+      throw new Error('Missing inline ProductBatchReportStatisticsResultDto schema')
+    }
+    expect(batchResponseSchema.required).toEqual([
+      'updatedCount',
+      'unchangedCount',
+    ])
+    expect(Object.keys(batchResponseSchema.properties ?? {})).toEqual([
+      'updatedCount',
+      'unchangedCount',
+    ])
+
     const resourcePath = document.paths['/api/products/{productId}']
     expect(Object.keys(resourcePath ?? {}).sort()).toEqual(['get', 'patch'])
     const detailOperation = resourcePath?.get
@@ -565,6 +669,7 @@ describe('ProductsController OpenAPI contract', () => {
       'attributes',
       'remark',
       'excludeFromShippingMark',
+      'excludeFromSalesReport',
       'expectedVersion',
     ])
 

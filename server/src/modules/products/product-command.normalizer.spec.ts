@@ -65,6 +65,13 @@ describe('normalizeProductCreateCommand', () => {
     )
   })
 
+  it('rejects a non-boolean report statistics exclusion flag', () => {
+    expectValidationField(
+      { ...validInput(), excludeFromSalesReport: 'no' },
+      'excludeFromSalesReport',
+    )
+  })
+
   it('normalizes text and decimal scale while preserving ordered duplicates', () => {
     const source = validInput()
     source.name = ' Cafe\u0301 '
@@ -98,6 +105,7 @@ describe('normalizeProductCreateCommand', () => {
       ],
       remark: null,
       excludeFromShippingMark: false,
+      excludeFromSalesReport: true,
     })
     expect(Object.isFrozen(normalized)).toBe(true)
     expect(Object.isFrozen(normalized.twdSalePrice)).toBe(true)

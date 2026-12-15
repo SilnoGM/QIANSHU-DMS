@@ -3,11 +3,13 @@ import { HttpStatus } from '@nestjs/common'
 import type { ProductStatus as ProductStatusValue } from '../../generated/prisma/enums'
 import { ApiException } from '../../infrastructure/http/api.exception'
 import {
+  isCanonicalUuidV4,
   normalizeProductCreateCommand,
   type NormalizedProductCreateCommand,
 } from './product-command.normalizer'
 
 const MAX_INT32 = 2_147_483_647
+export const PRODUCT_BATCH_REPORT_STATISTICS_LIMIT = 50
 const MUTABLE_FIELDS = [
   'name',
   'categoryName',
@@ -20,6 +22,7 @@ const MUTABLE_FIELDS = [
   'attributes',
   'remark',
   'excludeFromShippingMark',
+  'excludeFromSalesReport',
 ] as const
 
 type ProductMutableField = typeof MUTABLE_FIELDS[number]
@@ -36,6 +39,7 @@ export interface ProductUpdateCurrent {
   readonly attributes: unknown
   readonly remark: string | null
   readonly excludeFromShippingMark: boolean
+  readonly excludeFromSalesReport: boolean
 }
 
 export interface NormalizedProductUpdatePatch {
@@ -51,11 +55,17 @@ export interface NormalizedProductUpdatePatch {
   readonly attributes?: unknown
   readonly remark?: unknown
   readonly excludeFromShippingMark?: unknown
+  readonly excludeFromSalesReport?: unknown
 }
 
 export interface ProductUpdateTarget {
   readonly command: NormalizedProductCreateCommand
   readonly changedFields: readonly ProductMutableField[]
+}
+
+export interface NormalizedProductBatchReportStatisticsInput {
+  readonly productIds: readonly string[]
+  readonly excludeFromSalesReport: boolean
 }
 
 function validationFailure(field = 'body'): never {
@@ -165,5 +175,46 @@ export function buildProductUpdateTarget(
   return Object.freeze({
     command,
     changedFields: Object.freeze(changedFields),
+  })
+}
+
+/**
+ * 批量设置报表统计的唯一规范化边界：HTTP 层 DTO 与本函数的白名单一致，
+ * 但仍拒绝未知 key、重复 id、非规范 UUID 与非布尔目标值。
+ */
+export function normalizeProductBatchReportStatisticsInput(
+  input: unknown,
+): NormalizedProductBatchReportStatisticsInput {
+  if (!isRecord(input)) return validationFailure()
+  const allowedKeys = new Set<string>(['productIds', 'excludeFromSalesReport'])
+  if (Object.keys(input).some(key => !allowedKeys.has(key))) {
+    return validationFailure()
+  }
+
+  const rawProductIds = input.productIds
+  if (
+    !Array.isArray(rawProductIds)
+    || rawProductIds.length === 0
+    || rawProductIds.length > PRODUCT_BATCH_REPORT_STATISTICS_LIMIT
+  ) {
+    return validationFailure('productIds')
+  }
+  const productIds: string[] = []
+  for (const value of rawProductIds) {
+    if (!isCanonicalUuidV4(value)) return validationFailure('productIds')
+    productIds.push(value)
+  }
+  if (new Set(productIds).size !== productIds.length) {
+    return validationFailure('productIds')
+  }
+
+  const excludeFromSalesReport = input.excludeFromSalesReport
+  if (typeof excludeFromSalesReport !== 'boolean') {
+    return validationFailure('excludeFromSalesReport')
+  }
+
+  return Object.freeze({
+    productIds: Object.freeze(productIds),
+    excludeFromSalesReport,
   })
 }

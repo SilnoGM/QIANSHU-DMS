@@ -35,6 +35,7 @@ function normalizedCommand(): NormalizedProductCreateCommand {
     ],
     remark: null,
     excludeFromShippingMark: false,
+    excludeFromSalesReport: false,
   }
 }
 
