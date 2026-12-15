@@ -51,7 +51,6 @@ const issuerOptions = ref<SalesReportIssuerOptionsDto | null>(null)
 const overview = ref<SalesReportOverviewDto | null>(null)
 const loading = ref(false)
 const error = ref<string | null>(null)
-const regionDimension = ref<'country' | 'province' | 'city'>('country')
 
 let overviewController: AbortController | null = null
 let issuerOptionsController: AbortController | null = null
@@ -126,25 +125,18 @@ const issuerRankingEmpty = computed(() =>
 const productRankingOption = computed(() => buildHorizontalRankingOption({
   items: (overview.value?.productRanking ?? []).map(item => ({
     label: item.productName,
-    value: Number(item.salesAmount),
-    tooltip: `销售额：${formatTwdFull(item.salesAmount)}<br/>数量：${item.quantity}`,
+    value: item.orderCount,
+    tooltip: `单量：${item.orderCount} 单`,
   })),
-  seriesName: t('salesReport.kpi.salesAmount'),
-  valueType: 'amount',
+  seriesName: t('salesReport.kpi.orderCount'),
+  valueType: 'count',
 }))
 const productRankingEmpty = computed(() =>
   !loading.value && (overview.value?.productRanking.length ?? 0) === 0)
 
-const regionOptions = computed(() => (
-  ['country', 'province', 'city'] as const
-).map(value => ({
-  value,
-  label: t(`salesReport.charts.regions.${value}`),
-})))
-const regionItems = computed(() =>
-  overview.value?.regionRankings[regionDimension.value] ?? [])
+const cityItems = computed(() => overview.value?.cityRanking ?? [])
 const regionRankingOption = computed(() => buildHorizontalRankingOption({
-  items: regionItems.value.map(item => ({
+  items: cityItems.value.map(item => ({
     label: item.regionName,
     value: Number(item.salesAmount),
     tooltip: `销售额：${formatTwdFull(item.salesAmount)}<br/>订单数：${item.orderCount} 单`,
@@ -153,7 +145,7 @@ const regionRankingOption = computed(() => buildHorizontalRankingOption({
   valueType: 'amount',
 }))
 const regionRankingEmpty = computed(() =>
-  !loading.value && regionItems.value.length === 0)
+  !loading.value && cityItems.value.length === 0)
 
 const fulfillmentItems = computed(() =>
   (overview.value?.fulfillmentStatusDistribution ?? []).map(item => ({
@@ -403,27 +395,7 @@ onBeforeUnmount(() => {
           :empty="regionRankingEmpty"
           :aria-label="regionRankingAria"
           :empty-text="t('salesReport.charts.empty')"
-        >
-          <template #actions>
-            <div
-              class="flex shrink-0 gap-1"
-              role="group"
-              :aria-label="t('salesReport.charts.regionRankingTitle')"
-            >
-              <FaButton
-                v-for="option in regionOptions"
-                :key="option.value"
-                type="button"
-                size="sm"
-                :variant="regionDimension === option.value ? 'default' : 'outline'"
-                :aria-pressed="regionDimension === option.value"
-                @click="regionDimension = option.value"
-              >
-                {{ option.label }}
-              </FaButton>
-            </div>
-          </template>
-        </SalesReportChartCard>
+        />
 
         <SalesReportChartCard
           :title="t('salesReport.charts.fulfillmentTitle')"
