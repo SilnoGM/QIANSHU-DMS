@@ -26,16 +26,29 @@ describe('sales report date range and buckets', () => {
       .toThrow(SalesReportValidationError)
   })
 
-  it('enumerates clipped day, month and year buckets in range order', () => {
+  it('enumerates clipped day, week, month, quarter and year buckets in range order', () => {
     expect(enumerateSalesReportBuckets('2026-12-01', '2026-12-03', 'day')).toEqual([
       { key: '2026-12-01', bucketStart: '2026-12-01', bucketEnd: '2026-12-01' },
       { key: '2026-12-02', bucketStart: '2026-12-02', bucketEnd: '2026-12-02' },
       { key: '2026-12-03', bucketStart: '2026-12-03', bucketEnd: '2026-12-03' },
     ])
 
+    // 2026-12-01 是周二；首周从查询起点裁剪到周日，次周为完整自然周。
+    expect(enumerateSalesReportBuckets('2026-12-01', '2026-12-13', 'week')).toEqual([
+      { key: '2026-11-30', bucketStart: '2026-12-01', bucketEnd: '2026-12-06' },
+      { key: '2026-12-07', bucketStart: '2026-12-07', bucketEnd: '2026-12-13' },
+    ])
+
     expect(enumerateSalesReportBuckets('2026-11-15', '2026-12-10', 'month')).toEqual([
       { key: '2026-11-01', bucketStart: '2026-11-15', bucketEnd: '2026-11-30' },
       { key: '2026-12-01', bucketStart: '2026-12-01', bucketEnd: '2026-12-10' },
+    ])
+
+    expect(enumerateSalesReportBuckets('2026-02-10', '2026-11-20', 'quarter')).toEqual([
+      { key: '2026-01-01', bucketStart: '2026-02-10', bucketEnd: '2026-03-31' },
+      { key: '2026-04-01', bucketStart: '2026-04-01', bucketEnd: '2026-06-30' },
+      { key: '2026-07-01', bucketStart: '2026-07-01', bucketEnd: '2026-09-30' },
+      { key: '2026-10-01', bucketStart: '2026-10-01', bucketEnd: '2026-11-20' },
     ])
 
     expect(enumerateSalesReportBuckets('2025-11-15', '2026-12-10', 'year')).toEqual([

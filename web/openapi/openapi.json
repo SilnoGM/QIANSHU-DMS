@@ -137537,7 +137537,9 @@
               "type": "string",
               "enum": [
                 "day",
+                "week",
                 "month",
+                "quarter",
                 "year"
               ]
             }
@@ -173551,7 +173553,9 @@
             "type": "string",
             "enum": [
               "day",
+              "week",
               "month",
+              "quarter",
               "year"
             ]
           },

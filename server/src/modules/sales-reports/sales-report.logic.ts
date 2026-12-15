@@ -10,7 +10,7 @@ import {
 
 export const SALES_REPORT_CURRENCY_CODE = 'TWD' as const
 export const SALES_REPORT_TIME_ZONE = 'Asia/Shanghai' as const
-export const SALES_REPORT_GRANULARITY_VALUES = ['day', 'month', 'year'] as const
+export const SALES_REPORT_GRANULARITY_VALUES = ['day', 'week', 'month', 'quarter', 'year'] as const
 export type SalesReportGranularity = (typeof SALES_REPORT_GRANULARITY_VALUES)[number]
 export const SALES_REPORT_RANKING_LIMIT = 10
 export const SALES_REPORT_FULFILLMENT_STATUSES = [
@@ -162,12 +162,27 @@ function addDays(date: Date, days: number): Date {
   ))
 }
 
+function mondayOf(date: Date): Date {
+  const offset = (date.getUTCDay() + 6) % 7
+  return addDays(date, -offset)
+}
+
 function monthStartOf(date: Date): Date {
   return new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), 1))
 }
 
 function monthEndOf(date: Date): Date {
   return new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 0))
+}
+
+function quarterStartOf(date: Date): Date {
+  const quarterStartMonth = Math.floor(date.getUTCMonth() / 3) * 3
+  return new Date(Date.UTC(date.getUTCFullYear(), quarterStartMonth, 1))
+}
+
+function quarterEndOf(date: Date): Date {
+  const quarterStartMonth = Math.floor(date.getUTCMonth() / 3) * 3
+  return new Date(Date.UTC(date.getUTCFullYear(), quarterStartMonth + 3, 0))
 }
 
 function yearStartOf(date: Date): Date {
@@ -196,7 +211,9 @@ export function bucketKeyForDate(
 ): string {
   const date = parseDateOnly(dateKey)
   if (granularity === 'day') return dateKey
+  if (granularity === 'week') return formatDateKey(mondayOf(date))
   if (granularity === 'month') return formatDateKey(monthStartOf(date))
+  if (granularity === 'quarter') return formatDateKey(quarterStartOf(date))
   return formatDateKey(yearStartOf(date))
 }
 
@@ -213,9 +230,13 @@ export function enumerateSalesReportBuckets(
     const canonicalStart = parseDateOnly(key)
     const canonicalEnd = granularity === 'day'
       ? canonicalStart
-      : granularity === 'month'
-        ? monthEndOf(canonicalStart)
-        : yearEndOf(canonicalStart)
+      : granularity === 'week'
+        ? addDays(canonicalStart, 6)
+        : granularity === 'month'
+          ? monthEndOf(canonicalStart)
+          : granularity === 'quarter'
+            ? quarterEndOf(canonicalStart)
+            : yearEndOf(canonicalStart)
     buckets.push({
       key,
       bucketStart: formatDateKey(canonicalStart < startDate ? startDate : canonicalStart),
