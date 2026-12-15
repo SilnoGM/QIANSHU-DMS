@@ -78,24 +78,6 @@ function mockOverviewDefaults(
         },
       ])
     }
-    if (field === 'customerCountryRegionNameSnapshot') {
-      return Promise.resolve([
-        {
-          customerCountryRegionNameSnapshot: '中国台湾',
-          _sum: { agreedTotalAmount: decimal('300.00') },
-          _count: { _all: 2 },
-        },
-      ])
-    }
-    if (field === 'customerProvinceStateNameSnapshot') {
-      return Promise.resolve([
-        {
-          customerProvinceStateNameSnapshot: '台湾',
-          _sum: { agreedTotalAmount: decimal('300.00') },
-          _count: { _all: 2 },
-        },
-      ])
-    }
     if (field === 'customerCityNameSnapshot') {
       return Promise.resolve([
         {
@@ -138,14 +120,19 @@ function mockOverviewDefaults(
   ])
   prisma.salesOrderLine.groupBy.mockResolvedValue([
     {
+      salesOrderId: 'order-1',
       productId: PRODUCT_ID,
       productNameSnapshot: '城市旅行收纳包',
-      _sum: { lineTotalAmount: decimal('250.00'), quantity: 2 },
     },
     {
+      salesOrderId: 'order-2',
+      productId: PRODUCT_ID,
+      productNameSnapshot: '城市旅行收纳包',
+    },
+    {
+      salesOrderId: 'order-1',
       productId: null,
       productNameSnapshot: '定制礼盒',
-      _sum: { lineTotalAmount: decimal('50.00'), quantity: 1 },
     },
   ])
   prisma.user.findMany.mockResolvedValue([
@@ -210,18 +197,16 @@ describe('SalesReportQueryService overview', () => {
       {
         productId: PRODUCT_ID,
         productName: '城市旅行收纳包',
-        salesAmount: '250.00',
-        quantity: 2,
+        orderCount: 2,
       },
       {
         productId: null,
         productName: '定制礼盒',
-        salesAmount: '50.00',
-        quantity: 1,
+        orderCount: 1,
       },
     ])
-    expect(result.regionRankings.country).toEqual([
-      { regionName: '中国台湾', salesAmount: '300.00', orderCount: 2 },
+    expect(result.cityRanking).toEqual([
+      { regionName: '新北市', salesAmount: '300.00', orderCount: 2 },
     ])
     expect(result.fulfillmentStatusDistribution).toHaveLength(6)
     expect(result.fulfillmentStatusDistribution.find(item => item.status === 'PREPARING')).toEqual({
@@ -263,6 +248,13 @@ describe('SalesReportQueryService overview', () => {
         lte: new Date('2026-12-02T00:00:00.000Z'),
       },
     })
+
+    const groupByFields = prisma.salesOrder.groupBy.mock.calls.map((call: [{
+      by?: string[]
+    }]) => call[0].by?.[0])
+    expect(groupByFields).toContain('customerCityNameSnapshot')
+    expect(groupByFields).not.toContain('customerCountryRegionNameSnapshot')
+    expect(groupByFields).not.toContain('customerProvinceStateNameSnapshot')
 
     const paymentFindCall = prisma.salesOrderPayment.findMany.mock.calls[0] as [{
       where: {

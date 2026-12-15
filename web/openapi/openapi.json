@@ -173702,20 +173702,16 @@
           "productName": {
             "type": "string"
           },
-          "salesAmount": {
-            "type": "string",
-            "description": "产品行小计合计，不含订单约定总价调整。"
-          },
-          "quantity": {
+          "orderCount": {
             "type": "integer",
-            "minimum": 0
+            "minimum": 0,
+            "description": "单量：包含该产品的有效订单数，同一订单多行只计一次。"
           }
         },
         "required": [
           "productId",
           "productName",
-          "salesAmount",
-          "quantity"
+          "orderCount"
         ]
       },
       "SalesReportRegionRankingItemDto": {
@@ -173736,34 +173732,6 @@
           "regionName",
           "salesAmount",
           "orderCount"
-        ]
-      },
-      "SalesReportRegionRankingsDto": {
-        "type": "object",
-        "properties": {
-          "country": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/SalesReportRegionRankingItemDto"
-            }
-          },
-          "province": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/SalesReportRegionRankingItemDto"
-            }
-          },
-          "city": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/SalesReportRegionRankingItemDto"
-            }
-          }
-        },
-        "required": [
-          "country",
-          "province",
-          "city"
         ]
       },
       "SalesReportFulfillmentStatusItemDto": {
@@ -173863,8 +173831,12 @@
               "$ref": "#/components/schemas/SalesReportProductRankingItemDto"
             }
           },
-          "regionRankings": {
-            "$ref": "#/components/schemas/SalesReportRegionRankingsDto"
+          "cityRanking": {
+            "description": "按第三级城市地址快照聚合的地区销售 Top 10。",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SalesReportRegionRankingItemDto"
+            }
           },
           "fulfillmentStatusDistribution": {
             "type": "array",
@@ -173885,7 +173857,7 @@
           "trend",
           "issuerRanking",
           "productRanking",
-          "regionRankings",
+          "cityRanking",
           "fulfillmentStatusDistribution",
           "collectionTrend"
         ]

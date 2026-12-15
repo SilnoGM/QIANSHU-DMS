@@ -3,8 +3,8 @@ import {
   buildCollectionTrendPoints,
   buildFulfillmentDistribution,
   buildIssuerRanking,
+  buildCityRanking,
   buildProductRanking,
-  buildRegionRanking,
   buildSalesTrendPoints,
   enumerateSalesReportBuckets,
   resolveSalesReportDateRange,
@@ -125,18 +125,21 @@ describe('sales report aggregation helpers', () => {
     expect(averageOrderValue('0.00', 0)).toBeNull()
   })
 
-  it('ranks products by line subtotal, merging catalog snapshots and custom names', () => {
+  it('ranks products by distinct order count, merging catalog snapshots and custom names', () => {
     const ranking = buildProductRanking([
-      { productId: 'p1', productNameSnapshot: '旧名', salesAmount: '100.00', quantity: 1 },
-      { productId: 'p1', productNameSnapshot: '新名', salesAmount: '200.00', quantity: 2 },
-      { productId: null, productNameSnapshot: '定制礼盒', salesAmount: '150.00', quantity: 3 },
-      { productId: null, productNameSnapshot: '定制礼盒', salesAmount: '50.00', quantity: 1 },
-      { productId: 'p2', productNameSnapshot: '产品二', salesAmount: '400.00', quantity: 1 },
-    ], 2)
+      { salesOrderId: 'order-1', productId: 'p1', productNameSnapshot: '旧名' },
+      { salesOrderId: 'order-2', productId: 'p1', productNameSnapshot: '新名' },
+      { salesOrderId: 'order-2', productId: 'p1', productNameSnapshot: '新名' },
+      { salesOrderId: 'order-1', productId: null, productNameSnapshot: '定制礼盒' },
+      { salesOrderId: 'order-1', productId: 'p2', productNameSnapshot: '产品二' },
+      { salesOrderId: 'order-2', productId: 'p2', productNameSnapshot: '产品二' },
+      { salesOrderId: 'order-3', productId: 'p2', productNameSnapshot: '产品二' },
+    ], 10)
 
     expect(ranking).toEqual([
-      { productId: 'p2', productName: '产品二', salesAmount: '400.00', quantity: 1 },
-      { productId: 'p1', productName: '新名', salesAmount: '300.00', quantity: 3 },
+      { productId: 'p2', productName: '产品二', orderCount: 3 },
+      { productId: 'p1', productName: '新名', orderCount: 2 },
+      { productId: null, productName: '定制礼盒', orderCount: 1 },
     ])
   })
 
@@ -151,13 +154,13 @@ describe('sales report aggregation helpers', () => {
       { userId: 'u1', displayName: '甲', salesAmount: '100.00', orderCount: 2 },
     ])
 
-    const regionRanking = buildRegionRanking([
+    const cityRanking = buildCityRanking([
       { regionName: ' ', salesAmount: '50.00', orderCount: 1 },
       { regionName: '台北市', salesAmount: '200.00', orderCount: 2 },
       { regionName: '新北市', salesAmount: '200.00', orderCount: 1 },
     ], 2)
 
-    expect(regionRanking).toEqual([
+    expect(cityRanking).toEqual([
       { regionName: '台北市', salesAmount: '200.00', orderCount: 2 },
       { regionName: '新北市', salesAmount: '200.00', orderCount: 1 },
     ])

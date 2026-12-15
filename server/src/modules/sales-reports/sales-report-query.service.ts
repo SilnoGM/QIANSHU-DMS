@@ -12,8 +12,8 @@ import {
   buildCollectionTrendPoints,
   buildFulfillmentDistribution,
   buildIssuerRanking,
+  buildCityRanking,
   buildProductRanking,
-  buildRegionRanking,
   buildSalesTrendPoints,
   enumerateSalesReportBuckets,
   resolveSalesReportDateRange,
@@ -25,7 +25,7 @@ import {
   type SalesFulfillmentDistributionItem,
   type SalesIssuerRankingItem,
   type SalesProductRankingItem,
-  type SalesRegionRankingItem,
+  type SalesCityRankingItem,
   type SalesReportGranularity,
   type SalesTrendPoint,
 } from './sales-report.logic'
@@ -70,11 +70,7 @@ export interface SalesReportOverview {
   readonly trend: readonly SalesTrendPoint[]
   readonly issuerRanking: readonly SalesIssuerRankingItem[]
   readonly productRanking: readonly SalesProductRankingItem[]
-  readonly regionRankings: {
-    readonly country: readonly SalesRegionRankingItem[]
-    readonly province: readonly SalesRegionRankingItem[]
-    readonly city: readonly SalesRegionRankingItem[]
-  }
+  readonly cityRanking: readonly SalesCityRankingItem[]
   readonly fulfillmentStatusDistribution: readonly SalesFulfillmentDistributionItem[]
   readonly collectionTrend: readonly SalesCollectionTrendPoint[]
 }
@@ -188,8 +184,6 @@ export class SalesReportQueryService {
       receivedAggregate,
       issuerGroups,
       productGroups,
-      countryGroups,
-      provinceGroups,
       cityGroups,
       fulfillmentGroups,
       paymentRows,
@@ -219,23 +213,11 @@ export class SalesReportQueryService {
         _count: { _all: true },
       }),
       this.prisma.salesOrderLine.groupBy({
-        by: ['productId', 'productNameSnapshot'],
+        by: ['salesOrderId', 'productId', 'productNameSnapshot'],
         where: {
           removedAt: null,
           salesOrder: { is: orderPeriodWhere },
         },
-        _sum: { lineTotalAmount: true, quantity: true },
-      }),
-      this.prisma.salesOrder.groupBy({
-        by: ['customerCountryRegionNameSnapshot'],
-        where: orderPeriodWhere,
-        _sum: { agreedTotalAmount: true },
-        _count: { _all: true },
-      }),
-      this.prisma.salesOrder.groupBy({
-        by: ['customerProvinceStateNameSnapshot'],
-        where: orderPeriodWhere,
-        _sum: { agreedTotalAmount: true },
         _count: { _all: true },
       }),
       this.prisma.salesOrder.groupBy({
@@ -321,35 +303,18 @@ export class SalesReportQueryService {
       ),
       productRanking: buildProductRanking(
         productGroups.map(group => ({
+          salesOrderId: group.salesOrderId,
           productId: group.productId,
           productNameSnapshot: group.productNameSnapshot,
-          salesAmount: decimalToAmount(group._sum.lineTotalAmount),
-          quantity: group._sum.quantity ?? 0,
         })),
       ),
-      regionRankings: {
-        country: buildRegionRanking(
-          countryGroups.map(group => ({
-            regionName: group.customerCountryRegionNameSnapshot,
-            salesAmount: decimalToAmount(group._sum.agreedTotalAmount),
-            orderCount: group._count._all,
-          })),
-        ),
-        province: buildRegionRanking(
-          provinceGroups.map(group => ({
-            regionName: group.customerProvinceStateNameSnapshot,
-            salesAmount: decimalToAmount(group._sum.agreedTotalAmount),
-            orderCount: group._count._all,
-          })),
-        ),
-        city: buildRegionRanking(
-          cityGroups.map(group => ({
-            regionName: group.customerCityNameSnapshot,
-            salesAmount: decimalToAmount(group._sum.agreedTotalAmount),
-            orderCount: group._count._all,
-          })),
-        ),
-      },
+      cityRanking: buildCityRanking(
+        cityGroups.map(group => ({
+          regionName: group.customerCityNameSnapshot,
+          salesAmount: decimalToAmount(group._sum.agreedTotalAmount),
+          orderCount: group._count._all,
+        })),
+      ),
       fulfillmentStatusDistribution: buildFulfillmentDistribution(
         fulfillmentGroups.map(group => ({
           status: group.fulfillmentStatus,

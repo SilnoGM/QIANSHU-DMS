@@ -123,11 +123,8 @@ export class SalesReportProductRankingItemDto {
   @ApiProperty({ type: 'string' })
   readonly productName!: string
 
-  @ApiProperty({ type: 'string', description: '产品行小计合计，不含订单约定总价调整。' })
-  readonly salesAmount!: string
-
-  @ApiProperty({ type: 'integer', minimum: 0 })
-  readonly quantity!: number
+  @ApiProperty({ type: 'integer', minimum: 0, description: '单量：包含该产品的有效订单数，同一订单多行只计一次。' })
+  readonly orderCount!: number
 }
 
 export class SalesReportRegionRankingItemDto {
@@ -139,17 +136,6 @@ export class SalesReportRegionRankingItemDto {
 
   @ApiProperty({ type: 'integer', minimum: 0 })
   readonly orderCount!: number
-}
-
-export class SalesReportRegionRankingsDto {
-  @ApiProperty({ type: () => [SalesReportRegionRankingItemDto] })
-  readonly country!: SalesReportRegionRankingItemDto[]
-
-  @ApiProperty({ type: () => [SalesReportRegionRankingItemDto] })
-  readonly province!: SalesReportRegionRankingItemDto[]
-
-  @ApiProperty({ type: () => [SalesReportRegionRankingItemDto] })
-  readonly city!: SalesReportRegionRankingItemDto[]
 }
 
 export class SalesReportFulfillmentStatusItemDto {
@@ -202,8 +188,8 @@ export class SalesReportOverviewDto {
   @ApiProperty({ type: () => [SalesReportProductRankingItemDto] })
   readonly productRanking!: SalesReportProductRankingItemDto[]
 
-  @ApiProperty({ type: () => SalesReportRegionRankingsDto })
-  readonly regionRankings!: SalesReportRegionRankingsDto
+  @ApiProperty({ type: () => [SalesReportRegionRankingItemDto], description: '按第三级城市地址快照聚合的地区销售 Top 10。' })
+  readonly cityRanking!: SalesReportRegionRankingItemDto[]
 
   @ApiProperty({ type: () => [SalesReportFulfillmentStatusItemDto] })
   readonly fulfillmentStatusDistribution!: SalesReportFulfillmentStatusItemDto[]

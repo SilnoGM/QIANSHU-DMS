@@ -87,26 +87,24 @@ export interface SalesIssuerRankingItem {
 }
 
 export interface SalesProductRankingGroup {
+  readonly salesOrderId: string
   readonly productId: string | null
   readonly productNameSnapshot: string
-  readonly salesAmount: string
-  readonly quantity: number
 }
 
 export interface SalesProductRankingItem {
   readonly productId: string | null
   readonly productName: string
-  readonly salesAmount: string
-  readonly quantity: number
+  readonly orderCount: number
 }
 
-export interface SalesRegionRankingGroup {
+export interface SalesCityRankingGroup {
   readonly regionName: string
   readonly salesAmount: string
   readonly orderCount: number
 }
 
-export interface SalesRegionRankingItem {
+export interface SalesCityRankingItem {
   readonly regionName: string
   readonly salesAmount: string
   readonly orderCount: number
@@ -382,54 +380,54 @@ export function buildProductRanking(
 ): SalesProductRankingItem[] {
   const merged = new Map<string, {
     productId: string | null
-    productName: string
-    units: bigint
-    nameUnits: bigint
-    quantity: number
+    orderIds: Set<string>
+    nameCounts: Map<string, number>
+    fallbackName: string
   }>()
   for (const group of groups) {
     const productName = group.productNameSnapshot.trim() || '未命名产品'
     const key = group.productId === null
       ? `custom:${productName}`
       : `product:${group.productId}`
-    const units = parseSalesOrderAmountUnits(group.salesAmount)
-    const existing = merged.get(key)
-    if (existing === undefined) {
-      merged.set(key, {
+    let entry = merged.get(key)
+    if (entry === undefined) {
+      entry = {
         productId: group.productId,
-        productName,
-        units,
-        nameUnits: units,
-        quantity: group.quantity,
-      })
-      continue
+        orderIds: new Set(),
+        nameCounts: new Map(),
+        fallbackName: productName,
+      }
+      merged.set(key, entry)
     }
-    existing.units += units
-    existing.quantity += group.quantity
-    // 同一产品历史快照名可能不同，展示金额贡献最大的快照名，避免随机取行序。
-    if (units > existing.nameUnits) {
-      existing.productName = productName
-      existing.nameUnits = units
-    }
+    entry.orderIds.add(group.salesOrderId)
+    entry.nameCounts.set(productName, (entry.nameCounts.get(productName) ?? 0) + 1)
   }
   return [...merged.values()]
+    .map((entry) => {
+      let productName = entry.fallbackName
+      let bestCount = -1
+      for (const [name, count] of entry.nameCounts) {
+        if (count > bestCount || (count === bestCount && name.localeCompare(productName) < 0)) {
+          productName = name
+          bestCount = count
+        }
+      }
+      return {
+        productId: entry.productId,
+        productName,
+        orderCount: entry.orderIds.size,
+      }
+    })
     .sort((left, right) =>
-      compareAmountUnits(left.units, right.units)
-      || right.quantity - left.quantity
+      right.orderCount - left.orderCount
       || left.productName.localeCompare(right.productName))
     .slice(0, limit)
-    .map(item => ({
-      productId: item.productId,
-      productName: item.productName,
-      salesAmount: formatSalesOrderAmountUnits(item.units),
-      quantity: item.quantity,
-    }))
 }
 
-export function buildRegionRanking(
-  groups: readonly SalesRegionRankingGroup[],
+export function buildCityRanking(
+  groups: readonly SalesCityRankingGroup[],
   limit: number = SALES_REPORT_RANKING_LIMIT,
-): SalesRegionRankingItem[] {
+): SalesCityRankingItem[] {
   const merged = new Map<string, { units: bigint; orderCount: number }>()
   for (const group of groups) {
     const regionName = group.regionName.trim() || '未填写'
