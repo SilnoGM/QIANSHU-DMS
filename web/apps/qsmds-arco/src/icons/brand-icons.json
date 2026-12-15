@@ -621,7 +621,23 @@
     "label": "运营报表",
     "category": "工作台",
     "usages": [
+      "千树运营报表"
+    ]
+  },
+  {
+    "name": "qs-personal-home",
+    "label": "个人首页",
+    "category": "工作台",
+    "usages": [
       "千树运营报表 / 个人首页"
+    ]
+  },
+  {
+    "name": "qs-sales-report",
+    "label": "销售报表",
+    "category": "工作台",
+    "usages": [
+      "千树运营报表 / 销售报表"
     ]
   }
 ]

@@ -137501,6 +137501,420 @@
         }
       }
     },
+    "/api/sales-reports/overview": {
+      "get": {
+        "operationId": "sales_reports_overview",
+        "parameters": [
+          {
+            "name": "dateFrom",
+            "required": true,
+            "in": "query",
+            "description": "开始日期（含），YYYY-MM-DD。",
+            "schema": {
+              "format": "date",
+              "example": "2026-12-01",
+              "type": "string"
+            }
+          },
+          {
+            "name": "dateTo",
+            "required": true,
+            "in": "query",
+            "description": "结束日期（含），YYYY-MM-DD。",
+            "schema": {
+              "format": "date",
+              "example": "2026-12-31",
+              "type": "string"
+            }
+          },
+          {
+            "name": "granularity",
+            "required": false,
+            "in": "query",
+            "description": "时间桶粒度；日期序列由服务端按 Asia/Shanghai 聚合。",
+            "schema": {
+              "default": "day",
+              "type": "string",
+              "enum": [
+                "day",
+                "week",
+                "month",
+                "quarter",
+                "year"
+              ]
+            }
+          },
+          {
+            "name": "issuerUserId",
+            "required": false,
+            "in": "query",
+            "description": "仅全量数据范围角色可指定某个运营人员；运营角色只能查看本人，传入其他 ID 会被拒绝。",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalesReportOverviewDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "sales-reports"
+        ],
+        "x-qianshu-contract": {
+          "kind": "application",
+          "authentication": true,
+          "authorization": true,
+          "resourceLocator": false,
+          "conflict": false,
+          "validation": true,
+          "session": "required",
+          "privateNoStore": true,
+          "errors": [
+            {
+              "status": 403,
+              "codes": [
+                "FORBIDDEN",
+                "PASSWORD_CHANGE_REQUIRED"
+              ]
+            },
+            {
+              "status": 422,
+              "codes": [
+                "VALIDATION_FAILED"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "/api/sales-reports/issuer-options": {
+      "get": {
+        "operationId": "sales_reports_issuer_options",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalesReportIssuerOptionsDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "sales-reports"
+        ],
+        "x-qianshu-contract": {
+          "kind": "application",
+          "authentication": true,
+          "authorization": true,
+          "resourceLocator": false,
+          "conflict": false,
+          "validation": false,
+          "session": "required",
+          "privateNoStore": true,
+          "errors": [
+            {
+              "status": 403,
+              "codes": [
+                "FORBIDDEN",
+                "PASSWORD_CHANGE_REQUIRED"
+              ]
+            }
+          ]
+        }
+      }
+    },
     "/api/system/status": {
       "get": {
         "operationId": "system_status_get",
@@ -173109,6 +173523,396 @@
           "teamTotalAmount",
           "items",
           "currentUser"
+        ]
+      },
+      "SalesReportMetaDto": {
+        "type": "object",
+        "properties": {
+          "currencyCode": {
+            "type": "string",
+            "enum": [
+              "TWD"
+            ]
+          },
+          "orderStatuses": {
+            "description": "计入销售额的订单状态口径。",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "dateFrom": {
+            "type": "string",
+            "format": "date"
+          },
+          "dateTo": {
+            "type": "string",
+            "format": "date"
+          },
+          "granularity": {
+            "type": "string",
+            "enum": [
+              "day",
+              "week",
+              "month",
+              "quarter",
+              "year"
+            ]
+          },
+          "viewScope": {
+            "type": "string",
+            "enum": [
+              "ALL",
+              "SELF"
+            ],
+            "description": "SELF：运营本人；ALL：全量数据范围。"
+          },
+          "canSelectIssuer": {
+            "type": "boolean",
+            "description": "当前角色是否可切换到指定运营人员视角。"
+          },
+          "selectedIssuerUserId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "当前生效的出单人过滤；全部视角为 null。"
+          },
+          "selectedIssuerName": {
+            "type": "string",
+            "nullable": true,
+            "description": "当前视图对应的出单人姓名；全部视角为 null。"
+          },
+          "includesReplacementParts": {
+            "type": "boolean",
+            "description": "固定为 true：口径包含补发配件单。"
+          },
+          "timeZone": {
+            "type": "string",
+            "enum": [
+              "Asia/Shanghai"
+            ]
+          }
+        },
+        "required": [
+          "currencyCode",
+          "orderStatuses",
+          "dateFrom",
+          "dateTo",
+          "granularity",
+          "viewScope",
+          "canSelectIssuer",
+          "selectedIssuerUserId",
+          "selectedIssuerName",
+          "includesReplacementParts",
+          "timeZone"
+        ]
+      },
+      "SalesReportKpisDto": {
+        "type": "object",
+        "properties": {
+          "salesAmount": {
+            "type": "string",
+            "description": "TWD 销售额（约定总价合计），两位小数。"
+          },
+          "orderCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "averageOrderValue": {
+            "type": "string",
+            "nullable": true,
+            "description": "客单价；无订单时为 null。"
+          },
+          "receivedAmount": {
+            "type": "string",
+            "description": "所选订单范围内未作废收款合计，两位小数；不按收款日筛选。"
+          },
+          "outstandingAmount": {
+            "type": "string",
+            "description": "所选订单当前待收：销售额 - 未作废收款合计，不扣除在途收款申请。"
+          }
+        },
+        "required": [
+          "salesAmount",
+          "orderCount",
+          "averageOrderValue",
+          "receivedAmount",
+          "outstandingAmount"
+        ]
+      },
+      "SalesReportTrendPointDto": {
+        "type": "object",
+        "properties": {
+          "bucketStart": {
+            "type": "string",
+            "format": "date",
+            "description": "桶起始日（含）。"
+          },
+          "bucketEnd": {
+            "type": "string",
+            "format": "date",
+            "description": "桶结束日（含）；首尾桶按查询范围裁剪。"
+          },
+          "salesAmount": {
+            "type": "string",
+            "description": "桶内销售额，两位小数。"
+          },
+          "orderCount": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "bucketStart",
+          "bucketEnd",
+          "salesAmount",
+          "orderCount"
+        ]
+      },
+      "SalesReportIssuerRankingItemDto": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "salesAmount": {
+            "type": "string"
+          },
+          "orderCount": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "userId",
+          "displayName",
+          "salesAmount",
+          "orderCount"
+        ]
+      },
+      "SalesReportProductRankingItemDto": {
+        "type": "object",
+        "properties": {
+          "productId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "目录产品 ID；自定义行或未关联产品时为 null。"
+          },
+          "productName": {
+            "type": "string"
+          },
+          "salesAmount": {
+            "type": "string",
+            "description": "产品行小计合计，不含订单约定总价调整。"
+          },
+          "orderCount": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "单量：包含该产品的有效订单数，同一订单多行只计一次。"
+          }
+        },
+        "required": [
+          "productId",
+          "productName",
+          "salesAmount",
+          "orderCount"
+        ]
+      },
+      "SalesReportRegionRankingItemDto": {
+        "type": "object",
+        "properties": {
+          "regionName": {
+            "type": "string"
+          },
+          "salesAmount": {
+            "type": "string"
+          },
+          "orderCount": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "regionName",
+          "salesAmount",
+          "orderCount"
+        ]
+      },
+      "SalesReportFulfillmentStatusItemDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "PREPARING",
+              "LAND_TRANSIT",
+              "WAREHOUSE_ARRIVED",
+              "SEA_TRANSIT",
+              "SIGNED"
+            ]
+          },
+          "salesAmount": {
+            "type": "string"
+          },
+          "orderCount": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "status",
+          "salesAmount",
+          "orderCount"
+        ]
+      },
+      "SalesReportCollectionTrendPointDto": {
+        "type": "object",
+        "properties": {
+          "bucketStart": {
+            "type": "string",
+            "format": "date"
+          },
+          "bucketEnd": {
+            "type": "string",
+            "format": "date"
+          },
+          "reviewedAmount": {
+            "type": "string",
+            "description": "origin=REVIEWED 的收款金额。"
+          },
+          "legacyAmount": {
+            "type": "string",
+            "description": "origin=LEGACY 的历史收款金额。"
+          },
+          "codSettlementAmount": {
+            "type": "string",
+            "description": "origin=COD_SETTLEMENT 的海运代收回填金额。"
+          },
+          "seaExpressCodSettlementAmount": {
+            "type": "string",
+            "description": "origin=SEA_EXPRESS_COD_SETTLEMENT 的海快代收回填金额。"
+          },
+          "totalAmount": {
+            "type": "string",
+            "description": "桶内全部来源收款合计。"
+          }
+        },
+        "required": [
+          "bucketStart",
+          "bucketEnd",
+          "reviewedAmount",
+          "legacyAmount",
+          "codSettlementAmount",
+          "seaExpressCodSettlementAmount",
+          "totalAmount"
+        ]
+      },
+      "SalesReportOverviewDto": {
+        "type": "object",
+        "properties": {
+          "meta": {
+            "$ref": "#/components/schemas/SalesReportMetaDto"
+          },
+          "kpis": {
+            "$ref": "#/components/schemas/SalesReportKpisDto"
+          },
+          "trend": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SalesReportTrendPointDto"
+            }
+          },
+          "issuerRanking": {
+            "description": "按销售额与按单量各自 Top 10 的并集；前端按所选口径排序截取 Top 10。",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SalesReportIssuerRankingItemDto"
+            }
+          },
+          "productRanking": {
+            "description": "按销售额与按单量各自 Top 10 的并集；前端按所选口径排序截取 Top 10。",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SalesReportProductRankingItemDto"
+            }
+          },
+          "cityRanking": {
+            "description": "按第三级城市地址快照聚合；按销售额与按单量各自 Top 10 的并集，前端按所选口径排序截取 Top 10。",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SalesReportRegionRankingItemDto"
+            }
+          },
+          "fulfillmentStatusDistribution": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SalesReportFulfillmentStatusItemDto"
+            }
+          },
+          "collectionTrend": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SalesReportCollectionTrendPointDto"
+            }
+          }
+        },
+        "required": [
+          "meta",
+          "kpis",
+          "trend",
+          "issuerRanking",
+          "productRanking",
+          "cityRanking",
+          "fulfillmentStatusDistribution",
+          "collectionTrend"
+        ]
+      },
+      "SalesReportIssuerOptionDto": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ACTIVE",
+              "DISABLED"
+            ]
+          }
+        },
+        "required": [
+          "userId",
+          "displayName",
+          "status"
+        ]
+      },
+      "SalesReportIssuerOptionsDto": {
+        "type": "object",
+        "properties": {
+          "canSelectIssuer": {
+            "type": "boolean"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SalesReportIssuerOptionDto"
+            }
+          }
+        },
+        "required": [
+          "canSelectIssuer",
+          "items"
         ]
       },
       "SystemStatusCheckDto": {

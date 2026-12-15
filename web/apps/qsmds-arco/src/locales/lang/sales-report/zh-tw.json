@@ -1,0 +1,99 @@
+{
+  "salesReport": {
+    "title": "銷售報表",
+    "description": "依新台幣（TWD）統計銷售訂單；口徑含補發配件單。",
+    "noPermission": "目前帳號沒有查看銷售報表的權限",
+    "loadFailed": "銷售報表載入失敗",
+    "retry": "重試",
+    "filter": {
+      "dateRangeLabel": "統計日期範圍",
+      "dateRangePlaceholder": "選擇日期範圍",
+      "presets": {
+        "thisMonth": "本月",
+        "lastMonth": "上月",
+        "last30Days": "近30天",
+        "thisQuarter": "本季度",
+        "lastQuarter": "上季度",
+        "thisYear": "本年",
+        "custom": "自訂"
+      },
+      "granularityLabel": "時間粒度",
+      "granularity": {
+        "day": "日",
+        "week": "週",
+        "month": "月",
+        "quarter": "季",
+        "year": "年"
+      },
+      "viewLabel": "資料視圖",
+      "title": "統計條件",
+      "includesReplacementParts": "含補發配件單",
+      "timeRangeLabel": "時間範圍",
+      "dimensionLabel": "統計維度",
+      "viewLabelShort": "視圖"
+    },
+    "kpi": {
+      "sectionLabel": "銷售指標",
+      "salesAmount": "銷售額",
+      "orderCount": "訂單數",
+      "averageOrderValue": "客單價",
+      "receivedAmount": "所選訂單已收款",
+      "outstandingAmount": "目前待收",
+      "orderUnit": "單",
+      "salesAmountHint": "約定總價合計 · TWD",
+      "orderCountHint": "依出單日期篩選的有效訂單數",
+      "averageOrderValueHint": "銷售額 ÷ 訂單數 · TWD",
+      "receivedAmountHint": "所選訂單未作廢收款合計 · TWD",
+      "outstandingAmountHint": "銷售額 − 未作廢收款，不扣在途收款申請 · TWD"
+    },
+    "charts": {
+      "trendTitle": "銷售額與訂單數趨勢",
+      "trendDescription": "依出單日期 · {range} · {scope} · TWD · 含補發配件單",
+      "trendSalesAria": "銷售額趨勢，{range}，幣別新台幣",
+      "trendOrderCountAria": "訂單數趨勢，{range}",
+      "issuerRankingTitle": "出單人銷售排行 Top 10",
+      "issuerRankingDescription": "依出單日期 · {range} · 全部營運 · TWD",
+      "issuerRankingAria": "出單人銷售排行，{range}，幣別新台幣",
+      "productRankingTitle": "產品 Top 10",
+      "productRankingDescription": "依單量（包含該產品的有效訂單數） · {range} · {scope}",
+      "productRankingAria": "產品單量排行，{range}",
+      "regionRankingTitle": "地區銷售 Top 10",
+      "regionRankingDescription": "依城市（第三級地址快照） · {range} · {scope} · TWD",
+      "regionRankingAria": "城市銷售額排行，{range}，幣別新台幣",
+      "fulfillmentTitle": "目前履約階段分布",
+      "fulfillmentDescription": "篩選日期範圍內訂單的目前狀態（截至目前時點）· 依訂單數 · 銷售額 TWD",
+      "fulfillmentAria": "目前履約階段分布，依單量",
+      "collectionTitle": "回款趨勢",
+      "collectionDescription": "依收款日 · {range} · {scope} · 依來源拆分 · TWD",
+      "collectionAria": "回款趨勢，依收款日，{range}，幣別新台幣",
+      "empty": "暫無資料",
+      "scopeAll": "全部營運",
+      "scopeSelf": "本人",
+      "fulfillmentStatus": {
+        "PENDING": "待採購",
+        "PREPARING": "備貨中",
+        "LAND_TRANSIT": "陸運中",
+        "WAREHOUSE_ARRIVED": "已到倉",
+        "SEA_TRANSIT": "海運中",
+        "SIGNED": "已簽收"
+      },
+      "salesTrendCaption": "銷售額 · TWD",
+      "orderCountTrendCaption": "訂單數 · 單",
+      "metricToggleLabel": "統計口徑",
+      "metric": {
+        "orderCount": "按訂單量",
+        "salesAmount": "按銷售額",
+        "orderCountLabel": "單量"
+      },
+      "issuerRankingCountDescription": "依出單日期 · {range} · 全部營運 · 單量",
+      "issuerRankingCountAria": "出單人單量排行，{range}",
+      "productRankingAmountDescription": "依產品行小計（不含約定總價調整） · {range} · {scope} · TWD",
+      "productRankingAmountAria": "產品銷售額排行，{range}，幣別新台幣",
+      "regionRankingCountDescription": "依城市（第三級地址快照） · {range} · {scope} · 單量",
+      "regionRankingCountAria": "城市單量排行，{range}",
+      "fulfillmentCountDescription": "篩選日期範圍內訂單的目前狀態（截至目前時點） · 依單量（單）",
+      "fulfillmentAmountDescription": "篩選日期範圍內訂單的目前狀態（截至目前時點） · 依銷售額（TWD）",
+      "fulfillmentAmountAria": "目前履約階段分布，依銷售額，幣別新台幣"
+    }
+  }
+}

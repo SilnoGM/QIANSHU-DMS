@@ -32,16 +32,25 @@ test('千树运营报表以独立准入码装配在运营工作台之后', () =>
   assert.equal(operationsReportWorkbench.meta?.icon, 'qs-operations-report')
   assert.deepEqual(operationsReportWorkbench.meta?.auth, [OPERATIONS_REPORT_PERMISSION])
 
-  const [page] = operationsReportWorkbench.children ?? []
+  const [page, salesReport] = operationsReportWorkbench.children ?? []
   assert.equal(page.path, '/qs-operations-report/personal-home')
   assert.equal(page.name, 'qsOperationsReportPersonalHome')
   assert.equal(page.meta?.title, '个人首页')
-  assert.equal(page.meta?.icon, 'qs-operations-report')
+  assert.equal(page.meta?.icon, 'qs-personal-home')
   assert.deepEqual(page.meta?.auth, OPERATIONS_REPORT_PERMISSION)
   // 叶子必须由 singleMenu 包进 Layout；否则页面会脱离顶部导航、侧边栏与标签栏全屏渲染。
   assert.equal(page.meta?.singleMenu, true)
   assert.equal(typeof page.component, 'function')
   assert.match(moduleSource, /@\/views\/operations-report\/personal-home\/index\.vue/u)
+
+  assert.equal(salesReport.path, '/qs-operations-report/sales-report')
+  assert.equal(salesReport.name, 'qsOperationsReportSalesReport')
+  assert.equal(salesReport.meta?.title, '销售报表')
+  assert.equal(salesReport.meta?.icon, 'qs-sales-report')
+  assert.deepEqual(salesReport.meta?.auth, OPERATIONS_REPORT_PERMISSION)
+  assert.equal(salesReport.meta?.singleMenu, true)
+  assert.equal(typeof salesReport.component, 'function')
+  assert.match(moduleSource, /@\/views\/operations-report\/sales-report\/index\.vue/u)
 
   // 运营工作台保持最左，报表分组件紧随其后，财务工作台再往后。
   assert.match(
@@ -67,24 +76,37 @@ test('只有运营报表准入码放行菜单，业务读码不再代替准入�
   )
 })
 
-test('个人首页直接 URL 只对持有运营报表准入码的身份开放', () => {
+test('个人首页与销售报表直接 URL 只对持有运营报表准入码的身份开放', () => {
   const matcher = createRouterMatcher(
     buildRegisteredRoutes(
       [operationsReportWorkbench] as Parameters<typeof buildRegisteredRoutes>[0],
     ),
     {},
   )
-  const canEnter = (permissions: string[]) => {
+  const canEnter = (permissions: string[], path: string) => {
     const matched = matcher.resolve(
-      { path: '/qs-operations-report/personal-home' },
+      { path },
       undefined!,
     )?.matched ?? []
-    assert.ok(matched.length > 0)
+    assert.ok(matched.length > 0, `路由未注册：${path}`)
     return matched.every(record => matchesAuthorization(permissions, record.meta?.auth ?? ''))
   }
 
-  assert.equal(canEnter([OPERATIONS_REPORT_PERMISSION]), true)
-  assert.equal(canEnter([]), false)
-  assert.equal(canEnter(['sales-performance:read', 'sales-orders:read']), false)
-  assert.equal(canEnter(['workbench:operations', 'workbench:finance']), false)
+  for (const path of ['/qs-operations-report/personal-home', '/qs-operations-report/sales-report']) {
+    assert.equal(canEnter([OPERATIONS_REPORT_PERMISSION], path), true, `${path} 应对准入码开放`)
+    assert.equal(canEnter([], path), false, `${path} 不应匿名开放`)
+    assert.equal(canEnter(['sales-performance:read', 'sales-orders:read'], path), false, `${path} 不应由业务读码开放`)
+    assert.equal(canEnter(['workbench:operations', 'workbench:finance'], path), false, `${path} 不应由其他工作台准入码开放`)
+  }
+})
+
+test('销售报表页面使用正式报表实现', () => {
+  const pageSource = readFileSync(
+    new URL('../../src/views/operations-report/sales-report/index.vue', import.meta.url),
+    'utf8',
+  )
+  assert.match(pageSource, /defineOptions\(\{ name: 'OperationsReportSalesReport' \}\)/u)
+  assert.doesNotMatch(pageSource, /<FaPageMain/u)
+  assert.match(pageSource, /QsChart/u)
+  assert.doesNotMatch(pageSource, /workbench\.pending/u)
 })

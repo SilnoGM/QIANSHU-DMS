@@ -176,15 +176,19 @@ test('三个角色只看到自己工作台与运营报表，业务码本身不�
   assert.deepEqual(visibleMainRouteTitles(rolePermissions.finance_staff), ['千树运营报表', 'workbench.finance'])
   assert.deepEqual(visibleMainRouteTitles(rolePermissions.purchasing_staff), ['千树运营报表', 'workbench.purchaseTransport'])
 
-  // 运营报表是独立准入码：三个业务角色都能进入个人首页，但业务读码本身不放行。
+  // 运营报表是独立准入码：三个业务角色都能进入个人首页与销售报表，但业务读码本身不放行。
   for (const [label, permissions] of [
     ['运营', rolePermissions.operations_staff],
     ['财务', rolePermissions.finance_staff],
     ['采运', rolePermissions.purchasing_staff],
   ] as const) {
-    assert.equal(canEnter(permissions, '/qs-operations-report/personal-home'), true, `${label}角色应能进入个人首页`)
+    for (const path of ['/qs-operations-report/personal-home', '/qs-operations-report/sales-report']) {
+      assert.equal(canEnter(permissions, path), true, `${label}角色应能进入 ${path}`)
+    }
   }
-  assert.equal(canEnter(['sales-performance:read', 'sales-orders:read'], '/qs-operations-report/personal-home'), false)
+  for (const path of ['/qs-operations-report/personal-home', '/qs-operations-report/sales-report']) {
+    assert.equal(canEnter(['sales-performance:read', 'sales-orders:read'], path), false)
+  }
 
   // 准入码是唯一的分组门槛：只有业务码（含跨工作台共享的采购付款/读取）不得看到任何工作台。
   assert.deepEqual(visibleMainRouteTitles(['purchase-orders:read', 'purchase-orders:payment', 'sales-receipts:void']), [])

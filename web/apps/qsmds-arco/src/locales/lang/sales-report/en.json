@@ -1,0 +1,99 @@
+{
+  "salesReport": {
+    "title": "Sales report",
+    "description": "Sales orders in TWD; includes replacement-parts orders.",
+    "noPermission": "You do not have permission to view the sales report",
+    "loadFailed": "Failed to load the sales report",
+    "retry": "Retry",
+    "filter": {
+      "dateRangeLabel": "Report date range",
+      "dateRangePlaceholder": "Select date range",
+      "presets": {
+        "thisMonth": "This month",
+        "lastMonth": "Last month",
+        "last30Days": "Last 30 days",
+        "thisQuarter": "This quarter",
+        "lastQuarter": "Last quarter",
+        "thisYear": "This year",
+        "custom": "Custom"
+      },
+      "granularityLabel": "Granularity",
+      "granularity": {
+        "day": "Day",
+        "week": "Week",
+        "month": "Month",
+        "quarter": "Quarter",
+        "year": "Year"
+      },
+      "viewLabel": "View",
+      "title": "Filters",
+      "includesReplacementParts": "Includes replacement-parts orders",
+      "timeRangeLabel": "Time range",
+      "dimensionLabel": "Dimension",
+      "viewLabelShort": "View"
+    },
+    "kpi": {
+      "sectionLabel": "Sales metrics",
+      "salesAmount": "Sales amount",
+      "orderCount": "Orders",
+      "averageOrderValue": "Average order value",
+      "receivedAmount": "Received for selected orders",
+      "outstandingAmount": "Outstanding",
+      "orderUnit": "orders",
+      "salesAmountHint": "Agreed total · TWD",
+      "orderCountHint": "Effective orders in the selected order-date range",
+      "averageOrderValueHint": "Sales amount ÷ orders · TWD",
+      "receivedAmountHint": "Non-voided payments for selected orders · TWD",
+      "outstandingAmountHint": "Sales amount − non-voided payments; in-flight receipts not deducted · TWD"
+    },
+    "charts": {
+      "trendTitle": "Sales amount and order trend",
+      "trendDescription": "By order date · {range} · {scope} · TWD · includes replacement-parts orders",
+      "trendSalesAria": "Sales amount trend, {range}, currency TWD",
+      "trendOrderCountAria": "Order count trend, {range}",
+      "issuerRankingTitle": "Issuer sales ranking Top 10",
+      "issuerRankingDescription": "By order date · {range} · all operations · TWD",
+      "issuerRankingAria": "Issuer sales ranking, {range}, currency TWD",
+      "productRankingTitle": "Products Top 10",
+      "productRankingDescription": "By order count (effective orders containing the product) · {range} · {scope}",
+      "productRankingAria": "Product order-count ranking, {range}",
+      "regionRankingTitle": "Regions Top 10",
+      "regionRankingDescription": "By city (third-level address snapshot) · {range} · {scope} · TWD",
+      "regionRankingAria": "City sales ranking, {range}, currency TWD",
+      "fulfillmentTitle": "Current fulfillment status",
+      "fulfillmentDescription": "Current status of orders in the filtered range (as of now) · by order count · sales amount TWD",
+      "fulfillmentAria": "Current fulfillment status distribution, by order count",
+      "collectionTitle": "Collection trend",
+      "collectionDescription": "By receipt date · {range} · {scope} · split by origin · TWD",
+      "collectionAria": "Collection trend, by receipt date, {range}, currency TWD",
+      "empty": "No data",
+      "scopeAll": "All operations",
+      "scopeSelf": "Self",
+      "fulfillmentStatus": {
+        "PENDING": "Pending purchase",
+        "PREPARING": "Preparing",
+        "LAND_TRANSIT": "Land transit",
+        "WAREHOUSE_ARRIVED": "Warehouse arrived",
+        "SEA_TRANSIT": "Sea transit",
+        "SIGNED": "Signed"
+      },
+      "salesTrendCaption": "Sales amount · TWD",
+      "orderCountTrendCaption": "Orders · count",
+      "metricToggleLabel": "Metric",
+      "metric": {
+        "orderCount": "By order count",
+        "salesAmount": "By sales",
+        "orderCountLabel": "Orders"
+      },
+      "issuerRankingCountDescription": "By order date · {range} · all operations · order count",
+      "issuerRankingCountAria": "Issuer order-count ranking, {range}",
+      "productRankingAmountDescription": "By product line subtotal (excluding agreed-total adjustment) · {range} · {scope} · TWD",
+      "productRankingAmountAria": "Product sales ranking, {range}, currency TWD",
+      "regionRankingCountDescription": "By city (third-level address snapshot) · {range} · {scope} · order count",
+      "regionRankingCountAria": "City order-count ranking, {range}",
+      "fulfillmentCountDescription": "Current status of orders in the filtered range (as of now) · by order count",
+      "fulfillmentAmountDescription": "Current status of orders in the filtered range (as of now) · by sales amount (TWD)",
+      "fulfillmentAmountAria": "Current fulfillment status distribution, by sales amount, currency TWD"
+    }
+  }
+}

@@ -9,8 +9,8 @@ import { OPERATIONS_REPORT_PERMISSION } from './workbench-access'
  * 分组与叶子都声明准入码：前者约束顶部菜单过滤，后者保留直接 URL 的显式契约。
  *
  * 叶子必须标记 `singleMenu`：路由生成器会把它包进 `layouts/index.vue`，否则页面会
- * 直接挂在根路由上渲染全屏内容，绕过顶部导航、侧边栏与标签栏。包装后侧边栏仍只显示
- * 一个「个人首页」菜单项。
+ * 直接挂在根路由上渲染全屏内容，绕过顶部导航、侧边栏与标签栏。包装后每个叶子仍是
+ * 侧边栏中的一个独立菜单项。
  */
 export const operationsReportWorkbench: RouteRecordMainRaw = {
   meta: {
@@ -25,7 +25,18 @@ export const operationsReportWorkbench: RouteRecordMainRaw = {
       component: () => import('@/views/operations-report/personal-home/index.vue'),
       meta: {
         title: '个人首页',
-        icon: 'qs-operations-report',
+        icon: 'qs-personal-home',
+        auth: OPERATIONS_REPORT_PERMISSION,
+        singleMenu: true,
+      },
+    },
+    {
+      path: '/qs-operations-report/sales-report',
+      name: 'qsOperationsReportSalesReport',
+      component: () => import('@/views/operations-report/sales-report/index.vue'),
+      meta: {
+        title: '销售报表',
+        icon: 'qs-sales-report',
         auth: OPERATIONS_REPORT_PERMISSION,
         singleMenu: true,
       },

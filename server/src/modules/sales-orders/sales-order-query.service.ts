@@ -21,6 +21,7 @@ import { ApiException } from '../../infrastructure/http/api.exception'
 import { DataScopeService, dataScopeFallback, resolveDataScopeActor } from '../access-control/data-scope.service'
 import { resolveBusinessDateParts } from '../sales-performance/sales-performance.logic'
 import { salesOrderScopeWhere } from './sales-order-access'
+import { SALES_ORDER_EFFECTIVE_STATUSES } from './domain/sales-order-effective-statuses'
 import { SALES_RECEIPT_IN_FLIGHT_STATUSES } from './receipts/sales-receipt-status'
 import {
   formatSalesOrderAmountUnits,
@@ -92,11 +93,6 @@ type SalesOrderDetailRow = Prisma.SalesOrderGetPayload<{
 }>
 
 const SALES_ORDER_DOCUMENT_PREVIEW_LIMIT = 3
-const CALENDAR_ORDER_STATUSES = [
-  'CONFIRMED',
-  'PENDING_RECONCILIATION',
-  'COMPLETED',
-] as const satisfies readonly SalesOrderStatus[]
 const SALES_ORDER_LIST_SELECT = {
   id: true,
   orderNo: true,
@@ -847,7 +843,7 @@ export class SalesOrderQueryService {
     const scope = await this.dataScope.resolve(actorUserId)
     const baseWhere: Prisma.SalesOrderWhereInput = {
       currencyCode: 'TWD',
-      orderStatus: { in: [...CALENDAR_ORDER_STATUSES] },
+      orderStatus: { in: [...SALES_ORDER_EFFECTIVE_STATUSES] },
       ...salesOrderScopeWhere(scope, actorUserId),
     }
     const where: Prisma.SalesOrderWhereInput = {
