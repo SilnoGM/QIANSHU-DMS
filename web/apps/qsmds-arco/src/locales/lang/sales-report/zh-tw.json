@@ -81,7 +81,7 @@
       "orderCountTrendCaption": "訂單數 · 單",
       "metricToggleLabel": "統計口徑",
       "metric": {
-        "orderCount": "按單量",
+        "orderCount": "按訂單量",
         "salesAmount": "按銷售額",
         "orderCountLabel": "單量"
       },

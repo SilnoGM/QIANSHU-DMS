@@ -54,6 +54,7 @@ const issuerOptions = ref<SalesReportIssuerOptionsDto | null>(null)
 const overview = ref<SalesReportOverviewDto | null>(null)
 const loading = ref(false)
 const error = ref<string | null>(null)
+const trendMetric = ref<SalesReportRankingMetric>(SALES_REPORT_DEFAULT_METRICS.trend)
 const issuerMetric = ref<SalesReportRankingMetric>(SALES_REPORT_DEFAULT_METRICS.issuer)
 const productMetric = ref<SalesReportRankingMetric>(SALES_REPORT_DEFAULT_METRICS.product)
 const regionMetric = ref<SalesReportRankingMetric>(SALES_REPORT_DEFAULT_METRICS.city)
@@ -127,9 +128,17 @@ const collectionAria = computed(() =>
 
 const trendPoints = computed(() => overview.value?.trend ?? [])
 const salesTrendOption = computed(() =>
-  buildSalesTrendOption(trendPoints.value, overviewGranularity.value))
+  buildSalesTrendOption(
+    trendPoints.value,
+    overviewGranularity.value,
+    trendMetric.value === 'salesAmount' ? 'line' : 'bar',
+  ))
 const orderCountTrendOption = computed(() =>
-  buildOrderCountTrendOption(trendPoints.value, overviewGranularity.value))
+  buildOrderCountTrendOption(
+    trendPoints.value,
+    overviewGranularity.value,
+    trendMetric.value === 'salesAmount' ? 'bar' : 'line',
+  ))
 const trendEmpty = computed(() =>
   !loading.value && (overview.value?.kpis.orderCount ?? 0) === 0)
 
@@ -411,6 +420,7 @@ onBeforeUnmount(() => {
                   </p>
                 </header>
               </div>
+              <SalesReportMetricToggle v-model="trendMetric" />
             </div>
 
             <div class="pt-3 border-t border-border/50 flex gap-2 items-center justify-between">

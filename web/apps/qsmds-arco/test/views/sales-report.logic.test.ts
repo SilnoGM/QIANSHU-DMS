@@ -250,6 +250,7 @@ test('回款趋势按 origin 拆分，只显示有金额的来源并保持固定
 
 test('排行卡默认统计口径与按口径排序符合产品约定', () => {
   assert.deepEqual(SALES_REPORT_DEFAULT_METRICS, {
+    trend: 'salesAmount',
     issuer: 'salesAmount',
     product: 'orderCount',
     city: 'orderCount',
@@ -272,4 +273,18 @@ test('排行卡默认统计口径与按口径排序符合产品约定', () => {
     sortRankingByMetric(items, 'orderCount', 2).map(item => item.name),
     ['丙', '甲'],
   )
+})
+
+test('趋势双口径切换支持销售额柱状与订单数折线', () => {
+  const salesBar = buildSalesTrendOption(trendPoints, 'day', 'bar')
+  const salesSeries = salesBar.series as Array<{ type: string, data: number[] }>
+  assert.equal(salesSeries[0]?.type, 'bar')
+  assert.deepEqual(salesSeries[0]?.data, [100, 200.5])
+  assert.equal((salesBar.xAxis as { boundaryGap: boolean }).boundaryGap, true)
+
+  const countLine = buildOrderCountTrendOption(trendPoints, 'day', 'line')
+  const countSeries = countLine.series as Array<{ type: string, data: number[] }>
+  assert.equal(countSeries[0]?.type, 'line')
+  assert.deepEqual(countSeries[0]?.data, [2, 1])
+  assert.equal((countLine.xAxis as { boundaryGap: boolean }).boundaryGap, false)
 })

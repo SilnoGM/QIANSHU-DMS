@@ -81,7 +81,7 @@
       "orderCountTrendCaption": "Orders · count",
       "metricToggleLabel": "Metric",
       "metric": {
-        "orderCount": "By orders",
+        "orderCount": "By order count",
         "salesAmount": "By sales",
         "orderCountLabel": "Orders"
       },

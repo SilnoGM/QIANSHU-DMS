@@ -5,11 +5,13 @@ export type SalesReportGranularity = 'day' | 'week' | 'month' | 'quarter' | 'yea
 export type SalesReportRankingMetric = 'orderCount' | 'salesAmount'
 export const SALES_REPORT_RANKING_METRICS = ['orderCount', 'salesAmount'] as const satisfies readonly SalesReportRankingMetric[]
 export const SALES_REPORT_DEFAULT_METRICS = {
+  trend: 'salesAmount',
   issuer: 'salesAmount',
   product: 'orderCount',
   city: 'orderCount',
   fulfillment: 'orderCount',
 } as const satisfies Record<string, SalesReportRankingMetric>
+export type SalesReportTrendSeriesType = 'line' | 'bar'
 export type SalesReportPresetKey = 'thisMonth' | 'lastMonth' | 'last30Days' | 'thisQuarter' | 'lastQuarter' | 'thisYear' | 'custom'
 export const ALL_ISSUERS = '__ALL__'
 
@@ -286,7 +288,28 @@ export function sortRankingByMetric<T extends { salesAmount: string, orderCount:
 export function buildSalesTrendOption(
   points: readonly SalesReportTrendPoint[],
   granularity: SalesReportGranularity,
+  seriesType: SalesReportTrendSeriesType = 'line',
 ): QsChartOption {
+  const data = points.map(point => Number(point.salesAmount))
+  const series = seriesType === 'line'
+    ? {
+        name: '销售额',
+        type: 'line' as const,
+        data,
+        symbol: 'circle',
+        symbolSize: 6,
+        showSymbol: points.length <= 31,
+        lineStyle: { width: 2.5 },
+        areaStyle: { opacity: 0.1 },
+        emphasis: { focus: 'series' as const },
+      }
+    : {
+        name: '销售额',
+        type: 'bar' as const,
+        data,
+        barMaxWidth: 22,
+        itemStyle: { borderRadius: [4, 4, 0, 0] },
+      }
   return {
     tooltip: {
       trigger: 'axis',
@@ -301,7 +324,7 @@ export function buildSalesTrendOption(
     grid: AXIS_GRID,
     xAxis: {
       type: 'category',
-      boundaryGap: false,
+      boundaryGap: seriesType === 'bar',
       data: points.map(point => formatBucketAxisLabel(point.bucketStart, granularity)),
       axisLabel: { hideOverlap: true },
     },
@@ -312,24 +335,35 @@ export function buildSalesTrendOption(
         formatter: (value: number) => formatTwdAmount(String(value)),
       },
     },
-    series: [{
-      name: '销售额',
-      type: 'line',
-      data: points.map(point => Number(point.salesAmount)),
-      symbol: 'circle',
-      symbolSize: 6,
-      showSymbol: points.length <= 31,
-      lineStyle: { width: 2.5 },
-      areaStyle: { opacity: 0.1 },
-      emphasis: { focus: 'series' },
-    }],
+    series: [series],
   }
 }
 
 export function buildOrderCountTrendOption(
   points: readonly SalesReportTrendPoint[],
   granularity: SalesReportGranularity,
+  seriesType: SalesReportTrendSeriesType = 'bar',
 ): QsChartOption {
+  const data = points.map(point => point.orderCount)
+  const series = seriesType === 'bar'
+    ? {
+        name: '订单数',
+        type: 'bar' as const,
+        data,
+        barMaxWidth: 22,
+        itemStyle: { borderRadius: [4, 4, 0, 0] },
+      }
+    : {
+        name: '订单数',
+        type: 'line' as const,
+        data,
+        symbol: 'circle',
+        symbolSize: 6,
+        showSymbol: points.length <= 31,
+        lineStyle: { width: 2.5 },
+        areaStyle: { opacity: 0.1 },
+        emphasis: { focus: 'series' as const },
+      }
   return {
     tooltip: {
       trigger: 'axis',
@@ -344,6 +378,7 @@ export function buildOrderCountTrendOption(
     grid: AXIS_GRID,
     xAxis: {
       type: 'category',
+      boundaryGap: seriesType === 'bar',
       data: points.map(point => formatBucketAxisLabel(point.bucketStart, granularity)),
       axisLabel: { hideOverlap: true },
     },
@@ -356,13 +391,7 @@ export function buildOrderCountTrendOption(
         formatter: (value: number) => String(value),
       },
     },
-    series: [{
-      name: '订单数',
-      type: 'bar',
-      data: points.map(point => point.orderCount),
-      barMaxWidth: 22,
-      itemStyle: { borderRadius: [4, 4, 0, 0] },
-    }],
+    series: [series],
   }
 }
 
