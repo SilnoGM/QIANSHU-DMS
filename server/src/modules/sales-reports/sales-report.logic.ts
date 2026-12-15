@@ -10,7 +10,7 @@ import {
 
 export const SALES_REPORT_CURRENCY_CODE = 'TWD' as const
 export const SALES_REPORT_TIME_ZONE = 'Asia/Shanghai' as const
-export const SALES_REPORT_GRANULARITY_VALUES = ['day', 'week', 'month'] as const
+export const SALES_REPORT_GRANULARITY_VALUES = ['day', 'month', 'year'] as const
 export type SalesReportGranularity = (typeof SALES_REPORT_GRANULARITY_VALUES)[number]
 export const SALES_REPORT_RANKING_LIMIT = 10
 export const SALES_REPORT_FULFILLMENT_STATUSES = [
@@ -162,17 +162,20 @@ function addDays(date: Date, days: number): Date {
   ))
 }
 
-function mondayOf(date: Date): Date {
-  const offset = (date.getUTCDay() + 6) % 7
-  return addDays(date, -offset)
-}
-
 function monthStartOf(date: Date): Date {
   return new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), 1))
 }
 
 function monthEndOf(date: Date): Date {
   return new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 0))
+}
+
+function yearStartOf(date: Date): Date {
+  return new Date(Date.UTC(date.getUTCFullYear(), 0, 1))
+}
+
+function yearEndOf(date: Date): Date {
+  return new Date(Date.UTC(date.getUTCFullYear(), 11, 31))
 }
 
 export function resolveSalesReportDateRange(
@@ -193,8 +196,8 @@ export function bucketKeyForDate(
 ): string {
   const date = parseDateOnly(dateKey)
   if (granularity === 'day') return dateKey
-  if (granularity === 'week') return formatDateKey(mondayOf(date))
-  return formatDateKey(monthStartOf(date))
+  if (granularity === 'month') return formatDateKey(monthStartOf(date))
+  return formatDateKey(yearStartOf(date))
 }
 
 export function enumerateSalesReportBuckets(
@@ -210,9 +213,9 @@ export function enumerateSalesReportBuckets(
     const canonicalStart = parseDateOnly(key)
     const canonicalEnd = granularity === 'day'
       ? canonicalStart
-      : granularity === 'week'
-        ? addDays(canonicalStart, 6)
-        : monthEndOf(canonicalStart)
+      : granularity === 'month'
+        ? monthEndOf(canonicalStart)
+        : yearEndOf(canonicalStart)
     buckets.push({
       key,
       bucketStart: formatDateKey(canonicalStart < startDate ? startDate : canonicalStart),

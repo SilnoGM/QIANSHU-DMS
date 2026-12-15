@@ -26,22 +26,21 @@ describe('sales report date range and buckets', () => {
       .toThrow(SalesReportValidationError)
   })
 
-  it('enumerates clipped day, week and month buckets in range order', () => {
+  it('enumerates clipped day, month and year buckets in range order', () => {
     expect(enumerateSalesReportBuckets('2026-12-01', '2026-12-03', 'day')).toEqual([
       { key: '2026-12-01', bucketStart: '2026-12-01', bucketEnd: '2026-12-01' },
       { key: '2026-12-02', bucketStart: '2026-12-02', bucketEnd: '2026-12-02' },
       { key: '2026-12-03', bucketStart: '2026-12-03', bucketEnd: '2026-12-03' },
     ])
 
-    // 2026-12-01 是周二；首周从查询起点裁剪到周日，次周为完整自然周。
-    expect(enumerateSalesReportBuckets('2026-12-01', '2026-12-13', 'week')).toEqual([
-      { key: '2026-11-30', bucketStart: '2026-12-01', bucketEnd: '2026-12-06' },
-      { key: '2026-12-07', bucketStart: '2026-12-07', bucketEnd: '2026-12-13' },
-    ])
-
     expect(enumerateSalesReportBuckets('2026-11-15', '2026-12-10', 'month')).toEqual([
       { key: '2026-11-01', bucketStart: '2026-11-15', bucketEnd: '2026-11-30' },
       { key: '2026-12-01', bucketStart: '2026-12-01', bucketEnd: '2026-12-10' },
+    ])
+
+    expect(enumerateSalesReportBuckets('2025-11-15', '2026-12-10', 'year')).toEqual([
+      { key: '2025-01-01', bucketStart: '2025-11-15', bucketEnd: '2025-12-31' },
+      { key: '2026-01-01', bucketStart: '2026-01-01', bucketEnd: '2026-12-10' },
     ])
   })
 
@@ -54,27 +53,27 @@ describe('sales report date range and buckets', () => {
 
 describe('sales report aggregation helpers', () => {
   it('fills every trend bucket and aggregates order amounts and counts', () => {
-    const buckets = enumerateSalesReportBuckets('2026-12-01', '2026-12-08', 'week')
+    const buckets = enumerateSalesReportBuckets('2026-11-15', '2026-12-10', 'month')
     const points = buildSalesTrendPoints(
       buckets,
       [
-        { dateKey: '2026-12-01', salesAmount: '100.50', orderCount: 1 },
-        { dateKey: '2026-12-06', salesAmount: '200.00', orderCount: 2 },
+        { dateKey: '2026-11-15', salesAmount: '100.50', orderCount: 1 },
+        { dateKey: '2026-11-30', salesAmount: '200.00', orderCount: 2 },
         { dateKey: '2026-12-08', salesAmount: '50.25', orderCount: 1 },
       ],
-      'week',
+      'month',
     )
 
     expect(points).toEqual([
       {
-        bucketStart: '2026-12-01',
-        bucketEnd: '2026-12-06',
+        bucketStart: '2026-11-15',
+        bucketEnd: '2026-11-30',
         salesAmount: '300.50',
         orderCount: 3,
       },
       {
-        bucketStart: '2026-12-07',
-        bucketEnd: '2026-12-08',
+        bucketStart: '2026-12-01',
+        bucketEnd: '2026-12-10',
         salesAmount: '50.25',
         orderCount: 1,
       },

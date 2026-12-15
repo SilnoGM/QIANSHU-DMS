@@ -137537,8 +137537,8 @@
               "type": "string",
               "enum": [
                 "day",
-                "week",
-                "month"
+                "month",
+                "year"
               ]
             }
           },
@@ -173551,8 +173551,8 @@
             "type": "string",
             "enum": [
               "day",
-              "week",
-              "month"
+              "month",
+              "year"
             ]
           },
           "viewScope": {
