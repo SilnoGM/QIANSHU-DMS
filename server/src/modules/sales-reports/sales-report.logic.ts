@@ -90,11 +90,13 @@ export interface SalesProductRankingGroup {
   readonly salesOrderId: string
   readonly productId: string | null
   readonly productNameSnapshot: string
+  readonly salesAmount: string
 }
 
 export interface SalesProductRankingItem {
   readonly productId: string | null
   readonly productName: string
+  readonly salesAmount: string
   readonly orderCount: number
 }
 
@@ -365,6 +367,24 @@ function compareAmountUnits(left: bigint, right: bigint): number {
   return left > right ? -1 : 1
 }
 
+function selectUnionTop<T>(
+  entries: readonly T[],
+  keyOf: (entry: T) => string,
+  compareSales: (left: T, right: T) => number,
+  compareCount: (left: T, right: T) => number,
+  compareDefault: (left: T, right: T) => number,
+  limit: number,
+): T[] {
+  const selected = new Map<string, T>()
+  for (const item of [...entries].sort(compareSales).slice(0, limit)) {
+    selected.set(keyOf(item), item)
+  }
+  for (const item of [...entries].sort(compareCount).slice(0, limit)) {
+    selected.set(keyOf(item), item)
+  }
+  return [...selected.values()].sort(compareDefault)
+}
+
 export function buildIssuerRanking(
   groups: readonly SalesIssuerRankingGroup[],
   names: ReadonlyMap<string, string>,
@@ -377,25 +397,38 @@ export function buildIssuerRanking(
     entry.orderCount += group.orderCount
     merged.set(group.issuerUserId, entry)
   }
-  return [...merged.entries()]
-    .map(([userId, entry]) => ({
-      userId,
-      displayName: names.get(userId) ?? '未知用户',
-      salesAmount: formatSalesOrderAmountUnits(entry.units),
-      orderCount: entry.orderCount,
-      units: entry.units,
-    }))
-    .sort((left, right) =>
-      compareAmountUnits(left.units, right.units)
-      || right.orderCount - left.orderCount
-      || left.displayName.localeCompare(right.displayName))
-    .slice(0, limit)
-    .map(({ userId, displayName, salesAmount, orderCount }) => ({
-      userId,
-      displayName,
-      salesAmount,
-      orderCount,
-    }))
+  const rows = [...merged.entries()].map(([userId, entry]) => ({
+    userId,
+    displayName: names.get(userId) ?? '未知用户',
+    salesAmount: formatSalesOrderAmountUnits(entry.units),
+    orderCount: entry.orderCount,
+    salesUnits: entry.units,
+  }))
+  const compareSales = (
+    left: (typeof rows)[number],
+    right: (typeof rows)[number],
+  ): number => compareAmountUnits(left.salesUnits, right.salesUnits)
+    || right.orderCount - left.orderCount
+    || left.displayName.localeCompare(right.displayName)
+  const compareCount = (
+    left: (typeof rows)[number],
+    right: (typeof rows)[number],
+  ): number => right.orderCount - left.orderCount
+    || compareAmountUnits(left.salesUnits, right.salesUnits)
+    || left.displayName.localeCompare(right.displayName)
+  return selectUnionTop(
+    rows,
+    row => row.userId,
+    compareSales,
+    compareCount,
+    compareSales,
+    limit,
+  ).map(({ userId, displayName, salesAmount, orderCount }) => ({
+    userId,
+    displayName,
+    salesAmount,
+    orderCount,
+  }))
 }
 
 export function buildProductRanking(
@@ -407,6 +440,7 @@ export function buildProductRanking(
     orderIds: Set<string>
     nameCounts: Map<string, number>
     fallbackName: string
+    salesUnits: bigint
   }>()
   for (const group of groups) {
     const productName = group.productNameSnapshot.trim() || '未命名产品'
@@ -420,32 +454,57 @@ export function buildProductRanking(
         orderIds: new Set(),
         nameCounts: new Map(),
         fallbackName: productName,
+        salesUnits: 0n,
       }
       merged.set(key, entry)
     }
     entry.orderIds.add(group.salesOrderId)
     entry.nameCounts.set(productName, (entry.nameCounts.get(productName) ?? 0) + 1)
+    entry.salesUnits += parseSalesOrderAmountUnits(group.salesAmount)
   }
-  return [...merged.values()]
-    .map((entry) => {
-      let productName = entry.fallbackName
-      let bestCount = -1
-      for (const [name, count] of entry.nameCounts) {
-        if (count > bestCount || (count === bestCount && name.localeCompare(productName) < 0)) {
-          productName = name
-          bestCount = count
-        }
+  const rows = [...merged.entries()].map(([key, entry]) => {
+    let productName = entry.fallbackName
+    let bestCount = -1
+    for (const [name, count] of entry.nameCounts) {
+      if (count > bestCount || (count === bestCount && name.localeCompare(productName) < 0)) {
+        productName = name
+        bestCount = count
       }
-      return {
-        productId: entry.productId,
-        productName,
-        orderCount: entry.orderIds.size,
-      }
-    })
-    .sort((left, right) =>
-      right.orderCount - left.orderCount
-      || left.productName.localeCompare(right.productName))
-    .slice(0, limit)
+    }
+    return {
+      key,
+      productId: entry.productId,
+      productName,
+      salesAmount: formatSalesOrderAmountUnits(entry.salesUnits),
+      orderCount: entry.orderIds.size,
+      salesUnits: entry.salesUnits,
+    }
+  })
+  const compareSales = (
+    left: (typeof rows)[number],
+    right: (typeof rows)[number],
+  ): number => compareAmountUnits(left.salesUnits, right.salesUnits)
+    || right.orderCount - left.orderCount
+    || left.productName.localeCompare(right.productName)
+  const compareCount = (
+    left: (typeof rows)[number],
+    right: (typeof rows)[number],
+  ): number => right.orderCount - left.orderCount
+    || compareAmountUnits(left.salesUnits, right.salesUnits)
+    || left.productName.localeCompare(right.productName)
+  return selectUnionTop(
+    rows,
+    row => row.key,
+    compareSales,
+    compareCount,
+    compareCount,
+    limit,
+  ).map(({ productId, productName, salesAmount, orderCount }) => ({
+    productId,
+    productName,
+    salesAmount,
+    orderCount,
+  }))
 }
 
 export function buildCityRanking(
@@ -460,23 +519,36 @@ export function buildCityRanking(
     entry.orderCount += group.orderCount
     merged.set(regionName, entry)
   }
-  return [...merged.entries()]
-    .map(([regionName, entry]) => ({
-      regionName,
-      salesAmount: formatSalesOrderAmountUnits(entry.units),
-      orderCount: entry.orderCount,
-      units: entry.units,
-    }))
-    .sort((left, right) =>
-      compareAmountUnits(left.units, right.units)
-      || right.orderCount - left.orderCount
-      || left.regionName.localeCompare(right.regionName))
-    .slice(0, limit)
-    .map(({ regionName, salesAmount, orderCount }) => ({
-      regionName,
-      salesAmount,
-      orderCount,
-    }))
+  const rows = [...merged.entries()].map(([regionName, entry]) => ({
+    regionName,
+    salesAmount: formatSalesOrderAmountUnits(entry.units),
+    orderCount: entry.orderCount,
+    salesUnits: entry.units,
+  }))
+  const compareSales = (
+    left: (typeof rows)[number],
+    right: (typeof rows)[number],
+  ): number => compareAmountUnits(left.salesUnits, right.salesUnits)
+    || right.orderCount - left.orderCount
+    || left.regionName.localeCompare(right.regionName)
+  const compareCount = (
+    left: (typeof rows)[number],
+    right: (typeof rows)[number],
+  ): number => right.orderCount - left.orderCount
+    || compareAmountUnits(left.salesUnits, right.salesUnits)
+    || left.regionName.localeCompare(right.regionName)
+  return selectUnionTop(
+    rows,
+    row => row.regionName,
+    compareSales,
+    compareCount,
+    compareSales,
+    limit,
+  ).map(({ regionName, salesAmount, orderCount }) => ({
+    regionName,
+    salesAmount,
+    orderCount,
+  }))
 }
 
 export function buildFulfillmentDistribution(

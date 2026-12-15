@@ -218,6 +218,7 @@ export class SalesReportQueryService {
           removedAt: null,
           salesOrder: { is: orderPeriodWhere },
         },
+        _sum: { lineTotalAmount: true },
         _count: { _all: true },
       }),
       this.prisma.salesOrder.groupBy({
@@ -306,6 +307,7 @@ export class SalesReportQueryService {
           salesOrderId: group.salesOrderId,
           productId: group.productId,
           productNameSnapshot: group.productNameSnapshot,
+          salesAmount: decimalToAmount(group._sum.lineTotalAmount),
         })),
       ),
       cityRanking: buildCityRanking(

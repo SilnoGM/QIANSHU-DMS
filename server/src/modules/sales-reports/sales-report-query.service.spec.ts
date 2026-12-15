@@ -123,16 +123,19 @@ function mockOverviewDefaults(
       salesOrderId: 'order-1',
       productId: PRODUCT_ID,
       productNameSnapshot: '城市旅行收纳包',
+      _sum: { lineTotalAmount: decimal('100.00') },
     },
     {
       salesOrderId: 'order-2',
       productId: PRODUCT_ID,
       productNameSnapshot: '城市旅行收纳包',
+      _sum: { lineTotalAmount: decimal('200.00') },
     },
     {
       salesOrderId: 'order-1',
       productId: null,
       productNameSnapshot: '定制礼盒',
+      _sum: { lineTotalAmount: decimal('50.00') },
     },
   ])
   prisma.user.findMany.mockResolvedValue([
@@ -197,11 +200,13 @@ describe('SalesReportQueryService overview', () => {
       {
         productId: PRODUCT_ID,
         productName: '城市旅行收纳包',
+        salesAmount: '300.00',
         orderCount: 2,
       },
       {
         productId: null,
         productName: '定制礼盒',
+        salesAmount: '50.00',
         orderCount: 1,
       },
     ])

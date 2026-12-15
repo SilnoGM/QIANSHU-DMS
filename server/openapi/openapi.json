@@ -173706,6 +173706,10 @@
           "productName": {
             "type": "string"
           },
+          "salesAmount": {
+            "type": "string",
+            "description": "产品行小计合计，不含订单约定总价调整。"
+          },
           "orderCount": {
             "type": "integer",
             "minimum": 0,
@@ -173715,6 +173719,7 @@
         "required": [
           "productId",
           "productName",
+          "salesAmount",
           "orderCount"
         ]
       },
@@ -173824,19 +173829,21 @@
             }
           },
           "issuerRanking": {
+            "description": "按销售额与按单量各自 Top 10 的并集；前端按所选口径排序截取 Top 10。",
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/SalesReportIssuerRankingItemDto"
             }
           },
           "productRanking": {
+            "description": "按销售额与按单量各自 Top 10 的并集；前端按所选口径排序截取 Top 10。",
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/SalesReportProductRankingItemDto"
             }
           },
           "cityRanking": {
-            "description": "按第三级城市地址快照聚合的地区销售 Top 10。",
+            "description": "按第三级城市地址快照聚合；按销售额与按单量各自 Top 10 的并集，前端按所选口径排序截取 Top 10。",
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/SalesReportRegionRankingItemDto"

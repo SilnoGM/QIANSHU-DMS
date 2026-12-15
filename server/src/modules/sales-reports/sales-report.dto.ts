@@ -123,6 +123,9 @@ export class SalesReportProductRankingItemDto {
   @ApiProperty({ type: 'string' })
   readonly productName!: string
 
+  @ApiProperty({ type: 'string', description: '产品行小计合计，不含订单约定总价调整。' })
+  readonly salesAmount!: string
+
   @ApiProperty({ type: 'integer', minimum: 0, description: '单量：包含该产品的有效订单数，同一订单多行只计一次。' })
   readonly orderCount!: number
 }
@@ -182,13 +185,13 @@ export class SalesReportOverviewDto {
   @ApiProperty({ type: () => [SalesReportTrendPointDto] })
   readonly trend!: SalesReportTrendPointDto[]
 
-  @ApiProperty({ type: () => [SalesReportIssuerRankingItemDto] })
+  @ApiProperty({ type: () => [SalesReportIssuerRankingItemDto], description: '按销售额与按单量各自 Top 10 的并集；前端按所选口径排序截取 Top 10。' })
   readonly issuerRanking!: SalesReportIssuerRankingItemDto[]
 
-  @ApiProperty({ type: () => [SalesReportProductRankingItemDto] })
+  @ApiProperty({ type: () => [SalesReportProductRankingItemDto], description: '按销售额与按单量各自 Top 10 的并集；前端按所选口径排序截取 Top 10。' })
   readonly productRanking!: SalesReportProductRankingItemDto[]
 
-  @ApiProperty({ type: () => [SalesReportRegionRankingItemDto], description: '按第三级城市地址快照聚合的地区销售 Top 10。' })
+  @ApiProperty({ type: () => [SalesReportRegionRankingItemDto], description: '按第三级城市地址快照聚合；按销售额与按单量各自 Top 10 的并集，前端按所选口径排序截取 Top 10。' })
   readonly cityRanking!: SalesReportRegionRankingItemDto[]
 
   @ApiProperty({ type: () => [SalesReportFulfillmentStatusItemDto] })

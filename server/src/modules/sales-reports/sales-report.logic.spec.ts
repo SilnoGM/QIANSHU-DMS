@@ -137,21 +137,31 @@ describe('sales report aggregation helpers', () => {
     expect(averageOrderValue('0.00', 0)).toBeNull()
   })
 
-  it('ranks products by distinct order count, merging catalog snapshots and custom names', () => {
+  it('ranks products by distinct order count and keeps sales amount for metric switching', () => {
     const ranking = buildProductRanking([
-      { salesOrderId: 'order-1', productId: 'p1', productNameSnapshot: '旧名' },
-      { salesOrderId: 'order-2', productId: 'p1', productNameSnapshot: '新名' },
-      { salesOrderId: 'order-2', productId: 'p1', productNameSnapshot: '新名' },
-      { salesOrderId: 'order-1', productId: null, productNameSnapshot: '定制礼盒' },
-      { salesOrderId: 'order-1', productId: 'p2', productNameSnapshot: '产品二' },
-      { salesOrderId: 'order-2', productId: 'p2', productNameSnapshot: '产品二' },
-      { salesOrderId: 'order-3', productId: 'p2', productNameSnapshot: '产品二' },
+      { salesOrderId: 'order-1', productId: 'p1', productNameSnapshot: '旧名', salesAmount: '100.00' },
+      { salesOrderId: 'order-2', productId: 'p1', productNameSnapshot: '新名', salesAmount: '100.00' },
+      { salesOrderId: 'order-2', productId: 'p1', productNameSnapshot: '新名', salesAmount: '50.00' },
+      { salesOrderId: 'order-1', productId: null, productNameSnapshot: '定制礼盒', salesAmount: '150.00' },
+      { salesOrderId: 'order-1', productId: 'p2', productNameSnapshot: '产品二', salesAmount: '100.00' },
+      { salesOrderId: 'order-2', productId: 'p2', productNameSnapshot: '产品二', salesAmount: '100.00' },
+      { salesOrderId: 'order-3', productId: 'p2', productNameSnapshot: '产品二', salesAmount: '100.00' },
     ], 10)
 
     expect(ranking).toEqual([
-      { productId: 'p2', productName: '产品二', orderCount: 3 },
-      { productId: 'p1', productName: '新名', orderCount: 2 },
-      { productId: null, productName: '定制礼盒', orderCount: 1 },
+      { productId: 'p2', productName: '产品二', salesAmount: '300.00', orderCount: 3 },
+      { productId: 'p1', productName: '新名', salesAmount: '250.00', orderCount: 2 },
+      { productId: null, productName: '定制礼盒', salesAmount: '150.00', orderCount: 1 },
+    ])
+
+    const union = buildProductRanking([
+      { salesOrderId: 'order-1', productId: 'p1', productNameSnapshot: '高频低价', salesAmount: '10.00' },
+      { salesOrderId: 'order-2', productId: 'p1', productNameSnapshot: '高频低价', salesAmount: '10.00' },
+      { salesOrderId: 'order-3', productId: 'p2', productNameSnapshot: '低频高价', salesAmount: '1000.00' },
+    ], 1)
+    expect(union).toEqual([
+      { productId: 'p1', productName: '高频低价', salesAmount: '20.00', orderCount: 2 },
+      { productId: 'p2', productName: '低频高价', salesAmount: '1000.00', orderCount: 1 },
     ])
   })
 
