@@ -1,0 +1,486 @@
+import type {
+  SalesOrderFulfillmentStatus,
+  SalesOrderPaymentOrigin,
+} from '../../generated/prisma/enums'
+import { Prisma } from '../../generated/prisma/client'
+import {
+  formatSalesOrderAmountUnits,
+  parseSalesOrderAmountUnits,
+} from '../sales-orders/domain/sales-order-decimal'
+
+export const SALES_REPORT_CURRENCY_CODE = 'TWD' as const
+export const SALES_REPORT_TIME_ZONE = 'Asia/Shanghai' as const
+export const SALES_REPORT_GRANULARITY_VALUES = ['day', 'week', 'month'] as const
+export type SalesReportGranularity = (typeof SALES_REPORT_GRANULARITY_VALUES)[number]
+export const SALES_REPORT_RANKING_LIMIT = 10
+export const SALES_REPORT_FULFILLMENT_STATUSES = [
+  'PENDING',
+  'PREPARING',
+  'LAND_TRANSIT',
+  'WAREHOUSE_ARRIVED',
+  'SEA_TRANSIT',
+  'SIGNED',
+] as const satisfies readonly SalesOrderFulfillmentStatus[]
+
+export class SalesReportValidationError extends Error {
+  constructor(message: string) {
+    super(message)
+    this.name = 'SalesReportValidationError'
+  }
+}
+
+export interface SalesReportDateRange {
+  readonly dateFrom: string
+  readonly dateTo: string
+  readonly startDate: Date
+  readonly endDate: Date
+}
+
+export interface SalesReportBucket {
+  /** 规范桶键：日=当天、周=周一、月=当月 1 日，用于把日聚合归入同一桶。 */
+  readonly key: string
+  /** 对外展示的桶起止日；首尾桶按查询范围裁剪。 */
+  readonly bucketStart: string
+  readonly bucketEnd: string
+}
+
+export interface SalesTrendDayInput {
+  readonly dateKey: string
+  readonly salesAmount: string
+  readonly orderCount: number
+}
+
+export interface SalesTrendPoint {
+  readonly bucketStart: string
+  readonly bucketEnd: string
+  readonly salesAmount: string
+  readonly orderCount: number
+}
+
+export interface SalesCollectionPaymentInput {
+  readonly receivedAt: Date
+  readonly amount: string
+  readonly origin: SalesOrderPaymentOrigin
+}
+
+export interface SalesCollectionTrendPoint {
+  readonly bucketStart: string
+  readonly bucketEnd: string
+  readonly reviewedAmount: string
+  readonly legacyAmount: string
+  readonly codSettlementAmount: string
+  readonly seaExpressCodSettlementAmount: string
+  readonly totalAmount: string
+}
+
+export interface SalesIssuerRankingGroup {
+  readonly issuerUserId: string
+  readonly salesAmount: string
+  readonly orderCount: number
+}
+
+export interface SalesIssuerRankingItem {
+  readonly userId: string
+  readonly displayName: string
+  readonly salesAmount: string
+  readonly orderCount: number
+}
+
+export interface SalesProductRankingGroup {
+  readonly productId: string | null
+  readonly productNameSnapshot: string
+  readonly salesAmount: string
+  readonly quantity: number
+}
+
+export interface SalesProductRankingItem {
+  readonly productId: string | null
+  readonly productName: string
+  readonly salesAmount: string
+  readonly quantity: number
+}
+
+export interface SalesRegionRankingGroup {
+  readonly regionName: string
+  readonly salesAmount: string
+  readonly orderCount: number
+}
+
+export interface SalesRegionRankingItem {
+  readonly regionName: string
+  readonly salesAmount: string
+  readonly orderCount: number
+}
+
+export interface SalesFulfillmentGroup {
+  readonly status: SalesOrderFulfillmentStatus
+  readonly salesAmount: string
+  readonly orderCount: number
+}
+
+export interface SalesFulfillmentDistributionItem {
+  readonly status: SalesOrderFulfillmentStatus
+  readonly salesAmount: string
+  readonly orderCount: number
+}
+
+const SHANGHAI_DATE_FORMATTER = new Intl.DateTimeFormat('en-US', {
+  timeZone: SALES_REPORT_TIME_ZONE,
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+})
+
+const DATE_ONLY_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/u
+
+function parseDateOnly(value: string): Date {
+  const match = value.match(DATE_ONLY_PATTERN)
+  if (match === null) {
+    throw new SalesReportValidationError('日期格式无效')
+  }
+  const year = Number(match[1])
+  const month = Number(match[2])
+  const day = Number(match[3])
+  const parsed = new Date(Date.UTC(year, month - 1, day))
+  if (
+    parsed.getUTCFullYear() !== year
+    || parsed.getUTCMonth() + 1 !== month
+    || parsed.getUTCDate() !== day
+  ) {
+    throw new SalesReportValidationError('日期无效')
+  }
+  return parsed
+}
+
+function formatDateKey(date: Date): string {
+  return date.toISOString().slice(0, 10)
+}
+
+function addDays(date: Date, days: number): Date {
+  return new Date(Date.UTC(
+    date.getUTCFullYear(),
+    date.getUTCMonth(),
+    date.getUTCDate() + days,
+  ))
+}
+
+function mondayOf(date: Date): Date {
+  const offset = (date.getUTCDay() + 6) % 7
+  return addDays(date, -offset)
+}
+
+function monthStartOf(date: Date): Date {
+  return new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), 1))
+}
+
+function monthEndOf(date: Date): Date {
+  return new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 0))
+}
+
+export function resolveSalesReportDateRange(
+  dateFrom: string,
+  dateTo: string,
+): SalesReportDateRange {
+  const startDate = parseDateOnly(dateFrom)
+  const endDate = parseDateOnly(dateTo)
+  if (startDate.getTime() > endDate.getTime()) {
+    throw new SalesReportValidationError('开始日期不能晚于结束日期')
+  }
+  return { dateFrom, dateTo, startDate, endDate }
+}
+
+export function bucketKeyForDate(
+  dateKey: string,
+  granularity: SalesReportGranularity,
+): string {
+  const date = parseDateOnly(dateKey)
+  if (granularity === 'day') return dateKey
+  if (granularity === 'week') return formatDateKey(mondayOf(date))
+  return formatDateKey(monthStartOf(date))
+}
+
+export function enumerateSalesReportBuckets(
+  dateFrom: string,
+  dateTo: string,
+  granularity: SalesReportGranularity,
+): SalesReportBucket[] {
+  const { startDate, endDate } = resolveSalesReportDateRange(dateFrom, dateTo)
+  const buckets: SalesReportBucket[] = []
+  let cursor = startDate
+  while (cursor.getTime() <= endDate.getTime()) {
+    const key = bucketKeyForDate(formatDateKey(cursor), granularity)
+    const canonicalStart = parseDateOnly(key)
+    const canonicalEnd = granularity === 'day'
+      ? canonicalStart
+      : granularity === 'week'
+        ? addDays(canonicalStart, 6)
+        : monthEndOf(canonicalStart)
+    buckets.push({
+      key,
+      bucketStart: formatDateKey(canonicalStart < startDate ? startDate : canonicalStart),
+      bucketEnd: formatDateKey(canonicalEnd > endDate ? endDate : canonicalEnd),
+    })
+    cursor = addDays(canonicalEnd, 1)
+  }
+  return buckets
+}
+
+export function buildSalesTrendPoints(
+  buckets: readonly SalesReportBucket[],
+  days: readonly SalesTrendDayInput[],
+  granularity: SalesReportGranularity,
+): SalesTrendPoint[] {
+  const totals = new Map(buckets.map(bucket => [
+    bucket.key,
+    { salesUnits: 0n, orderCount: 0 },
+  ]))
+  for (const day of days) {
+    const entry = totals.get(bucketKeyForDate(day.dateKey, granularity))
+    if (entry === undefined) continue
+    entry.salesUnits += parseSalesOrderAmountUnits(day.salesAmount)
+    entry.orderCount += day.orderCount
+  }
+  return buckets.map((bucket) => {
+    const entry = totals.get(bucket.key)!
+    return {
+      bucketStart: bucket.bucketStart,
+      bucketEnd: bucket.bucketEnd,
+      salesAmount: formatSalesOrderAmountUnits(entry.salesUnits),
+      orderCount: entry.orderCount,
+    }
+  })
+}
+
+const ORIGIN_ACCUMULATOR_KEY = {
+  REVIEWED: 'reviewedUnits',
+  LEGACY: 'legacyUnits',
+  COD_SETTLEMENT: 'codSettlementUnits',
+  SEA_EXPRESS_COD_SETTLEMENT: 'seaExpressCodSettlementUnits',
+} as const satisfies Record<SalesOrderPaymentOrigin, string>
+
+type OriginAccumulatorKey = (typeof ORIGIN_ACCUMULATOR_KEY)[SalesOrderPaymentOrigin]
+
+interface CollectionAccumulator {
+  reviewedUnits: bigint
+  legacyUnits: bigint
+  codSettlementUnits: bigint
+  seaExpressCodSettlementUnits: bigint
+}
+
+export function formatShanghaiDateKey(date: Date): string {
+  const parts = SHANGHAI_DATE_FORMATTER.formatToParts(date)
+  const read = (type: Intl.DateTimeFormatPartTypes): string =>
+    parts.find(part => part.type === type)?.value ?? ''
+  return `${read('year')}-${read('month')}-${read('day')}`
+}
+
+export function buildCollectionTrendPoints(
+  buckets: readonly SalesReportBucket[],
+  payments: readonly SalesCollectionPaymentInput[],
+  granularity: SalesReportGranularity,
+): SalesCollectionTrendPoint[] {
+  const totals = new Map<string, CollectionAccumulator>(
+    buckets.map(bucket => [
+      bucket.key,
+      {
+        reviewedUnits: 0n,
+        legacyUnits: 0n,
+        codSettlementUnits: 0n,
+        seaExpressCodSettlementUnits: 0n,
+      },
+    ]),
+  )
+  for (const payment of payments) {
+    const bucketKey = bucketKeyForDate(
+      formatShanghaiDateKey(payment.receivedAt),
+      granularity,
+    )
+    const entry = totals.get(bucketKey)
+    if (entry === undefined) continue
+    const field: OriginAccumulatorKey = ORIGIN_ACCUMULATOR_KEY[payment.origin]
+    entry[field] += parseSalesOrderAmountUnits(payment.amount)
+  }
+  return buckets.map((bucket) => {
+    const entry = totals.get(bucket.key)!
+    const totalUnits = entry.reviewedUnits
+      + entry.legacyUnits
+      + entry.codSettlementUnits
+      + entry.seaExpressCodSettlementUnits
+    return {
+      bucketStart: bucket.bucketStart,
+      bucketEnd: bucket.bucketEnd,
+      reviewedAmount: formatSalesOrderAmountUnits(entry.reviewedUnits),
+      legacyAmount: formatSalesOrderAmountUnits(entry.legacyUnits),
+      codSettlementAmount: formatSalesOrderAmountUnits(entry.codSettlementUnits),
+      seaExpressCodSettlementAmount: formatSalesOrderAmountUnits(entry.seaExpressCodSettlementUnits),
+      totalAmount: formatSalesOrderAmountUnits(totalUnits),
+    }
+  })
+}
+
+export function resolveShanghaiReportRangeUtc(
+  dateFrom: string,
+  dateTo: string,
+): { start: Date; endExclusive: Date } {
+  const range = resolveSalesReportDateRange(dateFrom, dateTo)
+  const nextDate = formatDateKey(addDays(range.endDate, 1))
+  return {
+    start: new Date(`${range.dateFrom}T00:00:00.000+08:00`),
+    endExclusive: new Date(`${nextDate}T00:00:00.000+08:00`),
+  }
+}
+
+export function averageOrderValue(
+  salesAmount: string,
+  orderCount: number,
+): string | null {
+  if (orderCount <= 0) return null
+  return new Prisma.Decimal(salesAmount).div(orderCount).toFixed(2)
+}
+
+function compareAmountUnits(left: bigint, right: bigint): number {
+  if (left === right) return 0
+  return left > right ? -1 : 1
+}
+
+export function buildIssuerRanking(
+  groups: readonly SalesIssuerRankingGroup[],
+  names: ReadonlyMap<string, string>,
+  limit: number = SALES_REPORT_RANKING_LIMIT,
+): SalesIssuerRankingItem[] {
+  const merged = new Map<string, { units: bigint; orderCount: number }>()
+  for (const group of groups) {
+    const entry = merged.get(group.issuerUserId) ?? { units: 0n, orderCount: 0 }
+    entry.units += parseSalesOrderAmountUnits(group.salesAmount)
+    entry.orderCount += group.orderCount
+    merged.set(group.issuerUserId, entry)
+  }
+  return [...merged.entries()]
+    .map(([userId, entry]) => ({
+      userId,
+      displayName: names.get(userId) ?? '未知用户',
+      salesAmount: formatSalesOrderAmountUnits(entry.units),
+      orderCount: entry.orderCount,
+      units: entry.units,
+    }))
+    .sort((left, right) =>
+      compareAmountUnits(left.units, right.units)
+      || right.orderCount - left.orderCount
+      || left.displayName.localeCompare(right.displayName))
+    .slice(0, limit)
+    .map(({ userId, displayName, salesAmount, orderCount }) => ({
+      userId,
+      displayName,
+      salesAmount,
+      orderCount,
+    }))
+}
+
+export function buildProductRanking(
+  groups: readonly SalesProductRankingGroup[],
+  limit: number = SALES_REPORT_RANKING_LIMIT,
+): SalesProductRankingItem[] {
+  const merged = new Map<string, {
+    productId: string | null
+    productName: string
+    units: bigint
+    nameUnits: bigint
+    quantity: number
+  }>()
+  for (const group of groups) {
+    const productName = group.productNameSnapshot.trim() || '未命名产品'
+    const key = group.productId === null
+      ? `custom:${productName}`
+      : `product:${group.productId}`
+    const units = parseSalesOrderAmountUnits(group.salesAmount)
+    const existing = merged.get(key)
+    if (existing === undefined) {
+      merged.set(key, {
+        productId: group.productId,
+        productName,
+        units,
+        nameUnits: units,
+        quantity: group.quantity,
+      })
+      continue
+    }
+    existing.units += units
+    existing.quantity += group.quantity
+    // 同一产品历史快照名可能不同，展示金额贡献最大的快照名，避免随机取行序。
+    if (units > existing.nameUnits) {
+      existing.productName = productName
+      existing.nameUnits = units
+    }
+  }
+  return [...merged.values()]
+    .sort((left, right) =>
+      compareAmountUnits(left.units, right.units)
+      || right.quantity - left.quantity
+      || left.productName.localeCompare(right.productName))
+    .slice(0, limit)
+    .map(item => ({
+      productId: item.productId,
+      productName: item.productName,
+      salesAmount: formatSalesOrderAmountUnits(item.units),
+      quantity: item.quantity,
+    }))
+}
+
+export function buildRegionRanking(
+  groups: readonly SalesRegionRankingGroup[],
+  limit: number = SALES_REPORT_RANKING_LIMIT,
+): SalesRegionRankingItem[] {
+  const merged = new Map<string, { units: bigint; orderCount: number }>()
+  for (const group of groups) {
+    const regionName = group.regionName.trim() || '未填写'
+    const entry = merged.get(regionName) ?? { units: 0n, orderCount: 0 }
+    entry.units += parseSalesOrderAmountUnits(group.salesAmount)
+    entry.orderCount += group.orderCount
+    merged.set(regionName, entry)
+  }
+  return [...merged.entries()]
+    .map(([regionName, entry]) => ({
+      regionName,
+      salesAmount: formatSalesOrderAmountUnits(entry.units),
+      orderCount: entry.orderCount,
+      units: entry.units,
+    }))
+    .sort((left, right) =>
+      compareAmountUnits(left.units, right.units)
+      || right.orderCount - left.orderCount
+      || left.regionName.localeCompare(right.regionName))
+    .slice(0, limit)
+    .map(({ regionName, salesAmount, orderCount }) => ({
+      regionName,
+      salesAmount,
+      orderCount,
+    }))
+}
+
+export function buildFulfillmentDistribution(
+  groups: readonly SalesFulfillmentGroup[],
+): SalesFulfillmentDistributionItem[] {
+  const totals = new Map<SalesOrderFulfillmentStatus, {
+    units: bigint
+    orderCount: number
+  }>(
+    SALES_REPORT_FULFILLMENT_STATUSES.map(status => [
+      status,
+      { units: 0n, orderCount: 0 },
+    ]),
+  )
+  for (const group of groups) {
+    const entry = totals.get(group.status)
+    if (entry === undefined) continue
+    entry.units += parseSalesOrderAmountUnits(group.salesAmount)
+    entry.orderCount += group.orderCount
+  }
+  return SALES_REPORT_FULFILLMENT_STATUSES.map((status) => {
+    const entry = totals.get(status)!
+    return {
+      status,
+      salesAmount: formatSalesOrderAmountUnits(entry.units),
+      orderCount: entry.orderCount,
+    }
+  })
+}
