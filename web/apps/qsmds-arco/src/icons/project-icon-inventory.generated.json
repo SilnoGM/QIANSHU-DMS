@@ -1594,6 +1594,15 @@
     ]
   },
   {
+    "name": "i-lucide:calendar-range",
+    "label": "i-lucide:calendar-range",
+    "category": "通用图标",
+    "source": "iconify",
+    "usages": [
+      "apps/qsmds-arco/src/views/operations-report/sales-report/components/SalesReportFilterBar.vue"
+    ]
+  },
+  {
     "name": "i-lucide:camera",
     "label": "i-lucide:camera",
     "category": "通用图标",
@@ -2798,6 +2807,15 @@
       "apps/qsmds-arco/src/views/workbenches/slh-reconciliation/detail.vue",
       "apps/qsmds-arco/src/views/workbenches/slh-reconciliation/post-reconciled-modal.vue",
       "apps/qsmds-arco/src/views/workbenches/slh-reconciliation/settle-modal.logic.ts"
+    ]
+  },
+  {
+    "name": "i-lucide:layers",
+    "label": "i-lucide:layers",
+    "category": "通用图标",
+    "source": "iconify",
+    "usages": [
+      "apps/qsmds-arco/src/views/operations-report/sales-report/components/SalesReportFilterBar.vue"
     ]
   },
   {

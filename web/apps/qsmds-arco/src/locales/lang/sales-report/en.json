@@ -29,7 +29,8 @@
       "title": "Filters",
       "includesReplacementParts": "Includes replacement-parts orders",
       "timeRangeLabel": "Time range",
-      "dimensionLabel": "Dimension"
+      "dimensionLabel": "Dimension",
+      "viewLabelShort": "View"
     },
     "kpi": {
       "sectionLabel": "Sales metrics",

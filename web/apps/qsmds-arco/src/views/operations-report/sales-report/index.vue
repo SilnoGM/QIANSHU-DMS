@@ -234,7 +234,11 @@ async function loadIssuerOptions(): Promise<void> {
   }
 }
 
-function applyPreset(next: Exclude<SalesReportPresetKey, 'custom'>): void {
+function applyPreset(next: SalesReportPresetKey): void {
+  if (next === 'custom') {
+    preset.value = next
+    return
+  }
   preset.value = next
   const range = resolvePresetRange(next, todayKey)
   dateFrom.value = range.dateFrom

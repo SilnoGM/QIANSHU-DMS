@@ -34,13 +34,14 @@ const emit = defineEmits<{
   'update:issuerSelectValue': [value: string]
   'complete': [value: CalendarDateRangeCompleteValue]
   'clear': []
-  'selectPreset': [preset: Exclude<SalesReportPresetKey, 'custom'>]
+  'selectPreset': [preset: SalesReportPresetKey]
 }>()
 
 const { t } = useI18n()
 
 const PRESET_VALUES = ['thisMonth', 'lastMonth', 'last30Days', 'thisQuarter', 'lastQuarter', 'thisYear'] as const
 const GRANULARITY_VALUES = ['day', 'week', 'month', 'quarter', 'year'] as const
+const SELECTABLE_PRESETS = ['thisMonth', 'lastMonth', 'last30Days', 'thisQuarter', 'lastQuarter', 'thisYear', 'custom'] as const
 
 const presetOptions = computed(() => PRESET_VALUES.map(value => ({
   value,
@@ -50,6 +51,10 @@ const granularityOptions = computed(() => GRANULARITY_VALUES.map(value => ({
   value,
   label: t(`salesReport.filter.granularity.${value}`),
 })))
+const selectPresetOptions = computed(() => [
+  ...presetOptions.value,
+  { value: 'custom', label: t('salesReport.filter.presets.custom') },
+])
 const dateRangeProxy = computed({
   get: () => props.dateRange,
   set: (value: CalendarDateRangeValue) => emit('update:dateRange', value),
@@ -62,14 +67,24 @@ function selectGranularity(value: SalesReportGranularity): void {
   }
 }
 
+function handlePresetSelect(value: unknown): void {
+  if (typeof value !== 'string') {
+    return
+  }
+  if (!SELECTABLE_PRESETS.includes(value as (typeof SELECTABLE_PRESETS)[number])) {
+    return
+  }
+  emit('selectPreset', value as SalesReportPresetKey)
+}
+
 function handleIssuerChange(value: unknown): void {
   emit('update:issuerSelectValue', typeof value === 'string' ? value : '')
 }
 </script>
 
 <template>
-  <FaCard class="py-0 gap-0 min-w-0" content-class="flex flex-col p-0 min-w-0">
-    <div class="px-3 pb-3 pt-3 border-b border-border/60 flex flex-wrap gap-3 items-center justify-between sm:px-4 sm:pt-4">
+  <FaCard class="py-0 gap-0 min-w-0" content-class="flex items-center px-3 sm:px-4 py-2.5 min-w-0">
+    <div class="flex flex-wrap gap-x-2 gap-y-2 min-w-0 w-full items-center">
       <div class="flex flex-wrap gap-2 min-w-0 items-center">
         <span class="text-primary border border-primary/10 rounded-lg bg-primary/8 flex shrink-0 size-7 items-center justify-center dark:bg-primary/15">
           <FaIcon name="i-lucide:sliders-horizontal" class="size-4" aria-hidden="true" />
@@ -77,77 +92,48 @@ function handleIssuerChange(value: unknown): void {
         <h2 class="qs-type-component-title m-0">
           {{ t('salesReport.filter.title') }}
         </h2>
-        <span class="text-[11px] text-primary leading-4 font-medium px-2 py-0.5 border border-primary/15 rounded-full bg-primary/8">
-          TWD
-        </span>
-        <span class="text-[11px] text-muted-foreground leading-4 px-2 py-0.5 border border-border/60 rounded-full bg-muted/50">
-          {{ t('salesReport.filter.includesReplacementParts') }}
+        <span class="text-[11px] text-muted-foreground leading-4 px-2 py-0.5 border border-border/60 rounded-full bg-muted/50 truncate">
+          <b class="text-primary font-medium">TWD</b> · {{ t('salesReport.filter.includesReplacementParts') }}
         </span>
       </div>
 
-      <div v-if="canSelectIssuer" class="flex gap-2 items-center">
-        <span class="qs-type-compact-label">{{ t('salesReport.filter.viewLabel') }}</span>
-        <FaSelect
-          :model-value="issuerSelectValue"
-          :options="issuerOptionsForControl"
-          :aria-label="t('salesReport.filter.viewLabel')"
-          :disabled="loading"
-          class="w-44"
-          @update:model-value="handleIssuerChange"
-        />
-      </div>
-    </div>
+      <span class="bg-border h-5 w-px hidden lg:block" aria-hidden="true" />
 
-    <div class="px-3 py-3 flex flex-wrap gap-x-4 gap-y-3 items-center sm:px-4">
       <div class="flex flex-wrap gap-2 items-center">
-        <span class="qs-type-compact-label shrink-0">
+        <span class="qs-type-compact-label flex shrink-0 gap-1 items-center">
+          <FaIcon name="i-lucide:calendar-range" class="text-muted-foreground size-3.5" aria-hidden="true" />
           {{ t('salesReport.filter.timeRangeLabel') }}
         </span>
-        <div
-          class="p-1 rounded-lg bg-muted/50 flex flex-wrap gap-1 items-center"
-          role="group"
+        <FaSelect
+          :model-value="preset"
+          :options="selectPresetOptions"
           :aria-label="t('salesReport.filter.dateRangeLabel')"
-        >
-          <FaButton
-            v-for="option in presetOptions"
-            :key="option.value"
-            type="button"
-            size="sm"
-            :variant="preset === option.value ? 'default' : 'ghost'"
-            :aria-pressed="preset === option.value"
-            class="px-3 min-w-12"
-            @click="emit('selectPreset', option.value)"
-          >
-            {{ option.label }}
-          </FaButton>
-          <span
-            v-if="preset === 'custom'"
-            class="text-xs text-muted-foreground px-1.5"
-            aria-live="polite"
-          >
-            {{ t('salesReport.filter.presets.custom') }}
-          </span>
-        </div>
-
-        <QsDateRangeFilter
-          v-model="dateRangeProxy"
-          :max-value="maxDate"
-          :calendar-label="t('salesReport.filter.dateRangeLabel')"
-          :placeholder="t('salesReport.filter.dateRangePlaceholder')"
-          width-class="w-[248px]"
-          @complete="emit('complete', $event)"
-          @clear="emit('clear')"
+          :disabled="loading"
+          class="w-[100px]"
+          @update:model-value="handlePresetSelect"
         />
+        <div class="shrink-0">
+          <QsDateRangeFilter
+            v-model="dateRangeProxy"
+            :max-value="maxDate"
+            :calendar-label="t('salesReport.filter.dateRangeLabel')"
+            :placeholder="t('salesReport.filter.dateRangePlaceholder')"
+            width-class="w-[280px]"
+            @complete="emit('complete', $event)"
+            @clear="emit('clear')"
+          />
+        </div>
       </div>
 
-      <span class="bg-border h-5 w-px hidden sm:block" aria-hidden="true" />
+      <span class="bg-border h-5 w-px hidden lg:block" aria-hidden="true" />
 
       <div class="flex flex-wrap gap-2 items-center">
-        <span class="qs-type-compact-label shrink-0">
+        <span class="qs-type-compact-label flex shrink-0 gap-1 items-center">
+          <FaIcon name="i-lucide:layers" class="text-muted-foreground size-3.5" aria-hidden="true" />
           {{ t('salesReport.filter.dimensionLabel') }}
         </span>
         <div
-          class="p-1 rounded-lg bg-muted/50 flex gap-1 items-center"
+          class="p-0.5 border border-border/50 rounded-lg bg-muted/40 flex gap-0.5 items-center"
           role="group"
           :aria-label="t('salesReport.filter.granularityLabel')"
         >
@@ -158,12 +144,24 @@ function handleIssuerChange(value: unknown): void {
             size="sm"
             :variant="granularity === option.value ? 'default' : 'ghost'"
             :aria-pressed="granularity === option.value"
-            class="px-3 min-w-10"
+            class="px-2 min-w-8"
             @click="selectGranularity(option.value)"
           >
             {{ option.label }}
           </FaButton>
         </div>
+      </div>
+
+      <div v-if="canSelectIssuer" class="ms-auto flex gap-2 items-center">
+        <span class="qs-type-compact-label shrink-0">{{ t('salesReport.filter.viewLabelShort') }}</span>
+        <FaSelect
+          :model-value="issuerSelectValue"
+          :options="issuerOptionsForControl"
+          :aria-label="t('salesReport.filter.viewLabel')"
+          :disabled="loading"
+          class="w-[116px]"
+          @update:model-value="handleIssuerChange"
+        />
       </div>
     </div>
   </FaCard>

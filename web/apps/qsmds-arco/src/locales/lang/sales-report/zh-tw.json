@@ -29,7 +29,8 @@
       "title": "統計條件",
       "includesReplacementParts": "含補發配件單",
       "timeRangeLabel": "時間範圍",
-      "dimensionLabel": "統計維度"
+      "dimensionLabel": "統計維度",
+      "viewLabelShort": "視圖"
     },
     "kpi": {
       "sectionLabel": "銷售指標",
