@@ -1,8 +1,8 @@
 import type { QsChartOption } from '../../../components/business/QsChart/echarts'
 import { formatTwdAmount, formatTwdFull } from '../personal-home/home.logic'
 
-export type SalesReportGranularity = 'day' | 'month' | 'year'
-export type SalesReportPresetKey = 'thisMonth' | 'lastMonth' | 'last30Days' | 'thisYear' | 'custom'
+export type SalesReportGranularity = 'day' | 'week' | 'month' | 'quarter' | 'year'
+export type SalesReportPresetKey = 'thisMonth' | 'lastMonth' | 'last30Days' | 'thisQuarter' | 'lastQuarter' | 'thisYear' | 'custom'
 export const ALL_ISSUERS = '__ALL__'
 
 export interface SalesReportTrendPoint {
@@ -129,13 +129,38 @@ export function resolvePresetRange(
   if (preset === 'last30Days') {
     return { dateFrom: addDateDays(todayKey, -29), dateTo: todayKey }
   }
+  if (preset === 'thisQuarter') {
+    const [year, month] = todayKey.split('-').map(Number)
+    const quarterStartMonth = Math.floor((month! - 1) / 3) * 3 + 1
+    return {
+      dateFrom: `${year}-${String(quarterStartMonth).padStart(2, '0')}-01`,
+      dateTo: todayKey,
+    }
+  }
+  if (preset === 'lastQuarter') {
+    const [year, month] = todayKey.split('-').map(Number)
+    const currentQuarterStartMonth = Math.floor((month! - 1) / 3) * 3 + 1
+    let previousStartMonth = currentQuarterStartMonth - 3
+    let previousYear = year!
+    if (previousStartMonth <= 0) {
+      previousStartMonth += 12
+      previousYear -= 1
+    }
+    return {
+      dateFrom: formatDateKey(new Date(Date.UTC(previousYear, previousStartMonth - 1, 1))),
+      dateTo: formatDateKey(new Date(Date.UTC(previousYear, previousStartMonth + 2, 0))),
+    }
+  }
   return { dateFrom: `${todayKey.slice(0, 4)}-01-01`, dateTo: todayKey }
 }
 
 export function defaultGranularityForPreset(
   preset: Exclude<SalesReportPresetKey, 'custom'>,
 ): SalesReportGranularity {
-  return preset === 'thisYear' ? 'month' : 'day'
+  if (preset === 'thisYear' || preset === 'thisQuarter' || preset === 'lastQuarter') {
+    return 'month'
+  }
+  return 'day'
 }
 
 export function buildSalesReportQuery(state: SalesReportQueryState): SalesReportQuery {
@@ -170,12 +195,20 @@ export function buildIssuerSelectOptions(
   ]
 }
 
+function quarterLabelOf(bucketStart: string): string {
+  const month = Number(bucketStart.slice(5, 7))
+  return `${bucketStart.slice(0, 4)} Q${Math.floor((month - 1) / 3) + 1}`
+}
+
 export function formatBucketAxisLabel(
   bucketStart: string,
   granularity: SalesReportGranularity,
 ): string {
   if (granularity === 'year') {
     return bucketStart.slice(0, 4)
+  }
+  if (granularity === 'quarter') {
+    return quarterLabelOf(bucketStart)
   }
   return granularity === 'month' ? bucketStart.slice(0, 7) : bucketStart.slice(5)
 }
@@ -186,6 +219,9 @@ export function formatBucketRangeLabel(
 ): string {
   if (granularity === 'year') {
     return point.bucketStart.slice(0, 4)
+  }
+  if (granularity === 'quarter') {
+    return quarterLabelOf(point.bucketStart)
   }
   if (granularity === 'month') {
     return point.bucketStart.slice(0, 7)

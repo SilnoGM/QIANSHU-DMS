@@ -39,8 +39,8 @@ const emit = defineEmits<{
 
 const { t } = useI18n()
 
-const PRESET_VALUES = ['thisMonth', 'lastMonth', 'last30Days', 'thisYear'] as const
-const GRANULARITY_VALUES = ['day', 'month', 'year'] as const
+const PRESET_VALUES = ['thisMonth', 'lastMonth', 'last30Days', 'thisQuarter', 'lastQuarter', 'thisYear'] as const
+const GRANULARITY_VALUES = ['day', 'week', 'month', 'quarter', 'year'] as const
 
 const presetOptions = computed(() => PRESET_VALUES.map(value => ({
   value,

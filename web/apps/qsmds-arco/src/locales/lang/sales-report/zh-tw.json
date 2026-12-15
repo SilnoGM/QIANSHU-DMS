@@ -12,13 +12,17 @@
         "thisMonth": "本月",
         "lastMonth": "上月",
         "last30Days": "近30天",
+        "thisQuarter": "本季度",
+        "lastQuarter": "上季度",
         "thisYear": "本年",
         "custom": "自訂"
       },
       "granularityLabel": "時間粒度",
       "granularity": {
         "day": "日",
+        "week": "週",
         "month": "月",
+        "quarter": "季",
         "year": "年"
       },
       "viewLabel": "資料視圖",

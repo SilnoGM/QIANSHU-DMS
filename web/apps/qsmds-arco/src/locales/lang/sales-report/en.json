@@ -12,13 +12,17 @@
         "thisMonth": "This month",
         "lastMonth": "Last month",
         "last30Days": "Last 30 days",
+        "thisQuarter": "This quarter",
+        "lastQuarter": "Last quarter",
         "thisYear": "This year",
         "custom": "Custom"
       },
       "granularityLabel": "Granularity",
       "granularity": {
         "day": "Day",
+        "week": "Week",
         "month": "Month",
+        "quarter": "Quarter",
         "year": "Year"
       },
       "viewLabel": "View",

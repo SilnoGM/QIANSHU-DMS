@@ -68,11 +68,25 @@ test('销售报表日期预设按上海业务日计算并给出默认粒度', ()
     dateFrom: '2026-11-03',
     dateTo: '2026-12-02',
   })
+  assert.deepEqual(resolvePresetRange('thisQuarter', '2026-12-02'), {
+    dateFrom: '2026-10-01',
+    dateTo: '2026-12-02',
+  })
+  assert.deepEqual(resolvePresetRange('lastQuarter', '2026-12-02'), {
+    dateFrom: '2026-07-01',
+    dateTo: '2026-09-30',
+  })
+  assert.deepEqual(resolvePresetRange('lastQuarter', '2026-01-15'), {
+    dateFrom: '2025-10-01',
+    dateTo: '2025-12-31',
+  })
   assert.deepEqual(resolvePresetRange('thisYear', '2026-12-02'), {
     dateFrom: '2026-01-01',
     dateTo: '2026-12-02',
   })
   assert.equal(defaultGranularityForPreset('thisYear'), 'month')
+  assert.equal(defaultGranularityForPreset('thisQuarter'), 'month')
+  assert.equal(defaultGranularityForPreset('lastQuarter'), 'month')
   assert.equal(defaultGranularityForPreset('thisMonth'), 'day')
   assert.equal(defaultGranularityForPreset('last30Days'), 'day')
 })
@@ -112,18 +126,28 @@ test('查询参数与运营视图选择收敛到同一份 issuerUserId', () => {
   ])
 })
 
-test('时间桶轴标签与 tooltip 区间覆盖日月年', () => {
+test('时间桶轴标签与 tooltip 区间覆盖日周月季年', () => {
   assert.equal(formatBucketAxisLabel('2026-12-01', 'day'), '12-01')
+  assert.equal(formatBucketAxisLabel('2026-12-07', 'week'), '12-07')
   assert.equal(formatBucketAxisLabel('2026-12-01', 'month'), '2026-12')
+  assert.equal(formatBucketAxisLabel('2026-10-01', 'quarter'), '2026 Q4')
   assert.equal(formatBucketAxisLabel('2026-01-01', 'year'), '2026')
   assert.equal(formatBucketRangeLabel({
     bucketStart: '2026-12-01',
     bucketEnd: '2026-12-01',
   }, 'day'), '2026-12-01')
   assert.equal(formatBucketRangeLabel({
+    bucketStart: '2026-12-07',
+    bucketEnd: '2026-12-13',
+  }, 'week'), '2026-12-07 ~ 2026-12-13')
+  assert.equal(formatBucketRangeLabel({
     bucketStart: '2026-12-01',
     bucketEnd: '2026-12-31',
   }, 'month'), '2026-12')
+  assert.equal(formatBucketRangeLabel({
+    bucketStart: '2026-10-01',
+    bucketEnd: '2026-12-31',
+  }, 'quarter'), '2026 Q4')
   assert.equal(formatBucketRangeLabel({
     bucketStart: '2026-01-01',
     bucketEnd: '2026-12-31',
