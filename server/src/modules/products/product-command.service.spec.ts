@@ -57,6 +57,7 @@ function createRow(overrides: Partial<ProductQueryRow> = {}): ProductQueryRow {
     productNo: 'P202608120001',
     defaultAlias: null,
     excludeFromShippingMark: false,
+    excludeFromSalesReport: false,
     status: ProductStatus.INACTIVE,
     supplierValue: 'SUPPLIER_A',
     sortOrder: 10,

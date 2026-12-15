@@ -484,6 +484,21 @@ defineExpose<ProductFormExpose>({
           @update:model-value="$event => updateModel({ excludeFromShippingMark: $event === true })"
         />
       </FaFormItem>
+
+      <FaFormItem
+        v-if="mode === 'edit'"
+        name="excludeFromSalesReport"
+        label="不参与报表统计"
+        description="开启后该产品不计入销售报表的「产品 Top 10」（按订单量与按销售额两种口径）；订单数、销售额及其他维度统计不受影响，历史订单同样按当前开关判定。"
+      >
+        <FaSwitch
+          :model-value="modelValue.excludeFromSalesReport"
+          :disabled="submitLocked"
+          :aria-label="modelValue.excludeFromSalesReport ? '不参与报表统计' : '参与报表统计'"
+          class="my-3 relative before:absolute before:-inset-3"
+          @update:model-value="$event => updateModel({ excludeFromSalesReport: $event === true })"
+        />
+      </FaFormItem>
     </FaCard>
 
     <FaCard

@@ -20,6 +20,7 @@ const MUTABLE_FIELDS = [
   'attributes',
   'remark',
   'excludeFromShippingMark',
+  'excludeFromSalesReport',
 ] as const
 
 type ProductMutableField = typeof MUTABLE_FIELDS[number]
@@ -36,6 +37,7 @@ export interface ProductUpdateCurrent {
   readonly attributes: unknown
   readonly remark: string | null
   readonly excludeFromShippingMark: boolean
+  readonly excludeFromSalesReport: boolean
 }
 
 export interface NormalizedProductUpdatePatch {
@@ -51,6 +53,7 @@ export interface NormalizedProductUpdatePatch {
   readonly attributes?: unknown
   readonly remark?: unknown
   readonly excludeFromShippingMark?: unknown
+  readonly excludeFromSalesReport?: unknown
 }
 
 export interface ProductUpdateTarget {

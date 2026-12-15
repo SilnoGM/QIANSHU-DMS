@@ -15,6 +15,7 @@ export interface ProductFormModel {
   attributes: ProductAttributeRow[]
   categoryName: string | null
   excludeFromShippingMark: boolean
+  excludeFromSalesReport: boolean
   myrSalePriceAmount: string | null
   name: string
   productHeadName: string | null
@@ -124,6 +125,7 @@ export function createProductFormModel(): ProductFormModel {
     attributes: [],
     categoryName: null,
     excludeFromShippingMark: false,
+    excludeFromSalesReport: false,
     myrSalePriceAmount: null,
     name: '',
     productHeadName: null,

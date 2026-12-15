@@ -17,6 +17,7 @@ const current = {
   attributes: [{ title: '颜色', value: '红色' }],
   remark: null,
   excludeFromShippingMark: false,
+  excludeFromSalesReport: false,
 }
 
 describe('product update normalizer', () => {
@@ -85,6 +86,31 @@ describe('product update normalizer', () => {
   it('keeps an unchanged shipping mark exclusion flag out of changedFields', () => {
     const patch = normalizeProductUpdatePatch({
       excludeFromShippingMark: false,
+      expectedVersion: 5,
+    })
+
+    expect(buildProductUpdateTarget(current, patch).changedFields).toEqual([])
+  })
+
+  it('treats the report statistics exclusion flag as a standalone valid patch', () => {
+    const patch = normalizeProductUpdatePatch({
+      excludeFromSalesReport: true,
+      expectedVersion: 5,
+    })
+
+    expect(patch).toEqual({
+      excludeFromSalesReport: true,
+      expectedVersion: 5,
+    })
+    expect(buildProductUpdateTarget(current, patch)).toMatchObject({
+      changedFields: ['excludeFromSalesReport'],
+      command: { excludeFromSalesReport: true },
+    })
+  })
+
+  it('keeps an unchanged report statistics exclusion flag out of changedFields', () => {
+    const patch = normalizeProductUpdatePatch({
+      excludeFromSalesReport: false,
       expectedVersion: 5,
     })
 

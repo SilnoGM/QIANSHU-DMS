@@ -39,6 +39,7 @@ export interface ProductQueryRow {
   readonly productNo: string
   readonly defaultAlias: string | null
   readonly excludeFromShippingMark: boolean
+  readonly excludeFromSalesReport: boolean
   readonly status: ProductStatusValue
   readonly supplierValue: string
   readonly sortOrder: number
@@ -90,6 +91,7 @@ export const PRODUCT_RESPONSE_SELECT = {
   productNo: true,
   defaultAlias: true,
   excludeFromShippingMark: true,
+  excludeFromSalesReport: true,
   status: true,
   supplierValue: true,
   sortOrder: true,
@@ -118,6 +120,7 @@ export interface ProductListItem {
   readonly productNo: string
   readonly defaultAlias: string | null
   readonly excludeFromShippingMark: boolean
+  readonly excludeFromSalesReport: boolean
   readonly status: ProductStatusValue
   readonly supplier: ProductSupplier | null
   readonly sortOrder: number
@@ -160,6 +163,7 @@ export function mapProductListItem(
     productNo: row.productNo,
     defaultAlias: row.defaultAlias,
     excludeFromShippingMark: row.excludeFromShippingMark,
+    excludeFromSalesReport: row.excludeFromSalesReport,
     status: row.status,
     supplier: mapSupplier(row.supplierValue, supplierResolution),
     sortOrder: row.sortOrder,

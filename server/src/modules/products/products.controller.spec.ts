@@ -565,6 +565,7 @@ describe('ProductsController OpenAPI contract', () => {
       'attributes',
       'remark',
       'excludeFromShippingMark',
+      'excludeFromSalesReport',
       'expectedVersion',
     ])
 

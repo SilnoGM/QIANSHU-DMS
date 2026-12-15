@@ -28,6 +28,9 @@ function createFixture(scope: 'SELF' | 'ALL' = 'SELF') {
       findFirst: jest.fn(),
       findMany: jest.fn(),
     },
+    product: {
+      findMany: jest.fn(),
+    },
   }
   const dataScope = {
     resolve: jest.fn().mockResolvedValue(scope),
@@ -141,6 +144,7 @@ function mockOverviewDefaults(
   prisma.user.findMany.mockResolvedValue([
     { id: issuerUserId, displayName: '运营甲', status: 'ACTIVE' },
   ])
+  prisma.product.findMany.mockResolvedValue([])
 }
 
 describe('SalesReportQueryService overview', () => {
@@ -362,6 +366,80 @@ describe('SalesReportQueryService overview', () => {
       publicMessage: '指定的运营人员不存在',
     })
     expect(prisma.salesOrder.aggregate).not.toHaveBeenCalled()
+  })
+
+  it('excludes products flagged out of report statistics while keeping custom lines', async () => {
+    const { service, prisma } = createFixture('SELF')
+    mockOverviewDefaults(prisma, ACTOR_ID)
+    prisma.product.findMany.mockResolvedValue([{ id: PRODUCT_ID }])
+    prisma.salesOrderLine.groupBy.mockImplementation((args: {
+      where?: Record<string, unknown>
+    }) => {
+      // 模拟数据库过滤：被排除的产品行被剔除，productId 为空的自定义行保留。
+      if (args.where?.OR === undefined) {
+        return Promise.resolve([])
+      }
+      return Promise.resolve([
+        {
+          salesOrderId: 'order-1',
+          productId: null,
+          productNameSnapshot: '定制礼盒',
+          _sum: { lineTotalAmount: decimal('50.00') },
+        },
+      ])
+    })
+
+    const result = await service.overview({
+      dateFrom: '2026-12-01',
+      dateTo: '2026-12-02',
+      granularity: 'day',
+    }, ACTOR_ID)
+
+    expect(prisma.product.findMany).toHaveBeenCalledWith({
+      where: { excludeFromSalesReport: true },
+      select: { id: true },
+    })
+    const lineGroupCall = prisma.salesOrderLine.groupBy.mock.calls[0] as [{
+      where: Record<string, unknown>
+    }]
+    expect(lineGroupCall[0].where).toMatchObject({
+      removedAt: null,
+      OR: [
+        { productId: null },
+        { productId: { notIn: [PRODUCT_ID] } },
+      ],
+    })
+    expect(result.productRanking).toEqual([
+      {
+        productId: null,
+        productName: '定制礼盒',
+        salesAmount: '50.00',
+        orderCount: 1,
+      },
+    ])
+    expect(result.kpis).toEqual({
+      salesAmount: '300.00',
+      orderCount: 2,
+      averageOrderValue: '150.00',
+      receivedAmount: '120.00',
+      outstandingAmount: '180.00',
+    })
+  })
+
+  it('keeps the line aggregation unfiltered when no products are excluded', async () => {
+    const { service, prisma } = createFixture('SELF')
+    mockOverviewDefaults(prisma, ACTOR_ID)
+
+    await service.overview({
+      dateFrom: '2026-12-01',
+      dateTo: '2026-12-02',
+      granularity: 'day',
+    }, ACTOR_ID)
+
+    const lineGroupCall = prisma.salesOrderLine.groupBy.mock.calls[0] as [{
+      where: Record<string, unknown>
+    }]
+    expect(lineGroupCall[0].where).not.toHaveProperty('OR')
   })
 
   it('rejects inverted date ranges before querying', async () => {

@@ -17,6 +17,7 @@ export interface ProductUpdateLockRecord {
   readonly productNo: string
   readonly defaultAlias: string | null
   readonly excludeFromShippingMark: boolean
+  readonly excludeFromSalesReport: boolean
   readonly status: ProductStatusValue
   readonly supplierValue: string
   readonly sortOrder: number
@@ -37,6 +38,7 @@ export interface ProductUpdateRecordData {
   readonly productHeadId?: string | null
   readonly defaultAlias?: string | null
   readonly excludeFromShippingMark?: boolean
+  readonly excludeFromSalesReport?: boolean
   readonly status?: ProductStatusValue
   readonly supplierValue?: string
   readonly sortOrder?: number
@@ -69,6 +71,7 @@ export async function readProductForUpdate(
       product."product_no" AS "productNo",
       product."default_alias" AS "defaultAlias",
       product."exclude_from_shipping_mark" AS "excludeFromShippingMark",
+      product."exclude_from_sales_report" AS "excludeFromSalesReport",
       product."status",
       product."supplier_value" AS "supplierValue",
       product."sort_order" AS "sortOrder",

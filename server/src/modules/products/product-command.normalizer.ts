@@ -37,6 +37,8 @@ export interface NormalizedProductCreateCommand {
   readonly remark: string | null
   /** 创建接口不开放该字段，恒为 false；编辑链路复用它承载产品级唛头排除标记。 */
   readonly excludeFromShippingMark: boolean
+  /** 创建接口不开放该字段，恒为 false；编辑链路复用它承载产品级报表统计排除标记。 */
+  readonly excludeFromSalesReport: boolean
 }
 
 function validationFailure(field: string, message = '字段校验失败'): never {
@@ -168,13 +170,13 @@ function normalizeAttributes(value: unknown): readonly NormalizedProductCreateAt
   }))
 }
 
-/** 创建请求没有该字段；编辑链路必须显式提交布尔值。 */
-function normalizeExcludeFromShippingMark(value: unknown): boolean {
+/** 创建请求没有这两个字段；编辑链路必须显式提交布尔值。 */
+function normalizeBooleanFlag(value: unknown, field: string): boolean {
   if (value === undefined) {
     return false
   }
   if (typeof value !== 'boolean') {
-    return validationFailure('excludeFromShippingMark')
+    return validationFailure(field)
   }
   return value
 }
@@ -199,6 +201,7 @@ export function normalizeProductCreateCommand(
     'attributes',
     'remark',
     'excludeFromShippingMark',
+    'excludeFromSalesReport',
   ])
 
   const status = record.status ?? 'ACTIVE'
@@ -225,8 +228,13 @@ export function normalizeProductCreateCommand(
     remark: record.remark === undefined
       ? null
       : normalizeOptionalText(record.remark, 'remark', 512),
-    excludeFromShippingMark: normalizeExcludeFromShippingMark(
+    excludeFromShippingMark: normalizeBooleanFlag(
       record.excludeFromShippingMark,
+      'excludeFromShippingMark',
+    ),
+    excludeFromSalesReport: normalizeBooleanFlag(
+      record.excludeFromSalesReport,
+      'excludeFromSalesReport',
     ),
   })
 }

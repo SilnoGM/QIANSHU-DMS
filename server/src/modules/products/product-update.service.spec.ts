@@ -50,6 +50,7 @@ function createLock(
     purchaseCostCurrency: 'CNY',
     attributes: [{ title: '颜色', value: '红色' }],
     remark: null,
+    excludeFromSalesReport: false,
     version: 1,
     ...overrides,
   }
@@ -77,6 +78,7 @@ function createResponse(
     purchaseCostCurrency: 'CNY',
     attributes: [{ title: '颜色', value: '红色' }],
     remark: null,
+    excludeFromSalesReport: false,
     createdBy: { id: ACTOR_ID, displayName: '管理员', profile: null },
     updatedBy: { id: ACTOR_ID, displayName: '管理员', profile: null },
     version: 2,
@@ -346,6 +348,26 @@ describe('ProductUpdateService', () => {
     expect(fixture.auditRecord.mock.calls[0]?.[1]).toMatchObject({
       eventType: AuditEventType.PRODUCT_UPDATED,
       metadata: { changedFields: 'excludeFromShippingMark' },
+    })
+  })
+
+  it('writes and audits the report statistics exclusion flag on its own', async () => {
+    const fixture = createFixture()
+
+    await expect(updateProduct(fixture, {
+      excludeFromSalesReport: true,
+      expectedVersion: 1,
+    })).resolves.toMatchObject({ version: 2 })
+
+    const updateCalls = fixture.productUpdate.mock.calls as unknown as Array<
+      readonly [Record<string, unknown>]
+    >
+    expect(updateCalls[0]?.[0]).toMatchObject({
+      data: { excludeFromSalesReport: true },
+    })
+    expect(fixture.auditRecord.mock.calls[0]?.[1]).toMatchObject({
+      eventType: AuditEventType.PRODUCT_UPDATED,
+      metadata: { changedFields: 'excludeFromSalesReport' },
     })
   })
 

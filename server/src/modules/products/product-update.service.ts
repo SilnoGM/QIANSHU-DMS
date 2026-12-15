@@ -206,6 +206,7 @@ function toCurrentProduct(row: ProductUpdateLockRecord): ProductUpdateCurrent {
     attributes: row.attributes,
     remark: row.remark,
     excludeFromShippingMark: row.excludeFromShippingMark,
+    excludeFromSalesReport: row.excludeFromSalesReport,
   }
 }
 
@@ -244,6 +245,9 @@ function buildUpdateData(
   if (changed.has('remark')) data.remark = command.remark
   if (changed.has('excludeFromShippingMark')) {
     data.excludeFromShippingMark = command.excludeFromShippingMark
+  }
+  if (changed.has('excludeFromSalesReport')) {
+    data.excludeFromSalesReport = command.excludeFromSalesReport
   }
 
   return data

@@ -97,6 +97,7 @@ export class UpdateProductRequestDto {
       && object.attributes === undefined
       && object.remark === undefined
       && object.excludeFromShippingMark === undefined
+      && object.excludeFromSalesReport === undefined
     ),
   )
   @IsString({ message: '必须是字符串' })
@@ -206,6 +207,15 @@ export class UpdateProductRequestDto {
     value !== undefined)
   @IsBoolean({ message: '必须是布尔值' })
   excludeFromShippingMark?: boolean
+
+  @ApiPropertyOptional({
+    type: 'boolean',
+    description: '为 true 时该产品不进入销售报表产品排行（产品 Top 10）',
+  })
+  @ValidateIf((_object: UpdateProductRequestDto, value: unknown) =>
+    value !== undefined)
+  @IsBoolean({ message: '必须是布尔值' })
+  excludeFromSalesReport?: boolean
 
   @ApiProperty({ type: 'integer', minimum: 1, maximum: MAX_INT32 })
   @IsInt({ message: '必须是整数' })

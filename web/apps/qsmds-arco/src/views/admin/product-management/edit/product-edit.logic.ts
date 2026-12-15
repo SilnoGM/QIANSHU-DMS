@@ -48,6 +48,7 @@ export function createProductEditFormModel(
     )),
     categoryName: product.categoryName,
     excludeFromShippingMark: product.excludeFromShippingMark,
+    excludeFromSalesReport: product.excludeFromSalesReport,
     myrSalePriceAmount: product.myrSalePrice.amount,
     name: product.name,
     productHeadName: product.productHeadName,
@@ -133,9 +134,12 @@ export function buildProductUpdateRequest(
   if (currentBody.remark !== baselineBody.remark) {
     request.remark = currentBody.remark
   }
-  // 唛头排除标记不属于创建契约，因此不在 ProductFormRequest 里，直接对比表单与详情快照。
+  // 排除标记不属于创建契约，因此不在 ProductFormRequest 里，直接对比表单与详情快照。
   if (model.excludeFromShippingMark !== source.excludeFromShippingMark) {
     request.excludeFromShippingMark = model.excludeFromShippingMark
+  }
+  if (model.excludeFromSalesReport !== source.excludeFromSalesReport) {
+    request.excludeFromSalesReport = model.excludeFromSalesReport
   }
 
   return Object.keys(request).length === 1
@@ -250,6 +254,12 @@ export function reconcileProductUpdateResult(
   if (
     request.excludeFromShippingMark !== undefined
     && actual.excludeFromShippingMark !== request.excludeFromShippingMark
+  ) {
+    return 'unknown'
+  }
+  if (
+    request.excludeFromSalesReport !== undefined
+    && actual.excludeFromSalesReport !== request.excludeFromSalesReport
   ) {
     return 'unknown'
   }

@@ -145657,6 +145657,10 @@
             "type": "boolean",
             "description": "为 true 时该产品不进入货件唛头后缀"
           },
+          "excludeFromSalesReport": {
+            "type": "boolean",
+            "description": "为 true 时该产品不进入销售报表产品排行"
+          },
           "status": {
             "type": "string",
             "enum": [
@@ -145741,6 +145745,7 @@
           "productNo",
           "defaultAlias",
           "excludeFromShippingMark",
+          "excludeFromSalesReport",
           "status",
           "sortOrder",
           "supplier",
@@ -146225,6 +146230,10 @@
           "excludeFromShippingMark": {
             "type": "boolean",
             "description": "为 true 时该产品的采购行不进入货件唛头后缀"
+          },
+          "excludeFromSalesReport": {
+            "type": "boolean",
+            "description": "为 true 时该产品不进入销售报表产品排行（产品 Top 10）"
           },
           "expectedVersion": {
             "type": "integer",
