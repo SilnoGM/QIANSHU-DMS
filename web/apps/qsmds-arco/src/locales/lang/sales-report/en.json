@@ -21,7 +21,9 @@
         "week": "Week",
         "month": "Month"
       },
-      "viewLabel": "View"
+      "viewLabel": "View",
+      "title": "Filters",
+      "includesReplacementParts": "Includes replacement-parts orders"
     },
     "kpi": {
       "sectionLabel": "Sales metrics",
@@ -67,7 +69,9 @@
         "WAREHOUSE_ARRIVED": "Warehouse arrived",
         "SEA_TRANSIT": "Sea transit",
         "SIGNED": "Signed"
-      }
+      },
+      "salesTrendCaption": "Sales amount · TWD",
+      "orderCountTrendCaption": "Orders · count"
     }
   }
 }

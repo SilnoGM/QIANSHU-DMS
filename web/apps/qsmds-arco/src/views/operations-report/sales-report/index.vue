@@ -292,132 +292,156 @@ onBeforeUnmount(() => {
     </FaPageMain>
 
     <FaPageMain v-else class="min-w-0">
-      <SalesReportFilterBar
-        :preset="preset"
-        :date-range="dateRange"
-        :granularity="granularity"
-        :can-select-issuer="canSelectIssuer"
-        :issuer-select-value="issuerSelectValue"
-        :issuer-options="issuerSelectOptions"
-        :max-date="maxDate"
-        :loading="loading"
-        @update:date-range="dateRange = $event"
-        @update:granularity="setGranularity"
-        @update:issuer-select-value="handleIssuerChange"
-        @complete="handleDateRangeComplete"
-        @clear="clearDateRange"
-        @select-preset="applyPreset"
-      />
+      <div class="flex flex-col gap-4 min-w-0">
+        <SalesReportFilterBar
+          :preset="preset"
+          :date-range="dateRange"
+          :granularity="granularity"
+          :can-select-issuer="canSelectIssuer"
+          :issuer-select-value="issuerSelectValue"
+          :issuer-options="issuerSelectOptions"
+          :max-date="maxDate"
+          :loading="loading"
+          @update:date-range="dateRange = $event"
+          @update:granularity="setGranularity"
+          @update:issuer-select-value="handleIssuerChange"
+          @complete="handleDateRangeComplete"
+          @clear="clearDateRange"
+          @select-preset="applyPreset"
+        />
 
-      <FaAlert
-        v-if="error !== null"
-        variant="destructive"
-        icon="i-lucide:circle-alert"
-        class="mt-4"
-      >
-        <div class="flex flex-wrap gap-3 items-center justify-between">
-          <span>{{ error }}</span>
-          <FaButton type="button" size="sm" variant="outline" @click="loadOverview">
-            {{ t('salesReport.retry') }}
-          </FaButton>
-        </div>
-      </FaAlert>
+        <FaAlert
+          v-if="error !== null"
+          variant="destructive"
+          icon="i-lucide:circle-alert"
+        >
+          <div class="flex flex-wrap gap-3 items-center justify-between">
+            <span>{{ error }}</span>
+            <FaButton type="button" size="sm" variant="outline" @click="loadOverview">
+              {{ t('salesReport.retry') }}
+            </FaButton>
+          </div>
+        </FaAlert>
 
-      <div class="mt-4">
         <SalesReportKpiCards
           :kpis="overview?.kpis ?? null"
           :loading="loading && overview === null"
         />
-      </div>
 
-      <div
-        v-if="overview !== null || loading"
-        class="mt-4 gap-4 grid grid-cols-1 min-w-0 xl:grid-cols-2"
-      >
-        <FaCard
-          class="py-0 gap-0 min-w-0 xl:col-span-2"
-          content-class="flex flex-col gap-2 p-4 min-w-0"
+        <div
+          v-if="overview !== null || loading"
+          class="gap-4 grid grid-cols-1 min-w-0 xl:grid-cols-2"
         >
-          <header class="min-w-0">
-            <h2 class="text-base leading-6 font-semibold m-0">
-              {{ t('salesReport.charts.trendTitle') }}
-            </h2>
-            <p class="text-xs text-muted-foreground leading-5 m-0 mt-1">
-              {{ trendDescription }}
-            </p>
-          </header>
-          <QsChart
-            :option="salesTrendOption"
+          <FaCard
+            class="py-0 gap-0 min-w-0 xl:col-span-2"
+            content-class="flex flex-col gap-3 p-4 min-w-0"
+          >
+            <div class="flex gap-3 min-w-0 items-start justify-between">
+              <div class="flex gap-2.5 min-w-0 items-start">
+                <span class="text-primary border border-primary/10 rounded-lg bg-primary/8 flex shrink-0 size-8 items-center justify-center dark:bg-primary/15">
+                  <FaIcon name="i-lucide:chart-line" class="size-4" aria-hidden="true" />
+                </span>
+                <header class="min-w-0">
+                  <h2 class="qs-type-component-title m-0">
+                    {{ t('salesReport.charts.trendTitle') }}
+                  </h2>
+                  <p class="qs-type-meta m-0 mt-0.5">
+                    {{ trendDescription }}
+                  </p>
+                </header>
+              </div>
+            </div>
+
+            <div class="pt-3 border-t border-border/50 flex gap-2 items-center justify-between">
+              <span class="qs-type-compact-label">
+                {{ t('salesReport.charts.salesTrendCaption') }}
+              </span>
+            </div>
+            <QsChart
+              :option="salesTrendOption"
+              :loading="loading"
+              :empty="trendEmpty"
+              height="210px"
+              :aria-label="trendSalesAria"
+              :empty-text="t('salesReport.charts.empty')"
+              update-mode="replace"
+            />
+
+            <div class="pt-3 border-t border-border/50 flex gap-2 items-center justify-between">
+              <span class="qs-type-compact-label">
+                {{ t('salesReport.charts.orderCountTrendCaption') }}
+              </span>
+            </div>
+            <QsChart
+              :option="orderCountTrendOption"
+              :loading="loading"
+              :empty="trendEmpty"
+              height="140px"
+              :aria-label="trendOrderCountAria"
+              :empty-text="t('salesReport.charts.empty')"
+              update-mode="replace"
+            />
+          </FaCard>
+
+          <SalesReportChartCard
+            v-if="showIssuerRanking"
+            icon="i-lucide:trophy"
+            :title="t('salesReport.charts.issuerRankingTitle')"
+            :description="issuerRankingDescription"
+            :option="issuerRankingOption"
             :loading="loading"
-            :empty="trendEmpty"
-            height="220px"
-            :aria-label="trendSalesAria"
+            :empty="issuerRankingEmpty"
+            :aria-label="issuerRankingAria"
             :empty-text="t('salesReport.charts.empty')"
-            update-mode="replace"
           />
-          <QsChart
-            :option="orderCountTrendOption"
+
+          <SalesReportChartCard
+            :class="{ 'xl:col-span-2': !showIssuerRanking }"
+            icon="i-lucide:package"
+            :title="t('salesReport.charts.productRankingTitle')"
+            :description="productRankingDescription"
+            :option="productRankingOption"
             :loading="loading"
-            :empty="trendEmpty"
-            height="150px"
-            :aria-label="trendOrderCountAria"
+            :empty="productRankingEmpty"
+            :aria-label="productRankingAria"
             :empty-text="t('salesReport.charts.empty')"
-            update-mode="replace"
           />
-        </FaCard>
 
-        <SalesReportChartCard
-          v-if="showIssuerRanking"
-          :title="t('salesReport.charts.issuerRankingTitle')"
-          :description="issuerRankingDescription"
-          :option="issuerRankingOption"
-          :loading="loading"
-          :empty="issuerRankingEmpty"
-          :aria-label="issuerRankingAria"
-          :empty-text="t('salesReport.charts.empty')"
-        />
+          <SalesReportChartCard
+            icon="i-lucide:map-pin"
+            :title="t('salesReport.charts.regionRankingTitle')"
+            :description="regionRankingDescription"
+            :option="regionRankingOption"
+            :loading="loading"
+            :empty="regionRankingEmpty"
+            :aria-label="regionRankingAria"
+            :empty-text="t('salesReport.charts.empty')"
+          />
 
-        <SalesReportChartCard
-          :title="t('salesReport.charts.productRankingTitle')"
-          :description="productRankingDescription"
-          :option="productRankingOption"
-          :loading="loading"
-          :empty="productRankingEmpty"
-          :aria-label="productRankingAria"
-          :empty-text="t('salesReport.charts.empty')"
-        />
+          <SalesReportChartCard
+            icon="i-lucide:truck"
+            :title="t('salesReport.charts.fulfillmentTitle')"
+            :description="t('salesReport.charts.fulfillmentDescription')"
+            :option="fulfillmentOption"
+            :loading="loading"
+            :empty="fulfillmentEmpty"
+            :aria-label="t('salesReport.charts.fulfillmentAria')"
+            :empty-text="t('salesReport.charts.empty')"
+          />
 
-        <SalesReportChartCard
-          :title="t('salesReport.charts.regionRankingTitle')"
-          :description="regionRankingDescription"
-          :option="regionRankingOption"
-          :loading="loading"
-          :empty="regionRankingEmpty"
-          :aria-label="regionRankingAria"
-          :empty-text="t('salesReport.charts.empty')"
-        />
-
-        <SalesReportChartCard
-          :title="t('salesReport.charts.fulfillmentTitle')"
-          :description="t('salesReport.charts.fulfillmentDescription')"
-          :option="fulfillmentOption"
-          :loading="loading"
-          :empty="fulfillmentEmpty"
-          :aria-label="t('salesReport.charts.fulfillmentAria')"
-          :empty-text="t('salesReport.charts.empty')"
-        />
-
-        <SalesReportChartCard
-          class="xl:col-span-2"
-          :title="t('salesReport.charts.collectionTitle')"
-          :description="collectionDescription"
-          :option="collectionOption"
-          :loading="loading"
-          :empty="collectionEmpty"
-          :aria-label="collectionAria"
-          :empty-text="t('salesReport.charts.empty')"
-          height="300px"
-        />
+          <SalesReportChartCard
+            class="xl:col-span-2"
+            icon="i-lucide:hand-coins"
+            :title="t('salesReport.charts.collectionTitle')"
+            :description="collectionDescription"
+            :option="collectionOption"
+            :loading="loading"
+            :empty="collectionEmpty"
+            :aria-label="collectionAria"
+            :empty-text="t('salesReport.charts.empty')"
+            height="300px"
+          />
+        </div>
       </div>
     </FaPageMain>
   </div>

@@ -254,8 +254,11 @@ export function buildSalesTrendOption(
       type: 'line',
       data: points.map(point => Number(point.salesAmount)),
       symbol: 'circle',
-      symbolSize: 5,
+      symbolSize: 6,
       showSymbol: points.length <= 31,
+      lineStyle: { width: 2.5 },
+      areaStyle: { opacity: 0.1 },
+      emphasis: { focus: 'series' },
     }],
   }
 }
@@ -294,7 +297,8 @@ export function buildOrderCountTrendOption(
       name: '订单数',
       type: 'bar',
       data: points.map(point => point.orderCount),
-      barMaxWidth: 24,
+      barMaxWidth: 22,
+      itemStyle: { borderRadius: [4, 4, 0, 0] },
     }],
   }
 }
@@ -346,7 +350,8 @@ export function buildHorizontalRankingOption(
       name: input.seriesName,
       type: 'bar',
       data: input.items.map(item => item.value),
-      barMaxWidth: 20,
+      barMaxWidth: 16,
+      itemStyle: { borderRadius: [0, 5, 5, 0] },
     }],
   }
 }
@@ -375,6 +380,10 @@ export function buildCollectionTrendOption(
     legend: {
       show: true,
       top: 0,
+      icon: 'roundRect',
+      itemWidth: 10,
+      itemHeight: 10,
+      itemGap: 18,
       data: seriesDefinitions.map(definition => definition.label),
     },
     grid: {
@@ -398,7 +407,7 @@ export function buildCollectionTrendOption(
       type: 'bar' as const,
       stack: 'collection',
       data: points.map(point => Number(point[definition.field])),
-      barMaxWidth: 28,
+      barMaxWidth: 26,
     })),
   }
 }

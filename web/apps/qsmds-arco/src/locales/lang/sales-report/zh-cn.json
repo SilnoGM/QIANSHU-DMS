@@ -21,7 +21,9 @@
         "week": "周",
         "month": "月"
       },
-      "viewLabel": "数据视图"
+      "viewLabel": "数据视图",
+      "title": "统计条件",
+      "includesReplacementParts": "含补发配件单"
     },
     "kpi": {
       "sectionLabel": "销售指标",
@@ -67,7 +69,9 @@
         "WAREHOUSE_ARRIVED": "已到仓",
         "SEA_TRANSIT": "海运中",
         "SIGNED": "已签收"
-      }
+      },
+      "salesTrendCaption": "销售额 · TWD",
+      "orderCountTrendCaption": "订单数 · 单"
     }
   }
 }

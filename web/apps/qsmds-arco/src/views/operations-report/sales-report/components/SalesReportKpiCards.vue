@@ -20,6 +20,8 @@ const cards = computed(() => {
   return [
     {
       key: 'salesAmount',
+      icon: 'i-lucide:banknote',
+      emphasized: true,
       label: t('salesReport.kpi.salesAmount'),
       value: kpis === null ? '—' : formatTwdAmount(kpis.salesAmount),
       full: kpis === null ? '—' : formatTwdFull(kpis.salesAmount),
@@ -27,6 +29,8 @@ const cards = computed(() => {
     },
     {
       key: 'orderCount',
+      icon: 'i-lucide:shopping-bag',
+      emphasized: false,
       label: t('salesReport.kpi.orderCount'),
       value: kpis === null
         ? '—'
@@ -36,6 +40,8 @@ const cards = computed(() => {
     },
     {
       key: 'averageOrderValue',
+      icon: 'i-lucide:receipt-text',
+      emphasized: false,
       label: t('salesReport.kpi.averageOrderValue'),
       value: kpis === null ? '—' : formatTwdAmount(kpis.averageOrderValue),
       full: kpis === null ? '—' : formatTwdFull(kpis.averageOrderValue),
@@ -43,6 +49,8 @@ const cards = computed(() => {
     },
     {
       key: 'receivedAmount',
+      icon: 'i-lucide:hand-coins',
+      emphasized: false,
       label: t('salesReport.kpi.receivedAmount'),
       value: kpis === null ? '—' : formatTwdAmount(kpis.receivedAmount),
       full: kpis === null ? '—' : formatTwdFull(kpis.receivedAmount),
@@ -50,6 +58,8 @@ const cards = computed(() => {
     },
     {
       key: 'outstandingAmount',
+      icon: 'i-lucide:wallet',
+      emphasized: false,
       label: t('salesReport.kpi.outstandingAmount'),
       value: kpis === null ? '—' : formatTwdAmount(kpis.outstandingAmount),
       full: kpis === null ? '—' : formatTwdFull(kpis.outstandingAmount),
@@ -63,31 +73,49 @@ const cards = computed(() => {
   <section :aria-label="t('salesReport.kpi.sectionLabel')" :aria-busy="loading">
     <div
       v-if="loading"
-      class="gap-3 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5"
+      class="gap-3 grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5"
     >
       <div
         v-for="index in 5"
         :key="index"
-        class="p-4 border rounded-xl bg-card h-[92px] animate-pulse motion-reduce:animate-none"
+        class="p-3 border rounded-xl bg-card flex flex-col gap-3 animate-pulse sm:p-4 motion-reduce:animate-none"
         aria-hidden="true"
-      />
+      >
+        <div class="flex items-start justify-between">
+          <span class="rounded bg-muted h-3 w-16" />
+          <span class="rounded-lg bg-muted size-8" />
+        </div>
+        <span class="rounded bg-muted h-7 w-28" />
+        <span class="rounded bg-muted h-3 w-24" />
+      </div>
     </div>
-    <div v-else class="gap-3 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5">
+    <div v-else class="gap-3 grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5">
       <FaCard
         v-for="card in cards"
         :key="card.key"
-        class="py-0 gap-0 min-w-0"
-        content-class="flex flex-col gap-1 p-4 min-w-0"
+        class="py-0 gap-0 min-w-0 relative overflow-hidden"
+        :class="card.emphasized ? 'border-primary/25 from-primary/[0.07] via-card to-card bg-gradient-to-br dark:from-primary/[0.15]' : ''"
+        content-class="flex flex-col gap-1.5 p-3 sm:p-4 min-w-0"
       >
-        <span class="text-xs text-muted-foreground truncate">{{ card.label }}</span>
+        <div class="flex gap-2 min-w-0 items-start justify-between">
+          <span class="qs-type-compact-label pt-0.5 truncate">{{ card.label }}</span>
+          <span
+            class="border rounded-lg flex shrink-0 size-8 items-center justify-center"
+            :class="card.emphasized
+              ? 'bg-primary text-primary-foreground border-primary'
+              : 'bg-primary/8 text-primary border-primary/10 dark:bg-primary/15'"
+          >
+            <FaIcon :name="card.icon" class="size-4" aria-hidden="true" />
+          </span>
+        </div>
         <strong
-          class="text-xl leading-7 font-semibold truncate tabular-nums"
+          class="text-[22px] leading-8 tracking-tight font-mono font-semibold truncate tabular-nums"
           :title="card.full"
         >
           {{ card.value }}
         </strong>
         <span
-          class="text-[11px] text-muted-foreground leading-4 truncate"
+          class="qs-type-meta leading-4 min-h-8 line-clamp-2"
           :title="card.hint"
         >
           {{ card.hint }}

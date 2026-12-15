@@ -7,6 +7,7 @@ defineOptions({ name: 'SalesReportChartCard' })
 const props = withDefaults(defineProps<{
   title: string
   description?: string
+  icon?: string
   option: QsChartOption
   loading?: boolean
   empty?: boolean
@@ -15,6 +16,7 @@ const props = withDefaults(defineProps<{
   emptyText?: string
 }>(), {
   description: '',
+  icon: '',
   loading: false,
   empty: false,
   ariaLabel: '',
@@ -24,16 +26,24 @@ const props = withDefaults(defineProps<{
 </script>
 
 <template>
-  <FaCard class="py-0 gap-0 min-w-0" content-class="flex flex-col gap-2 p-4 min-w-0">
+  <FaCard class="py-0 gap-0 min-w-0" content-class="flex flex-col gap-3 p-4 min-w-0">
     <div class="flex gap-3 min-w-0 items-start justify-between">
-      <header class="min-w-0">
-        <h2 class="text-base leading-6 font-semibold m-0">
-          {{ props.title }}
-        </h2>
-        <p v-if="props.description !== ''" class="text-xs text-muted-foreground leading-5 m-0 mt-1">
-          {{ props.description }}
-        </p>
-      </header>
+      <div class="flex gap-2.5 min-w-0 items-start">
+        <span
+          v-if="props.icon !== ''"
+          class="text-primary border border-primary/10 rounded-lg bg-primary/8 flex shrink-0 size-8 items-center justify-center dark:bg-primary/15"
+        >
+          <FaIcon :name="props.icon" class="size-4" aria-hidden="true" />
+        </span>
+        <header class="min-w-0">
+          <h2 class="qs-type-component-title m-0">
+            {{ props.title }}
+          </h2>
+          <p v-if="props.description !== ''" class="qs-type-meta m-0 mt-0.5">
+            {{ props.description }}
+          </p>
+        </header>
+      </div>
       <slot name="actions" />
     </div>
     <QsChart

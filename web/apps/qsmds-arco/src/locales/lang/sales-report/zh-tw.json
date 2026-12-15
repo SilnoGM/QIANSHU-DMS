@@ -21,7 +21,9 @@
         "week": "週",
         "month": "月"
       },
-      "viewLabel": "資料視圖"
+      "viewLabel": "資料視圖",
+      "title": "統計條件",
+      "includesReplacementParts": "含補發配件單"
     },
     "kpi": {
       "sectionLabel": "銷售指標",
@@ -67,7 +69,9 @@
         "WAREHOUSE_ARRIVED": "已到倉",
         "SEA_TRANSIT": "海運中",
         "SIGNED": "已簽收"
-      }
+      },
+      "salesTrendCaption": "銷售額 · TWD",
+      "orderCountTrendCaption": "訂單數 · 單"
     }
   }
 }
