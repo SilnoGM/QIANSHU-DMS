@@ -100,12 +100,13 @@ test('个人首页与销售报表直接 URL 只对持有运营报表准入码的
   }
 })
 
-test('销售报表提供功能待开放空白页', () => {
+test('销售报表页面使用正式报表实现', () => {
   const pageSource = readFileSync(
     new URL('../../src/views/operations-report/sales-report/index.vue', import.meta.url),
     'utf8',
   )
   assert.match(pageSource, /defineOptions\(\{ name: 'OperationsReportSalesReport' \}\)/u)
-  assert.match(pageSource, /<FaPageMain>/u)
-  assert.match(pageSource, /workbench\.pending/u)
+  assert.match(pageSource, /<FaPageMain/u)
+  assert.match(pageSource, /QsChart/u)
+  assert.doesNotMatch(pageSource, /workbench\.pending/u)
 })

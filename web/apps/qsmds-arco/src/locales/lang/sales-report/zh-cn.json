@@ -1,0 +1,78 @@
+{
+  "salesReport": {
+    "title": "销售报表",
+    "description": "按新台币（TWD）统计销售订单；口径含补发配件单。",
+    "noPermission": "当前账号没有查看销售报表的权限",
+    "loadFailed": "销售报表加载失败",
+    "retry": "重试",
+    "filter": {
+      "dateRangeLabel": "统计日期范围",
+      "dateRangePlaceholder": "选择日期范围",
+      "presets": {
+        "thisMonth": "本月",
+        "lastMonth": "上月",
+        "last30Days": "近30天",
+        "thisYear": "本年",
+        "custom": "自定义"
+      },
+      "granularityLabel": "时间粒度",
+      "granularity": {
+        "day": "日",
+        "week": "周",
+        "month": "月"
+      },
+      "viewLabel": "数据视图"
+    },
+    "kpi": {
+      "sectionLabel": "销售指标",
+      "salesAmount": "销售额",
+      "orderCount": "订单数",
+      "averageOrderValue": "客单价",
+      "receivedAmount": "所选订单已收款",
+      "outstandingAmount": "当前待收",
+      "orderUnit": "单",
+      "salesAmountHint": "约定总价合计 · TWD",
+      "orderCountHint": "按出单日期筛选的有效订单数",
+      "averageOrderValueHint": "销售额 ÷ 订单数 · TWD",
+      "receivedAmountHint": "所选订单未作废收款合计 · TWD",
+      "outstandingAmountHint": "销售额 − 未作废收款，不扣在途收款申请 · TWD"
+    },
+    "charts": {
+      "trendTitle": "销售额与订单数趋势",
+      "trendDescription": "按出单日期 · {range} · {scope} · TWD · 含补发配件单",
+      "trendSalesAria": "销售额趋势，{range}，币种新台币",
+      "trendOrderCountAria": "订单数趋势，{range}",
+      "issuerRankingTitle": "出单人销售排行 Top 10",
+      "issuerRankingDescription": "按出单日期 · {range} · 全部运营 · TWD",
+      "issuerRankingAria": "出单人销售排行，{range}，币种新台币",
+      "productRankingTitle": "产品 Top 10",
+      "productRankingDescription": "按产品行小计（不含约定总价调整） · {range} · {scope} · TWD",
+      "productRankingAria": "产品销售额排行，{range}，币种新台币",
+      "regionRankingTitle": "地区销售 Top 10",
+      "regionRankingDescription": "按订单地址快照 · {range} · {scope} · TWD",
+      "regionRankingAria": "地区销售额排行，{range}，币种新台币",
+      "regions": {
+        "country": "国家/地区",
+        "province": "省/州",
+        "city": "城市"
+      },
+      "fulfillmentTitle": "当前履约阶段分布",
+      "fulfillmentDescription": "筛选日期范围内订单的当前状态（截至当前时点）· 按订单数 · 销售额 TWD",
+      "fulfillmentAria": "当前履约阶段分布，按订单数",
+      "collectionTitle": "回款趋势",
+      "collectionDescription": "按收款日 · {range} · {scope} · 按来源拆分 · TWD",
+      "collectionAria": "回款趋势，按收款日，{range}，币种新台币",
+      "empty": "暂无数据",
+      "scopeAll": "全部运营",
+      "scopeSelf": "本人",
+      "fulfillmentStatus": {
+        "PENDING": "待采购",
+        "PREPARING": "备货中",
+        "LAND_TRANSIT": "陆运中",
+        "WAREHOUSE_ARRIVED": "已到仓",
+        "SEA_TRANSIT": "海运中",
+        "SIGNED": "已签收"
+      }
+    }
+  }
+}
