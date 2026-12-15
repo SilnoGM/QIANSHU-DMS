@@ -36,7 +36,7 @@ test('千树运营报表以独立准入码装配在运营工作台之后', () =>
   assert.equal(page.path, '/qs-operations-report/personal-home')
   assert.equal(page.name, 'qsOperationsReportPersonalHome')
   assert.equal(page.meta?.title, '个人首页')
-  assert.equal(page.meta?.icon, 'qs-operations-report')
+  assert.equal(page.meta?.icon, 'qs-personal-home')
   assert.deepEqual(page.meta?.auth, OPERATIONS_REPORT_PERMISSION)
   // 叶子必须由 singleMenu 包进 Layout；否则页面会脱离顶部导航、侧边栏与标签栏全屏渲染。
   assert.equal(page.meta?.singleMenu, true)
@@ -46,7 +46,7 @@ test('千树运营报表以独立准入码装配在运营工作台之后', () =>
   assert.equal(salesReport.path, '/qs-operations-report/sales-report')
   assert.equal(salesReport.name, 'qsOperationsReportSalesReport')
   assert.equal(salesReport.meta?.title, '销售报表')
-  assert.equal(salesReport.meta?.icon, 'qs-operations-report')
+  assert.equal(salesReport.meta?.icon, 'qs-sales-report')
   assert.deepEqual(salesReport.meta?.auth, OPERATIONS_REPORT_PERMISSION)
   assert.equal(salesReport.meta?.singleMenu, true)
   assert.equal(typeof salesReport.component, 'function')

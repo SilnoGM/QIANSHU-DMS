@@ -25,7 +25,7 @@ export const operationsReportWorkbench: RouteRecordMainRaw = {
       component: () => import('@/views/operations-report/personal-home/index.vue'),
       meta: {
         title: '个人首页',
-        icon: 'qs-operations-report',
+        icon: 'qs-personal-home',
         auth: OPERATIONS_REPORT_PERMISSION,
         singleMenu: true,
       },
@@ -36,7 +36,7 @@ export const operationsReportWorkbench: RouteRecordMainRaw = {
       component: () => import('@/views/operations-report/sales-report/index.vue'),
       meta: {
         title: '销售报表',
-        icon: 'qs-operations-report',
+        icon: 'qs-sales-report',
         auth: OPERATIONS_REPORT_PERMISSION,
         singleMenu: true,
       },

@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <g transform="translate(2 2) scale(.9375)">
+    <path d="M41 15H48V30H41Z" fill="color-mix(in srgb, oklch(var(--primary)) 18%, #F7F8F4)" stroke="#27312B" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M40 13H49V17H40Z" fill="#9B805F" stroke="#27312B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M45 13Q45 8 51 5" fill="none" stroke="#27312B" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M46 10Q41 7 42 2.5Q47 3.5 46 10Z" fill="oklch(var(--primary))" stroke="#27312B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M50 6Q54 1.5 58 4Q55.5 8.5 50 6Z" fill="oklch(var(--primary))" stroke="#27312B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M14 31L32 14L50 31V51Q50 57 44 57H20Q14 57 14 51Z" fill="#F7F8F4" stroke="#27312B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M6 32L31 8Q32 7 33 8L58 32L53 37L32 18L11 37Z" fill="oklch(var(--primary))" stroke="#27312B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M21 53Q21 42 32 42Q43 42 43 53Z" fill="oklch(var(--primary))" stroke="#27312B" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="32" cy="34" r="6.8" fill="#F7F8F4" stroke="#27312B" stroke-width="2.2"/>
+    <path d="M12 58Q7 53 10 46Q16 50 12 58Z" fill="oklch(var(--primary))" stroke="#27312B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>
