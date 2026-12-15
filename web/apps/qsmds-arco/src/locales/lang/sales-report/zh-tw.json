@@ -18,12 +18,14 @@
       "granularityLabel": "時間粒度",
       "granularity": {
         "day": "日",
-        "week": "週",
-        "month": "月"
+        "month": "月",
+        "year": "年"
       },
       "viewLabel": "資料視圖",
       "title": "統計條件",
-      "includesReplacementParts": "含補發配件單"
+      "includesReplacementParts": "含補發配件單",
+      "timeRangeLabel": "時間範圍",
+      "dimensionLabel": "統計維度"
     },
     "kpi": {
       "sectionLabel": "銷售指標",

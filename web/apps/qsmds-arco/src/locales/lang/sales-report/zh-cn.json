@@ -18,12 +18,14 @@
       "granularityLabel": "时间粒度",
       "granularity": {
         "day": "日",
-        "week": "周",
-        "month": "月"
+        "month": "月",
+        "year": "年"
       },
       "viewLabel": "数据视图",
       "title": "统计条件",
-      "includesReplacementParts": "含补发配件单"
+      "includesReplacementParts": "含补发配件单",
+      "timeRangeLabel": "时间范围",
+      "dimensionLabel": "统计维度"
     },
     "kpi": {
       "sectionLabel": "销售指标",

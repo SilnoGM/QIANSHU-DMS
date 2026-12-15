@@ -40,7 +40,7 @@ const emit = defineEmits<{
 const { t } = useI18n()
 
 const PRESET_VALUES = ['thisMonth', 'lastMonth', 'last30Days', 'thisYear'] as const
-const GRANULARITY_VALUES = ['day', 'week', 'month'] as const
+const GRANULARITY_VALUES = ['day', 'month', 'year'] as const
 
 const presetOptions = computed(() => PRESET_VALUES.map(value => ({
   value,
@@ -98,62 +98,72 @@ function handleIssuerChange(value: unknown): void {
       </div>
     </div>
 
-    <div class="px-3 py-3 flex flex-wrap gap-3 items-center sm:px-4">
-      <div
-        class="p-1 rounded-lg bg-muted/50 flex flex-wrap gap-1 items-center"
-        role="group"
-        :aria-label="t('salesReport.filter.dateRangeLabel')"
-      >
-        <FaButton
-          v-for="option in presetOptions"
-          :key="option.value"
-          type="button"
-          size="sm"
-          :variant="preset === option.value ? 'default' : 'ghost'"
-          :aria-pressed="preset === option.value"
-          class="px-3 min-w-12"
-          @click="emit('selectPreset', option.value)"
-        >
-          {{ option.label }}
-        </FaButton>
-        <span
-          v-if="preset === 'custom'"
-          class="text-xs text-muted-foreground px-1.5"
-          aria-live="polite"
-        >
-          {{ t('salesReport.filter.presets.custom') }}
+    <div class="px-3 py-3 flex flex-wrap gap-x-4 gap-y-3 items-center sm:px-4">
+      <div class="flex flex-wrap gap-2 items-center">
+        <span class="qs-type-compact-label shrink-0">
+          {{ t('salesReport.filter.timeRangeLabel') }}
         </span>
-      </div>
+        <div
+          class="p-1 rounded-lg bg-muted/50 flex flex-wrap gap-1 items-center"
+          role="group"
+          :aria-label="t('salesReport.filter.dateRangeLabel')"
+        >
+          <FaButton
+            v-for="option in presetOptions"
+            :key="option.value"
+            type="button"
+            size="sm"
+            :variant="preset === option.value ? 'default' : 'ghost'"
+            :aria-pressed="preset === option.value"
+            class="px-3 min-w-12"
+            @click="emit('selectPreset', option.value)"
+          >
+            {{ option.label }}
+          </FaButton>
+          <span
+            v-if="preset === 'custom'"
+            class="text-xs text-muted-foreground px-1.5"
+            aria-live="polite"
+          >
+            {{ t('salesReport.filter.presets.custom') }}
+          </span>
+        </div>
 
-      <QsDateRangeFilter
-        v-model="dateRangeProxy"
-        :max-value="maxDate"
-        :calendar-label="t('salesReport.filter.dateRangeLabel')"
-        :placeholder="t('salesReport.filter.dateRangePlaceholder')"
-        width-class="w-[248px]"
-        @complete="emit('complete', $event)"
-        @clear="emit('clear')"
-      />
+        <QsDateRangeFilter
+          v-model="dateRangeProxy"
+          :max-value="maxDate"
+          :calendar-label="t('salesReport.filter.dateRangeLabel')"
+          :placeholder="t('salesReport.filter.dateRangePlaceholder')"
+          width-class="w-[248px]"
+          @complete="emit('complete', $event)"
+          @clear="emit('clear')"
+        />
+      </div>
 
       <span class="bg-border h-5 w-px hidden sm:block" aria-hidden="true" />
 
-      <div
-        class="p-1 rounded-lg bg-muted/50 flex gap-1 items-center"
-        role="group"
-        :aria-label="t('salesReport.filter.granularityLabel')"
-      >
-        <FaButton
-          v-for="option in granularityOptions"
-          :key="option.value"
-          type="button"
-          size="sm"
-          :variant="granularity === option.value ? 'default' : 'ghost'"
-          :aria-pressed="granularity === option.value"
-          class="px-3 min-w-10"
-          @click="selectGranularity(option.value)"
+      <div class="flex flex-wrap gap-2 items-center">
+        <span class="qs-type-compact-label shrink-0">
+          {{ t('salesReport.filter.dimensionLabel') }}
+        </span>
+        <div
+          class="p-1 rounded-lg bg-muted/50 flex gap-1 items-center"
+          role="group"
+          :aria-label="t('salesReport.filter.granularityLabel')"
         >
-          {{ option.label }}
-        </FaButton>
+          <FaButton
+            v-for="option in granularityOptions"
+            :key="option.value"
+            type="button"
+            size="sm"
+            :variant="granularity === option.value ? 'default' : 'ghost'"
+            :aria-pressed="granularity === option.value"
+            class="px-3 min-w-10"
+            @click="selectGranularity(option.value)"
+          >
+            {{ option.label }}
+          </FaButton>
+        </div>
       </div>
     </div>
   </FaCard>

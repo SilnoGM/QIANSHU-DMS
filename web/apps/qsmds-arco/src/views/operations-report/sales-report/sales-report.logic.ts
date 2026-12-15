@@ -1,7 +1,7 @@
 import type { QsChartOption } from '../../../components/business/QsChart/echarts'
 import { formatTwdAmount, formatTwdFull } from '../personal-home/home.logic'
 
-export type SalesReportGranularity = 'day' | 'week' | 'month'
+export type SalesReportGranularity = 'day' | 'month' | 'year'
 export type SalesReportPresetKey = 'thisMonth' | 'lastMonth' | 'last30Days' | 'thisYear' | 'custom'
 export const ALL_ISSUERS = '__ALL__'
 
@@ -174,6 +174,9 @@ export function formatBucketAxisLabel(
   bucketStart: string,
   granularity: SalesReportGranularity,
 ): string {
+  if (granularity === 'year') {
+    return bucketStart.slice(0, 4)
+  }
   return granularity === 'month' ? bucketStart.slice(0, 7) : bucketStart.slice(5)
 }
 
@@ -181,13 +184,15 @@ export function formatBucketRangeLabel(
   point: { readonly bucketStart: string, readonly bucketEnd: string },
   granularity: SalesReportGranularity,
 ): string {
+  if (granularity === 'year') {
+    return point.bucketStart.slice(0, 4)
+  }
   if (granularity === 'month') {
     return point.bucketStart.slice(0, 7)
   }
-  if (granularity === 'day' || point.bucketStart === point.bucketEnd) {
-    return point.bucketStart
-  }
-  return `${point.bucketStart} ~ ${point.bucketEnd}`
+  return point.bucketStart === point.bucketEnd
+    ? point.bucketStart
+    : `${point.bucketStart} ~ ${point.bucketEnd}`
 }
 
 function hasNonZeroAmount(value: string): boolean {

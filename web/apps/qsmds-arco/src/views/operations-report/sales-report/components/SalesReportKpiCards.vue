@@ -94,7 +94,7 @@ const cards = computed(() => {
         v-for="card in cards"
         :key="card.key"
         class="py-0 gap-0 min-w-0 relative overflow-hidden"
-        :class="card.emphasized ? 'border-primary/25 from-primary/[0.07] via-card to-card bg-gradient-to-br dark:from-primary/[0.15]' : ''"
+        :class="card.emphasized ? 'border-primary/20 bg-primary/[0.03] dark:bg-primary/[0.08]' : ''"
         content-class="flex flex-col gap-1.5 p-3 sm:p-4 min-w-0"
       >
         <div class="flex gap-2 min-w-0 items-start justify-between">

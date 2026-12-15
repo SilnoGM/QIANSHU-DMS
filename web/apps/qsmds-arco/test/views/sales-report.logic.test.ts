@@ -112,22 +112,22 @@ test('查询参数与运营视图选择收敛到同一份 issuerUserId', () => {
   ])
 })
 
-test('时间桶轴标签与 tooltip 区间覆盖日周月', () => {
+test('时间桶轴标签与 tooltip 区间覆盖日月年', () => {
   assert.equal(formatBucketAxisLabel('2026-12-01', 'day'), '12-01')
-  assert.equal(formatBucketAxisLabel('2026-12-01', 'week'), '12-01')
   assert.equal(formatBucketAxisLabel('2026-12-01', 'month'), '2026-12')
+  assert.equal(formatBucketAxisLabel('2026-01-01', 'year'), '2026')
   assert.equal(formatBucketRangeLabel({
     bucketStart: '2026-12-01',
     bucketEnd: '2026-12-01',
   }, 'day'), '2026-12-01')
   assert.equal(formatBucketRangeLabel({
     bucketStart: '2026-12-01',
-    bucketEnd: '2026-12-06',
-  }, 'week'), '2026-12-01 ~ 2026-12-06')
-  assert.equal(formatBucketRangeLabel({
-    bucketStart: '2026-12-01',
     bucketEnd: '2026-12-31',
   }, 'month'), '2026-12')
+  assert.equal(formatBucketRangeLabel({
+    bucketStart: '2026-01-01',
+    bucketEnd: '2026-12-31',
+  }, 'year'), '2026')
 })
 
 test('销售额趋势与订单数趋势各用独立图表且金额口径完整', () => {

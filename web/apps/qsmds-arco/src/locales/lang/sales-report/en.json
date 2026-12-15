@@ -18,12 +18,14 @@
       "granularityLabel": "Granularity",
       "granularity": {
         "day": "Day",
-        "week": "Week",
-        "month": "Month"
+        "month": "Month",
+        "year": "Year"
       },
       "viewLabel": "View",
       "title": "Filters",
-      "includesReplacementParts": "Includes replacement-parts orders"
+      "includesReplacementParts": "Includes replacement-parts orders",
+      "timeRangeLabel": "Time range",
+      "dimensionLabel": "Dimension"
     },
     "kpi": {
       "sectionLabel": "Sales metrics",
