@@ -21,7 +21,6 @@ const cards = computed(() => {
     {
       key: 'salesAmount',
       icon: 'i-lucide:banknote',
-      emphasized: true,
       label: t('salesReport.kpi.salesAmount'),
       value: kpis === null ? '—' : formatTwdAmount(kpis.salesAmount),
       full: kpis === null ? '—' : formatTwdFull(kpis.salesAmount),
@@ -30,7 +29,6 @@ const cards = computed(() => {
     {
       key: 'orderCount',
       icon: 'i-lucide:shopping-bag',
-      emphasized: false,
       label: t('salesReport.kpi.orderCount'),
       value: kpis === null
         ? '—'
@@ -41,7 +39,6 @@ const cards = computed(() => {
     {
       key: 'averageOrderValue',
       icon: 'i-lucide:receipt-text',
-      emphasized: false,
       label: t('salesReport.kpi.averageOrderValue'),
       value: kpis === null ? '—' : formatTwdAmount(kpis.averageOrderValue),
       full: kpis === null ? '—' : formatTwdFull(kpis.averageOrderValue),
@@ -50,7 +47,6 @@ const cards = computed(() => {
     {
       key: 'receivedAmount',
       icon: 'i-lucide:hand-coins',
-      emphasized: false,
       label: t('salesReport.kpi.receivedAmount'),
       value: kpis === null ? '—' : formatTwdAmount(kpis.receivedAmount),
       full: kpis === null ? '—' : formatTwdFull(kpis.receivedAmount),
@@ -59,7 +55,6 @@ const cards = computed(() => {
     {
       key: 'outstandingAmount',
       icon: 'i-lucide:wallet',
-      emphasized: false,
       label: t('salesReport.kpi.outstandingAmount'),
       value: kpis === null ? '—' : formatTwdAmount(kpis.outstandingAmount),
       full: kpis === null ? '—' : formatTwdFull(kpis.outstandingAmount),
@@ -93,18 +88,12 @@ const cards = computed(() => {
       <FaCard
         v-for="card in cards"
         :key="card.key"
-        class="py-0 gap-0 min-w-0 relative overflow-hidden"
-        :class="card.emphasized ? 'border-primary/20 bg-primary/[0.03] dark:bg-primary/[0.08]' : ''"
+        class="py-0 gap-0 min-w-0"
         content-class="flex flex-col gap-1.5 p-3 sm:p-4 min-w-0"
       >
         <div class="flex gap-2 min-w-0 items-start justify-between">
           <span class="qs-type-compact-label pt-0.5 truncate">{{ card.label }}</span>
-          <span
-            class="border rounded-lg flex shrink-0 size-8 items-center justify-center"
-            :class="card.emphasized
-              ? 'bg-primary text-primary-foreground border-primary'
-              : 'bg-primary/8 text-primary border-primary/10 dark:bg-primary/15'"
-          >
+          <span class="text-primary border border-primary/10 rounded-lg bg-primary/8 flex shrink-0 size-8 items-center justify-center dark:bg-primary/15">
             <FaIcon :name="card.icon" class="size-4" aria-hidden="true" />
           </span>
         </div>
