@@ -78,7 +78,22 @@
         "SIGNED": "Signed"
       },
       "salesTrendCaption": "Sales amount · TWD",
-      "orderCountTrendCaption": "Orders · count"
+      "orderCountTrendCaption": "Orders · count",
+      "metricToggleLabel": "Metric",
+      "metric": {
+        "orderCount": "By orders",
+        "salesAmount": "By sales",
+        "orderCountLabel": "Orders"
+      },
+      "issuerRankingCountDescription": "By order date · {range} · all operations · order count",
+      "issuerRankingCountAria": "Issuer order-count ranking, {range}",
+      "productRankingAmountDescription": "By product line subtotal (excluding agreed-total adjustment) · {range} · {scope} · TWD",
+      "productRankingAmountAria": "Product sales ranking, {range}, currency TWD",
+      "regionRankingCountDescription": "By city (third-level address snapshot) · {range} · {scope} · order count",
+      "regionRankingCountAria": "City order-count ranking, {range}",
+      "fulfillmentCountDescription": "Current status of orders in the filtered range (as of now) · by order count",
+      "fulfillmentAmountDescription": "Current status of orders in the filtered range (as of now) · by sales amount (TWD)",
+      "fulfillmentAmountAria": "Current fulfillment status distribution, by sales amount, currency TWD"
     }
   }
 }

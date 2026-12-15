@@ -62,7 +62,7 @@
       "regionRankingAria": "城市销售额排行，{range}，币种新台币",
       "fulfillmentTitle": "当前履约阶段分布",
       "fulfillmentDescription": "筛选日期范围内订单的当前状态（截至当前时点）· 按订单数 · 销售额 TWD",
-      "fulfillmentAria": "当前履约阶段分布，按订单数",
+      "fulfillmentAria": "当前履约阶段分布，按单量",
       "collectionTitle": "回款趋势",
       "collectionDescription": "按收款日 · {range} · {scope} · 按来源拆分 · TWD",
       "collectionAria": "回款趋势，按收款日，{range}，币种新台币",
@@ -78,7 +78,22 @@
         "SIGNED": "已签收"
       },
       "salesTrendCaption": "销售额 · TWD",
-      "orderCountTrendCaption": "订单数 · 单"
+      "orderCountTrendCaption": "订单数 · 单",
+      "metricToggleLabel": "统计口径",
+      "metric": {
+        "orderCount": "按单量",
+        "salesAmount": "按销售额",
+        "orderCountLabel": "单量"
+      },
+      "issuerRankingCountDescription": "按出单日期 · {range} · 全部运营 · 单量",
+      "issuerRankingCountAria": "出单人单量排行，{range}",
+      "productRankingAmountDescription": "按产品行小计（不含约定总价调整） · {range} · {scope} · TWD",
+      "productRankingAmountAria": "产品销售额排行，{range}，币种新台币",
+      "regionRankingCountDescription": "按城市（第三级地址快照） · {range} · {scope} · 单量",
+      "regionRankingCountAria": "城市单量排行，{range}",
+      "fulfillmentCountDescription": "筛选日期范围内订单的当前状态（截至当前时点） · 按单量（单）",
+      "fulfillmentAmountDescription": "筛选日期范围内订单的当前状态（截至当前时点） · 按销售额（TWD）",
+      "fulfillmentAmountAria": "当前履约阶段分布，按销售额，币种新台币"
     }
   }
 }

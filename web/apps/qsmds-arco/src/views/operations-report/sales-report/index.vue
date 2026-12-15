@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { CalendarDateRangeCompleteValue, CalendarDateRangeValue } from '@fantastic-admin/components'
-import type { SalesReportGranularity, SalesReportPresetKey } from './sales-report.logic'
+import type { SalesReportGranularity, SalesReportPresetKey, SalesReportRankingMetric } from './sales-report.logic'
 import type { SalesReportIssuerOptionsDto, SalesReportOverviewDto } from '@/api/generated/types.gen'
 import { parseDate } from '@internationalized/date'
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
@@ -13,6 +13,7 @@ import { formatTwdFull } from '../personal-home/home.logic'
 import SalesReportChartCard from './components/SalesReportChartCard.vue'
 import SalesReportFilterBar from './components/SalesReportFilterBar.vue'
 import SalesReportKpiCards from './components/SalesReportKpiCards.vue'
+import SalesReportMetricToggle from './components/SalesReportMetricToggle.vue'
 import {
   ALL_ISSUERS,
   buildCollectionTrendOption,
@@ -26,6 +27,8 @@ import {
   resolveIssuerFilterValue,
   resolvePresetRange,
   resolveShanghaiTodayKey,
+  SALES_REPORT_DEFAULT_METRICS,
+  sortRankingByMetric,
 } from './sales-report.logic'
 
 defineOptions({ name: 'OperationsReportSalesReport' })
@@ -51,6 +54,10 @@ const issuerOptions = ref<SalesReportIssuerOptionsDto | null>(null)
 const overview = ref<SalesReportOverviewDto | null>(null)
 const loading = ref(false)
 const error = ref<string | null>(null)
+const issuerMetric = ref<SalesReportRankingMetric>(SALES_REPORT_DEFAULT_METRICS.issuer)
+const productMetric = ref<SalesReportRankingMetric>(SALES_REPORT_DEFAULT_METRICS.product)
+const regionMetric = ref<SalesReportRankingMetric>(SALES_REPORT_DEFAULT_METRICS.city)
+const fulfillmentMetric = ref<SalesReportRankingMetric>(SALES_REPORT_DEFAULT_METRICS.fulfillment)
 
 let overviewController: AbortController | null = null
 let issuerOptionsController: AbortController | null = null
@@ -77,11 +84,21 @@ const scopeLabel = computed(() => {
 const trendDescription = computed(() =>
   t('salesReport.charts.trendDescription', { range: rangeLabel.value, scope: scopeLabel.value }))
 const issuerRankingDescription = computed(() =>
-  t('salesReport.charts.issuerRankingDescription', { range: rangeLabel.value }))
+  issuerMetric.value === 'salesAmount'
+    ? t('salesReport.charts.issuerRankingDescription', { range: rangeLabel.value })
+    : t('salesReport.charts.issuerRankingCountDescription', { range: rangeLabel.value }))
 const productRankingDescription = computed(() =>
-  t('salesReport.charts.productRankingDescription', { range: rangeLabel.value, scope: scopeLabel.value }))
+  productMetric.value === 'orderCount'
+    ? t('salesReport.charts.productRankingDescription', { range: rangeLabel.value, scope: scopeLabel.value })
+    : t('salesReport.charts.productRankingAmountDescription', { range: rangeLabel.value, scope: scopeLabel.value }))
 const regionRankingDescription = computed(() =>
-  t('salesReport.charts.regionRankingDescription', { range: rangeLabel.value, scope: scopeLabel.value }))
+  regionMetric.value === 'salesAmount'
+    ? t('salesReport.charts.regionRankingDescription', { range: rangeLabel.value, scope: scopeLabel.value })
+    : t('salesReport.charts.regionRankingCountDescription', { range: rangeLabel.value, scope: scopeLabel.value }))
+const fulfillmentDescription = computed(() =>
+  fulfillmentMetric.value === 'salesAmount'
+    ? t('salesReport.charts.fulfillmentAmountDescription')
+    : t('salesReport.charts.fulfillmentCountDescription'))
 const collectionDescription = computed(() =>
   t('salesReport.charts.collectionDescription', { range: rangeLabel.value, scope: scopeLabel.value }))
 
@@ -90,11 +107,21 @@ const trendSalesAria = computed(() =>
 const trendOrderCountAria = computed(() =>
   t('salesReport.charts.trendOrderCountAria', { range: rangeLabel.value }))
 const issuerRankingAria = computed(() =>
-  t('salesReport.charts.issuerRankingAria', { range: rangeLabel.value }))
+  issuerMetric.value === 'salesAmount'
+    ? t('salesReport.charts.issuerRankingAria', { range: rangeLabel.value })
+    : t('salesReport.charts.issuerRankingCountAria', { range: rangeLabel.value }))
 const productRankingAria = computed(() =>
-  t('salesReport.charts.productRankingAria', { range: rangeLabel.value }))
+  productMetric.value === 'salesAmount'
+    ? t('salesReport.charts.productRankingAmountAria', { range: rangeLabel.value })
+    : t('salesReport.charts.productRankingAria', { range: rangeLabel.value }))
 const regionRankingAria = computed(() =>
-  t('salesReport.charts.regionRankingAria', { range: rangeLabel.value }))
+  regionMetric.value === 'salesAmount'
+    ? t('salesReport.charts.regionRankingAria', { range: rangeLabel.value })
+    : t('salesReport.charts.regionRankingCountAria', { range: rangeLabel.value }))
+const fulfillmentAria = computed(() =>
+  fulfillmentMetric.value === 'salesAmount'
+    ? t('salesReport.charts.fulfillmentAmountAria')
+    : t('salesReport.charts.fulfillmentAria'))
 const collectionAria = computed(() =>
   t('salesReport.charts.collectionAria', { range: rangeLabel.value }))
 
@@ -106,57 +133,89 @@ const orderCountTrendOption = computed(() =>
 const trendEmpty = computed(() =>
   !loading.value && (overview.value?.kpis.orderCount ?? 0) === 0)
 
+function metricValueType(metric: SalesReportRankingMetric): 'amount' | 'count' {
+  return metric === 'salesAmount' ? 'amount' : 'count'
+}
+
+function metricSeriesName(metric: SalesReportRankingMetric): string {
+  return metric === 'salesAmount'
+    ? t('salesReport.kpi.salesAmount')
+    : t('salesReport.charts.metric.orderCountLabel')
+}
+
+function metricTooltip(
+  salesAmount: string,
+  orderCount: number,
+  metric: SalesReportRankingMetric,
+): string {
+  const salesText = `${t('salesReport.kpi.salesAmount')}：${formatTwdFull(salesAmount)}`
+  const countText = `${t('salesReport.charts.metric.orderCountLabel')}：${orderCount} ${t('salesReport.kpi.orderUnit')}`
+  return metric === 'salesAmount'
+    ? `${salesText}<br/>${countText}`
+    : `${countText}<br/>${salesText}`
+}
+
+function buildMetricRankingItems<T extends { salesAmount: string, orderCount: number }>(
+  items: readonly T[],
+  metric: SalesReportRankingMetric,
+  labelOf: (item: T) => string,
+) {
+  return sortRankingByMetric(items, metric).map(item => ({
+    label: labelOf(item),
+    value: metric === 'salesAmount' ? Number(item.salesAmount) : item.orderCount,
+    tooltip: metricTooltip(item.salesAmount, item.orderCount, metric),
+  }))
+}
+
 const showIssuerRanking = computed(() => (
   overview.value?.meta.viewScope === 'ALL'
   && overview.value?.meta.selectedIssuerUserId === null
 ))
 const issuerRankingOption = computed(() => buildHorizontalRankingOption({
-  items: (overview.value?.issuerRanking ?? []).map(item => ({
-    label: item.displayName,
-    value: Number(item.salesAmount),
-    tooltip: `销售额：${formatTwdFull(item.salesAmount)}<br/>订单数：${item.orderCount} 单`,
-  })),
-  seriesName: t('salesReport.kpi.salesAmount'),
-  valueType: 'amount',
+  items: buildMetricRankingItems(
+    overview.value?.issuerRanking ?? [],
+    issuerMetric.value,
+    item => item.displayName,
+  ),
+  seriesName: metricSeriesName(issuerMetric.value),
+  valueType: metricValueType(issuerMetric.value),
 }))
 const issuerRankingEmpty = computed(() =>
   !loading.value && (overview.value?.issuerRanking.length ?? 0) === 0)
 
 const productRankingOption = computed(() => buildHorizontalRankingOption({
-  items: (overview.value?.productRanking ?? []).map(item => ({
-    label: item.productName,
-    value: item.orderCount,
-    tooltip: `单量：${item.orderCount} 单`,
-  })),
-  seriesName: t('salesReport.kpi.orderCount'),
-  valueType: 'count',
+  items: buildMetricRankingItems(
+    overview.value?.productRanking ?? [],
+    productMetric.value,
+    item => item.productName,
+  ),
+  seriesName: metricSeriesName(productMetric.value),
+  valueType: metricValueType(productMetric.value),
 }))
 const productRankingEmpty = computed(() =>
   !loading.value && (overview.value?.productRanking.length ?? 0) === 0)
 
 const cityItems = computed(() => overview.value?.cityRanking ?? [])
 const regionRankingOption = computed(() => buildHorizontalRankingOption({
-  items: cityItems.value.map(item => ({
-    label: item.regionName,
-    value: Number(item.salesAmount),
-    tooltip: `销售额：${formatTwdFull(item.salesAmount)}<br/>订单数：${item.orderCount} 单`,
-  })),
-  seriesName: t('salesReport.kpi.salesAmount'),
-  valueType: 'amount',
+  items: buildMetricRankingItems(
+    cityItems.value,
+    regionMetric.value,
+    item => item.regionName,
+  ),
+  seriesName: metricSeriesName(regionMetric.value),
+  valueType: metricValueType(regionMetric.value),
 }))
 const regionRankingEmpty = computed(() =>
   !loading.value && cityItems.value.length === 0)
 
-const fulfillmentItems = computed(() =>
-  (overview.value?.fulfillmentStatusDistribution ?? []).map(item => ({
-    label: t(`salesReport.charts.fulfillmentStatus.${item.status}`),
-    value: item.orderCount,
-    tooltip: `订单数：${item.orderCount} 单<br/>销售额：${formatTwdFull(item.salesAmount)}`,
-  })))
 const fulfillmentOption = computed(() => buildHorizontalRankingOption({
-  items: fulfillmentItems.value,
-  seriesName: t('salesReport.kpi.orderCount'),
-  valueType: 'count',
+  items: (overview.value?.fulfillmentStatusDistribution ?? []).map(item => ({
+    label: t(`salesReport.charts.fulfillmentStatus.${item.status}`),
+    value: fulfillmentMetric.value === 'salesAmount' ? Number(item.salesAmount) : item.orderCount,
+    tooltip: metricTooltip(item.salesAmount, item.orderCount, fulfillmentMetric.value),
+  })),
+  seriesName: metricSeriesName(fulfillmentMetric.value),
+  valueType: metricValueType(fulfillmentMetric.value),
 }))
 const fulfillmentEmpty = computed(() =>
   !loading.value && (overview.value?.kpis.orderCount ?? 0) === 0)
@@ -395,7 +454,11 @@ onBeforeUnmount(() => {
             :empty="issuerRankingEmpty"
             :aria-label="issuerRankingAria"
             :empty-text="t('salesReport.charts.empty')"
-          />
+          >
+            <template #actions>
+              <SalesReportMetricToggle v-model="issuerMetric" />
+            </template>
+          </SalesReportChartCard>
 
           <SalesReportChartCard
             :class="{ 'xl:col-span-2': !showIssuerRanking }"
@@ -407,7 +470,11 @@ onBeforeUnmount(() => {
             :empty="productRankingEmpty"
             :aria-label="productRankingAria"
             :empty-text="t('salesReport.charts.empty')"
-          />
+          >
+            <template #actions>
+              <SalesReportMetricToggle v-model="productMetric" />
+            </template>
+          </SalesReportChartCard>
 
           <SalesReportChartCard
             icon="i-lucide:map-pin"
@@ -418,18 +485,26 @@ onBeforeUnmount(() => {
             :empty="regionRankingEmpty"
             :aria-label="regionRankingAria"
             :empty-text="t('salesReport.charts.empty')"
-          />
+          >
+            <template #actions>
+              <SalesReportMetricToggle v-model="regionMetric" />
+            </template>
+          </SalesReportChartCard>
 
           <SalesReportChartCard
             icon="i-lucide:truck"
             :title="t('salesReport.charts.fulfillmentTitle')"
-            :description="t('salesReport.charts.fulfillmentDescription')"
+            :description="fulfillmentDescription"
             :option="fulfillmentOption"
             :loading="loading"
             :empty="fulfillmentEmpty"
-            :aria-label="t('salesReport.charts.fulfillmentAria')"
+            :aria-label="fulfillmentAria"
             :empty-text="t('salesReport.charts.empty')"
-          />
+          >
+            <template #actions>
+              <SalesReportMetricToggle v-model="fulfillmentMetric" />
+            </template>
+          </SalesReportChartCard>
 
           <SalesReportChartCard
             class="xl:col-span-2"

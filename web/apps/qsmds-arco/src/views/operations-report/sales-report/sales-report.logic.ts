@@ -2,6 +2,14 @@ import type { QsChartOption } from '../../../components/business/QsChart/echarts
 import { formatTwdAmount, formatTwdFull } from '../personal-home/home.logic'
 
 export type SalesReportGranularity = 'day' | 'week' | 'month' | 'quarter' | 'year'
+export type SalesReportRankingMetric = 'orderCount' | 'salesAmount'
+export const SALES_REPORT_RANKING_METRICS = ['orderCount', 'salesAmount'] as const satisfies readonly SalesReportRankingMetric[]
+export const SALES_REPORT_DEFAULT_METRICS = {
+  issuer: 'salesAmount',
+  product: 'orderCount',
+  city: 'orderCount',
+  fulfillment: 'orderCount',
+} as const satisfies Record<string, SalesReportRankingMetric>
 export type SalesReportPresetKey = 'thisMonth' | 'lastMonth' | 'last30Days' | 'thisQuarter' | 'lastQuarter' | 'thisYear' | 'custom'
 export const ALL_ISSUERS = '__ALL__'
 
@@ -260,6 +268,20 @@ const AXIS_GRID = {
   outerBoundsMode: 'same',
   outerBoundsContain: 'axisLabel',
 } as const
+
+export function sortRankingByMetric<T extends { salesAmount: string, orderCount: number }>(
+  items: readonly T[],
+  metric: SalesReportRankingMetric,
+  limit: number = 10,
+): T[] {
+  const bySales = (left: T, right: T): number =>
+    Number(right.salesAmount) - Number(left.salesAmount)
+    || right.orderCount - left.orderCount
+  const byCount = (left: T, right: T): number =>
+    right.orderCount - left.orderCount
+    || Number(right.salesAmount) - Number(left.salesAmount)
+  return [...items].sort(metric === 'salesAmount' ? bySales : byCount).slice(0, limit)
+}
 
 export function buildSalesTrendOption(
   points: readonly SalesReportTrendPoint[],

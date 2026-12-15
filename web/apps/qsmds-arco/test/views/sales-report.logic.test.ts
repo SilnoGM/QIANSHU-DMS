@@ -16,6 +16,8 @@ import {
   resolveIssuerFilterValue,
   resolvePresetRange,
   resolveShanghaiTodayKey,
+  SALES_REPORT_DEFAULT_METRICS,
+  sortRankingByMetric,
 } from '../../src/views/operations-report/sales-report/sales-report.logic'
 
 const trendPoints = [
@@ -244,4 +246,30 @@ test('回款趋势按 origin 拆分，只显示有金额的来源并保持固定
   assert.match(formatter({ dataIndex: 0 }), /常规收款：NT\$100\.00/)
   assert.match(formatter({ dataIndex: 0 }), /海快代收回填：NT\$30\.00/)
   assert.doesNotMatch(JSON.stringify(option), /#[0-9a-f]{3,6}/iu)
+})
+
+test('排行卡默认统计口径与按口径排序符合产品约定', () => {
+  assert.deepEqual(SALES_REPORT_DEFAULT_METRICS, {
+    issuer: 'salesAmount',
+    product: 'orderCount',
+    city: 'orderCount',
+    fulfillment: 'orderCount',
+  })
+  const items = [
+    { name: '甲', salesAmount: '100.00', orderCount: 5 },
+    { name: '乙', salesAmount: '300.00', orderCount: 2 },
+    { name: '丙', salesAmount: '50.00', orderCount: 8 },
+  ]
+  assert.deepEqual(
+    sortRankingByMetric(items, 'salesAmount').map(item => item.name),
+    ['乙', '甲', '丙'],
+  )
+  assert.deepEqual(
+    sortRankingByMetric(items, 'orderCount').map(item => item.name),
+    ['丙', '甲', '乙'],
+  )
+  assert.deepEqual(
+    sortRankingByMetric(items, 'orderCount', 2).map(item => item.name),
+    ['丙', '甲'],
+  )
 })

@@ -20,6 +20,7 @@ test('销售报表页面通过 QsChart 接入图表、按权限加载并支持�
   assert.match(source, /buildCollectionTrendOption/u)
   assert.match(source, /item\.orderCount/u)
   assert.match(source, /cityRanking/u)
+  assert.match(source, /SalesReportMetricToggle/u)
   assert.doesNotMatch(source, /regionRankings/u)
   assert.doesNotMatch(source, /regionDimension/u)
   assert.doesNotMatch(source, /from ['"]echarts/u)
