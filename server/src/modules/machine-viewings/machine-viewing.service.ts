@@ -50,6 +50,11 @@ import {
   type MachineViewingNoticeAppointment,
 } from './machine-viewing-notification'
 import {
+  MachineViewingPhotoService,
+  type PreparedMachineViewingPhoto,
+  type MachineViewingSourceAsset,
+} from './machine-viewing-photo.service'
+import {
   MachineViewingQueryService,
   resolveMachineViewingViewer,
   type MachineViewingViewer,
@@ -94,11 +99,24 @@ const EDITABLE_SELECT = {
   customerName: true,
   customerPhone: true,
   contactPerson: true,
+  remark: true,
   status: true,
   feedback: true,
   scheduleRevision: true,
   createdByUserId: true,
+  photos: {
+    orderBy: { sortOrder: 'asc' },
+    select: {
+      id: true,
+      sourceMediaAssetId: true,
+      renderedMediaAssetId: true,
+      canTestRun: true,
+      sortOrder: true,
+    },
+  },
 } satisfies Prisma.MachineViewingAppointmentSelect
+
+type EditableMachineViewing = Prisma.MachineViewingAppointmentGetPayload<{ select: typeof EDITABLE_SELECT }>
 
 @Injectable()
 export class MachineViewingService {
@@ -107,6 +125,7 @@ export class MachineViewingService {
     private readonly queries: MachineViewingQueryService,
     private readonly audit: AuditService,
     private readonly numbering: NumberingGeneratorService,
+    private readonly photos: MachineViewingPhotoService,
     private readonly notifications: SystemNotificationService = noopSystemNotifications,
   ) {}
 
@@ -126,6 +145,7 @@ export class MachineViewingService {
       translateValidation(error)
     }
 
+    const preparedRenderedIds: string[] = []
     try {
       return await this.prisma.$transaction(async (transaction) => {
         await applyTransactionTimeouts(transaction)
@@ -147,6 +167,11 @@ export class MachineViewingService {
             customerName: true,
             customerPhone: true,
             contactPerson: true,
+            remark: true,
+            photos: {
+              orderBy: { sortOrder: 'asc' },
+              select: { sourceMediaAssetId: true, canTestRun: true },
+            },
           },
         })
         if (previous !== null) {
@@ -175,9 +200,31 @@ export class MachineViewingService {
             customerName: normalized.customerName,
             customerPhone: normalized.customerPhone,
             contactPerson: normalized.contactPerson,
+            remark: normalized.remark,
+            photos: normalized.photos,
             requestKey,
           }),
         })
+        const photoBindings: PreparedMachineViewingPhoto[] = []
+        for (const [sortOrder, photo] of normalized.photos.entries()) {
+          const sourceAsset = await this.photos.requireUploadedSource(
+            transaction,
+            context.actorUserId,
+            photo.sourceMediaAssetId,
+          )
+          const renderedMediaAssetId = await this.photos.prepareRenderedAsset(
+            context.actorUserId,
+            sourceAsset,
+            photo.canTestRun,
+          )
+          preparedRenderedIds.push(renderedMediaAssetId)
+          photoBindings.push({
+            sourceMediaAssetId: sourceAsset.id,
+            renderedMediaAssetId,
+            canTestRun: photo.canTestRun,
+            sortOrder,
+          })
+        }
         const created = await transaction.machineViewingAppointment.create({
           data: {
             appointmentNo: issuance.number,
@@ -190,11 +237,29 @@ export class MachineViewingService {
             customerName: normalized.customerName,
             customerPhone: normalized.customerPhone,
             contactPerson: normalized.contactPerson,
+            remark: normalized.remark,
             createdByUserId: context.actorUserId,
             requestKeyHash,
           },
           select: { id: true, scheduleRevision: true },
         })
+        for (const binding of photoBindings) {
+          await transaction.machineViewingPhoto.create({
+            data: {
+              appointmentId: created.id,
+              sourceMediaAssetId: binding.sourceMediaAssetId,
+              renderedMediaAssetId: binding.renderedMediaAssetId,
+              canTestRun: binding.canTestRun,
+              sortOrder: binding.sortOrder,
+            },
+          })
+        }
+        if (photoBindings.length > 0) {
+          await this.photos.activateAssets(
+            transaction,
+            photoBindings.flatMap(binding => [binding.sourceMediaAssetId, binding.renderedMediaAssetId]),
+          )
+        }
         await this.audit.record(transaction, {
           eventType: AuditEventType.MACHINE_VIEWING_APPOINTMENT_CREATED,
           outcome: 'SUCCESS',
@@ -211,6 +276,8 @@ export class MachineViewingService {
             period: normalized.period,
             hour: normalized.hour,
             customerName: normalized.customerName,
+            remark: normalized.remark,
+            photoCount: photoBindings.length,
           },
         })
         // 未来预约和 08:30 前创建的当天预约都进入当天批次；只有 08:30 后的当天预约立即通知。
@@ -227,6 +294,8 @@ export class MachineViewingService {
             customerName: normalized.customerName,
             customerPhone: normalized.customerPhone,
             contactPerson: normalized.contactPerson,
+            remark: normalized.remark,
+            photoMediaAssetIds: photoBindings.map(binding => binding.renderedMediaAssetId),
             scheduleRevision: created.scheduleRevision,
           } satisfies MachineViewingNoticeAppointment
           const triggered = await publishAppointmentNotification(
@@ -262,6 +331,7 @@ export class MachineViewingService {
       }, { timeout: 30_000 })
     }
     catch (error) {
+      await this.photos.failPrepared(preparedRenderedIds)
       return mapMachineViewingError(error)
     }
   }
@@ -285,6 +355,7 @@ export class MachineViewingService {
       translateValidation(error)
     }
 
+    const preparedRenderedIds: string[] = []
     try {
       return await this.prisma.$transaction(async (transaction) => {
         await applyTransactionTimeouts(transaction)
@@ -324,6 +395,14 @@ export class MachineViewingService {
         const scheduleChanged = changedFields.some(field =>
           field === 'appointmentDate' || field === 'period' || field === 'hour')
         const nextRevision = scheduleChanged ? previous.scheduleRevision + 1 : previous.scheduleRevision
+        const finalPhotos = await this.syncPhotos(
+          transaction,
+          context,
+          id,
+          previous.photos,
+          normalized.photos,
+          preparedRenderedIds,
+        )
         const nextNotice = {
           appointmentDate: normalized.appointmentDate,
           appointmentNo: previous.appointmentNo,
@@ -334,6 +413,8 @@ export class MachineViewingService {
           id,
           machineType: normalized.machineType,
           period: normalized.period,
+          remark: normalized.remark,
+          photoMediaAssetIds: finalPhotos.map(photo => photo.renderedMediaAssetId),
           scheduleRevision: nextRevision,
           site: normalized.site,
         } satisfies MachineViewingNoticeAppointment
@@ -381,6 +462,7 @@ export class MachineViewingService {
             customerName: normalized.customerName,
             customerPhone: normalized.customerPhone,
             contactPerson: normalized.contactPerson,
+            remark: normalized.remark,
             ...(scheduleChanged ? { scheduleRevision: nextRevision } : {}),
             ...(nextStatus === previous.status ? {} : { status: nextStatus }),
           },
@@ -449,8 +531,108 @@ export class MachineViewingService {
       }, { timeout: 30_000 })
     }
     catch (error) {
+      await this.photos.failPrepared(preparedRenderedIds)
       return mapMachineViewingError(error)
     }
+  }
+
+  private async syncPhotos(
+    transaction: Prisma.TransactionClient,
+    context: MachineViewingCommandContext,
+    appointmentId: string,
+    previousPhotos: EditableMachineViewing['photos'],
+    desiredPhotos: NormalizedMachineViewingCreate['photos'],
+    preparedRenderedIds: string[],
+  ): Promise<PreparedMachineViewingPhoto[]> {
+    const previousBySource = new Map(previousPhotos.map(photo => [photo.sourceMediaAssetId, photo]))
+    const desiredSources = new Set(desiredPhotos.map(photo => photo.sourceMediaAssetId))
+    const assetsToActivate: string[] = []
+    const finalPhotos: PreparedMachineViewingPhoto[] = []
+
+    for (const [sortOrder, photo] of desiredPhotos.entries()) {
+      const existing = previousBySource.get(photo.sourceMediaAssetId)
+      if (existing !== undefined) {
+        const toggleChanged = existing.canTestRun !== photo.canTestRun
+        let renderedMediaAssetId = existing.renderedMediaAssetId
+        if (toggleChanged) {
+          const sourceAsset: MachineViewingSourceAsset = await this.photos.requireExistingSource(
+            transaction,
+            existing.sourceMediaAssetId,
+          )
+          renderedMediaAssetId = await this.photos.prepareRenderedAsset(
+            context.actorUserId,
+            sourceAsset,
+            photo.canTestRun,
+          )
+          preparedRenderedIds.push(renderedMediaAssetId)
+          assetsToActivate.push(renderedMediaAssetId)
+        }
+        if (toggleChanged || existing.sortOrder !== sortOrder) {
+          await transaction.machineViewingPhoto.update({
+            where: { id: existing.id },
+            data: {
+              canTestRun: photo.canTestRun,
+              sortOrder,
+              ...(toggleChanged ? { renderedMediaAssetId } : {}),
+            },
+          })
+        }
+        if (toggleChanged) {
+          await this.photos.releaseUnreferenced(transaction, [existing.renderedMediaAssetId])
+        }
+        finalPhotos.push({
+          sourceMediaAssetId: existing.sourceMediaAssetId,
+          renderedMediaAssetId,
+          canTestRun: photo.canTestRun,
+          sortOrder,
+        })
+        continue
+      }
+
+      const sourceAsset = await this.photos.requireUploadedSource(
+        transaction,
+        context.actorUserId,
+        photo.sourceMediaAssetId,
+      )
+      const renderedMediaAssetId = await this.photos.prepareRenderedAsset(
+        context.actorUserId,
+        sourceAsset,
+        photo.canTestRun,
+      )
+      preparedRenderedIds.push(renderedMediaAssetId)
+      assetsToActivate.push(sourceAsset.id, renderedMediaAssetId)
+      await transaction.machineViewingPhoto.create({
+        data: {
+          appointmentId,
+          sourceMediaAssetId: sourceAsset.id,
+          renderedMediaAssetId,
+          canTestRun: photo.canTestRun,
+          sortOrder,
+        },
+      })
+      finalPhotos.push({
+        sourceMediaAssetId: sourceAsset.id,
+        renderedMediaAssetId,
+        canTestRun: photo.canTestRun,
+        sortOrder,
+      })
+    }
+
+    for (const existing of previousPhotos) {
+      if (desiredSources.has(existing.sourceMediaAssetId)) {
+        continue
+      }
+      await transaction.machineViewingPhoto.delete({ where: { id: existing.id } })
+      await this.photos.releaseUnreferenced(transaction, [
+        existing.sourceMediaAssetId,
+        existing.renderedMediaAssetId,
+      ])
+    }
+
+    if (assetsToActivate.length > 0) {
+      await this.photos.activateAssets(transaction, assetsToActivate)
+    }
+    return finalPhotos
   }
 
   /**

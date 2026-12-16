@@ -18,6 +18,7 @@
       "customerName": "客户姓名",
       "customerPhone": "客户电话",
       "contactPerson": "业务对接人",
+      "remark": "备注",
       "submitted": "提交人 / 时间",
       "feedback": "反馈信息"
     },
@@ -83,9 +84,27 @@
       "title": "看机预约详情",
       "appointment": "预约信息",
       "customer": "客户信息",
+      "remarkAndPhotos": "备注与照片",
+      "noRemark": "未填写备注",
+      "photos": "照片附件",
+      "noPhotos": "未上传照片",
       "feedback": "反馈信息",
       "submitted": "提交信息",
       "close": "关闭"
+    },
+    "photo": {
+      "uploading": "上传中…",
+      "uploadFailed": "照片上传失败",
+      "invalid": "仅支持 JPEG、PNG、WebP 图片",
+      "tooLarge": "图片不能超过 10 MiB",
+      "empty": "图片文件为空，请重新选择",
+      "preview": "查看照片大图",
+      "moveLeft": "前移照片",
+      "moveRight": "后移照片",
+      "remove": "移除照片",
+      "testRunSwitch": "可试机",
+      "tagCanTestRun": "该物料可试机",
+      "tagCannotTestRun": "该物料不可试机"
     },
     "site": {
       "NEW_TAIPEI_LINKOU": "新北林口",
@@ -129,6 +148,11 @@
       "contactPerson": "业务对接人",
       "contactPersonPlaceholder": "请输入业务对接人",
       "contactPersonHint": "默认为你的别名，可以修改",
+      "remark": "备注",
+      "remarkPlaceholder": "选填，最多 100 字",
+      "photos": "照片附件",
+      "photosHint": "选填，最多 3 张；支持 JPEG、PNG、WebP，单张不超过 10 MiB。",
+      "addPhoto": "上传照片",
       "submit": "提交预约",
       "save": "保存修改",
       "cancel": "取消",
@@ -145,7 +169,9 @@
       "customerNameTooLong": "客户姓名不能超过 128 个字符",
       "customerPhoneTooLong": "客户电话不能超过 64 个字符",
       "contactPersonRequired": "请填写业务对接人",
-      "contactPersonTooLong": "业务对接人不能超过 64 个字符"
+      "contactPersonTooLong": "业务对接人不能超过 64 个字符",
+      "remarkTooLong": "备注不能超过 100 个字符",
+      "photosTooMany": "照片最多上传 3 张"
     },
     "created": "看机预约已提交",
     "statusCountsFailed": "状态数量加载失败",

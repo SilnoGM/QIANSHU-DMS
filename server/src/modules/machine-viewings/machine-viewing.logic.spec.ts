@@ -154,11 +154,90 @@ describe('machine viewing idempotency helpers', () => {
       customerName: normalized.customerName,
       customerPhone: normalized.customerPhone,
       contactPerson: normalized.contactPerson,
+      remark: normalized.remark,
+      photos: normalized.photos,
     }
     expect(sameMachineViewingPayload(previous, normalized)).toBe(true)
     expect(sameMachineViewingPayload({ ...previous, customerName: '林小姐' }, normalized)).toBe(false)
     expect(sameMachineViewingPayload({ ...previous, hour: null }, normalized)).toBe(false)
     expect(sameMachineViewingPayload({ ...previous, appointmentDate: new Date('2026-11-06T00:00:00.000Z') }, normalized)).toBe(false)
+    expect(sameMachineViewingPayload({ ...previous, remark: '客户改口' }, normalized)).toBe(false)
+    expect(sameMachineViewingPayload({
+      ...previous,
+      photos: [{ sourceMediaAssetId: '11111111-1111-4111-8111-111111111111', canTestRun: false }],
+    }, normalized)).toBe(false)
+  })
+})
+
+describe('machine viewing remark and photos normalization', () => {
+  const SOURCE_A = '11111111-1111-4111-8111-111111111111'
+  const SOURCE_B = '22222222-2222-4222-8222-222222222222'
+  const SOURCE_C = '33333333-3333-4333-8333-333333333333'
+  const SOURCE_D = '44444444-4444-4444-8444-444444444444'
+
+  it('normalizes optional remark and defaults photo testability to false', () => {
+    const normalized = normalizeMachineViewingCreate(createInput({
+      remark: ' 客户想看两台 ',
+      photos: [{ sourceMediaAssetId: SOURCE_A.toUpperCase() }, { sourceMediaAssetId: SOURCE_B, canTestRun: true }],
+    }), NOW)
+    expect(normalized.remark).toBe('客户想看两台')
+    expect(normalized.photos).toEqual([
+      { sourceMediaAssetId: SOURCE_A, canTestRun: false },
+      { sourceMediaAssetId: SOURCE_B, canTestRun: true },
+    ])
+
+    const blank = normalizeMachineViewingCreate(createInput({ remark: '   ', photos: [] }), NOW)
+    expect(blank.remark).toBeNull()
+    expect(blank.photos).toEqual([])
+  })
+
+  it('rejects more than three photos, duplicates and malformed asset ids', () => {
+    expect(() => normalizeMachineViewingCreate(createInput({
+      photos: [SOURCE_A, SOURCE_B, SOURCE_C, SOURCE_D].map(sourceMediaAssetId => ({ sourceMediaAssetId })),
+    }), NOW)).toThrow('照片最多上传 3 张')
+    expect(() => normalizeMachineViewingCreate(createInput({
+      photos: [{ sourceMediaAssetId: SOURCE_A }, { sourceMediaAssetId: SOURCE_A.toUpperCase() }],
+    }), NOW)).toThrow('照片不能重复')
+    expect(() => normalizeMachineViewingCreate(createInput({
+      photos: [{ sourceMediaAssetId: 'not-a-uuid' }],
+    }), NOW)).toThrow(MachineViewingValidationError)
+  })
+
+  it('rejects remarks longer than 100 code points', () => {
+    expect(() => normalizeMachineViewingCreate(createInput({ remark: '字'.repeat(101) }), NOW))
+      .toThrow('备注不能超过 100 个字符')
+    expect(normalizeMachineViewingCreate(createInput({ remark: '字'.repeat(100) }), NOW).remark)
+      .toBe('字'.repeat(100))
+  })
+
+  it('tracks remark and photo changes including order and testability toggles', () => {
+    const normalized = normalizeMachineViewingUpdate(updateInput({
+      remark: ' 新备注 ',
+      photos: [
+        { sourceMediaAssetId: SOURCE_B, canTestRun: true },
+        { sourceMediaAssetId: SOURCE_A, canTestRun: false },
+      ],
+    }), NOW)
+    const previous = {
+      site: 'NEW_TAIPEI_LINKOU',
+      machineType: 'MINI_TILLER',
+      appointmentDate: new Date('2026-11-20T00:00:00.000Z'),
+      period: 'PM',
+      hour: 3,
+      customerName: '陈先生',
+      customerPhone: '0912-345-678',
+      contactPerson: '李华',
+      remark: '旧备注',
+      photos: [
+        { sourceMediaAssetId: SOURCE_A, canTestRun: false },
+        { sourceMediaAssetId: SOURCE_B, canTestRun: false },
+      ],
+    }
+    expect(machineViewingChangedFields(previous, normalized)).toEqual(['remark', 'photos'])
+    expect(machineViewingChangeEntries(previous, normalized)).toEqual([
+      { field: 'remark', from: '旧备注', to: '新备注' },
+      { field: 'photos', from: `${SOURCE_A}:0,${SOURCE_B}:0`, to: `${SOURCE_B}:1,${SOURCE_A}:0` },
+    ])
   })
 })
 
@@ -212,6 +291,8 @@ describe('machine viewing update normalization', () => {
       customerName: '陈先生',
       customerPhone: '0912-345-678',
       contactPerson: '李华',
+      remark: null,
+      photos: [],
     }
     expect(machineViewingChangedFields(previous, normalized)).toEqual(['hour', 'customerName'])
     expect(machineViewingChangeEntries(previous, normalized)).toEqual([

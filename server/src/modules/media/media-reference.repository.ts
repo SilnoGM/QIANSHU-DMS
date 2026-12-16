@@ -21,6 +21,7 @@ export const MEDIA_ASSET_REFERENCE_TABLES = Object.freeze([
   'fund_withdrawal_requests',
   'user_profiles',
   'technician_contacts',
+  'machine_viewing_photos',
   'community_post_images',
   'advertising_recharge_requests',
   'notification_media',
@@ -30,7 +31,7 @@ export const MEDIA_ASSET_REFERENCE_TABLES = Object.freeze([
 
 type MediaReferenceReader = Pick<
   Prisma.TransactionClient,
-  'productMedia' | 'salesOrderDocument' | 'purchaseOrderDocument' | 'salesReceiptRequest' | 'purchaseOrderImageDraft' | 'packagingCostRequest' | 'paymentRecipientAccount' | 'purchaseOrderPayment' | 'containerBatch' | 'slhBill' | 'invoiceRequest' | 'fundWithdrawalRequest' | 'userProfile' | 'technicianContact' | 'communityPostImage' | 'advertisingRechargeRequest' | 'notificationMedia' | 'notificationEventChannelMessageMedia' | 'notificationRenderedMessageMedia'
+  'productMedia' | 'salesOrderDocument' | 'purchaseOrderDocument' | 'salesReceiptRequest' | 'purchaseOrderImageDraft' | 'packagingCostRequest' | 'paymentRecipientAccount' | 'purchaseOrderPayment' | 'containerBatch' | 'slhBill' | 'invoiceRequest' | 'fundWithdrawalRequest' | 'userProfile' | 'technicianContact' | 'machineViewingPhoto' | 'communityPostImage' | 'advertisingRechargeRequest' | 'notificationMedia' | 'notificationEventChannelMessageMedia' | 'notificationRenderedMessageMedia'
 >
 
 /**
@@ -112,6 +113,11 @@ export class MediaAssetReferenceRepository {
     // 社群正文图片随帖子保留；删除帖子或移除图片时由业务事务主动回收。
     if (await reader.communityPostImage.findFirst({ where: { mediaAssetId: assetId }, select: { id: true } }) !== null) return true
     // 账单原件是外部凭证的唯一留痕；账单本身不可删，原件同样不可回收。
-    return await reader.slhBill.findFirst({ where: { sourceFileId: assetId }, select: { id: true } }) !== null
+    if (await reader.slhBill.findFirst({ where: { sourceFileId: assetId }, select: { id: true } }) !== null) return true
+    // 看机预约照片的源图与合成展示图都要随照片引用保留；切换开关替换展示图时由业务事务主动回收。
+    return await reader.machineViewingPhoto.findFirst({
+      where: { OR: [{ sourceMediaAssetId: assetId }, { renderedMediaAssetId: assetId }] },
+      select: { id: true },
+    }) !== null
   }
 }

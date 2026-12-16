@@ -63,6 +63,18 @@ export const MACHINE_VIEWING_NO_CONSUMER_CODE = 'MACHINE_VIEWING.CREATE'
 export const MACHINE_VIEWING_CUSTOMER_NAME_MAX_LENGTH = 128
 export const MACHINE_VIEWING_CUSTOMER_PHONE_MAX_LENGTH = 64
 export const MACHINE_VIEWING_CONTACT_PERSON_MAX_LENGTH = 64
+export const MACHINE_VIEWING_REMARK_MAX_LENGTH = 100
+
+/** 照片：最多 3 张，格式与大小与现有图片上传口径一致（JPEG/PNG/WebP，单张 ≤ 10 MiB）。 */
+export const MACHINE_VIEWING_PHOTO_MAX_COUNT = 3
+export const MACHINE_VIEWING_PHOTO_MAX_BYTES = 10n * 1024n * 1024n
+export const MACHINE_VIEWING_PHOTO_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const
+export const MACHINE_VIEWING_PHOTO_POOL = 'machine-viewing'
+export const MACHINE_VIEWING_PHOTO_SOURCE_UPLOAD_PURPOSE = 'MACHINE_VIEWING_PHOTO_SOURCE'
+export const MACHINE_VIEWING_PHOTO_RENDERED_UPLOAD_PURPOSE = 'MACHINE_VIEWING_PHOTO'
+
+/** 通知附件来源键：必须在 notifications/notification.types.ts 的事件媒体能力中声明。 */
+export const MACHINE_VIEWING_NOTIFICATION_MEDIA_SOURCE_KEY = 'machineViewing.materialPhoto'
 
 /** 小时只在已选时段内取值 1–12；空值表示当天时段未定，不约定到具体几点。 */
 export const MACHINE_VIEWING_HOUR_MIN = 1

@@ -4,6 +4,7 @@ import type {
   MachineViewingDto,
   MachineViewingManualNotificationTextDto,
   MachineViewingPageDto,
+  MachineViewingPhotoUploadDto,
   MachineViewingsListData,
   MachineViewingsStatusCountsData,
   MachineViewingStatusCountsDto,
@@ -29,6 +30,12 @@ export function createMachineViewingsApi(client: AxiosInstance) {
       client.get<MachineViewingPageDto>('machine-viewings', { ...read(signal), params: query }),
     statusCounts: (query: MachineViewingStatusCountsQuery, signal: AbortSignal) =>
       client.get<MachineViewingStatusCountsDto>('machine-viewings/status-counts', { ...read(signal), params: query }),
+    uploadPhoto: (file: File, signal: AbortSignal) => {
+      const body = new FormData()
+      body.append('mediaType', 'IMAGE')
+      body.append('file', file, file.name)
+      return client.post<MachineViewingPhotoUploadDto>('machine-viewings/photos', body, write(signal))
+    },
     create: (data: CreateMachineViewingDto, key: string, signal: AbortSignal) =>
       client.post<MachineViewingDto>('machine-viewings', data, {
         ...write(signal),

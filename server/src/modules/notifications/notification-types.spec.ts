@@ -69,6 +69,27 @@ describe('sales receipt cancelled notification contract', () => {
   })
 })
 
+describe('machine viewing appointment created notification contract', () => {
+  it('exposes remark as a non-sensitive optional variable and tagged photo attachment source', () => {
+    expect(IMPLEMENTED_NOTIFICATION_EVENT_TYPES as readonly string[]).toContain('MACHINE_VIEWING_APPOINTMENT_CREATED')
+    expect(NOTIFICATION_EVENT_VARIABLES.MACHINE_VIEWING_APPOINTMENT_CREATED).toContain('remark')
+    const definitions = notificationEventVariableDefinitions('MACHINE_VIEWING_APPOINTMENT_CREATED')
+    expect(definitions?.find(item => item.name === 'remark')).toMatchObject({
+      label: '备注',
+      required: false,
+      sensitive: false,
+      maxLength: 100,
+    })
+    expect(notificationEventMediaCapability('MACHINE_VIEWING_APPOINTMENT_CREATED')).toEqual({
+      maxCount: 3,
+      kinds: ['IMAGE'],
+      sources: [{ key: 'machineViewing.materialPhoto', label: '看机物料照片' }],
+    })
+    expect(notificationEventMediaCapability('MACHINE_VIEWING_APPOINTMENT_RESCHEDULED')).toBeNull()
+    expect(notificationEventMediaCapability('MACHINE_VIEWING_APPOINTMENT_FEEDBACK')).toBeNull()
+  })
+})
+
 describe('purchase payable paid notification contract', () => {
   it('declares the order creator target, variables and voucher attachment source', () => {
     expect(IMPLEMENTED_NOTIFICATION_EVENT_TYPES as readonly string[]).toContain('PURCHASE_PAYABLE_PAID')

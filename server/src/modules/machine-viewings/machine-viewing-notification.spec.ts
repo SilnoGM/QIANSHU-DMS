@@ -1,7 +1,9 @@
+/* eslint-disable @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-member-access -- Jest 匹配器返回 any，用于断言调用参数。 */
 import {
   appointmentNotificationVariables,
   formatMachineViewingNoticeDate,
   formatMachineViewingNoticeTime,
+  publishAppointmentNotification,
   rescheduleNotificationVariables,
   type MachineViewingNoticeAppointment,
 } from './machine-viewing-notification'
@@ -49,5 +51,51 @@ describe('machine viewing notification variables', () => {
     )
     expect(variables.previousAppointmentTime).toBe('11/29 上午 10點')
     expect(variables.appointmentTime).toBe('11/30 上午 11點')
+  })
+
+  it('passes remark and tagged photo assets only when the appointment creator event is published', async () => {
+    const publish = jest.fn().mockResolvedValue({
+      notificationId: 'notification-1',
+      duplicated: false,
+      channels: [],
+      warnings: [],
+    })
+    const transaction = {
+      notification: {
+        findUnique: jest.fn().mockResolvedValue({ status: 'COMPLETED' }),
+      },
+    }
+    const now = new Date('2026-11-30T02:00:00.000Z')
+    const appointmentWithMedia = appointment({
+      remark: '客户想试机',
+      photoMediaAssetIds: [
+        '11111111-1111-4111-8111-111111111111',
+        '22222222-2222-4222-8222-222222222222',
+      ],
+    })
+    expect(appointmentNotificationVariables(appointmentWithMedia).remark).toBe('客户想试机')
+    expect(appointmentNotificationVariables(appointment()).remark).toBe('')
+
+    await expect(publishAppointmentNotification(
+      transaction as never,
+      { publish } as never,
+      appointmentWithMedia,
+      now,
+      'actor-1',
+    )).resolves.toBe(true)
+
+    expect(publish).toHaveBeenCalledWith(expect.objectContaining({
+      eventType: 'MACHINE_VIEWING_APPOINTMENT_CREATED',
+      variables: expect.objectContaining({ remark: '客户想试机' }),
+      media: [
+        { assetId: '11111111-1111-4111-8111-111111111111', sourceKey: 'machineViewing.materialPhoto' },
+        { assetId: '22222222-2222-4222-8222-222222222222', sourceKey: 'machineViewing.materialPhoto' },
+      ],
+      requestedByUserId: 'actor-1',
+    }), { transaction, now })
+
+    publish.mockClear()
+    await publishAppointmentNotification(transaction as never, { publish } as never, appointment(), now)
+    expect(publish.mock.calls[0]?.[0]).not.toHaveProperty('media')
   })
 })

@@ -372,7 +372,7 @@ export const NOTIFICATION_EVENT_VARIABLES: Readonly<Partial<Record<NotificationE
   INVOICE_REQUEST_ISSUED: ['invoiceNo', 'invoiceRequestId', 'buyerName', 'occurredAt'],
   INVOICE_REQUEST_SETTLED: ['invoiceNo', 'invoiceRequestId', 'settleAmountCny', 'occurredAt'],
   INVOICE_REQUEST_CANCELLED: ['invoiceNo', 'invoiceRequestId', 'reason', 'occurredAt'],
-  MACHINE_VIEWING_APPOINTMENT_CREATED: ['appointmentNo', 'appointmentDate', 'period', 'hour', 'site', 'machineType', 'customerName', 'customerPhone', 'contactPerson', 'status'],
+  MACHINE_VIEWING_APPOINTMENT_CREATED: ['appointmentNo', 'appointmentDate', 'period', 'hour', 'site', 'machineType', 'customerName', 'customerPhone', 'contactPerson', 'status', 'remark'],
   MACHINE_VIEWING_APPOINTMENT_RESCHEDULED: ['appointmentNo', 'previousAppointmentTime', 'appointmentTime', 'site', 'machineType', 'customerName', 'contactPerson'],
   MACHINE_VIEWING_APPOINTMENT_FEEDBACK: ['appointmentNo', 'appointmentTime', 'site', 'machineType', 'customerName', 'customerPhone', 'contactPerson', 'feedback'],
   PROXY_NODE_EXPIRING: ['nodeLabel', 'host', 'expiresAt', 'daysRemaining', 'assignedUserName'],
@@ -421,6 +421,9 @@ const INVOICE_DOCUMENT_SOURCE: readonly NotificationEventMediaSource[] = Object.
 const ADVERTISING_SOURCES: readonly NotificationEventMediaSource[] = Object.freeze([
   Object.freeze({ key: 'advertising.qr', label: '收款二维码' }),
   Object.freeze({ key: 'advertising.proof', label: '付款截图' }),
+])
+const MACHINE_VIEWING_PHOTO_SOURCE: readonly NotificationEventMediaSource[] = Object.freeze([
+  Object.freeze({ key: 'machineViewing.materialPhoto', label: '看机物料照片' }),
 ])
 
 export const NOTIFICATION_EVENT_MEDIA: Readonly<Partial<Record<NotificationEventType, NotificationEventMediaCapability>>> = Object.freeze({
@@ -527,6 +530,11 @@ export const NOTIFICATION_EVENT_MEDIA: Readonly<Partial<Record<NotificationEvent
     sources: Object.freeze([
       Object.freeze({ key: 'purchase.paymentVoucher', label: '付款凭证' }),
     ]),
+  }),
+  MACHINE_VIEWING_APPOINTMENT_CREATED: Object.freeze({
+    maxCount: MAX_NOTIFICATION_MEDIA_ATTACHMENTS,
+    kinds: NOTIFICATION_MEDIA_ALLOWED_KINDS,
+    sources: MACHINE_VIEWING_PHOTO_SOURCE,
   }),
 })
 
@@ -1445,6 +1453,15 @@ const NOTIFICATION_DOMAIN_VARIABLE_OVERRIDES: Readonly<Partial<Record<Notificati
   finance: Object.freeze({
     amount: Object.freeze({
       description: '当前事件对应的业务金额：提现、调账或冲账金额。',
+    }),
+  }),
+  operations: Object.freeze({
+    remark: Object.freeze({
+      label: '备注',
+      description: '看机预约备注；未填写时为空字符串。',
+      example: '客户想现场试机两台',
+      sensitive: false,
+      maxLength: 100,
     }),
   }),
 })

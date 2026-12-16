@@ -2,6 +2,7 @@
 import type { CreateMachineViewingDto, MachineViewingDto, UpdateMachineViewingDto } from '@/api/generated/types.gen'
 import type { MachineViewingDraft, MachineViewingField } from '@/utils/machine-viewing-schedule'
 import QsGenericModal from '@/components/business/QsGenericModal/index.vue'
+import QsMachineViewingPhotos from '@/components/business/QsMachineViewingPhotos/index.vue'
 import {
   createMachineViewingDraft,
   createMachineViewingEditDraft,
@@ -11,6 +12,7 @@ import {
   MACHINE_VIEWING_HOURS,
   MACHINE_VIEWING_MACHINE_TYPE_OPTIONS,
   MACHINE_VIEWING_PERIOD_OPTIONS,
+  MACHINE_VIEWING_REMARK_MAX_LENGTH,
   MACHINE_VIEWING_SITE_OPTIONS,
   previewMachineViewingTime,
   toMachineViewingCreatePayload,
@@ -141,7 +143,7 @@ function rule(field: MachineViewingField) {
     // FaForm 可能在父 model 同步前校验文本控件，这里以控件值为准。
     const current = { ...draft.value }
     if (typeof value === 'string'
-      && (field === 'customerName' || field === 'customerPhone' || field === 'contactPerson')) {
+      && (field === 'customerName' || field === 'customerPhone' || field === 'contactPerson' || field === 'remark')) {
       current[field] = value
     }
     const key = draftErrors(current)[field]
@@ -192,6 +194,8 @@ const SERVER_FIELD_MAP: Readonly<Record<string, string>> = {
   customerName: 'customerName',
   customerPhone: 'customerPhone',
   contactPerson: 'contactPerson',
+  remark: 'remark',
+  photos: 'photos',
 }
 watch(() => props.fieldErrors, (errors) => {
   formRef.value?.clearValidate()
@@ -354,6 +358,25 @@ function submit(): void {
           :maxlength="MACHINE_VIEWING_CONTACT_PERSON_MAX_LENGTH"
           :placeholder="t('machineViewing.form.contactPersonPlaceholder')"
         />
+      </FaFormItem>
+
+      <FaFormItem name="remark" :label="t('machineViewing.form.remark')" :rules="rule('remark')">
+        <FaTextarea
+          v-model="draft.remark"
+          class="w-full"
+          :rows="3"
+          :maxlength="MACHINE_VIEWING_REMARK_MAX_LENGTH"
+          :placeholder="t('machineViewing.form.remarkPlaceholder')"
+        />
+      </FaFormItem>
+
+      <FaFormItem
+        name="photos"
+        :label="t('machineViewing.form.photos')"
+        :rules="rule('photos')"
+        :auto-bind="false"
+      >
+        <QsMachineViewingPhotos v-model="draft.photos" :disabled="locked" />
       </FaFormItem>
     </FaForm>
 

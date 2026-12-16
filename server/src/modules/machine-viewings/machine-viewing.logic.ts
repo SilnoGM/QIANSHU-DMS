@@ -10,6 +10,8 @@ import {
   MACHINE_VIEWING_HOUR_MIN,
   MACHINE_VIEWING_MACHINE_TYPE_VALUES,
   MACHINE_VIEWING_PERIOD_VALUES,
+  MACHINE_VIEWING_PHOTO_MAX_COUNT,
+  MACHINE_VIEWING_REMARK_MAX_LENGTH,
   MACHINE_VIEWING_SITE_VALUES,
   MACHINE_VIEWING_TRANSITION_TARGET_VALUES,
   type MachineViewingMachineTypeValue,
@@ -20,6 +22,7 @@ import {
 } from './machine-viewing.contract'
 
 const REQUEST_KEY_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu
+const UUID_V4_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu
 const SHANGHAI_TIME_ZONE = 'Asia/Shanghai'
 
 /** 入参校验失败统一抛这个类型，服务层翻译成 422，避免把 RangeError 当 500。 */
@@ -36,6 +39,16 @@ export interface ShanghaiCalendarDate {
   readonly day: number
 }
 
+export interface MachineViewingPhotoInput {
+  readonly sourceMediaAssetId: string
+  readonly canTestRun?: boolean
+}
+
+export interface NormalizedMachineViewingPhoto {
+  readonly sourceMediaAssetId: string
+  readonly canTestRun: boolean
+}
+
 export interface MachineViewingCreateInput {
   readonly site: string
   readonly machineType: string
@@ -46,6 +59,8 @@ export interface MachineViewingCreateInput {
   readonly customerName: string
   readonly customerPhone?: string
   readonly contactPerson: string
+  readonly remark?: string
+  readonly photos?: readonly MachineViewingPhotoInput[]
 }
 
 export interface NormalizedMachineViewingCreate {
@@ -57,6 +72,8 @@ export interface NormalizedMachineViewingCreate {
   readonly customerName: string
   readonly customerPhone: string | null
   readonly contactPerson: string
+  readonly remark: string | null
+  readonly photos: readonly NormalizedMachineViewingPhoto[]
 }
 
 export interface MachineViewingUpdateInput {
@@ -68,6 +85,8 @@ export interface MachineViewingUpdateInput {
   readonly customerName: string
   readonly customerPhone?: string
   readonly contactPerson: string
+  readonly remark?: string
+  readonly photos?: readonly MachineViewingPhotoInput[]
 }
 
 export interface MachineViewingStatusTransitionInput {
@@ -131,6 +150,28 @@ export function resolveMachineViewingDate(month: number, day: number, now: Date)
   return new Date(Date.UTC(year, month - 1, day))
 }
 
+/** 照片入参去重并按数组顺序归一化；开关缺省为不可试机。 */
+export function normalizeMachineViewingPhotos(
+  value: readonly MachineViewingPhotoInput[] | undefined,
+): NormalizedMachineViewingPhoto[] {
+  const photos = value ?? []
+  if (photos.length > MACHINE_VIEWING_PHOTO_MAX_COUNT) {
+    throw new MachineViewingValidationError(`照片最多上传 ${MACHINE_VIEWING_PHOTO_MAX_COUNT} 张`)
+  }
+  const seen = new Set<string>()
+  return photos.map((photo) => {
+    if (!UUID_V4_PATTERN.test(photo.sourceMediaAssetId)) {
+      throw new MachineViewingValidationError('照片源文件 ID 无效')
+    }
+    const sourceMediaAssetId = photo.sourceMediaAssetId.toLowerCase()
+    if (seen.has(sourceMediaAssetId)) {
+      throw new MachineViewingValidationError('照片不能重复')
+    }
+    seen.add(sourceMediaAssetId)
+    return { sourceMediaAssetId, canTestRun: photo.canTestRun === true }
+  })
+}
+
 /** 必填文本去掉首尾空白后必须非空，长度按 Unicode 码点收敛。 */
 export function normalizeMachineViewingText(value: string, maxLength: number, label: string): string {
   const normalized = value.trim()
@@ -181,6 +222,8 @@ export function normalizeMachineViewingCreate(input: MachineViewingCreateInput, 
     customerName: normalizeMachineViewingText(input.customerName, MACHINE_VIEWING_CUSTOMER_NAME_MAX_LENGTH, '客户姓名'),
     customerPhone: normalizeMachineViewingOptionalText(input.customerPhone, MACHINE_VIEWING_CUSTOMER_PHONE_MAX_LENGTH, '客户电话'),
     contactPerson: normalizeMachineViewingText(input.contactPerson, MACHINE_VIEWING_CONTACT_PERSON_MAX_LENGTH, '业务对接人'),
+    remark: normalizeMachineViewingOptionalText(input.remark, MACHINE_VIEWING_REMARK_MAX_LENGTH, '备注'),
+    photos: normalizeMachineViewingPhotos(input.photos),
   }
 }
 
@@ -245,6 +288,8 @@ export function normalizeMachineViewingUpdate(input: MachineViewingUpdateInput, 
     customerName: normalizeMachineViewingText(input.customerName, MACHINE_VIEWING_CUSTOMER_NAME_MAX_LENGTH, '客户姓名'),
     customerPhone: normalizeMachineViewingOptionalText(input.customerPhone, MACHINE_VIEWING_CUSTOMER_PHONE_MAX_LENGTH, '客户电话'),
     contactPerson: normalizeMachineViewingText(input.contactPerson, MACHINE_VIEWING_CONTACT_PERSON_MAX_LENGTH, '业务对接人'),
+    remark: normalizeMachineViewingOptionalText(input.remark, MACHINE_VIEWING_REMARK_MAX_LENGTH, '备注'),
+    photos: normalizeMachineViewingPhotos(input.photos),
   }
 }
 
@@ -311,6 +356,8 @@ export interface MachineViewingEditableSnapshot {
   readonly customerName: string
   readonly customerPhone: string | null
   readonly contactPerson: string
+  readonly remark: string | null
+  readonly photos: readonly NormalizedMachineViewingPhoto[]
 }
 
 export interface MachineViewingChangeEntry {
@@ -321,6 +368,13 @@ export interface MachineViewingChangeEntry {
 
 function metadataText(value: string | number | null): string | null {
   return value === null ? null : String(value)
+}
+
+/** 照片的顺序、源图与开关一起决定变更审计与幂等比较的稳定签名。 */
+function machineViewingPhotoSignature(photos: readonly NormalizedMachineViewingPhoto[]): string | null {
+  return photos.length === 0
+    ? null
+    : photos.map(photo => `${photo.sourceMediaAssetId}:${photo.canTestRun ? '1' : '0'}`).join(',')
 }
 
 /**
@@ -353,6 +407,8 @@ export function machineViewingChangeEntries(
   push('customerName', previous.customerName, next.customerName)
   push('customerPhone', previous.customerPhone, next.customerPhone)
   push('contactPerson', previous.contactPerson, next.contactPerson)
+  push('remark', previous.remark, next.remark)
+  push('photos', machineViewingPhotoSignature(previous.photos), machineViewingPhotoSignature(next.photos))
   return entries
 }
 
@@ -390,10 +446,12 @@ export function hashMachineViewingNumberFingerprint(input: {
   readonly customerName: string
   readonly customerPhone: string | null
   readonly contactPerson: string
+  readonly remark: string | null
+  readonly photos: readonly NormalizedMachineViewingPhoto[]
   readonly requestKey: string
 }): string {
   return createHash('sha256').update(JSON.stringify({
-    format: 'machine-viewing.create.v1',
+    format: 'machine-viewing.create.v2',
     actorUserId: input.actorUserId,
     site: input.site,
     machineType: input.machineType,
@@ -403,6 +461,8 @@ export function hashMachineViewingNumberFingerprint(input: {
     customerName: input.customerName,
     customerPhone: input.customerPhone,
     contactPerson: input.contactPerson,
+    remark: input.remark,
+    photos: input.photos.map(photo => ({ sourceMediaAssetId: photo.sourceMediaAssetId, canTestRun: photo.canTestRun })),
     requestKey: input.requestKey,
   })).digest('hex')
 }
@@ -418,6 +478,8 @@ export function sameMachineViewingPayload(
     readonly customerName: string
     readonly customerPhone: string | null
     readonly contactPerson: string
+    readonly remark: string | null
+    readonly photos: readonly NormalizedMachineViewingPhoto[]
   },
   next: NormalizedMachineViewingCreate,
 ): boolean {
@@ -429,6 +491,8 @@ export function sameMachineViewingPayload(
     && previous.customerName === next.customerName
     && previous.customerPhone === next.customerPhone
     && previous.contactPerson === next.contactPerson
+    && previous.remark === next.remark
+    && machineViewingPhotoSignature(previous.photos) === machineViewingPhotoSignature(next.photos)
 }
 
 /** 日期列按 UTC 零点读写，序列化只取日期部分，避免浏览器时区把日期退一天。 */
