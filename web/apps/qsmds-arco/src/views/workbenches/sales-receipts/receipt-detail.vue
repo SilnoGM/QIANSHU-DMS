@@ -107,8 +107,17 @@ const progressSteps = computed<ReceiptProgressStep[]>(() => {
     // 过流程与发群共用处理人/时间，标签必须按标记区分，避免把「未发群」显示成已发送。
     { id: 'voucherSent', label: t(item.voucherSendSkipped ? 'salesReceipt.progress.voucherSkipped' : 'salesReceipt.progress.voucherSent'), person: item.voucherSentBy, at: item.voucherSentAt },
     { id: 'confirmed', label: t('salesReceipt.progress.confirmed'), person: item.confirmedBy, at: item.confirmedAt },
-    // 驳回发生在哪一步都会写 reviewed_*，标签必须区分「入账」与「驳回」，避免把驳回人显示成入账人。
-    { id: 'posted', label: t(item.status === 'REJECTED' ? 'salesReceipt.progress.rejected' : 'salesReceipt.progress.posted'), person: item.reviewedBy, at: item.reviewedAt },
+    // 驳回发生在哪一步都会写 reviewed_*，取消则写 cancelled_*；标签必须区分终态，避免把处理人显示成入账人。
+    {
+      id: 'posted',
+      label: t(
+        item.status === 'REJECTED'
+          ? 'salesReceipt.progress.rejected'
+          : item.status === 'CANCELLED' ? 'salesReceipt.progress.cancelled' : 'salesReceipt.progress.posted',
+      ),
+      person: item.status === 'CANCELLED' ? item.cancelledBy : item.reviewedBy,
+      at: item.status === 'CANCELLED' ? item.cancelledAt : item.reviewedAt,
+    },
   ]
 })
 const visible = computed({ get: () => props.requestId !== null, set: (value) => {
@@ -119,11 +128,13 @@ const visible = computed({ get: () => props.requestId !== null, set: (value) => 
 const canRead = computed(() => auth('sales-receipts:read'))
 const canReview = computed(() => auth('sales-receipts:review'))
 const canVoid = computed(() => auth('sales-receipts:void'))
-const receiptStatusClass = computed(() => detail.value?.status === 'REJECTED'
-  ? 'border-destructive/30 bg-destructive/10 text-destructive'
-  : detail.value?.status === 'APPROVED'
-    ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
-    : 'border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300')
+const receiptStatusClass = computed(() => detail.value?.status === 'CANCELLED'
+  ? 'border-border bg-muted/60 text-muted-foreground'
+  : detail.value?.status === 'REJECTED'
+    ? 'border-destructive/30 bg-destructive/10 text-destructive'
+    : detail.value?.status === 'APPROVED'
+      ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
+      : 'border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300')
 const voidPreview = computed(() => {
   const posting = detail.value?.approvedPayment?.posting
   return posting ? { ...posting, entries: posting.entries.map(entry => ({ ...entry, direction: 'DEBIT' })) } : null
@@ -162,6 +173,13 @@ const traceRows = computed<TraceRow[]>(() => {
           id: 'reviewedBy',
           label: t('salesReceipt.traceLabel.reviewedBy'),
           person: { id: item.reviewedBy.id, name: item.reviewedBy.name, avatarUrl: item.reviewedBy.avatarUrl },
+        }]
+      : []),
+    ...(item.cancelledBy
+      ? [{
+          id: 'cancelledBy',
+          label: t('salesReceipt.traceLabel.cancelledBy'),
+          person: { id: item.cancelledBy.id, name: item.cancelledBy.name, avatarUrl: item.cancelledBy.avatarUrl },
         }]
       : []),
     { id: 'voucherMediaAssetId', label: t('salesReceipt.traceLabel.voucherMediaAssetId'), value: item.voucher.mediaAssetId },
@@ -473,18 +491,26 @@ onBeforeUnmount(() => controller?.abort())
           </div>
           <div class="min-w-0">
             <dt class="qs-type-compact-label mb-1.5">
-              {{ t('salesReceipt.reviewedAt') }}
+              {{ t(detail.status === 'CANCELLED' ? 'salesReceipt.cancelledAt' : 'salesReceipt.reviewedAt') }}
             </dt><dd class="m-0 min-w-0 space-y-2">
-              <QsPersonDisplay v-if="detail.reviewedBy" :display-name="detail.reviewedBy.name" size="sm" class="max-w-full" :avatar-url="detail.reviewedBy.avatarUrl" /><span v-else class="qs-type-meta">—</span><div v-if="detail.reviewedAt" class="overflow-x-auto">
-                <DateTimeDisplay :value="detail.reviewedAt" />
+              <QsPersonDisplay
+                v-if="detail.status === 'CANCELLED' ? detail.cancelledBy : detail.reviewedBy"
+                :display-name="(detail.status === 'CANCELLED' ? detail.cancelledBy?.name : detail.reviewedBy?.name) ?? ''"
+                size="sm"
+                class="max-w-full"
+                :avatar-url="detail.status === 'CANCELLED' ? detail.cancelledBy?.avatarUrl : detail.reviewedBy?.avatarUrl"
+              />
+              <span v-else class="qs-type-meta">—</span>
+              <div v-if="detail.status === 'CANCELLED' ? detail.cancelledAt : detail.reviewedAt" class="overflow-x-auto">
+                <DateTimeDisplay :value="detail.status === 'CANCELLED' ? detail.cancelledAt : detail.reviewedAt" />
               </div>
             </dd>
           </div>
           <div class="sm:col-span-2">
             <dt class="qs-type-compact-label mb-1.5">
-              {{ t(detail.status === 'REJECTED' ? 'salesReceipt.rejectedReason' : 'salesReceipt.reviewRemark') }}
+              {{ t(detail.status === 'REJECTED' ? 'salesReceipt.rejectedReason' : detail.status === 'CANCELLED' ? 'salesReceipt.cancelReason' : 'salesReceipt.reviewRemark') }}
             </dt><dd class="qs-type-body m-0 whitespace-pre-wrap break-words">
-              {{ detail.reviewRemark || '—' }}
+              {{ (detail.status === 'CANCELLED' ? detail.cancelReason : detail.reviewRemark) || '—' }}
             </dd>
           </div>
         </dl>

@@ -52,6 +52,7 @@ import {
   salesOrderPaymentTermsDraftChanged,
 } from './sales-order-payment-terms.logic'
 import {
+  buildReceiptCancelRequest,
   buildSalesOrderDeliveryReceiptRequest,
   buildSalesOrderPaymentRequest,
   countPendingReceiptRequests,
@@ -87,7 +88,7 @@ const receiptRequests = shallowRef<SalesReceiptRequestDetailDto[]>([])
 const receiptPage = ref(1)
 const activeReceiptTab = ref<'payments' | 'requests'>('payments')
 const receiptFilter = ref<SalesReceiptRequestDetailDto['status'] | 'ALL'>('ALL')
-const receiptCounts = ref<SalesReceiptStatusCountsDto>({ PENDING_REVIEW: 0, PENDING_CONFIRM: 0, PENDING_POSTING: 0, APPROVED: 0, REJECTED: 0, VOIDED: 0 })
+const receiptCounts = ref<SalesReceiptStatusCountsDto>({ PENDING_REVIEW: 0, PENDING_CONFIRM: 0, PENDING_POSTING: 0, APPROVED: 0, REJECTED: 0, CANCELLED: 0, VOIDED: 0 })
 const focusedReceiptId = ref<string | null>(null)
 const focusedPaymentId = ref<string | null>(null)
 const paymentRecordsRef = ref<HTMLElement | null>(null)
@@ -102,6 +103,11 @@ const legacyVoidId = ref<string | null>(null)
 const legacyVoidReason = ref('')
 const legacyVoidError = ref('')
 const resubmittedFromId = ref<string | null>(null)
+const receiptCancelTarget = shallowRef<SalesReceiptRequestDetailDto | null>(null)
+const receiptCancelReason = ref('')
+const receiptCancelBusy = ref(false)
+const receiptCancelError = ref('')
+let receiptCancelController: AbortController | null = null
 const toast = useQsToast()
 const detail = ref<SalesOrderDetailDto | null>(null)
 const validPaymentCount = computed(() => countValidSalesOrderPayments(detail.value?.payments ?? []))
@@ -119,6 +125,7 @@ const receiptFilterItems = computed(() => [
   { count: receiptCounts.value.PENDING_POSTING, label: '待入账', value: 'PENDING_POSTING' },
   { count: receiptCounts.value.APPROVED, label: '已完成', value: 'APPROVED' },
   { count: receiptCounts.value.REJECTED, label: '已驳回', value: 'REJECTED' },
+  { count: receiptCounts.value.CANCELLED, label: '已取消', value: 'CANCELLED' },
 ])
 const loading = ref(false)
 const errorMessage = ref<string | null>(null)
@@ -804,7 +811,7 @@ function handleReceiptTab(value: string | number): void {
 }
 
 async function filterReceiptRequests(value: string | number): Promise<void> {
-  if (!['ALL', 'PENDING_REVIEW', 'PENDING_CONFIRM', 'PENDING_POSTING', 'APPROVED', 'REJECTED'].includes(String(value))) {
+  if (!['ALL', 'PENDING_REVIEW', 'PENDING_CONFIRM', 'PENDING_POSTING', 'APPROVED', 'REJECTED', 'CANCELLED'].includes(String(value))) {
     return
   }
   receiptFilter.value = value as typeof receiptFilter.value
@@ -872,6 +879,85 @@ function cancelActionRequest(): void {
   actionAbortController = null
   actionSubmitting.value = false
   actionUploading.value = false
+}
+
+function cancelReceiptCancelRequest(): void {
+  receiptCancelController?.abort()
+  receiptCancelController = null
+  receiptCancelBusy.value = false
+}
+
+function resetReceiptCancel(): void {
+  cancelReceiptCancelRequest()
+  receiptCancelTarget.value = null
+  receiptCancelReason.value = ''
+  receiptCancelError.value = ''
+}
+
+function setReceiptCancelVisible(value: boolean): void {
+  if (!value && receiptCancelBusy.value) {
+    return
+  }
+  if (!value) {
+    receiptCancelTarget.value = null
+    receiptCancelReason.value = ''
+    receiptCancelError.value = ''
+  }
+}
+
+function requestCancelReceipt(request: SalesReceiptRequestDetailDto): void {
+  if (!canRecordPayment.value) {
+    return
+  }
+  receiptCancelTarget.value = request
+  receiptCancelReason.value = ''
+  receiptCancelError.value = ''
+}
+
+async function submitReceiptCancel(): Promise<void> {
+  const target = receiptCancelTarget.value
+  if (!target || receiptCancelBusy.value || !canRecordPayment.value) {
+    return
+  }
+  const request = buildReceiptCancelRequest(target, receiptCancelReason.value)
+  if (!request.valid) {
+    receiptCancelError.value = t('salesReceipt.cancelReasonRequired')
+    return
+  }
+  const controller = new AbortController()
+  receiptCancelController = controller
+  receiptCancelBusy.value = true
+  receiptCancelError.value = ''
+  try {
+    await salesReceiptsApi.cancel(request.orderId, request.requestId, request.payload, controller.signal)
+    if (controller.signal.aborted) {
+      return
+    }
+    if (receiptRequests.value.length === 1 && receiptPage.value > 1) {
+      receiptPage.value -= 1
+    }
+    // 先释放提交态再关窗：QsGenericModal 在 submitting 期间拒绝受控关闭。
+    receiptCancelBusy.value = false
+    setReceiptCancelVisible(false)
+    toast.success(t('salesReceipt.saved'))
+    await loadDetail()
+    if (detail.value) {
+      emit('detailUpdated', detail.value)
+    }
+  }
+  catch (failure) {
+    if (controller.signal.aborted) {
+      return
+    }
+    receiptCancelError.value = `${getSalesOrderApiFailure(failure).message} ${t('salesReceipt.refreshRequired')}`
+    void loadDetail()
+  }
+  finally {
+    if (receiptCancelController === controller) {
+      receiptCancelController = null
+      receiptCancelBusy.value = false
+    }
+  }
 }
 
 function cancelPaymentTermsEdit(): void {
@@ -1014,6 +1100,7 @@ watch(
       cancelDetailRequest()
       cancelActionRequest()
       cancelPaymentTermsEdit()
+      resetReceiptCancel()
       resetPaymentForm()
       resetReceiptForm()
       detail.value = null
@@ -1023,6 +1110,7 @@ watch(
     }
     modalState.value = resolveSalesOrderModalInitialState(props.initialAction)
     cancelPaymentTermsEdit()
+    resetReceiptCancel()
     if (modalState.value.view === 'create-payment') {
       resetPaymentForm()
     }
@@ -1046,6 +1134,7 @@ watch(() => accountStore.authEpoch, () => {
   cancelDetailRequest()
   cancelActionRequest()
   cancelPaymentTermsEdit()
+  resetReceiptCancel()
   resetPaymentForm()
   legacyVoidId.value = null
   legacyVoidReason.value = ''
@@ -1059,6 +1148,7 @@ onBeforeUnmount(() => {
   cancelDetailRequest()
   cancelActionRequest()
   cancelPaymentTermsEdit()
+  resetReceiptCancel()
   releaseUploadedVoucher(paymentVoucher.value)
   releaseUploadedVoucher(deliveryReceipt.value)
 })
@@ -1273,7 +1363,7 @@ onBeforeUnmount(() => {
             aria-label="收款申请状态筛选"
             @update:model-value="filterReceiptRequests"
           />
-          <OrderReceiptRequests v-model:page="receiptPage" :items="receiptRequests" :currencies="currencies" :total="receiptTotal" :focused-id="focusedReceiptId" :can-submit="canRecordPayment" @resubmit="resubmitReceipt" @page-change="loadDetail" @show-payment="showPayment" />
+          <OrderReceiptRequests v-model:page="receiptPage" :items="receiptRequests" :currencies="currencies" :total="receiptTotal" :focused-id="focusedReceiptId" :can-submit="canRecordPayment" @cancel="requestCancelReceipt" @resubmit="resubmitReceipt" @page-change="loadDetail" @show-payment="showPayment" />
         </template>
         <template v-else>
           <div ref="paymentRecordsRef">
@@ -1862,6 +1952,64 @@ onBeforeUnmount(() => {
           确认货物签收
         </FaButton>
       </template>
+    </template>
+  </QsGenericModal>
+  <QsGenericModal
+    :model-value="receiptCancelTarget !== null"
+    :title="t('salesReceipt.cancelRequest')"
+    :description="t('salesReceipt.cancelRequestIntro')"
+    size="sm"
+    :submitting="receiptCancelBusy"
+    :dismiss-on-escape="!receiptCancelBusy"
+    :dismiss-on-overlay="!receiptCancelBusy"
+    @update:model-value="setReceiptCancelVisible"
+  >
+    <div v-if="receiptCancelTarget" class="space-y-4">
+      <p class="qs-type-body m-0">
+        <span class="qs-type-data-emphasis break-all">{{ receiptCancelTarget.collectionNo || t('salesReceipt.unnumbered') }}</span>
+        <span> · {{ receiptCancelTarget.salesOrder.orderNo }} · {{ receiptCancelTarget.salesOrder.customerName }}</span>
+      </p>
+      <div class="flex flex-wrap gap-2 items-center">
+        <FaTag variant="outline">
+          {{ t(`salesReceipt.status.${receiptCancelTarget.status}`) }}
+        </FaTag>
+        <AmountDisplay :value="receiptCancelTarget.amount" :currency="receiptCancelTarget.currencyCode" :currencies="currencies" />
+      </div>
+      <FaAlert variant="destructive" :title="t('salesReceipt.cancelRequestWarning')" />
+      <FaAlert
+        v-if="receiptCancelTarget.status === 'PENDING_CONFIRM' && !receiptCancelTarget.voucherSendSkipped"
+        :title="t('salesReceipt.cancelRequestGroupSentWarning')"
+      />
+      <div>
+        <label for="receipt-cancel-reason" class="text-sm font-medium block">
+          {{ t('salesReceipt.cancelReason') }}<span class="text-destructive" aria-hidden="true"> *</span>
+        </label>
+        <FaTextarea
+          id="receipt-cancel-reason"
+          v-model="receiptCancelReason"
+          :maxlength="500"
+          :rows="3"
+          class="mt-1.5 w-full"
+          :placeholder="t('salesReceipt.cancelReasonPlaceholder')"
+          :disabled="receiptCancelBusy"
+          :aria-label="t('salesReceipt.cancelReason')"
+          @update:model-value="receiptCancelError = ''"
+        />
+        <p class="qs-type-meta m-0 mt-1.5 text-right">
+          {{ receiptCancelReason.length }} / 500
+        </p>
+        <p v-if="receiptCancelError" class="text-xs text-destructive m-0 mt-1" role="alert">
+          {{ receiptCancelError }}
+        </p>
+      </div>
+    </div>
+    <template #footer>
+      <FaButton type="button" variant="outline" :disabled="receiptCancelBusy" @click="setReceiptCancelVisible(false)">
+        {{ t('salesReceipt.cancel') }}
+      </FaButton>
+      <FaButton type="button" variant="destructive" :loading="receiptCancelBusy" :disabled="receiptCancelBusy" @click="submitReceiptCancel">
+        {{ t('salesReceipt.cancelRequestConfirm') }}
+      </FaButton>
     </template>
   </QsGenericModal>
 </template>

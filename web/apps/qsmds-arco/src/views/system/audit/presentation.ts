@@ -112,6 +112,7 @@ const EVENT_LABELS: Readonly<Record<AuditEventDto['eventType'], string>> = {
   SALES_RECEIPT_CONFIRMED: '销售收款已确认到账',
   SALES_RECEIPT_APPROVED: '销售收款审核已通过',
   SALES_RECEIPT_REJECTED: '销售收款申请已驳回',
+  SALES_RECEIPT_CANCELLED: '销售收款申请已取消',
   SALES_ORDER_CREATED: '销售订单已创建',
   SALES_ORDER_ORDER_STATUS_CHANGED: '销售订单状态已变更',
   SALES_ORDER_TERMINATED: '销售订单已终止',
