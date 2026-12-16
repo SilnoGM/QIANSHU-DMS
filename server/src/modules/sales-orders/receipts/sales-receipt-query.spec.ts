@@ -31,6 +31,7 @@ describe('sales receipt finance views', () => {
     ['PENDING_CONFIRM', { status: 'PENDING_CONFIRM' }],
     ['PENDING_POSTING', { status: 'PENDING_POSTING' }],
     ['REJECTED', { status: 'REJECTED' }],
+    ['CANCELLED', { status: 'CANCELLED' }],
   ])('%s view filters rows and page total before pagination and overrides legacy status', async (view, expected) => {
     const { service, findMany, count, transaction } = fixture()
     const query = plainToInstance(SalesReceiptListQueryDto, { view, status: 'REJECTED', page: 3, pageSize: 10, currencyCode: 'TWD' })
@@ -41,9 +42,17 @@ describe('sales receipt finance views', () => {
     expect(transaction).toHaveBeenCalledWith(expect.any(Function), { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead })
   })
 
-  it('counts the six disjoint views with the same common filters independently of selected view', async () => {
+  it('counts the seven disjoint views with the same common filters independently of selected view', async () => {
     const { service, count, tx } = fixture()
-    count.mockReset().mockResolvedValueOnce(9).mockResolvedValueOnce(5).mockResolvedValueOnce(1).mockResolvedValueOnce(2).mockResolvedValueOnce(3).mockResolvedValueOnce(4).mockResolvedValue(6)
+    count.mockReset()
+      .mockResolvedValueOnce(9)
+      .mockResolvedValueOnce(5)
+      .mockResolvedValueOnce(1)
+      .mockResolvedValueOnce(2)
+      .mockResolvedValueOnce(3)
+      .mockResolvedValueOnce(4)
+      .mockResolvedValueOnce(7)
+      .mockResolvedValueOnce(6)
     const submittedFrom = '2026-09-01T00:00:00.000Z'
     const submittedTo = '2026-09-09T00:00:00.000Z'
     const query = plainToInstance(SalesReceiptListQueryDto, { view: 'VOIDED', currencyCode: 'TWD', accountOwnerUserId: 'owner', keyword: 'SC001', submittedFrom, submittedTo })
@@ -59,9 +68,10 @@ describe('sales receipt finance views', () => {
       [{ where: { ...common, status: 'PENDING_POSTING' } }],
       [{ where: { ...common, status: 'APPROVED', approvedPayment: { is: { voidedAt: null } } } }],
       [{ where: { ...common, status: 'REJECTED' } }],
+      [{ where: { ...common, status: 'CANCELLED' } }],
       [{ where: { ...common, status: 'APPROVED', approvedPayment: { is: { voidedAt: { not: null } } } } }],
     ])
-    expect(result.statusCounts).toEqual({ PENDING_REVIEW: 5, PENDING_CONFIRM: 1, PENDING_POSTING: 2, APPROVED: 3, REJECTED: 4, VOIDED: 6 })
+    expect(result.statusCounts).toEqual({ PENDING_REVIEW: 5, PENDING_CONFIRM: 1, PENDING_POSTING: 2, APPROVED: 3, REJECTED: 4, CANCELLED: 7, VOIDED: 6 })
     // 待处理金额必须覆盖三步流转的全部在途状态，否则已发群或已确认到账的款项会脱离占用。
     expect(tx.salesReceiptRequest.aggregate).toHaveBeenCalledWith({
       where: { ...common, salesOrderId: 'order', status: { in: ['PENDING_REVIEW', 'PENDING_CONFIRM', 'PENDING_POSTING'] } },

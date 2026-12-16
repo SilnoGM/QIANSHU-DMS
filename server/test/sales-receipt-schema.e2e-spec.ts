@@ -94,6 +94,40 @@ describe('sales receipt migration with isolated PostgreSQL', () => {
     } finally { await client.query('ROLLBACK') }
   })
 
+  it('cancels only pending-send or pending-confirm with reason and allows resubmission from cancelled', async () => {
+    await client.query('BEGIN')
+    try {
+      const entryFixture = await insertFixture(client)
+      const confirmFixture = await insertFixture(client)
+      const entryId = await insertRequest(client, entryFixture)
+      const confirmId = await insertRequest(client, confirmFixture, '200')
+      await client.query('SET CONSTRAINTS ALL IMMEDIATE')
+      await client.query('SET CONSTRAINTS ALL DEFERRED')
+      // 取消原因必填，且必须由取消人/时间与状态证据共同构成。
+      await rejectsConstraint(client, () => client.query(`UPDATE sales_receipt_requests SET status='CANCELLED',version=2,cancelled_by_user_id=$2,cancelled_at=clock_timestamp() WHERE id=$1`, [entryId, entryFixture.userId]), 'sales_receipt_requests_state_check')
+      await rejectsConstraint(client, () => client.query(`UPDATE sales_receipt_requests SET status='CANCELLED',version=2,cancelled_by_user_id=$2,cancelled_at=clock_timestamp(),cancel_reason='   ' WHERE id=$1`, [entryId, entryFixture.userId]), 'sales_receipt_requests_state_check')
+      await rejectsConstraint(client, () => client.query(`UPDATE sales_receipt_requests SET status='CANCELLED',version=3,cancelled_by_user_id=$2,cancelled_at=clock_timestamp(),cancel_reason='信息录错' WHERE id=$1`, [entryId, entryFixture.userId]), 'sales_receipt_requests_version_check')
+      await rejectsConstraint(client, () => client.query(`UPDATE sales_receipt_requests SET status='CANCELLED',version=2,cancelled_by_user_id=$2,cancelled_at=clock_timestamp(),cancel_reason='信息录错',amount=200 WHERE id=$1`, [entryId, entryFixture.userId]), 'sales_receipt_requests_immutable_check')
+      await client.query(`UPDATE sales_receipt_requests SET status='CANCELLED',version=2,cancelled_by_user_id=$2,cancelled_at=clock_timestamp(),cancel_reason='信息录错' WHERE id=$1`, [entryId, entryFixture.userId])
+      // 已取消申请不再占用订单额度：重提复用凭证必须挂在 resubmitted_from_id 上。
+      const resubmittedId = await insertRequest(client, entryFixture, '100', entryFixture.assetId, entryId)
+      await client.query('SET CONSTRAINTS ALL IMMEDIATE')
+      expect(resubmittedId).toBeTruthy()
+      // 待确认取消保留水单处理证据。
+      await client.query('SET CONSTRAINTS ALL DEFERRED')
+      await client.query(`UPDATE sales_receipt_requests SET status='PENDING_CONFIRM',version=2,voucher_sent_by_user_id=$2,voucher_sent_at=clock_timestamp() WHERE id=$1`, [confirmId, confirmFixture.userId])
+      await client.query(`UPDATE sales_receipt_requests SET status='CANCELLED',version=3,cancelled_by_user_id=$2,cancelled_at=clock_timestamp(),cancel_reason='客户撤回' WHERE id=$1`, [confirmId, confirmFixture.userId])
+      const cancelled = await client.query<{ status: string, voucher_sent_by_user_id: string, cancel_reason: string }>('SELECT status, voucher_sent_by_user_id, cancel_reason FROM sales_receipt_requests WHERE id=$1', [confirmId])
+      expect(cancelled.rows[0]).toEqual({ status: 'CANCELLED', voucher_sent_by_user_id: confirmFixture.userId, cancel_reason: '客户撤回' })
+      // 待入账已确认到账，不能在订单侧取消。
+      const postingFixture = await insertFixture(client)
+      const postingId = await insertRequest(client, postingFixture, '300')
+      await client.query(`UPDATE sales_receipt_requests SET status='PENDING_CONFIRM',version=2,voucher_sent_by_user_id=$2,voucher_sent_at=clock_timestamp() WHERE id=$1`, [postingId, postingFixture.userId])
+      await client.query(`UPDATE sales_receipt_requests SET status='PENDING_POSTING',version=3,confirmed_by_user_id=$2,confirmed_at=clock_timestamp() WHERE id=$1`, [postingId, postingFixture.userId])
+      await rejectsConstraint(client, () => client.query(`UPDATE sales_receipt_requests SET status='CANCELLED',version=4,cancelled_by_user_id=$2,cancelled_at=clock_timestamp(),cancel_reason='误操作' WHERE id=$1`, [postingId, postingFixture.userId]), 'sales_receipt_requests_transition_check')
+    } finally { await client.query('ROLLBACK') }
+  })
+
   it('rejects a pending reservation beyond receivable without creating a formal payment', async () => {
     await client.query('BEGIN')
     try {
@@ -102,6 +136,20 @@ describe('sales receipt migration with isolated PostgreSQL', () => {
       const result = await client.query<{ count: number }>('SELECT count(*)::int AS count FROM sales_order_payments WHERE sales_order_id=$1',[fixture.salesOrderId])
       expect(result.rows[0].count).toBe(0)
     } finally { await client.query('ROLLBACK') }
+  })
+
+  it('pre-creates a disabled finance group channel for receipt cancellation notices', async () => {
+    const channels = await client.query(`SELECT channel, send_method, enabled, target_mode, target_config, quiet_hours, allow_sensitive
+      FROM notification_event_channels WHERE event_type = 'SALES_RECEIPT_CANCELLED'`)
+    expect(channels.rows).toEqual([{
+      channel: 'WECOM',
+      send_method: 'ROBOT',
+      enabled: false,
+      target_mode: 'GROUP',
+      target_config: { targetKeys: [] },
+      quiet_hours: null,
+      allow_sensitive: true,
+    }])
   })
 
 })

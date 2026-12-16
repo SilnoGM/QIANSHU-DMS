@@ -33,6 +33,42 @@ describe('sales receipt notification submitter variable', () => {
   })
 })
 
+describe('sales receipt cancelled notification contract', () => {
+  it('declares the reviewer target, cancel variables and no media capability', () => {
+    expect(IMPLEMENTED_NOTIFICATION_EVENT_TYPES as readonly string[]).toContain('SALES_RECEIPT_CANCELLED')
+    expect(notificationEventDynamicTargetLabel('SALES_RECEIPT_CANCELLED')).toBe('拥有收款审核权限的人')
+    const definitions = notificationEventVariableDefinitions('SALES_RECEIPT_CANCELLED')
+    expect(definitions?.map(item => item.name)).toEqual([
+      'collectionNo',
+      'submitterName',
+      'cancelledByName',
+      'orderNo',
+      'customerName',
+      'amount',
+      'currencyCode',
+      'paymentType',
+      'paymentMethod',
+      'receivedAt',
+      'remark',
+      'fromStatus',
+      'reason',
+    ])
+    expect(definitions?.find(item => item.name === 'cancelledByName')).toMatchObject({
+      label: '取消人',
+      required: true,
+      sensitive: false,
+      maxLength: 128,
+    })
+    expect(definitions?.find(item => item.name === 'fromStatus')).toMatchObject({
+      label: '取消前状态',
+      required: true,
+      sensitive: false,
+      maxLength: 16,
+    })
+    expect(notificationEventMediaCapability('SALES_RECEIPT_CANCELLED')).toBeNull()
+  })
+})
+
 describe('purchase payable paid notification contract', () => {
   it('declares the order creator target, variables and voucher attachment source', () => {
     expect(IMPLEMENTED_NOTIFICATION_EVENT_TYPES as readonly string[]).toContain('PURCHASE_PAYABLE_PAID')

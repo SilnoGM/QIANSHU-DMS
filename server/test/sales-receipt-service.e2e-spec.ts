@@ -100,6 +100,20 @@ describe('sales receipt atomic posting in isolated PostgreSQL', () => {
         },
       ],
     })
+    await seedNotificationEventChannel(prisma, {
+      eventType: 'SALES_RECEIPT_CANCELLED',
+      channel: 'WECOM',
+      sendMethod: 'ROBOT',
+      targetMode: 'GROUP',
+      targetConfig: { targetKeys: ['receipt-e2e-finance'] },
+      allowSensitive: true,
+      messages: [
+        {
+          kind: 'TEXT',
+          payload: { title: null, content: '收款取消：{{collectionNo}} {{reason}}', linkUrl: null },
+        },
+      ],
+    })
   })
   afterAll(async () => { await client?.end(); await app?.close(); await database?.close(); if (mediaRoot) await rm(mediaRoot, { recursive: true, force: true }) })
   function context(userId: string) { return { actorUserId: userId, requestId: randomUUID() } }
@@ -186,8 +200,10 @@ describe('sales receipt atomic posting in isolated PostgreSQL', () => {
     await service.submit(context(f.userId), f.salesOrderId, await newReceiptInput('200'), randomUUID())
     const rejected = await service.submit(context(f.userId), f.salesOrderId, await newReceiptInput('100'), randomUUID())
     await service.reject(context(reviewer), rejected.id, { expectedVersion: 1, reason: '测试驳回记录' })
+    const cancelledRequest = await service.submit(context(f.userId), f.salesOrderId, await newReceiptInput('50'), randomUUID())
+    await service.cancel(context(f.userId), f.salesOrderId, cancelledRequest.id, { expectedVersion: 1, reason: '列表取消记录' })
     const filters = { accountOwnerUserId: f.userId, keyword: result.salesOrder.orderNo, currencyCode: 'TWD', submittedFrom: '2000-01-01T00:00:00.000Z', submittedTo: '2100-01-01T00:00:00.000Z', pageSize: 1 }
-    const expectedCounts = { PENDING_REVIEW: 1, PENDING_CONFIRM: 0, PENDING_POSTING: 0, APPROVED: 1, REJECTED: 1, VOIDED: 1 }
+    const expectedCounts = { PENDING_REVIEW: 1, PENDING_CONFIRM: 0, PENDING_POSTING: 0, APPROVED: 1, REJECTED: 1, CANCELLED: 1, VOIDED: 1 }
     const activePage = await query.list({ ...filters, view: SalesReceiptViewDto.APPROVED })
     expect(activePage.total).toBe(1)
     expect(activePage.items.map(item => item.id)).toEqual([active.id])
@@ -208,7 +224,7 @@ describe('sales receipt atomic posting in isolated PostgreSQL', () => {
     expect(legacyPage.items.map(item => item.id)).toEqual(expect.arrayContaining([active.id, submitted.id]))
     const noMatch = await query.list({ ...filters, currencyCode: 'MYR', view: SalesReceiptViewDto.VOIDED })
     expect(noMatch.total).toBe(0)
-    expect(noMatch.statusCounts).toEqual({ PENDING_REVIEW: 0, PENDING_CONFIRM: 0, PENDING_POSTING: 0, APPROVED: 0, REJECTED: 0, VOIDED: 0 })
+    expect(noMatch.statusCounts).toEqual({ PENDING_REVIEW: 0, PENDING_CONFIRM: 0, PENDING_POSTING: 0, APPROVED: 0, REJECTED: 0, CANCELLED: 0, VOIDED: 0 })
 
   })
   it('作废已完成订单的收款后回退待对账，并写状态历史与审计', async () => {
@@ -633,6 +649,93 @@ describe('sales receipt atomic posting in isolated PostgreSQL', () => {
     expect(skipped.status).toBe('PENDING_CONFIRM')
     expect(skipped.voucherSendSkipped).toBe(true)
     expect(await prisma.notification.count({ where: { eventType: 'SALES_RECEIPT_VOUCHER_SENT', sourceId: requestId } })).toBe(0)
+  })
+  it('cancels pending-send and pending-confirm, releases reservation, notifies the finance group, and allows resubmission', async () => {
+    const f = await fixture()
+    const submitted = await service.submit(context(f.userId), f.salesOrderId, f.input, randomUUID())
+    const cancelled = await service.cancel(context(f.userId), f.salesOrderId, submitted.id, { expectedVersion: 1, reason: '金额填错' })
+    expect(cancelled).toMatchObject({ status: 'CANCELLED', version: 2, cancelReason: '金额填错', voucherSendSkipped: false, approvedPayment: null })
+    expect(cancelled.cancelledBy?.id).toBe(f.userId)
+    expect(cancelled.cancelledAt).toEqual(expect.any(String))
+    expect(await prisma.salesOrderPayment.count({ where: { salesOrderId: f.salesOrderId } })).toBe(0)
+    expect((await prisma.salesOrder.findUniqueOrThrow({ where: { id: f.salesOrderId } })).paymentStatus).toBe('UNPAID')
+    expect(await prisma.fundPostingBatch.count({ where: { businessId: submitted.id } })).toBe(0)
+    expect(await prisma.auditEvent.count({ where: { eventType: 'SALES_RECEIPT_CANCELLED', targetId: submitted.id } })).toBe(1)
+    const audit = await prisma.auditEvent.findFirstOrThrow({ where: { eventType: 'SALES_RECEIPT_CANCELLED', targetId: submitted.id } })
+    expect(audit.metadata).toMatchObject({ fromStatus: 'PENDING_REVIEW', voucherSendSkipped: false })
+    const notification = await prisma.notification.findFirstOrThrow({ where: { eventType: 'SALES_RECEIPT_CANCELLED', sourceId: submitted.id } })
+    expect(notification.status).toBe('PENDING')
+    const cancelVariables = notification.variables as Record<string, unknown>
+    expect(cancelVariables).toMatchObject({
+      amount: '1000.00',
+      currencyCode: 'TWD',
+      collectionNo: submitted.collectionNo,
+      reason: '金额填错',
+      fromStatus: '待发群',
+    })
+    expect(typeof cancelVariables.submitterName).toBe('string')
+    expect(typeof cancelVariables.cancelledByName).toBe('string')
+    expect(await prisma.notificationMedia.count({ where: { notificationId: notification.id } })).toBe(0)
+    const delivery = await prisma.wecomDelivery.findFirstOrThrow({ where: { notificationId: notification.id } })
+    expect(delivery).toMatchObject({ status: 'PENDING', recipientUserId: null, transport: 'ROBOT' })
+
+    // 同一操作者按原原因重放视为成功，不重复写审计或通知；换原因重放冲突。
+    const replay = await service.cancel(context(f.userId), f.salesOrderId, submitted.id, { expectedVersion: 1, reason: '金额填错' })
+    expect(replay.status).toBe('CANCELLED')
+    expect(await prisma.auditEvent.count({ where: { eventType: 'SALES_RECEIPT_CANCELLED', targetId: submitted.id } })).toBe(1)
+    expect(await prisma.notification.count({ where: { eventType: 'SALES_RECEIPT_CANCELLED', sourceId: submitted.id } })).toBe(1)
+    await expect(service.cancel(context(f.userId), f.salesOrderId, submitted.id, { expectedVersion: 1, reason: '另一个原因' }))
+      .rejects.toMatchObject({ code: 'SALES_RECEIPT_STATE_CHANGED' })
+
+    // 取消原因必填，路径订单必须与申请归属一致。
+    const reasonFixture = await fixture()
+    const reasonRequest = await service.submit(context(reasonFixture.userId), reasonFixture.salesOrderId, reasonFixture.input, randomUUID())
+    await expect(service.cancel(context(reasonFixture.userId), reasonFixture.salesOrderId, reasonRequest.id, { expectedVersion: 1, reason: '   ' }))
+      .rejects.toMatchObject({ code: 'VALIDATION_FAILED' })
+    await expect(service.cancel(context(reasonFixture.userId), randomUUID(), reasonRequest.id, { expectedVersion: 1, reason: '错误订单' }))
+      .rejects.toMatchObject({ code: 'SALES_RECEIPT_NOT_FOUND' })
+
+    // 取消释放待审核金额，可复用原凭证从已取消申请重新提交。
+    expect((await query.list({}, f.salesOrderId)).pendingAmount).toBe('0.00')
+    const resubmitted = await service.submit(context(f.userId), f.salesOrderId, { ...f.input, resubmittedFromId: submitted.id }, randomUUID())
+    expect(resubmitted.status).toBe('PENDING_REVIEW')
+    expect(resubmitted.resubmittedFromId).toBe(submitted.id)
+    expect(resubmitted.voucher.mediaAssetId).toBe(f.input.voucher.mediaAssetId)
+
+    // 待确认取消保留发群/过流程证据，并区分通知里的取消前状态。
+    const confirmFixture = await fixture()
+    const confirmRequest = await service.submit(context(confirmFixture.userId), confirmFixture.salesOrderId, confirmFixture.input, randomUUID())
+    await service.skipVoucher(context(confirmFixture.userId), confirmRequest.id, { expectedVersion: 1 })
+    const cancelledConfirm = await service.cancel(context(confirmFixture.userId), confirmFixture.salesOrderId, confirmRequest.id, { expectedVersion: 2, reason: '客户撤回' })
+    expect(cancelledConfirm).toMatchObject({ status: 'CANCELLED', version: 3, voucherSendSkipped: true, cancelReason: '客户撤回' })
+    expect(cancelledConfirm.voucherSentBy?.id).toBe(confirmFixture.userId)
+    expect(cancelledConfirm.voucherSentAt).toEqual(expect.any(String))
+    const confirmNotification = await prisma.notification.findFirstOrThrow({ where: { eventType: 'SALES_RECEIPT_CANCELLED', sourceId: confirmRequest.id } })
+    expect(confirmNotification.variables).toMatchObject({ fromStatus: '待确认', reason: '客户撤回' })
+    const confirmAudit = await prisma.auditEvent.findFirstOrThrow({ where: { eventType: 'SALES_RECEIPT_CANCELLED', targetId: confirmRequest.id } })
+    expect(confirmAudit.metadata).toMatchObject({ fromStatus: 'PENDING_CONFIRM', voucherSendSkipped: true })
+
+    // 待入账已确认到账，不能在订单侧取消。
+    const postingFixture = await fixture()
+    const postingRequest = await service.submit(context(postingFixture.userId), postingFixture.salesOrderId, postingFixture.input, randomUUID())
+    await advanceToPosting(postingRequest.id, postingFixture.userId)
+    await expect(service.cancel(context(postingFixture.userId), postingFixture.salesOrderId, postingRequest.id, { expectedVersion: 3, reason: '待入账取消' }))
+      .rejects.toMatchObject({ code: 'SALES_RECEIPT_STATE_CHANGED' })
+    expect((await query.getById(postingRequest.id)).status).toBe('PENDING_POSTING')
+
+    // 通知渠道停用只让通知落 FAILED，不阻断取消。
+    const channel = await prisma.notificationEventChannel.findUniqueOrThrow({ where: { eventType_channel: { eventType: 'SALES_RECEIPT_CANCELLED', channel: 'WECOM' } } })
+    await prisma.notificationEventChannel.update({ where: { id: channel.id }, data: { enabled: false } })
+    try {
+      const disabledFixture = await fixture()
+      const disabledRequest = await service.submit(context(disabledFixture.userId), disabledFixture.salesOrderId, disabledFixture.input, randomUUID())
+      const cancelledWithoutChannel = await service.cancel(context(disabledFixture.userId), disabledFixture.salesOrderId, disabledRequest.id, { expectedVersion: 1, reason: '停用渠道取消' })
+      expect(cancelledWithoutChannel.status).toBe('CANCELLED')
+      const failedNotification = await prisma.notification.findFirstOrThrow({ where: { eventType: 'SALES_RECEIPT_CANCELLED', sourceId: disabledRequest.id } })
+      expect(failedNotification.status).toBe('FAILED')
+    } finally {
+      await prisma.notificationEventChannel.update({ where: { id: channel.id }, data: { enabled: true } })
+    }
   })
   it('rejects from every in-flight stage and releases the reserved amount', async () => {
     const entry = await fixture()

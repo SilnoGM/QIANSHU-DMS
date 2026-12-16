@@ -312,6 +312,8 @@ enum AuditEventType {
   TECHNICIAN_CREATED
   TECHNICIAN_UPDATED
   TECHNICIAN_DELETED
+  /// 表外收款取消：订单侧在待发群或待确认阶段撤回申请并释放额度。追加在末尾。
+  SALES_RECEIPT_CANCELLED
 
   @@map("audit_event_type")
 }
@@ -492,6 +494,8 @@ enum SalesReceiptRequestStatus {
   PENDING_POSTING
   APPROVED
   REJECTED
+  /// 已取消：订单侧在待发群或待确认阶段撤回申请并释放额度。追加在末尾与数据库枚举顺序一致。
+  CANCELLED
 
   @@map("sales_receipt_request_status")
 }
@@ -988,6 +992,7 @@ model User {
   receiptRequestsVoucherSent SalesReceiptRequest[] @relation("ReceiptVoucherSentBy")
   receiptRequestsConfirmed SalesReceiptRequest[] @relation("ReceiptConfirmedBy")
   receiptRequestsReviewed SalesReceiptRequest[] @relation("ReceiptReviewedBy")
+  receiptRequestsCancelled SalesReceiptRequest[] @relation("ReceiptCancelledBy")
   salesOrdersIssued           SalesOrder[]               @relation("SalesOrderIssuer")
   salesOrderPaymentsCreated   SalesOrderPayment[]        @relation("SalesOrderPaymentCreatedBy")
   salesOrderPaymentsVoided    SalesOrderPayment[]        @relation("SalesOrderPaymentVoidedBy")
@@ -3067,6 +3072,10 @@ model SalesReceiptRequest {
   reviewedByUserId String? @map("reviewed_by_user_id") @db.Uuid
   reviewedAt DateTime? @map("reviewed_at") @db.Timestamptz(6)
   reviewRemark String? @map("review_remark") @db.VarChar(500)
+  /// 订单侧取消：在待发群或待确认阶段终止申请，原因必填；申请与凭证证据继续保留。
+  cancelledByUserId String? @map("cancelled_by_user_id") @db.Uuid
+  cancelledAt DateTime? @map("cancelled_at") @db.Timestamptz(6)
+  cancelReason String? @map("cancel_reason") @db.VarChar(500)
   approvedPaymentId String? @unique(map: "sales_receipt_requests_approved_payment_key") @map("approved_payment_id") @db.Uuid
   resubmittedFromId String? @map("resubmitted_from_id") @db.Uuid
   version Int @default(1)
@@ -3080,6 +3089,7 @@ model SalesReceiptRequest {
   voucherSentBy User? @relation("ReceiptVoucherSentBy", fields: [voucherSentByUserId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   confirmedBy User? @relation("ReceiptConfirmedBy", fields: [confirmedByUserId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   reviewedBy User? @relation("ReceiptReviewedBy", fields: [reviewedByUserId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  cancelledBy User? @relation("ReceiptCancelledBy", fields: [cancelledByUserId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   voucherMediaAsset MediaAsset @relation(fields: [voucherMediaAssetId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   approvedPayment SalesOrderPayment? @relation(fields: [approvedPaymentId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   resubmittedFrom SalesReceiptRequest? @relation("ReceiptResubmission", fields: [resubmittedFromId], references: [id], onDelete: Restrict, onUpdate: Restrict)

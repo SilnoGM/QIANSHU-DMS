@@ -5,8 +5,8 @@ import { IsDefined, IsEnum, IsInt, IsOptional, IsString, IsUUID, Max, Min, Valid
 import { SalesOrderPaymentRequestDto } from './sales-order-mutation.dto'
 import { IsUnicodeCodePointLength } from '../../auth/dto/unicode-code-point-length.validator'
 
-export enum SalesReceiptStatusDto { PENDING_REVIEW = 'PENDING_REVIEW', PENDING_CONFIRM = 'PENDING_CONFIRM', PENDING_POSTING = 'PENDING_POSTING', APPROVED = 'APPROVED', REJECTED = 'REJECTED' }
-export enum SalesReceiptViewDto { PENDING_REVIEW = 'PENDING_REVIEW', PENDING_CONFIRM = 'PENDING_CONFIRM', PENDING_POSTING = 'PENDING_POSTING', APPROVED = 'APPROVED', REJECTED = 'REJECTED', VOIDED = 'VOIDED' }
+export enum SalesReceiptStatusDto { PENDING_REVIEW = 'PENDING_REVIEW', PENDING_CONFIRM = 'PENDING_CONFIRM', PENDING_POSTING = 'PENDING_POSTING', APPROVED = 'APPROVED', REJECTED = 'REJECTED', CANCELLED = 'CANCELLED' }
+export enum SalesReceiptViewDto { PENDING_REVIEW = 'PENDING_REVIEW', PENDING_CONFIRM = 'PENDING_CONFIRM', PENDING_POSTING = 'PENDING_POSTING', APPROVED = 'APPROVED', REJECTED = 'REJECTED', CANCELLED = 'CANCELLED', VOIDED = 'VOIDED' }
 export class SalesReceiptRequestCreateDto extends SalesOrderPaymentRequestDto {
   @ApiPropertyOptional({ type: 'string', format: 'uuid', nullable: true })
   @IsOptional() @IsUUID('4') resubmittedFromId?: string | null
@@ -18,6 +18,9 @@ export class SalesReceiptOrderIdDto {
   @ApiProperty({ format: 'uuid' }) @IsUUID('4') salesOrderId!: string
 }
 export class SalesReceiptOrderVoucherIdDto extends SalesReceiptOrderIdDto {
+  @ApiProperty({ format: 'uuid' }) @IsUUID('4') requestId!: string
+}
+export class SalesReceiptOrderRequestIdDto extends SalesReceiptOrderIdDto {
   @ApiProperty({ format: 'uuid' }) @IsUUID('4') requestId!: string
 }
 export class SalesReceiptListQueryDto {
@@ -39,6 +42,11 @@ export class SalesReceiptExpectedContextDto {
   @ApiProperty() @IsString() userShareRate!: string
 }
 export class SalesReceiptRejectDto {
+  @ApiProperty() @IsInt() @Min(1) expectedVersion!: number
+  @ApiProperty({ maxLength: 500 }) @IsString() @IsUnicodeCodePointLength(1, 500) reason!: string
+}
+/** 订单侧取消申请：原因必填，用于释放待审核额度并答复财务群。 */
+export class SalesReceiptCancelDto {
   @ApiProperty() @IsInt() @Min(1) expectedVersion!: number
   @ApiProperty({ maxLength: 500 }) @IsString() @IsUnicodeCodePointLength(1, 500) reason!: string
 }
@@ -118,6 +126,8 @@ export class SalesReceiptRequestDetailDto {
   @ApiProperty({ nullable: true, type: 'string', format: 'date-time' }) confirmedAt!: string | null
   @ApiProperty({ nullable: true, type: 'string', format: 'date-time' }) reviewedAt!: string | null
   @ApiProperty({ nullable: true, type: 'string' }) reviewRemark!: string | null
+  @ApiProperty({ nullable: true, type: 'string', format: 'date-time' }) cancelledAt!: string | null
+  @ApiProperty({ nullable: true, type: 'string' }) cancelReason!: string | null
   @ApiProperty() version!: number
   @ApiProperty({ nullable: true, type: 'string', format: 'uuid' }) resubmittedFromId!: string | null
   @ApiProperty({ type: () => SalesReceiptOrderDto }) salesOrder!: SalesReceiptOrderDto
@@ -126,6 +136,7 @@ export class SalesReceiptRequestDetailDto {
   @ApiProperty({ nullable: true, type: () => SalesReceiptPersonDto }) voucherSentBy!: SalesReceiptPersonDto | null
   @ApiProperty({ nullable: true, type: () => SalesReceiptPersonDto }) confirmedBy!: SalesReceiptPersonDto | null
   @ApiProperty({ nullable: true, type: () => SalesReceiptPersonDto }) reviewedBy!: SalesReceiptPersonDto | null
+  @ApiProperty({ nullable: true, type: () => SalesReceiptPersonDto }) cancelledBy!: SalesReceiptPersonDto | null
   @ApiProperty({ type: () => SalesReceiptVoucherDto }) voucher!: SalesReceiptVoucherDto
   @ApiProperty({ nullable: true, type: () => SalesReceiptPaymentDto }) approvedPayment!: SalesReceiptPaymentDto | null
 }
@@ -135,6 +146,7 @@ export class SalesReceiptStatusCountsDto {
   @ApiProperty() PENDING_POSTING!: number
   @ApiProperty() APPROVED!: number
   @ApiProperty() REJECTED!: number
+  @ApiProperty() CANCELLED!: number
   @ApiProperty() VOIDED!: number
 }
 export class SalesReceiptRequestPageDto {

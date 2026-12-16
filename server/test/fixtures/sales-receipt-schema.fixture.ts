@@ -91,14 +91,14 @@ export async function insertFixture(client: Client) {
 }
 
 /** `voucherAssetId` 允许用例替换凭证资产，用于构造历史 DOCUMENT 凭证的在途申请。 */
-export async function insertRequest(client: Client, fixture: Awaited<ReturnType<typeof insertFixture>>, amount = '100', voucherAssetId: string = fixture.assetId) {
+export async function insertRequest(client: Client, fixture: Awaited<ReturnType<typeof insertFixture>>, amount = '100', voucherAssetId: string = fixture.assetId, resubmittedFromId: string | null = null) {
   const fingerprint = randomBytes(32)
   const numbering = await insertCollectionIssuance(client, fingerprint)
   const result = await client.query<{ id: string }>(`INSERT INTO sales_receipt_requests
     (sales_order_id, account_owner_user_id, payment_type, amount, currency_code, received_at,
     payment_method, payment_method_name_snapshot, voucher_media_asset_id, voucher_title,
-    submitted_by_user_id, idempotency_key_hash, request_fingerprint_hash, collection_no, numbering_issuance_id)
-    VALUES ($1,$2,'DEPOSIT',$3,'TWD',CURRENT_TIMESTAMP,'bank_transfer','银行转账',$4,'测试凭证',$2,$5,$6,$7,$8) RETURNING id`,
-  [fixture.salesOrderId, fixture.userId, amount, voucherAssetId, randomBytes(32), fingerprint, numbering.collectionNo, numbering.numberingIssuanceId])
+    submitted_by_user_id, idempotency_key_hash, request_fingerprint_hash, collection_no, numbering_issuance_id, resubmitted_from_id)
+    VALUES ($1,$2,'DEPOSIT',$3,'TWD',CURRENT_TIMESTAMP,'bank_transfer','银行转账',$4,'测试凭证',$2,$5,$6,$7,$8,$9) RETURNING id`,
+  [fixture.salesOrderId, fixture.userId, amount, voucherAssetId, randomBytes(32), fingerprint, numbering.collectionNo, numbering.numberingIssuanceId, resubmittedFromId])
   return result.rows[0].id
 }
