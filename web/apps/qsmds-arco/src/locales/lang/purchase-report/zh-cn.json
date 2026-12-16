@@ -1,0 +1,103 @@
+{
+  "purchaseReport": {
+    "title": "采购报表",
+    "description": "按人民币（CNY）统计有效采购单（已确认、已完成）。",
+    "noPermission": "当前账号没有查看采购报表的权限",
+    "loadFailed": "采购报表加载失败",
+    "retry": "重试",
+    "filter": {
+      "title": "统计条件",
+      "effectiveBadge": "有效采购单",
+      "timeRangeLabel": "时间范围",
+      "dateRangeLabel": "统计日期范围",
+      "dateRangePlaceholder": "选择日期范围",
+      "dimensionLabel": "统计维度",
+      "granularityLabel": "时间粒度",
+      "purchaseTypeLabel": "采购类型",
+      "buyerLabel": "采购经办人",
+      "presets": {
+        "thisMonth": "本月",
+        "lastMonth": "上月",
+        "last30Days": "近30天",
+        "thisQuarter": "本季度",
+        "lastQuarter": "上季度",
+        "thisYear": "本年",
+        "custom": "自定义"
+      },
+      "granularity": {
+        "day": "日",
+        "week": "周",
+        "month": "月",
+        "quarter": "季",
+        "year": "年"
+      }
+    },
+    "kpi": {
+      "sectionLabel": "采购指标",
+      "purchaseAmount": "采购金额",
+      "orderCount": "采购单数",
+      "averageOrderAmount": "平均单额",
+      "paidAmount": "已付款金额",
+      "outstandingAmount": "当前未付金额",
+      "orderUnit": "单",
+      "purchaseAmountHint": "采购总价合计 · CNY",
+      "orderCountHint": "按采购日期筛选的有效采购单数",
+      "averageOrderAmountHint": "采购金额 ÷ 采购单数 · CNY",
+      "paidAmountHint": "所选采购单未作废付款合计 · CNY",
+      "outstandingAmountHint": "采购金额 − 未作废付款 · CNY"
+    },
+    "charts": {
+      "trendTitle": "采购金额与采购单数趋势",
+      "trendDescription": "按采购日期 · {range} · {scope} · CNY",
+      "trendAmountAria": "采购金额趋势，{range}，币种人民币",
+      "trendOrderCountAria": "采购单数趋势，{range}",
+      "purchaseAmountCaption": "采购金额 · CNY",
+      "orderCountCaption": "采购单数 · 单",
+      "supplierRankingTitle": "供应商采购排行 Top 10",
+      "supplierRankingDescription": "按采购日期 · {range} · {scope} · CNY",
+      "supplierRankingCountDescription": "按采购日期 · {range} · {scope} · 单量",
+      "supplierRankingAria": "供应商采购额排行，{range}，币种人民币",
+      "supplierRankingCountAria": "供应商单量排行，{range}",
+      "productRankingTitle": "产品采购排行 Top 10",
+      "productRankingAmountDescription": "按采购行小计 · {range} · {scope} · CNY",
+      "productRankingQuantityDescription": "按采购数量合计 · {range} · {scope}",
+      "productRankingAmountAria": "产品采购额排行，{range}，币种人民币",
+      "productRankingQuantityAria": "产品采购量排行，{range}",
+      "buyerRankingTitle": "采购经办人排行 Top 10",
+      "buyerRankingDescription": "按采购日期 · {range} · {scope} · CNY",
+      "buyerRankingCountDescription": "按采购日期 · {range} · {scope} · 单量",
+      "buyerRankingAria": "采购经办人采购额排行，{range}，币种人民币",
+      "buyerRankingCountAria": "采购经办人单量排行，{range}",
+      "fulfillmentTitle": "当前履约阶段分布",
+      "fulfillmentCountDescription": "筛选日期范围内采购单的当前状态（截至当前时点） · {scope} · 按单量（单）",
+      "fulfillmentAmountDescription": "筛选日期范围内采购单的当前状态（截至当前时点） · {scope} · 按采购额（CNY）",
+      "fulfillmentCountAria": "当前履约阶段分布，按单量",
+      "fulfillmentAmountAria": "当前履约阶段分布，按采购额，币种人民币",
+      "paymentTitle": "付款趋势",
+      "paymentDescription": "按付款日 · {range} · {scope} · 按付款类型拆分 · CNY",
+      "paymentAria": "付款趋势，按付款日，{range}，币种人民币",
+      "empty": "暂无数据",
+      "scopeAll": "全部采购",
+      "scopeSelf": "本人销售关联采购",
+      "metricToggleLabel": "统计口径",
+      "metric": {
+        "purchaseAmount": "按采购额",
+        "orderCount": "按单量",
+        "quantity": "按采购量",
+        "orderCountLabel": "单量",
+        "quantityLabel": "采购量"
+      },
+      "fulfillmentStatus": {
+        "PREPARING": "备货中",
+        "PARTIALLY_SHIPPED": "部分发货",
+        "SHIPPED": "已发货",
+        "SIGNED": "已入仓"
+      },
+      "supplierSourceLabel": "来源",
+      "supplierSource": {
+        "DICTIONARY": "字典供应商",
+        "CUSTOM": "自定义供应商"
+      }
+    }
+  }
+}

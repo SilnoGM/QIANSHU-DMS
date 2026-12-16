@@ -41,5 +41,16 @@ export const operationsReportWorkbench: RouteRecordMainRaw = {
         singleMenu: true,
       },
     },
+    {
+      path: '/qs-operations-report/purchase-report',
+      name: 'qsOperationsReportPurchaseReport',
+      component: () => import('@/views/operations-report/purchase-report/index.vue'),
+      meta: {
+        title: '采购报表',
+        icon: 'qs-purchase-report',
+        auth: OPERATIONS_REPORT_PERMISSION,
+        singleMenu: true,
+      },
+    },
   ],
 }

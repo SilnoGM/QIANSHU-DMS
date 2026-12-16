@@ -176,17 +176,17 @@ test('三个角色只看到自己工作台与运营报表，业务码本身不�
   assert.deepEqual(visibleMainRouteTitles(rolePermissions.finance_staff), ['千树运营报表', 'workbench.finance'])
   assert.deepEqual(visibleMainRouteTitles(rolePermissions.purchasing_staff), ['千树运营报表', 'workbench.purchaseTransport'])
 
-  // 运营报表是独立准入码：三个业务角色都能进入个人首页与销售报表，但业务读码本身不放行。
+  // 运营报表是独立准入码：三个业务角色都能进入个人首页与报表页，但业务读码本身不放行。
   for (const [label, permissions] of [
     ['运营', rolePermissions.operations_staff],
     ['财务', rolePermissions.finance_staff],
     ['采运', rolePermissions.purchasing_staff],
   ] as const) {
-    for (const path of ['/qs-operations-report/personal-home', '/qs-operations-report/sales-report']) {
+    for (const path of ['/qs-operations-report/personal-home', '/qs-operations-report/sales-report', '/qs-operations-report/purchase-report']) {
       assert.equal(canEnter(permissions, path), true, `${label}角色应能进入 ${path}`)
     }
   }
-  for (const path of ['/qs-operations-report/personal-home', '/qs-operations-report/sales-report']) {
+  for (const path of ['/qs-operations-report/personal-home', '/qs-operations-report/sales-report', '/qs-operations-report/purchase-report']) {
     assert.equal(canEnter(['sales-performance:read', 'sales-orders:read'], path), false)
   }
 
