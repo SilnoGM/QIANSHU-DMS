@@ -365,6 +365,12 @@ describe('resolveMediaStoragePool', () => {
       { uploadPurpose: 'OCEAN_FREIGHT_SOURCE_XLSX' },
       'container',
     ],
+    [
+      'uploadPurpose=MACHINE_VIEWING_PHOTO_SOURCE',
+      { uploadPurpose: 'MACHINE_VIEWING_PHOTO_SOURCE' },
+      'machine-viewing',
+    ],
+    ['uploadPurpose=MACHINE_VIEWING_PHOTO', { uploadPurpose: 'MACHINE_VIEWING_PHOTO' }, 'machine-viewing'],
     ['无引用且无 uploadPurpose', {}, 'misc'],
     ['未知 uploadPurpose', { uploadPurpose: 'SOMETHING_ELSE' }, 'misc'],
   ]

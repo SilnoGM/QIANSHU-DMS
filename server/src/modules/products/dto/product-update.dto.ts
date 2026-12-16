@@ -66,7 +66,7 @@ export class BatchUpdateProductReportStatisticsRequestDto {
 
   @ApiProperty({
     type: 'boolean',
-    description: 'true 表示不参与销售报表产品排行；false 表示参与。',
+    description: 'true 表示不参与报表统计（不进入销售报表、采购报表等产品排行）；false 表示参与。',
   })
   @IsBoolean({ message: 'excludeFromSalesReport 必须是布尔值' })
   readonly excludeFromSalesReport!: boolean
@@ -236,7 +236,7 @@ export class UpdateProductRequestDto {
 
   @ApiPropertyOptional({
     type: 'boolean',
-    description: '为 true 时该产品不进入销售报表产品排行（产品 Top 10）',
+    description: '为 true 时该产品不参与报表统计（不进入销售报表、采购报表等产品排行）',
   })
   @ValidateIf((_object: UpdateProductRequestDto, value: unknown) =>
     value !== undefined)

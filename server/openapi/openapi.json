@@ -125115,6 +125115,861 @@
         }
       }
     },
+    "/api/machine-viewings/photos": {
+      "post": {
+        "operationId": "machine_viewings_upload_photo",
+        "parameters": [
+          {
+            "name": "X-Qianshu-CSRF",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "mediaType",
+                  "file"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "mediaType": {
+                    "type": "string",
+                    "enum": [
+                      "IMAGE"
+                    ]
+                  },
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MachineViewingPhotoUploadDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "machine-viewings"
+        ],
+        "x-qianshu-contract": {
+          "kind": "application",
+          "authentication": true,
+          "authorization": true,
+          "resourceLocator": false,
+          "conflict": false,
+          "validation": true,
+          "session": "required",
+          "csrf": true,
+          "privateNoStore": true,
+          "errors": [
+            {
+              "status": 403,
+              "codes": [
+                "CSRF_REJECTED",
+                "FORBIDDEN",
+                "PASSWORD_CHANGE_REQUIRED"
+              ]
+            },
+            {
+              "status": 409,
+              "codes": [
+                "MACHINE_VIEWING_PHOTO_UNAVAILABLE"
+              ]
+            },
+            {
+              "status": 422,
+              "codes": [
+                "MACHINE_VIEWING_PHOTO_INVALID",
+                "MACHINE_VIEWING_PHOTO_TOO_LARGE",
+                "VALIDATION_FAILED"
+              ]
+            },
+            {
+              "status": 503,
+              "codes": [
+                "MEDIA_STORAGE_UNAVAILABLE"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "/api/machine-viewings/photos/{assetId}/content": {
+      "get": {
+        "operationId": "machine_viewings_photo_content",
+        "parameters": [
+          {
+            "name": "assetId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "image/jpeg": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/png": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/webp": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "machine-viewings"
+        ],
+        "x-qianshu-contract": {
+          "kind": "application",
+          "authentication": true,
+          "authorization": true,
+          "resourceLocator": false,
+          "conflict": false,
+          "validation": true,
+          "session": "required",
+          "csrf": false,
+          "privateNoStore": true,
+          "errors": [
+            {
+              "status": 403,
+              "codes": [
+                "FORBIDDEN",
+                "PASSWORD_CHANGE_REQUIRED"
+              ]
+            },
+            {
+              "status": 404,
+              "codes": [
+                "MACHINE_VIEWING_PHOTO_NOT_FOUND"
+              ]
+            },
+            {
+              "status": 422,
+              "codes": [
+                "VALIDATION_FAILED"
+              ]
+            },
+            {
+              "status": 503,
+              "codes": [
+                "MEDIA_STORAGE_UNAVAILABLE"
+              ]
+            }
+          ]
+        }
+      },
+      "head": {
+        "operationId": "machine_viewings_photo_head_content",
+        "parameters": [
+          {
+            "name": "assetId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Private machine viewing photo headers.",
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "machine-viewings"
+        ],
+        "x-qianshu-contract": {
+          "kind": "application",
+          "authentication": true,
+          "authorization": true,
+          "resourceLocator": false,
+          "conflict": false,
+          "validation": true,
+          "session": "required",
+          "csrf": false,
+          "privateNoStore": true,
+          "errors": [
+            {
+              "status": 403,
+              "codes": [
+                "FORBIDDEN",
+                "PASSWORD_CHANGE_REQUIRED"
+              ]
+            },
+            {
+              "status": 404,
+              "codes": [
+                "MACHINE_VIEWING_PHOTO_NOT_FOUND"
+              ]
+            },
+            {
+              "status": 422,
+              "codes": [
+                "VALIDATION_FAILED"
+              ]
+            },
+            {
+              "status": 503,
+              "codes": [
+                "MEDIA_STORAGE_UNAVAILABLE"
+              ]
+            }
+          ]
+        }
+      }
+    },
     "/api/machine-viewings": {
       "get": {
         "operationId": "machine_viewings_list",
@@ -138529,6 +139384,433 @@
         }
       }
     },
+    "/api/purchase-reports/overview": {
+      "get": {
+        "operationId": "purchase_reports_overview",
+        "parameters": [
+          {
+            "name": "dateFrom",
+            "required": true,
+            "in": "query",
+            "description": "开始日期（含），YYYY-MM-DD。",
+            "schema": {
+              "format": "date",
+              "example": "2026-12-01",
+              "type": "string"
+            }
+          },
+          {
+            "name": "dateTo",
+            "required": true,
+            "in": "query",
+            "description": "结束日期（含），YYYY-MM-DD。",
+            "schema": {
+              "format": "date",
+              "example": "2026-12-31",
+              "type": "string"
+            }
+          },
+          {
+            "name": "granularity",
+            "required": false,
+            "in": "query",
+            "description": "时间桶粒度；日期序列由服务端按 Asia/Shanghai 聚合。",
+            "schema": {
+              "default": "day",
+              "type": "string",
+              "enum": [
+                "day",
+                "week",
+                "month",
+                "quarter",
+                "year"
+              ]
+            }
+          },
+          {
+            "name": "purchaseType",
+            "required": false,
+            "in": "query",
+            "description": "采购类型筛选：销售关联采购或备货采购。",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "SALES_LINKED",
+                "STOCK"
+              ]
+            }
+          },
+          {
+            "name": "buyerUserId",
+            "required": false,
+            "in": "query",
+            "description": "采购经办人过滤；仅全量数据范围角色可指定，本人范围传入会被拒绝。",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PurchaseReportOverviewDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "purchase-reports"
+        ],
+        "x-qianshu-contract": {
+          "kind": "application",
+          "authentication": true,
+          "authorization": true,
+          "resourceLocator": false,
+          "conflict": false,
+          "validation": true,
+          "session": "required",
+          "privateNoStore": true,
+          "errors": [
+            {
+              "status": 403,
+              "codes": [
+                "FORBIDDEN",
+                "PASSWORD_CHANGE_REQUIRED"
+              ]
+            },
+            {
+              "status": 422,
+              "codes": [
+                "VALIDATION_FAILED"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "/api/purchase-reports/buyer-options": {
+      "get": {
+        "operationId": "purchase_reports_buyer_options",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PurchaseReportBuyerOptionsDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "purchase-reports"
+        ],
+        "x-qianshu-contract": {
+          "kind": "application",
+          "authentication": true,
+          "authorization": true,
+          "resourceLocator": false,
+          "conflict": false,
+          "validation": false,
+          "session": "required",
+          "privateNoStore": true,
+          "errors": [
+            {
+              "status": 403,
+              "codes": [
+                "FORBIDDEN",
+                "PASSWORD_CHANGE_REQUIRED"
+              ]
+            }
+          ]
+        }
+      }
+    },
     "/api/system/status": {
       "get": {
         "operationId": "system_status_get",
@@ -146273,7 +147555,7 @@
           },
           "excludeFromSalesReport": {
             "type": "boolean",
-            "description": "为 true 时该产品不进入销售报表产品排行"
+            "description": "为 true 时该产品不参与报表统计（不进入销售报表、采购报表等产品排行）"
           },
           "status": {
             "type": "string",
@@ -146563,7 +147845,7 @@
           },
           "excludeFromSalesReport": {
             "type": "boolean",
-            "description": "true 表示不参与销售报表产品排行；false 表示参与。"
+            "description": "true 表示不参与报表统计（不进入销售报表、采购报表等产品排行）；false 表示参与。"
           }
         },
         "required": [
@@ -146889,7 +148171,7 @@
           },
           "excludeFromSalesReport": {
             "type": "boolean",
-            "description": "为 true 时该产品不进入销售报表产品排行（产品 Top 10）"
+            "description": "为 true 时该产品不参与报表统计（不进入销售报表、采购报表等产品排行）"
           },
           "expectedVersion": {
             "type": "integer",
@@ -172135,6 +173417,56 @@
           "id"
         ]
       },
+      "MachineViewingPhotoUploadDto": {
+        "type": "object",
+        "properties": {
+          "sourceMediaAssetId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "源图媒体资产 ID；提交预约时作为 photos[].sourceMediaAssetId。"
+          },
+          "fileName": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "sourceMediaAssetId",
+          "fileName"
+        ]
+      },
+      "MachineViewingPhotoDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "sourceMediaAssetId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "上传源图媒体资产 ID。"
+          },
+          "mediaAssetId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "已合成可试机标签的展示图媒体资产 ID，用于读取图片内容。"
+          },
+          "canTestRun": {
+            "type": "boolean",
+            "description": "该物料是否可试机。"
+          },
+          "sortOrder": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "sourceMediaAssetId",
+          "mediaAssetId",
+          "canTestRun",
+          "sortOrder"
+        ]
+      },
       "MachineViewingPersonDto": {
         "type": "object",
         "properties": {
@@ -172213,6 +173545,17 @@
           "contactPerson": {
             "type": "string"
           },
+          "remark": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 100
+          },
+          "photos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MachineViewingPhotoDto"
+            }
+          },
           "status": {
             "type": "string",
             "enum": [
@@ -172247,6 +173590,8 @@
           "customerName",
           "customerPhone",
           "contactPerson",
+          "remark",
+          "photos",
           "status",
           "feedback",
           "createdBy",
@@ -172316,6 +173661,24 @@
           "statuses"
         ]
       },
+      "MachineViewingPhotoInputDto": {
+        "type": "object",
+        "properties": {
+          "sourceMediaAssetId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "上传接口返回的源图媒体资产 ID。"
+          },
+          "canTestRun": {
+            "type": "boolean",
+            "default": false,
+            "description": "该物料是否可试机；默认不可试机。"
+          }
+        },
+        "required": [
+          "sourceMediaAssetId"
+        ]
+      },
       "CreateMachineViewingDto": {
         "type": "object",
         "properties": {
@@ -172376,6 +173739,19 @@
             "type": "string",
             "maxLength": 64,
             "description": "默认为当前用户的出单人前缀，可修改。"
+          },
+          "remark": {
+            "type": "string",
+            "maxLength": 100,
+            "description": "选填备注，最多 100 个字符。"
+          },
+          "photos": {
+            "maxItems": 3,
+            "description": "选填照片，最多 3 张，按数组顺序展示。",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MachineViewingPhotoInputDto"
+            }
           }
         },
         "required": [
@@ -172440,6 +173816,19 @@
           "contactPerson": {
             "type": "string",
             "maxLength": 64
+          },
+          "remark": {
+            "type": "string",
+            "maxLength": 100,
+            "description": "选填备注，最多 100 个字符；不传表示清空。"
+          },
+          "photos": {
+            "maxItems": 3,
+            "description": "照片全量替换；最多 3 张，按数组顺序展示，不传或空数组表示清空。",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MachineViewingPhotoInputDto"
+            }
           }
         },
         "required": [
@@ -174620,6 +176009,412 @@
         },
         "required": [
           "canSelectIssuer",
+          "items"
+        ]
+      },
+      "PurchaseReportMetaDto": {
+        "type": "object",
+        "properties": {
+          "currencyCode": {
+            "type": "string",
+            "enum": [
+              "CNY"
+            ]
+          },
+          "purchaseStatuses": {
+            "description": "计入采购统计的有效采购单状态。",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "fulfillmentStatuses": {
+            "description": "当前履约阶段分布展示的状态顺序。",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "dateFrom": {
+            "type": "string",
+            "format": "date"
+          },
+          "dateTo": {
+            "type": "string",
+            "format": "date"
+          },
+          "granularity": {
+            "type": "string",
+            "enum": [
+              "day",
+              "week",
+              "month",
+              "quarter",
+              "year"
+            ]
+          },
+          "viewScope": {
+            "type": "string",
+            "enum": [
+              "ALL",
+              "SELF"
+            ],
+            "description": "SELF：本人销售关联采购；ALL：全量数据范围。"
+          },
+          "canSelectBuyer": {
+            "type": "boolean",
+            "description": "当前角色是否可筛选采购经办人。"
+          },
+          "selectedBuyerUserId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "selectedBuyerName": {
+            "type": "string",
+            "nullable": true
+          },
+          "includesStockPurchase": {
+            "type": "boolean",
+            "description": "当前数据范围是否包含备货采购；本人范围固定为 false。"
+          },
+          "timeZone": {
+            "type": "string",
+            "enum": [
+              "Asia/Shanghai"
+            ]
+          }
+        },
+        "required": [
+          "currencyCode",
+          "purchaseStatuses",
+          "fulfillmentStatuses",
+          "dateFrom",
+          "dateTo",
+          "granularity",
+          "viewScope",
+          "canSelectBuyer",
+          "selectedBuyerUserId",
+          "selectedBuyerName",
+          "includesStockPurchase",
+          "timeZone"
+        ]
+      },
+      "PurchaseReportKpisDto": {
+        "type": "object",
+        "properties": {
+          "purchaseAmount": {
+            "type": "string",
+            "description": "CNY 采购总价合计，两位小数。"
+          },
+          "orderCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "averageOrderAmount": {
+            "type": "string",
+            "nullable": true,
+            "description": "平均单额；无采购单时为 null。"
+          },
+          "paidAmount": {
+            "type": "string",
+            "description": "所选采购单未作废付款合计，两位小数；不按付款日筛选。"
+          },
+          "outstandingAmount": {
+            "type": "string",
+            "description": "采购金额 - 未作废付款合计，两位小数。"
+          }
+        },
+        "required": [
+          "purchaseAmount",
+          "orderCount",
+          "averageOrderAmount",
+          "paidAmount",
+          "outstandingAmount"
+        ]
+      },
+      "PurchaseReportTrendPointDto": {
+        "type": "object",
+        "properties": {
+          "bucketStart": {
+            "type": "string",
+            "format": "date"
+          },
+          "bucketEnd": {
+            "type": "string",
+            "format": "date"
+          },
+          "purchaseAmount": {
+            "type": "string",
+            "description": "桶内采购总价合计，CNY 两位小数。"
+          },
+          "orderCount": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "bucketStart",
+          "bucketEnd",
+          "purchaseAmount",
+          "orderCount"
+        ]
+      },
+      "PurchaseReportSupplierRankingItemDto": {
+        "type": "object",
+        "properties": {
+          "supplierKey": {
+            "type": "string",
+            "description": "DICTIONARY:<value> 或 CUSTOM:<name>，来源不同不合并。"
+          },
+          "supplierSource": {
+            "type": "string",
+            "enum": [
+              "DICTIONARY",
+              "CUSTOM"
+            ]
+          },
+          "supplierName": {
+            "type": "string"
+          },
+          "purchaseAmount": {
+            "type": "string"
+          },
+          "orderCount": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "supplierKey",
+          "supplierSource",
+          "supplierName",
+          "purchaseAmount",
+          "orderCount"
+        ]
+      },
+      "PurchaseReportProductRankingItemDto": {
+        "type": "object",
+        "properties": {
+          "productId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "目录产品 ID；自定义行或未关联产品时为 null。"
+          },
+          "productName": {
+            "type": "string"
+          },
+          "purchaseAmount": {
+            "type": "string",
+            "description": "采购行小计合计，CNY 两位小数。"
+          },
+          "quantity": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "采购数量合计。"
+          },
+          "orderCount": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "包含该产品的有效采购单数，同一采购单多行只计一次。"
+          }
+        },
+        "required": [
+          "productId",
+          "productName",
+          "purchaseAmount",
+          "quantity",
+          "orderCount"
+        ]
+      },
+      "PurchaseReportBuyerRankingItemDto": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "purchaseAmount": {
+            "type": "string"
+          },
+          "orderCount": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "userId",
+          "displayName",
+          "purchaseAmount",
+          "orderCount"
+        ]
+      },
+      "PurchaseReportFulfillmentStatusItemDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "PREPARING",
+              "PARTIALLY_SHIPPED",
+              "SHIPPED",
+              "SIGNED"
+            ]
+          },
+          "purchaseAmount": {
+            "type": "string"
+          },
+          "orderCount": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "status",
+          "purchaseAmount",
+          "orderCount"
+        ]
+      },
+      "PurchaseReportPaymentTrendPointDto": {
+        "type": "object",
+        "properties": {
+          "bucketStart": {
+            "type": "string",
+            "format": "date"
+          },
+          "bucketEnd": {
+            "type": "string",
+            "format": "date"
+          },
+          "depositAmount": {
+            "type": "string",
+            "description": "paymentType=DEPOSIT 的付款金额。"
+          },
+          "balanceAmount": {
+            "type": "string",
+            "description": "paymentType=BALANCE 的付款金额。"
+          },
+          "otherAmount": {
+            "type": "string",
+            "description": "paymentType=OTHER 的付款金额。"
+          },
+          "totalAmount": {
+            "type": "string",
+            "description": "桶内全部类型付款合计。"
+          }
+        },
+        "required": [
+          "bucketStart",
+          "bucketEnd",
+          "depositAmount",
+          "balanceAmount",
+          "otherAmount",
+          "totalAmount"
+        ]
+      },
+      "PurchaseReportOverviewDto": {
+        "type": "object",
+        "properties": {
+          "meta": {
+            "$ref": "#/components/schemas/PurchaseReportMetaDto"
+          },
+          "kpis": {
+            "$ref": "#/components/schemas/PurchaseReportKpisDto"
+          },
+          "trend": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PurchaseReportTrendPointDto"
+            }
+          },
+          "supplierRanking": {
+            "description": "按采购额与按单量各自 Top 10 的并集；前端按所选口径排序截取 Top 10。",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PurchaseReportSupplierRankingItemDto"
+            }
+          },
+          "productRanking": {
+            "description": "按采购额与按采购量各自 Top 10 的并集；前端按所选口径排序截取 Top 10。",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PurchaseReportProductRankingItemDto"
+            }
+          },
+          "buyerRanking": {
+            "description": "按采购额与按单量各自 Top 10 的并集；前端按所选口径排序截取 Top 10。",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PurchaseReportBuyerRankingItemDto"
+            }
+          },
+          "fulfillmentStatusDistribution": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PurchaseReportFulfillmentStatusItemDto"
+            }
+          },
+          "paymentTrend": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PurchaseReportPaymentTrendPointDto"
+            }
+          }
+        },
+        "required": [
+          "meta",
+          "kpis",
+          "trend",
+          "supplierRanking",
+          "productRanking",
+          "buyerRanking",
+          "fulfillmentStatusDistribution",
+          "paymentTrend"
+        ]
+      },
+      "PurchaseReportBuyerOptionDto": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ACTIVE",
+              "DISABLED"
+            ]
+          }
+        },
+        "required": [
+          "userId",
+          "displayName",
+          "status"
+        ]
+      },
+      "PurchaseReportBuyerOptionsDto": {
+        "type": "object",
+        "properties": {
+          "canSelectBuyer": {
+            "type": "boolean"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PurchaseReportBuyerOptionDto"
+            }
+          }
+        },
+        "required": [
+          "canSelectBuyer",
           "items"
         ]
       },

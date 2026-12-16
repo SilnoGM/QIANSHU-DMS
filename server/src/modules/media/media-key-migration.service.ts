@@ -34,6 +34,8 @@ const UPLOAD_PURPOSE_POOLS: Readonly<Record<string, MediaStoragePool>> = Object.
   SLH_BILL_SOURCE_XLSX: 'bill',
   USER_AVATAR: 'misc',
   COMMUNITY_POST_IMAGE: 'community',
+  MACHINE_VIEWING_PHOTO_SOURCE: 'machine-viewing',
+  MACHINE_VIEWING_PHOTO: 'machine-viewing',
 })
 
 /**

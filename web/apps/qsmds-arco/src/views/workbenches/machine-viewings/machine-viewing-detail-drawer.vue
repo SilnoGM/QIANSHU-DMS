@@ -1,13 +1,15 @@
 <script setup lang="ts">
 import type { MachineViewingDto } from '@/api/generated/types.gen'
+import { useFaImagePreview } from '@fantastic-admin/components'
 import DateTimeDisplay from '@/components/base/DateTimeDisplay/index.vue'
 import QsGenericDrawer from '@/components/business/QsGenericDrawer/index.vue'
 import QsPersonDisplay from '@/components/business/QsPersonDisplay/index.vue'
+import { machineViewingPhotoContentUrl } from '@/utils/machine-viewing-photo'
 import { formatMachineViewingFullTime } from '@/utils/machine-viewing-schedule'
 import { machineViewingStatusMeta } from '@/utils/machine-viewing-status'
 import { resolveStatusTagToneClass } from '@/utils/status-tag-tone'
 
-withDefaults(defineProps<{
+const props = withDefaults(defineProps<{
   modelValue: boolean
   record?: MachineViewingDto | null
 }>(), { record: null })
@@ -17,6 +19,14 @@ const emit = defineEmits<{
 }>()
 
 const { t } = useI18n()
+const imagePreview = useFaImagePreview()
+const photoUrls = computed(() => (props.record?.photos ?? []).map(photo => machineViewingPhotoContentUrl(photo.mediaAssetId)))
+
+function openPhoto(index: number): void {
+  if (photoUrls.value.length > 0) {
+    imagePreview.open(photoUrls.value, index)
+  }
+}
 
 function close(value = false): void {
   emit('update:modelValue', value)
@@ -108,6 +118,46 @@ function close(value = false): void {
             </dt>
             <dd class="mt-1 break-words">
               {{ record.contactPerson }}
+            </dd>
+          </div>
+        </dl>
+      </section>
+
+      <section class="pt-5 border-t border-border">
+        <h3 class="qs-type-body-medium text-foreground">
+          {{ t('machineViewing.detail.remarkAndPhotos') }}
+        </h3>
+        <dl class="mt-3 gap-4 grid grid-cols-1">
+          <div>
+            <dt class="qs-type-meta text-muted-foreground">
+              {{ t('machineViewing.column.remark') }}
+            </dt>
+            <dd class="qs-type-body mt-1 whitespace-pre-wrap break-words">
+              {{ record.remark ?? t('machineViewing.detail.noRemark') }}
+            </dd>
+          </div>
+          <div>
+            <dt class="qs-type-meta text-muted-foreground">
+              {{ t('machineViewing.detail.photos') }}
+            </dt>
+            <dd v-if="record.photos.length > 0" class="mt-2 gap-3 grid grid-cols-2 sm:grid-cols-3">
+              <button
+                v-for="(photo, index) in record.photos"
+                :key="photo.id"
+                type="button"
+                class="border border-border rounded-md bg-muted/30 aspect-[4/3] cursor-zoom-in relative overflow-hidden"
+                :aria-label="t('machineViewing.photo.preview')"
+                @click="openPhoto(index)"
+              >
+                <img
+                  :src="machineViewingPhotoContentUrl(photo.mediaAssetId)"
+                  :alt="t('machineViewing.form.photos')"
+                  class="h-full w-full block object-cover"
+                >
+              </button>
+            </dd>
+            <dd v-else class="qs-type-body text-muted-foreground mt-1">
+              {{ t('machineViewing.detail.noPhotos') }}
             </dd>
           </div>
         </dl>

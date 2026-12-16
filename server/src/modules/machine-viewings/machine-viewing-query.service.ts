@@ -25,6 +25,7 @@ import {
 
 const ROW_INCLUDE = {
   createdBy: { select: PERSON_REFERENCE_SELECT },
+  photos: { orderBy: { sortOrder: 'asc' } },
 } satisfies Prisma.MachineViewingAppointmentInclude
 
 type Row = Prisma.MachineViewingAppointmentGetPayload<{ include: typeof ROW_INCLUDE }>
@@ -69,6 +70,14 @@ export function toMachineViewingDto(row: Row): MachineViewingDto {
     customerName: row.customerName,
     customerPhone: row.customerPhone,
     contactPerson: row.contactPerson,
+    remark: row.remark,
+    photos: row.photos.map(photo => ({
+      id: photo.id,
+      sourceMediaAssetId: photo.sourceMediaAssetId,
+      mediaAssetId: photo.renderedMediaAssetId,
+      canTestRun: photo.canTestRun,
+      sortOrder: photo.sortOrder,
+    })),
     status: row.status,
     feedback: row.feedback,
     createdBy: { id: person.id, name: person.displayName, avatarUrl: person.avatarUrl },

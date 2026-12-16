@@ -639,5 +639,13 @@
     "usages": [
       "千树运营报表 / 销售报表"
     ]
+  },
+  {
+    "name": "qs-purchase-report",
+    "label": "采购报表",
+    "category": "工作台",
+    "usages": [
+      "千树运营报表 / 采购报表"
+    ]
   }
 ]

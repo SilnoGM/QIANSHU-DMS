@@ -45,9 +45,14 @@ describe('media reference extension contract', () => {
       serverRoot,
       'prisma/migrations/20261213160000_community_post_rich_content/migration.sql',
     ), 'utf8')
+    const machineViewingPhotoMigration = readFileSync(resolve(
+      serverRoot,
+      'prisma/migrations/20261216120000_machine_viewing_remark_and_photos/migration.sql',
+    ), 'utf8')
     const migration = [
       technicianProfileImageMigration,
       communityPostImageMigration,
+      machineViewingPhotoMigration,
       readFileSync(resolve(serverRoot, 'prisma/migrations/20261116120000_notification_media_attachments/migration.sql'), 'utf8'),
       notificationContentMediaMigration,
       notificationRenderedMessageMediaMigration,
@@ -68,7 +73,7 @@ describe('media reference extension contract', () => {
     ].join('\n')
     const referenceTables = modelBlocks(schema)
       // 通知附件没有 detachedAt 语义：它是保留期内的读取引用，因此在过滤里按表名显式列出。
-      .filter(block => (/\bmediaAssetId\b/u.test(block) && (/\bdetachedAt\b/u.test(block) || /\binvalidatedAt\b/u.test(block))) || /\bvoucherMediaAssetId\b/u.test(block) || /\bpackagingImageMediaAssetId\b/u.test(block) || /\bqrMediaAssetId\b/u.test(block) || /\brecipientQrMediaAssetId\b/u.test(block) || /\bsourceFileId\b/u.test(block) || /\bdocumentMediaAssetId\b/u.test(block) || /\bpaymentProofMediaAssetId\b/u.test(block) || /\bavatarMediaAssetId\b/u.test(block) || /\bprofileImageMediaAssetId\b/u.test(block) || /@@map\("notification_media"\)/u.test(block) || /@@map\("notification_event_channel_message_media"\)/u.test(block) || /@@map\("notification_rendered_message_media"\)/u.test(block) || /@@map\("community_post_images"\)/u.test(block))
+      .filter(block => (/\bmediaAssetId\b/u.test(block) && (/\bdetachedAt\b/u.test(block) || /\binvalidatedAt\b/u.test(block))) || /\bvoucherMediaAssetId\b/u.test(block) || /\bpackagingImageMediaAssetId\b/u.test(block) || /\bqrMediaAssetId\b/u.test(block) || /\brecipientQrMediaAssetId\b/u.test(block) || /\bsourceFileId\b/u.test(block) || /\bdocumentMediaAssetId\b/u.test(block) || /\bpaymentProofMediaAssetId\b/u.test(block) || /\bavatarMediaAssetId\b/u.test(block) || /\bprofileImageMediaAssetId\b/u.test(block) || /@@map\("notification_media"\)/u.test(block) || /@@map\("notification_event_channel_message_media"\)/u.test(block) || /@@map\("notification_rendered_message_media"\)/u.test(block) || /@@map\("community_post_images"\)/u.test(block) || /@@map\("machine_viewing_photos"\)/u.test(block))
       .map((block) => block.match(/@@map\("([^"]+)"\)/u)?.[1])
       .filter((value): value is string => value !== undefined)
       .sort()
@@ -119,6 +124,12 @@ describe('media reference extension contract', () => {
       if (table === 'community_post_images') {
         expect(migration).toContain('FROM community_post_images reference WHERE reference.media_asset_id = reference_asset_id')
         expect(migration).toContain('CREATE CONSTRAINT TRIGGER "community_post_images_media_reference_trigger"')
+        continue
+      }
+      if (table === 'machine_viewing_photos') {
+        expect(migration).toContain('FROM machine_viewing_photos reference WHERE reference.source_media_asset_id = reference_asset_id OR reference.rendered_media_asset_id = reference_asset_id')
+        expect(migration).toContain('CREATE CONSTRAINT TRIGGER "machine_viewing_photos_source_reference_trigger"')
+        expect(migration).toContain('CREATE CONSTRAINT TRIGGER "machine_viewing_photos_rendered_reference_trigger"')
         continue
       }
       if (table === 'notification_media') {

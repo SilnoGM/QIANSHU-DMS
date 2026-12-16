@@ -23,6 +23,7 @@ export const MEDIA_STORAGE_POOLS = [
   'technician',
   'notification',
   'community',
+  'machine-viewing',
   'misc',
 ] as const
 

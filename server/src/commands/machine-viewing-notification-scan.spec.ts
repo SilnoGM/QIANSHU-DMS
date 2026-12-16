@@ -13,8 +13,10 @@ const ROW = {
   id: '9f8e7d6c-5b4a-4392-8170-6f5e4d3c2b1a',
   machineType: 'MINI_TILLER',
   period: 'AM',
+  remark: '客户想试机',
   scheduleRevision: 1,
   site: 'NEW_TAIPEI_LINKOU',
+  photos: [{ renderedMediaAssetId: 'aaaaaaaa-1111-4111-8111-111111111111' }],
 }
 
 function harness(options: {
@@ -89,6 +91,8 @@ describe('scanMachineViewingNotifications', () => {
 
     expect(run.notifications.publish).toHaveBeenCalledWith(expect.objectContaining({
       eventType: 'MACHINE_VIEWING_APPOINTMENT_CREATED',
+      variables: expect.objectContaining({ remark: '客户想试机' }),
+      media: [{ assetId: 'aaaaaaaa-1111-4111-8111-111111111111', sourceKey: 'machineViewing.materialPhoto' }],
       dedupeKey: 'machine-viewing-notified:9f8e7d6c-5b4a-4392-8170-6f5e4d3c2b1a:r1',
     }), expect.objectContaining({ transaction: run.transaction }))
     expect(run.appointment.update).toHaveBeenCalledWith({

@@ -7,8 +7,8 @@ import {
 const ASSET_ID = '00000000-0000-4000-8000-000000000321'
 
 describe('MediaAssetReferenceRepository', () => {
-  it.each(['paymentRecipientAccount', 'purchaseOrderPayment', 'containerBatch', 'slhBill', 'fundWithdrawalRequest', 'userProfile', 'technicianContact', 'communityPostImage', 'advertisingRechargeRequest', 'notificationMedia', 'notificationEventChannelMessageMedia', 'notificationRenderedMessageMedia'])('retains a managed media asset through %s even after the referencing workflow changes', async target => {
-    const reader = Object.fromEntries(['productMedia', 'salesOrderDocument', 'purchaseOrderDocument', 'salesReceiptRequest', 'purchaseOrderImageDraft', 'packagingCostRequest', 'paymentRecipientAccount', 'purchaseOrderPayment', 'containerBatch', 'slhBill', 'invoiceRequest', 'fundWithdrawalRequest', 'userProfile', 'technicianContact', 'communityPostImage', 'advertisingRechargeRequest', 'notificationMedia', 'notificationEventChannelMessageMedia', 'notificationRenderedMessageMedia']
+  it.each(['paymentRecipientAccount', 'purchaseOrderPayment', 'containerBatch', 'slhBill', 'fundWithdrawalRequest', 'userProfile', 'technicianContact', 'machineViewingPhoto', 'communityPostImage', 'advertisingRechargeRequest', 'notificationMedia', 'notificationEventChannelMessageMedia', 'notificationRenderedMessageMedia'])('retains a managed media asset through %s even after the referencing workflow changes', async target => {
+    const reader = Object.fromEntries(['productMedia', 'salesOrderDocument', 'purchaseOrderDocument', 'salesReceiptRequest', 'purchaseOrderImageDraft', 'packagingCostRequest', 'paymentRecipientAccount', 'purchaseOrderPayment', 'containerBatch', 'slhBill', 'invoiceRequest', 'fundWithdrawalRequest', 'userProfile', 'technicianContact', 'machineViewingPhoto', 'communityPostImage', 'advertisingRechargeRequest', 'notificationMedia', 'notificationEventChannelMessageMedia', 'notificationRenderedMessageMedia']
       .map(name => [name, { findFirst: jest.fn().mockResolvedValue(name === target ? { id: 'reference' } : null) }])) as unknown as Prisma.TransactionClient
     await expect(new MediaAssetReferenceRepository().hasActiveReferences(reader, ASSET_ID)).resolves.toBe(true)
   })
@@ -106,6 +106,7 @@ describe('MediaAssetReferenceRepository', () => {
       'fund_withdrawal_requests',
       'user_profiles',
       'technician_contacts',
+      'machine_viewing_photos',
       'community_post_images',
       'advertising_recharge_requests',
       'notification_media',
@@ -161,6 +162,7 @@ describe('MediaAssetReferenceRepository', () => {
       fundWithdrawalRequest: { findFirst: jest.fn().mockResolvedValue(null) },
       userProfile: { findFirst: jest.fn().mockResolvedValue(null) },
       technicianContact: { findFirst: jest.fn().mockResolvedValue(null) },
+      machineViewingPhoto: { findFirst: jest.fn().mockResolvedValue(null) },
       communityPostImage: { findFirst: jest.fn().mockResolvedValue(null) },
       advertisingRechargeRequest: { findFirst: jest.fn().mockResolvedValue(null) },
       notificationMedia: { findFirst: jest.fn().mockResolvedValue(null) },
@@ -171,6 +173,33 @@ describe('MediaAssetReferenceRepository', () => {
     await expect(
       new MediaAssetReferenceRepository().hasActiveReferences(reader, ASSET_ID),
     ).resolves.toBe(false)
+  })
+
+  it.each(['sourceMediaAssetId', 'renderedMediaAssetId'])('protects machine viewing photos referenced as %s', field => {
+    const machineViewingPhoto = jest.fn().mockImplementation(({ where }: { where: { OR: Record<string, string>[] } }) => Promise.resolve(where.OR.some(filter => filter[field] === ASSET_ID) ? { id: 'machine-viewing-photo' } : null))
+    const reader = {
+      productMedia: { findFirst: jest.fn().mockResolvedValue(null) },
+      salesOrderDocument: { findFirst: jest.fn().mockResolvedValue(null) },
+      purchaseOrderDocument: { findFirst: jest.fn().mockResolvedValue(null) },
+      salesReceiptRequest: { findFirst: jest.fn().mockResolvedValue(null) },
+      purchaseOrderImageDraft: { findFirst: jest.fn().mockResolvedValue(null) },
+      packagingCostRequest: { findFirst: jest.fn().mockResolvedValue(null) },
+      paymentRecipientAccount: { findFirst: jest.fn().mockResolvedValue(null) },
+      purchaseOrderPayment: { findFirst: jest.fn().mockResolvedValue(null) },
+      containerBatch: { findFirst: jest.fn().mockResolvedValue(null) },
+      slhBill: { findFirst: jest.fn().mockResolvedValue(null) },
+      invoiceRequest: { findFirst: jest.fn().mockResolvedValue(null) },
+      fundWithdrawalRequest: { findFirst: jest.fn().mockResolvedValue(null) },
+      userProfile: { findFirst: jest.fn().mockResolvedValue(null) },
+      technicianContact: { findFirst: jest.fn().mockResolvedValue(null) },
+      advertisingRechargeRequest: { findFirst: jest.fn().mockResolvedValue(null) },
+      notificationMedia: { findFirst: jest.fn().mockResolvedValue(null) },
+      notificationEventChannelMessageMedia: { findFirst: jest.fn().mockResolvedValue(null) },
+      notificationRenderedMessageMedia: { findFirst: jest.fn().mockResolvedValue(null) },
+      communityPostImage: { findFirst: jest.fn().mockResolvedValue(null) },
+      machineViewingPhoto: { findFirst: machineViewingPhoto },
+    } as unknown as Prisma.TransactionClient
+    return expect(new MediaAssetReferenceRepository().hasActiveReferences(reader, ASSET_ID)).resolves.toBe(true)
   })
 
   it.each(['paymentQrMediaAssetId', 'paymentProofMediaAssetId'])('protects advertising recharge evidence referenced as %s', field => {

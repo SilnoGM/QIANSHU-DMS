@@ -133,7 +133,7 @@ export class ProductListItemDto {
   @ApiProperty({ type: 'boolean', description: '为 true 时该产品不进入货件唛头后缀' })
   readonly excludeFromShippingMark!: boolean
 
-  @ApiProperty({ type: 'boolean', description: '为 true 时该产品不进入销售报表产品排行' })
+  @ApiProperty({ type: 'boolean', description: '为 true 时该产品不参与报表统计（不进入销售报表、采购报表等产品排行）' })
   readonly excludeFromSalesReport!: boolean
 
   @ApiProperty({ enum: ProductStatus })

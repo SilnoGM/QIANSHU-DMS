@@ -1377,7 +1377,7 @@ model Product {
   remark               String?       @db.VarChar(512)
   /// 为 true 时该产品的采购行不进入货件唛头后缀；不影响金额、数量与货件构成。
   excludeFromShippingMark Boolean    @default(false) @map("exclude_from_shipping_mark")
-  /// 为 true 时该产品不进入销售报表产品排行（产品 Top 10）；默认不参与，需显式开启参与；不影响订单汇总与其他维度统计。
+  /// 为 true 时该产品不参与报表统计（不进入销售报表、采购报表等「产品 Top 10」排行）；默认不参与，需显式开启参与；不影响订单/采购汇总与其他维度统计。字段名沿用历史兼容命名。
   excludeFromSalesReport  Boolean    @default(true) @map("exclude_from_sales_report")
   createdByUserId      String?       @map("created_by_user_id") @db.Uuid
   updatedByUserId      String?       @map("updated_by_user_id") @db.Uuid
@@ -1488,6 +1488,8 @@ model MediaAsset {
   advertisingRechargePaymentProofs AdvertisingRechargeRequest[] @relation("AdvertisingRechargeProof")
   avatarProfile UserProfile? @relation("UserProfileAvatar")
   technicianProfileImage TechnicianContact? @relation("TechnicianProfileImage")
+  machineViewingPhotoSources MachineViewingPhoto[] @relation("MachineViewingPhotoSource")
+  machineViewingPhotoRenders MachineViewingPhoto[] @relation("MachineViewingPhotoRender")
   communityPostImages CommunityPostImage[] @relation("CommunityPostImageAsset")
   notificationMedia NotificationMedia[] @relation("NotificationMediaAsset")
   notificationEventChannelMessageMedia NotificationEventChannelMessageMedia[] @relation("NotificationEventChannelMessageMediaAsset")
@@ -3934,6 +3936,8 @@ model MachineViewingAppointment {
   customerName        String                   @map("customer_name") @db.VarChar(128)
   customerPhone       String?                  @map("customer_phone") @db.VarChar(64)
   contactPerson       String                   @map("contact_person") @db.VarChar(64)
+  /// 看机预约备注；为空表示未填写备注。
+  remark              String?                  @db.VarChar(100)
   status              MachineViewingStatus     @default(PENDING_APPOINTMENT)
   /// 看机反馈正文；为空表示尚未反馈，列表显示占位符而不是空字符串。
   feedback            String?                  @db.VarChar(500)
@@ -3943,13 +3947,35 @@ model MachineViewingAppointment {
   requestKeyHash      Bytes                    @map("request_key_hash") @db.ByteA
   createdAt           DateTime                 @default(now()) @map("created_at") @db.Timestamptz(6)
 
-  createdBy         User               @relation("MachineViewingAppointmentCreator", fields: [createdByUserId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  numberingIssuance NumberingIssuance? @relation(fields: [numberingIssuanceId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  createdBy         User                 @relation("MachineViewingAppointmentCreator", fields: [createdByUserId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  numberingIssuance NumberingIssuance?   @relation(fields: [numberingIssuanceId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  photos            MachineViewingPhoto[]
 
   @@unique([createdByUserId, requestKeyHash], map: "machine_viewing_appointments_creator_request_key")
   @@index([createdByUserId, createdAt(sort: Desc), id(sort: Desc)], map: "machine_viewing_appointments_creator_created_idx")
   @@index([appointmentDate, period, hour, id], map: "machine_viewing_appointments_time_idx")
   @@map("machine_viewing_appointments")
+}
+
+/// 看机预约照片：每条照片同时保存用户上传源图与合成了可试机标签的展示图。
+///
+/// 媒体资产一旦 READY 不可改写：切换开关时从源图重新合成新的展示图并替换引用，
+/// 已发送通知引用的旧展示图由通知附件引用关系继续保留。
+model MachineViewingPhoto {
+  id                   String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  appointmentId        String   @map("appointment_id") @db.Uuid
+  sourceMediaAssetId   String   @unique(map: "machine_viewing_photos_source_asset_key") @map("source_media_asset_id") @db.Uuid
+  renderedMediaAssetId String   @unique(map: "machine_viewing_photos_rendered_asset_key") @map("rendered_media_asset_id") @db.Uuid
+  canTestRun           Boolean  @default(false) @map("can_test_run")
+  sortOrder            Int      @map("sort_order")
+  createdAt            DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  appointment        MachineViewingAppointment @relation(fields: [appointmentId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  sourceMediaAsset   MediaAsset                @relation("MachineViewingPhotoSource", fields: [sourceMediaAssetId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  renderedMediaAsset MediaAsset                @relation("MachineViewingPhotoRender", fields: [renderedMediaAssetId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([appointmentId, sortOrder], map: "machine_viewing_photos_appointment_sort_idx")
+  @@map("machine_viewing_photos")
 }
 
 // ---------------------------------------------------------------------------

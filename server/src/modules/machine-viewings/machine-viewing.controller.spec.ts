@@ -46,6 +46,8 @@ const RESULT: MachineViewingDto = {
   customerName: '陈先生',
   customerPhone: null,
   contactPerson: '李华',
+  remark: null,
+  photos: [],
   status: 'PENDING_APPOINTMENT',
   feedback: null,
   createdBy: { id: ACTOR, name: '测试运营', avatarUrl: null },

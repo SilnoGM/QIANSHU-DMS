@@ -188,3 +188,41 @@ test('表单弹窗支持编辑记录并复用同一套字段与校验', () => {
     assert.match(source, /appointmentDate: 'appointmentTime'/u, `${label}：服务端日期字段必须映射到预约时间`)
   }
 })
+
+test('表单接入备注与照片字段，照片组件提供开关、标签、排序与移除', () => {
+  const FORMS = [
+    ['运营工作台', new URL('../../src/views/operations/machine-viewings/machine-viewing-form-modal.vue', import.meta.url)],
+    ['采运工作台', new URL('../../src/views/workbenches/machine-viewings/machine-viewing-form-modal.vue', import.meta.url)],
+  ] as const
+  for (const [label, url] of FORMS) {
+    const source = readFileSync(url, 'utf8')
+    assert.match(source, /QsMachineViewingPhotos/u, `${label}：缺少照片字段组件`)
+    assert.match(source, /MACHINE_VIEWING_REMARK_MAX_LENGTH/u, `${label}：缺少备注长度约束`)
+    assert.match(source, /name="remark"/u, `${label}：缺少备注表单字段`)
+    assert.match(source, /name="photos"/u, `${label}：缺少照片表单字段`)
+    assert.match(source, /remark: 'remark'/u, `${label}：缺少备注字段错误映射`)
+    assert.match(source, /photos: 'photos'/u, `${label}：缺少照片字段错误映射`)
+  }
+
+  const photoField = readFileSync(
+    new URL('../../src/components/business/QsMachineViewingPhotos/index.vue', import.meta.url),
+    'utf8',
+  )
+  assert.match(photoField, /uploadPhoto/u)
+  assert.match(photoField, /FaSwitch/u)
+  assert.match(photoField, /tagCanTestRun/u)
+  assert.match(photoField, /tagCannotTestRun/u)
+  assert.match(photoField, /movePhoto/u)
+  assert.match(photoField, /removePhoto/u)
+  assert.match(photoField, /type="button"/u)
+  assert.match(photoField, /MACHINE_VIEWING_PHOTO_MAX_COUNT/u)
+})
+
+test('详情抽屉只读展示备注与照片附件', () => {
+  for (const [label, url] of DETAIL_DRAWERS) {
+    const source = readFileSync(url, 'utf8')
+    assert.match(source, /machineViewing\.detail\.remarkAndPhotos/u, `${label}：缺少备注与照片分区`)
+    assert.match(source, /machineViewingPhotoContentUrl/u, `${label}：照片必须走私有内容接口`)
+    assert.doesNotMatch(source, /FaTextarea|FaInput|FaForm\b/u, `${label}：详情抽屉不应包含输入控件`)
+  }
+})

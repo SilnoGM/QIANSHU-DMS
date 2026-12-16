@@ -96,3 +96,30 @@ test('列表按分页查询，创建携带幂等键且禁止自动重试', async
     signal,
   })
 })
+
+test('照片上传使用 multipart 表单且禁止自动重试', async () => {
+  const calls: unknown[][] = []
+  const invoke = (...args: unknown[]) => {
+    calls.push(args)
+    return Promise.resolve({ data: { sourceMediaAssetId: 'asset-1', fileName: 'photo.png' } })
+  }
+  const api = createMachineViewingsApi({
+    get: invoke,
+    post: invoke,
+    patch: invoke,
+  } as unknown as AxiosInstance)
+  const signal = new AbortController().signal
+  const file = new File([new Uint8Array([1, 2, 3])], 'photo.png', { type: 'image/png' })
+
+  await api.uploadPhoto(file, signal)
+
+  assert.equal(calls[0]?.[0], 'machine-viewings/photos')
+  assert.ok(calls[0]?.[1] instanceof FormData)
+  const body = calls[0]?.[1] as FormData
+  assert.equal(body.get('mediaType'), 'IMAGE')
+  assert.deepEqual(calls[0]?.[2], {
+    errorPresentation: 'local',
+    retry: false,
+    signal,
+  })
+})

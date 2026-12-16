@@ -13,6 +13,7 @@ import {
   notificationEventVariableDefinitions,
   type SystemNotificationPublishResult,
 } from '../notifications/notification.types'
+import { MACHINE_VIEWING_NOTIFICATION_MEDIA_SOURCE_KEY } from './machine-viewing.contract'
 import {
   formatMachineViewingDate,
   shanghaiCalendarDate,
@@ -32,6 +33,9 @@ export interface MachineViewingNoticeAppointment {
   readonly customerPhone: string | null
   readonly contactPerson: string
   readonly scheduleRevision: number
+  /** 仅新建预约通知使用：备注与带标签展示图资产 ID（按照片顺序）。 */
+  readonly remark?: string | null
+  readonly photoMediaAssetIds?: readonly string[]
 }
 
 export interface MachineViewingManualNotificationText {
@@ -110,6 +114,7 @@ export function appointmentNotificationVariables(
     hour: appointment.hour === null ? null : `${appointment.hour}點`,
     machineType: machineViewingMachineTypeLabel(appointment.machineType),
     period: machineViewingPeriodLabel(appointment.period),
+    remark: appointment.remark ?? '',
     site: machineViewingSiteLabel(appointment.site),
     status: machineViewingStatusLabel('PENDING_APPOINTMENT'),
   }
@@ -171,11 +176,16 @@ export async function publishAppointmentNotification(
   now: Date,
   requestedByUserId?: string,
 ): Promise<boolean> {
+  const media = (appointment.photoMediaAssetIds ?? []).map(assetId => ({
+    assetId,
+    sourceKey: MACHINE_VIEWING_NOTIFICATION_MEDIA_SOURCE_KEY,
+  }))
   const result = await notifications.publish({
     eventType: 'MACHINE_VIEWING_APPOINTMENT_CREATED',
     source: { type: 'MACHINE_VIEWING_APPOINTMENT', id: appointment.id },
     target: { kind: 'ROLE', roleCodes: ['purchasing_staff'] },
     variables: appointmentNotificationVariables(appointment),
+    ...(media.length === 0 ? {} : { media }),
     dedupeKey: appointmentNotificationDedupeKey(appointment.id, appointment.scheduleRevision),
     priority: 'NORMAL',
     ...(requestedByUserId === undefined ? {} : { requestedByUserId }),

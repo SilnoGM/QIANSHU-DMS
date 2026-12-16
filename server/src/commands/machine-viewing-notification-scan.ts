@@ -90,8 +90,13 @@ export async function scanMachineViewingNotifications(
         id: true,
         machineType: true,
         period: true,
+        remark: true,
         scheduleRevision: true,
         site: true,
+        photos: {
+          orderBy: { sortOrder: 'asc' },
+          select: { renderedMediaAssetId: true },
+        },
       },
     })
     if (dryRun) {
@@ -112,7 +117,21 @@ export async function scanMachineViewingNotifications(
       const accepted = await publishAppointmentNotification(
         transaction,
         notifications,
-        row,
+        {
+          appointmentDate: row.appointmentDate,
+          appointmentNo: row.appointmentNo,
+          contactPerson: row.contactPerson,
+          customerName: row.customerName,
+          customerPhone: row.customerPhone,
+          hour: row.hour,
+          id: row.id,
+          machineType: row.machineType,
+          period: row.period,
+          photoMediaAssetIds: row.photos.map(photo => photo.renderedMediaAssetId),
+          remark: row.remark,
+          scheduleRevision: row.scheduleRevision,
+          site: row.site,
+        },
         now,
       )
       if (!accepted) {

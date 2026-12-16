@@ -1,15 +1,24 @@
 /* eslint-disable @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-return -- Jest 匹配器与 catch 结果用于断言。 */
-import { randomUUID } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
+import { mkdtemp, readFile, rm } from 'node:fs/promises'
+import { homedir } from 'node:os'
+import { join } from 'node:path'
+import { Readable } from 'node:stream'
 
 import type { INestApplication } from '@nestjs/common'
 import { Test } from '@nestjs/testing'
+import sharp from 'sharp'
 
 import { AppModule } from '../src/app.module'
 import { scanMachineViewingNotifications } from '../src/commands/machine-viewing-notification-scan'
+import mediaConfig, { createMediaConfiguration } from '../src/config/media.config'
 import { PrismaService } from '../src/infrastructure/database/prisma.service'
 import { AuditService } from '../src/modules/audit/audit.service'
+import { MachineViewingPhotoService } from '../src/modules/machine-viewings/machine-viewing-photo.service'
 import { MachineViewingQueryService } from '../src/modules/machine-viewings/machine-viewing-query.service'
 import { MachineViewingService } from '../src/modules/machine-viewings/machine-viewing.service'
+import { MediaAssetService } from '../src/modules/media/media-asset.service'
+import { MediaContentValidator } from '../src/modules/media/media-content-validator'
 import { SystemNotificationService } from '../src/modules/notifications/system-notification.service'
 import { seedNotificationEventChannel } from './fixtures/notification-event-channel'
 
@@ -29,14 +38,39 @@ describe('machine viewing appointments against PostgreSQL', () => {
   let purchasingId: string
   let notificationRecipientId: string
   let roleIds: string[] = []
+  let mediaRoot = ''
+  let media: MediaAssetService
+  let photoService: MachineViewingPhotoService
 
   beforeAll(async () => {
-    const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile()
+    mediaRoot = await mkdtemp(join(homedir(), '.qianshu-machine-viewing-media-'))
+    const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
+      .overrideProvider(mediaConfig.KEY)
+      .useValue(createMediaConfiguration({ MEDIA_STORAGE_ROOT: mediaRoot }))
+      // Jest 29 不能解析 ESM-only file-type；媒体写入、摘要/大小一致性与数据库引用仍走真实实现。
+      .overrideProvider(MediaContentValidator)
+      .useValue({
+        validate: async (input: { declaredMimeType: string, sourcePath: string }) => {
+          const bytes = await readFile(input.sourcePath)
+          return {
+            canonicalExtension: '.png',
+            checksumSha256: createHash('sha256').update(bytes).digest('hex'),
+            height: 120,
+            mediaType: 'IMAGE',
+            mimeType: input.declaredMimeType,
+            sizeBytes: BigInt(bytes.length),
+            width: 160,
+          }
+        },
+      })
+      .compile()
     application = moduleRef.createNestApplication()
     await application.init()
     prisma = application.get(PrismaService)
     service = application.get(MachineViewingService)
     queries = application.get(MachineViewingQueryService)
+    media = application.get(MediaAssetService)
+    photoService = application.get(MachineViewingPhotoService)
 
     const permissions = await prisma.permission.findMany({
       where: {
@@ -157,6 +191,11 @@ describe('machine viewing appointments against PostgreSQL', () => {
     }
     catch {
       // 隔离 CI 数据库会在本次运行后销毁；清理失败不掩盖测试结论。
+    }
+    finally {
+      if (mediaRoot !== '') {
+        await rm(mediaRoot, { force: true, recursive: true }).catch(() => undefined)
+      }
     }
   })
 
@@ -683,5 +722,143 @@ describe('machine viewing appointments against PostgreSQL', () => {
     expect(byTraditional.items.map(item => item.id)).toEqual(
       expect.arrayContaining([traditional.id, simplified.id]),
     )
+  })
+
+  it('binds stamped photos, re-renders toggled photos and releases removed media through database triggers', async () => {
+    const imageBytes = await sharp({
+      create: { width: 160, height: 120, channels: 3, background: '#ffffff' },
+    }).png().toBuffer()
+    async function uploadSource(label: string): Promise<string> {
+      const prepared = await media.prepare({
+        actorUserId: operationsId,
+        allowedTypes: ['IMAGE'],
+        requestedType: 'IMAGE',
+        declaredMimeType: 'image/png',
+        originalFilename: `${label}.png`,
+        pool: 'machine-viewing',
+        stream: Readable.from(imageBytes),
+      })
+      await prisma.mediaAsset.update({
+        where: { id: prepared.id },
+        data: { uploadPurpose: 'MACHINE_VIEWING_PHOTO_SOURCE' },
+      })
+      return prepared.id
+    }
+    const sourceA = await uploadSource('a')
+    const sourceB = await uploadSource('b')
+    const assetIds = new Set<string>([sourceA, sourceB])
+
+    const created = await service.create(
+      commandContext(operationsId),
+      input({
+        customerName: '照片客户',
+        remark: ' 想试机 ',
+        photos: [
+          { sourceMediaAssetId: sourceA },
+          { sourceMediaAssetId: sourceB, canTestRun: true },
+        ],
+      }),
+      randomUUID(),
+      NOW,
+    )
+    expect(created.remark).toBe('想试机')
+    expect(created.photos).toHaveLength(2)
+    expect(created.photos.map(photo => ({
+      sourceMediaAssetId: photo.sourceMediaAssetId,
+      canTestRun: photo.canTestRun,
+      sortOrder: photo.sortOrder,
+    }))).toEqual([
+      { sourceMediaAssetId: sourceA, canTestRun: false, sortOrder: 0 },
+      { sourceMediaAssetId: sourceB, canTestRun: true, sortOrder: 1 },
+    ])
+    const renderedA = created.photos[0].mediaAssetId
+    const renderedB = created.photos[1].mediaAssetId
+    assetIds.add(renderedA)
+    assetIds.add(renderedB)
+    expect(renderedA).not.toBe(sourceA)
+    expect(renderedB).not.toBe(sourceB)
+
+    const assets = await prisma.mediaAsset.findMany({
+      where: { id: { in: [sourceA, sourceB, renderedA, renderedB] } },
+      select: { id: true, status: true, uploadPurpose: true, mimeType: true },
+    })
+    expect(assets).toEqual(expect.arrayContaining([
+      expect.objectContaining({ id: sourceA, status: 'READY', uploadPurpose: 'MACHINE_VIEWING_PHOTO_SOURCE', mimeType: 'image/png' }),
+      expect.objectContaining({ id: renderedA, status: 'READY', uploadPurpose: 'MACHINE_VIEWING_PHOTO', mimeType: 'image/png' }),
+      expect.objectContaining({ id: renderedB, status: 'READY', uploadPurpose: 'MACHINE_VIEWING_PHOTO', mimeType: 'image/png' }),
+    ]))
+
+    const createdAtNotification = await prisma.notification.findFirst({
+      where: { eventType: 'MACHINE_VIEWING_APPOINTMENT_CREATED', sourceId: created.id },
+      select: { variables: true },
+    })
+    expect(createdAtNotification?.variables).toMatchObject({ remark: '想试机' })
+
+    // 合成图与源图字节不同，且内容接口可返回带标签展示图。
+    const content = await photoService.content(operationsId, renderedA, 'GET')
+    const chunks: Buffer[] = []
+    for await (const chunk of content.stream!) chunks.push(chunk as Buffer)
+    expect(Buffer.concat(chunks).equals(imageBytes)).toBe(false)
+    const otherContent = photoService.content(otherOperationsId, renderedA, 'GET')
+    await expect(otherContent).rejects.toMatchObject({ code: 'MACHINE_VIEWING_PHOTO_NOT_FOUND', status: 404 })
+
+    const updated = await service.update(
+      commandContext(operationsId),
+      created.id,
+      {
+        ...input({ customerName: '照片客户' }),
+        appointmentDate: created.appointmentDate,
+        remark: ' 改备注 ',
+        photos: [
+          { sourceMediaAssetId: sourceB, canTestRun: false },
+          { sourceMediaAssetId: sourceA, canTestRun: true },
+        ],
+      },
+      NOW,
+    )
+    expect(updated.remark).toBe('改备注')
+    expect(updated.photos.map(photo => ({
+      sourceMediaAssetId: photo.sourceMediaAssetId,
+      canTestRun: photo.canTestRun,
+      sortOrder: photo.sortOrder,
+    }))).toEqual([
+      { sourceMediaAssetId: sourceB, canTestRun: false, sortOrder: 0 },
+      { sourceMediaAssetId: sourceA, canTestRun: true, sortOrder: 1 },
+    ])
+    const newRenderedB = updated.photos[0].mediaAssetId
+    const newRenderedA = updated.photos[1].mediaAssetId
+    assetIds.add(newRenderedB)
+    assetIds.add(newRenderedA)
+    expect(newRenderedB).not.toBe(renderedB)
+    expect(newRenderedA).not.toBe(renderedA)
+    const released = await prisma.mediaAsset.findUniqueOrThrow({
+      where: { id: renderedA },
+      select: { status: true },
+    })
+    expect(released.status).toBe('TRASHED')
+    const notificationCountAfterEdit = await prisma.notification.count({
+      where: { eventType: 'MACHINE_VIEWING_APPOINTMENT_CREATED', sourceId: created.id },
+    })
+    expect(notificationCountAfterEdit).toBe(1)
+
+    await service.update(
+      commandContext(operationsId),
+      created.id,
+      {
+        ...input({ customerName: '照片客户' }),
+        appointmentDate: created.appointmentDate,
+        remark: '改备注',
+        photos: [],
+      },
+      NOW,
+    )
+    await expect(prisma.machineViewingPhoto.count({ where: { appointmentId: created.id } })).resolves.toBe(0)
+    const allAssets = await prisma.mediaAsset.findMany({
+      where: { id: { in: [...assetIds] } },
+      select: { status: true },
+    })
+    expect(allAssets.every(asset => asset.status === 'TRASHED')).toBe(true)
+    // 全部照片移除后可物理清理测试媒体，避免阻塞用户删除。
+    await prisma.mediaAsset.deleteMany({ where: { id: { in: [...assetIds] } } })
   })
 })

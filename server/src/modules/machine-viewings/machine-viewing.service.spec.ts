@@ -43,6 +43,8 @@ function dto(overrides: Partial<MachineViewingDto> = {}): MachineViewingDto {
     customerName: '陈先生',
     customerPhone: '0912-345-678',
     contactPerson: '李华',
+    remark: null,
+    photos: [],
     status: 'PENDING_APPOINTMENT',
     feedback: null,
     createdBy: { id: ACTOR, name: '测试运营', avatarUrl: null },
@@ -79,6 +81,26 @@ function createHarness(options: {
       findMany: jest.fn().mockResolvedValue(options.channels ?? []),
     },
     machineViewingAppointment: appointment,
+    machineViewingPhoto: {
+      create: jest.fn().mockResolvedValue({}),
+      update: jest.fn().mockResolvedValue({}),
+      delete: jest.fn().mockResolvedValue({}),
+    },
+  }
+  let nextRendered = 0
+  const photos = {
+    requireUploadedSource: jest.fn().mockImplementation((_reader: unknown, _actor: string, sourceMediaAssetId: string) =>
+      Promise.resolve({ id: sourceMediaAssetId })),
+    requireExistingSource: jest.fn().mockImplementation((_reader: unknown, sourceMediaAssetId: string) =>
+      Promise.resolve({ id: sourceMediaAssetId })),
+    prepareRenderedAsset: jest.fn().mockImplementation((_actor: string, _sourceAsset: { id: string }, canTestRun: boolean) => {
+      nextRendered += 1
+      const rendered = `${canTestRun ? 'bbbbbbbb' : 'aaaaaaaa'}-1111-4111-8111-${String(nextRendered).padStart(12, '0')}`
+      return Promise.resolve(rendered)
+    }),
+    activateAssets: jest.fn().mockResolvedValue(undefined),
+    failPrepared: jest.fn().mockResolvedValue(undefined),
+    releaseUnreferenced: jest.fn().mockResolvedValue(undefined),
   }
   const notifications = {
     publish: jest.fn().mockResolvedValue({
@@ -111,9 +133,10 @@ function createHarness(options: {
     queries as unknown as MachineViewingQueryService,
     audit as unknown as AuditService,
     numbering as unknown as NumberingGeneratorService,
+    photos as never,
     notifications as never,
   )
-  return { service, appointment, transaction, queries, audit, numbering, notifications }
+  return { service, appointment, transaction, queries, audit, numbering, notifications, photos }
 }
 
 describe('MachineViewingService.create', () => {
@@ -183,6 +206,8 @@ describe('MachineViewingService.create', () => {
         customerName: '陈先生',
         customerPhone: '0912-345-678',
         contactPerson: '李华',
+        remark: null,
+        photos: [],
       },
     })
 
@@ -206,6 +231,8 @@ describe('MachineViewingService.create', () => {
         customerName: '陈先生',
         customerPhone: '0912-345-678',
         contactPerson: '李华',
+        remark: null,
+        photos: [],
       },
     })
 
@@ -324,6 +351,8 @@ function existingRow(overrides: Record<string, unknown> = {}) {
     customerName: '陈先生',
     customerPhone: '0912-345-678',
     contactPerson: '李华',
+    remark: null,
+    photos: [],
     status: 'PENDING_APPOINTMENT',
     feedback: null,
     scheduleRevision: 1,
@@ -827,5 +856,211 @@ describe('MachineViewingService.transition', () => {
       { status: 'APPOINTED' },
     )).rejects.toMatchObject({ code: 'MACHINE_VIEWING_NOT_FOUND', status: 404 })
     expect(appointment.update).not.toHaveBeenCalled()
+  })
+})
+
+describe('MachineViewingService remark and photos', () => {
+  const SOURCE_A = '11111111-1111-4111-8111-111111111111'
+  const SOURCE_B = '22222222-2222-4222-8222-222222222222'
+  const RENDERED_EXISTING = '99999999-9999-4999-8999-999999999999'
+
+  it('creates photos, activates assets and publishes remark plus tagged attachments on the created event', async () => {
+    const harness = createHarness()
+
+    await harness.service.create(
+      { actorUserId: ACTOR, requestId: REQUEST_ID },
+      { ...INPUT, remark: ' 想试机 ', photos: [{ sourceMediaAssetId: SOURCE_A }, { sourceMediaAssetId: SOURCE_B, canTestRun: true }] },
+      IDEMPOTENCY_KEY,
+      NOW,
+    )
+
+    expect(harness.appointment.create.mock.calls[0]?.[0]?.data).toMatchObject({ remark: '想试机' })
+    expect(harness.transaction.machineViewingPhoto.create.mock.calls.map((call: unknown[]) => (call[0] as { data?: unknown } | undefined)?.data)).toEqual([
+      expect.objectContaining({
+        appointmentId: CREATED_ID,
+        sourceMediaAssetId: SOURCE_A,
+        renderedMediaAssetId: 'aaaaaaaa-1111-4111-8111-000000000001',
+        canTestRun: false,
+        sortOrder: 0,
+      }),
+      expect.objectContaining({
+        appointmentId: CREATED_ID,
+        sourceMediaAssetId: SOURCE_B,
+        renderedMediaAssetId: 'bbbbbbbb-1111-4111-8111-000000000002',
+        canTestRun: true,
+        sortOrder: 1,
+      }),
+    ])
+    expect(harness.photos.activateAssets).toHaveBeenCalledWith(expect.anything(), [
+      SOURCE_A,
+      'aaaaaaaa-1111-4111-8111-000000000001',
+      SOURCE_B,
+      'bbbbbbbb-1111-4111-8111-000000000002',
+    ])
+
+    const publishCommand = harness.notifications.publish.mock.calls[0]?.[0]
+    expect(publishCommand).toMatchObject({
+      eventType: 'MACHINE_VIEWING_APPOINTMENT_CREATED',
+      variables: expect.objectContaining({ remark: '想试机' }),
+      media: [
+        { assetId: 'aaaaaaaa-1111-4111-8111-000000000001', sourceKey: 'machineViewing.materialPhoto' },
+        { assetId: 'bbbbbbbb-1111-4111-8111-000000000002', sourceKey: 'machineViewing.materialPhoto' },
+      ],
+    })
+    expect(harness.audit.record.mock.calls[0]?.[1]).toMatchObject({
+      metadata: { remark: '想试机', photoCount: 2 },
+    })
+  })
+
+  it('fails prepared rendered assets when the appointment transaction rolls back', async () => {
+    const harness = createHarness()
+    harness.appointment.create.mockRejectedValueOnce(new Error('db_down'))
+
+    await expect(harness.service.create(
+      { actorUserId: ACTOR, requestId: REQUEST_ID },
+      { ...INPUT, photos: [{ sourceMediaAssetId: SOURCE_A }] },
+      IDEMPOTENCY_KEY,
+      NOW,
+    )).rejects.toThrow('db_down')
+
+    expect(harness.photos.failPrepared).toHaveBeenCalledWith(['aaaaaaaa-1111-4111-8111-000000000001'])
+  })
+
+  it('updates remark without sending any notification', async () => {
+    const harness = createHarness({ existing: existingRow() })
+
+    await harness.service.update(
+      { actorUserId: ACTOR, requestId: REQUEST_ID },
+      CREATED_ID,
+      { ...UPDATE_INPUT, customerName: '陈先生', remark: '仅改备注' },
+      NOW,
+    )
+
+    expect(harness.appointment.update).toHaveBeenCalledWith({
+      where: { id: CREATED_ID },
+      data: expect.objectContaining({ remark: '仅改备注' }),
+    })
+    expect(harness.notifications.publish).not.toHaveBeenCalled()
+    expect(harness.audit.record.mock.calls[0]?.[1]).toMatchObject({
+      metadata: expect.objectContaining({ changedFields: 'remark', remark: '仅改备注' }),
+    })
+  })
+
+  it('re-renders a toggled photo, releases the old render and activates the new one', async () => {
+    const harness = createHarness({
+      existing: existingRow({
+        photos: [{
+          id: '77777777-7777-4777-8777-777777777777',
+          sourceMediaAssetId: SOURCE_A,
+          renderedMediaAssetId: RENDERED_EXISTING,
+          canTestRun: false,
+          sortOrder: 0,
+        }],
+      }),
+    })
+
+    await harness.service.update(
+      { actorUserId: ACTOR, requestId: REQUEST_ID },
+      CREATED_ID,
+      { ...UPDATE_INPUT, customerName: '陈先生', photos: [{ sourceMediaAssetId: SOURCE_A, canTestRun: true }] },
+      NOW,
+    )
+
+    expect(harness.photos.requireExistingSource).toHaveBeenCalledWith(expect.anything(), SOURCE_A)
+    expect(harness.photos.prepareRenderedAsset).toHaveBeenCalledWith(
+      ACTOR,
+      expect.objectContaining({ id: SOURCE_A }),
+      true,
+    )
+    expect(harness.transaction.machineViewingPhoto.update).toHaveBeenCalledWith({
+      where: { id: '77777777-7777-4777-8777-777777777777' },
+      data: {
+        canTestRun: true,
+        sortOrder: 0,
+        renderedMediaAssetId: 'bbbbbbbb-1111-4111-8111-000000000001',
+      },
+    })
+    expect(harness.photos.releaseUnreferenced).toHaveBeenCalledWith(expect.anything(), [RENDERED_EXISTING])
+    expect(harness.photos.activateAssets).toHaveBeenCalledWith(expect.anything(), ['bbbbbbbb-1111-4111-8111-000000000001'])
+    expect(harness.notifications.publish).not.toHaveBeenCalled()
+  })
+
+  it('reorders and removes photos while releasing dropped photo media', async () => {
+    const harness = createHarness({
+      existing: existingRow({
+        photos: [
+          {
+            id: '77777777-7777-4777-8777-777777777777',
+            sourceMediaAssetId: SOURCE_A,
+            renderedMediaAssetId: RENDERED_EXISTING,
+            canTestRun: false,
+            sortOrder: 0,
+          },
+          {
+            id: '88888888-8888-4888-8888-888888888888',
+            sourceMediaAssetId: SOURCE_B,
+            renderedMediaAssetId: '88888888-9999-4999-8999-999999999999',
+            canTestRun: true,
+            sortOrder: 1,
+          },
+        ],
+      }),
+    })
+
+    await harness.service.update(
+      { actorUserId: ACTOR, requestId: REQUEST_ID },
+      CREATED_ID,
+      {
+        ...UPDATE_INPUT,
+        customerName: '陈先生',
+        photos: [{ sourceMediaAssetId: SOURCE_B, canTestRun: true }],
+      },
+      NOW,
+    )
+
+    expect(harness.photos.requireUploadedSource).not.toHaveBeenCalled()
+    expect(harness.transaction.machineViewingPhoto.update).toHaveBeenCalledWith({
+      where: { id: '88888888-8888-4888-8888-888888888888' },
+      data: { canTestRun: true, sortOrder: 0 },
+    })
+    expect(harness.transaction.machineViewingPhoto.delete).toHaveBeenCalledWith({
+      where: { id: '77777777-7777-4777-8777-777777777777' },
+    })
+    expect(harness.photos.releaseUnreferenced).toHaveBeenCalledWith(
+      expect.anything(),
+      [SOURCE_A, RENDERED_EXISTING],
+    )
+    expect(harness.notifications.publish).not.toHaveBeenCalled()
+  })
+
+  it('adds a newly uploaded photo, activates its assets and does not notify when schedule is unchanged', async () => {
+    const harness = createHarness({ existing: existingRow() })
+
+    await harness.service.update(
+      { actorUserId: ACTOR, requestId: REQUEST_ID },
+      CREATED_ID,
+      {
+        ...UPDATE_INPUT,
+        customerName: '陈先生',
+        photos: [{ sourceMediaAssetId: SOURCE_A, canTestRun: true }],
+      },
+      NOW,
+    )
+
+    expect(harness.photos.requireUploadedSource).toHaveBeenCalledWith(expect.anything(), ACTOR, SOURCE_A)
+    expect(harness.transaction.machineViewingPhoto.create).toHaveBeenCalledWith({
+      data: {
+        appointmentId: CREATED_ID,
+        sourceMediaAssetId: SOURCE_A,
+        renderedMediaAssetId: 'bbbbbbbb-1111-4111-8111-000000000001',
+        canTestRun: true,
+        sortOrder: 0,
+      },
+    })
+    expect(harness.photos.activateAssets).toHaveBeenCalledWith(expect.anything(), [
+      SOURCE_A,
+      'bbbbbbbb-1111-4111-8111-000000000001',
+    ])
+    expect(harness.notifications.publish).not.toHaveBeenCalled()
   })
 })

@@ -35,6 +35,8 @@ function draft(overrides: Partial<MachineViewingDraft> = {}): MachineViewingDraf
     customerName: '陈先生',
     customerPhone: '0912-345-678',
     contactPerson: '李华',
+    remark: '',
+    photos: [],
     ...overrides,
   }
 }
@@ -96,6 +98,8 @@ test('新建草稿默认今天、上午、不带小时，并写入出单人前�
   assert.equal(created.site, '')
   assert.equal(created.machineType, '')
   assert.equal(created.contactPerson, '李华')
+  assert.equal(created.remark, '')
+  assert.deepEqual(created.photos, [])
   assert.equal(createMachineViewingDraft(null, NOW).contactPerson, '')
 })
 
@@ -128,6 +132,19 @@ test('必填项、长度与当月天数都参与校验', () => {
     validateMachineViewingDraft(draft({ contactPerson: '李'.repeat(65) }), NOW).contactPerson,
     'machineViewing.validation.contactPersonTooLong',
   )
+  assert.equal(
+    validateMachineViewingDraft(draft({ remark: '备'.repeat(101) }), NOW).remark,
+    'machineViewing.validation.remarkTooLong',
+  )
+  assert.equal(
+    validateMachineViewingDraft(draft({
+      photos: [1, 2, 3, 4].map(index => ({
+        sourceMediaAssetId: `1111111${index}-1111-4111-8111-111111111111`,
+        canTestRun: false,
+      })),
+    }), NOW).photos,
+    'machineViewing.validation.photosTooMany',
+  )
 })
 
 test('提交载荷裁剪空白，并省略未填写的选填字段', () => {
@@ -147,6 +164,32 @@ test('提交载荷裁剪空白，并省略未填写的选填字段', () => {
     contactPerson: '李华',
   })
   assert.throws(() => toMachineViewingCreatePayload(draft({ month: null })), TypeError)
+})
+
+test('提交载荷包含备注与照片开关，并裁剪空白', () => {
+  const payload = toMachineViewingCreatePayload(draft({
+    hour: null,
+    remark: ' 客户想试机 ',
+    photos: [
+      { sourceMediaAssetId: '11111111-1111-4111-8111-111111111111', canTestRun: false, mediaAssetId: '22222222-2222-4222-8222-222222222222' },
+      { sourceMediaAssetId: '33333333-3333-4333-8333-333333333333', canTestRun: true },
+    ],
+  }))
+  assert.deepEqual(payload, {
+    site: 'NEW_TAIPEI_LINKOU',
+    machineType: 'MINI_TILLER',
+    appointmentMonth: 11,
+    appointmentDay: 20,
+    period: 'PM',
+    customerName: '陈先生',
+    customerPhone: '0912-345-678',
+    contactPerson: '李华',
+    remark: '客户想试机',
+    photos: [
+      { sourceMediaAssetId: '11111111-1111-4111-8111-111111111111', canTestRun: false },
+      { sourceMediaAssetId: '33333333-3333-4333-8333-333333333333', canTestRun: true },
+    ],
+  })
 })
 
 test('展示格式固定为 M/D日 上午/下午 [H点]', () => {
@@ -185,6 +228,8 @@ function record(overrides: Partial<Record<string, unknown>> = {}) {
     customerName: '陈先生',
     customerPhone: '0912-345-678',
     contactPerson: '李华',
+    remark: null,
+    photos: [],
     status: 'PENDING_APPOINTMENT',
     feedback: null,
     createdBy: { id: 'c1a2b3c4-d5e6-47f8-9a0b-c1d2e3f4a5b6', name: '测试运营', avatarUrl: null },
@@ -205,6 +250,27 @@ test('编辑草稿从原记录回填，未改月/日时保留原年份', () => {
   assert.equal(editDraft.month, 1)
   assert.equal(editDraft.day, 5)
   assert.equal(editDraft.customerPhone, '0912-345-678')
+  assert.equal(editDraft.remark, '')
+  assert.deepEqual(editDraft.photos, [])
+
+  const withMedia = createMachineViewingEditDraft(record({
+    remark: ' 想试机 ',
+    photos: [
+      {
+        id: '33333333-3333-4333-8333-333333333333',
+        sourceMediaAssetId: '11111111-1111-4111-8111-111111111111',
+        mediaAssetId: '22222222-2222-4222-8222-222222222222',
+        canTestRun: true,
+        sortOrder: 0,
+      },
+    ],
+  }))
+  assert.equal(withMedia.remark, ' 想试机 ')
+  assert.deepEqual(withMedia.photos, [{
+    sourceMediaAssetId: '11111111-1111-4111-8111-111111111111',
+    canTestRun: true,
+    mediaAssetId: '22222222-2222-4222-8222-222222222222',
+  }])
 
   assert.equal(resolveMachineViewingEditYear('2027-01-05', 1, 5, NOW), 2027)
   assert.equal(resolveMachineViewingEditDate('2027-01-05', { month: 1, day: 5 }, NOW), '2027-01-05')
@@ -238,5 +304,29 @@ test('编辑载荷发送完整日期并省略空选填字段', () => {
     period: 'PM',
     customerName: '陈先生',
     contactPerson: '李华',
+  })
+
+  const withPhotos = toMachineViewingUpdatePayload(
+    draft({
+      month: 1,
+      day: 5,
+      hour: null,
+      customerName: ' 陈先生 ',
+      customerPhone: '  ',
+      remark: ' 改备注 ',
+      photos: [{ sourceMediaAssetId: '11111111-1111-4111-8111-111111111111', canTestRun: true }],
+    }),
+    '2027-01-05',
+    NOW,
+  )
+  assert.deepEqual(withPhotos, {
+    site: 'NEW_TAIPEI_LINKOU',
+    machineType: 'MINI_TILLER',
+    appointmentDate: '2027-01-05',
+    period: 'PM',
+    customerName: '陈先生',
+    contactPerson: '李华',
+    remark: '改备注',
+    photos: [{ sourceMediaAssetId: '11111111-1111-4111-8111-111111111111', canTestRun: true }],
   })
 })

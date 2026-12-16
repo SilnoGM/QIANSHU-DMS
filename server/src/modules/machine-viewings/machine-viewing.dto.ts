@@ -1,6 +1,6 @@
 import { ApiProperty, ApiPropertyOptional, OmitType } from '@nestjs/swagger'
 import { Type } from 'class-transformer'
-import { IsIn, IsInt, IsOptional, IsString, IsUUID, Matches, Max, Min } from 'class-validator'
+import { ArrayMaxSize, IsArray, IsBoolean, IsIn, IsInt, IsOptional, IsString, IsUUID, Matches, Max, Min, ValidateNested } from 'class-validator'
 
 import { IsUnicodeCodePointLength } from '../auth/dto/unicode-code-point-length.validator'
 import {
@@ -13,6 +13,8 @@ import {
   MACHINE_VIEWING_HOUR_MIN,
   MACHINE_VIEWING_MACHINE_TYPE_VALUES,
   MACHINE_VIEWING_PERIOD_VALUES,
+  MACHINE_VIEWING_PHOTO_MAX_COUNT,
+  MACHINE_VIEWING_REMARK_MAX_LENGTH,
   MACHINE_VIEWING_SITE_VALUES,
   MACHINE_VIEWING_STATUS_FILTER_VALUES,
   MACHINE_VIEWING_STATUS_VALUES,
@@ -26,6 +28,15 @@ import {
 } from './machine-viewing.contract'
 
 const DATE_ONLY_PATTERN = /^\d{4}-\d{2}-\d{2}$/u
+
+/** 照片输入：先通过照片上传接口取得源图资产 ID；开关缺省 false（不可试机）。 */
+export class MachineViewingPhotoInputDto {
+  @ApiProperty({ format: 'uuid', description: '上传接口返回的源图媒体资产 ID。' })
+  @IsUUID('4') sourceMediaAssetId!: string
+
+  @ApiPropertyOptional({ default: false, description: '该物料是否可试机；默认不可试机。' })
+  @IsOptional() @IsBoolean() canTestRun?: boolean
+}
 
 export class MachineViewingListQueryDto {
   @ApiPropertyOptional({ default: 1 })
@@ -118,6 +129,16 @@ export class CreateMachineViewingDto {
 
   @ApiProperty({ maxLength: MACHINE_VIEWING_CONTACT_PERSON_MAX_LENGTH, description: '默认为当前用户的出单人前缀，可修改。' })
   @IsString() @IsUnicodeCodePointLength(1, MACHINE_VIEWING_CONTACT_PERSON_MAX_LENGTH) contactPerson!: string
+
+  @ApiPropertyOptional({ type: 'string', maxLength: MACHINE_VIEWING_REMARK_MAX_LENGTH, description: '选填备注，最多 100 个字符。' })
+  @IsOptional() @IsString() @IsUnicodeCodePointLength(1, MACHINE_VIEWING_REMARK_MAX_LENGTH) remark?: string
+
+  @ApiPropertyOptional({
+    type: [MachineViewingPhotoInputDto],
+    maxItems: MACHINE_VIEWING_PHOTO_MAX_COUNT,
+    description: '选填照片，最多 3 张，按数组顺序展示。',
+  })
+  @IsOptional() @IsArray() @ArrayMaxSize(MACHINE_VIEWING_PHOTO_MAX_COUNT) @ValidateNested({ each: true }) @Type(() => MachineViewingPhotoInputDto) photos?: MachineViewingPhotoInputDto[]
 }
 
 /**
@@ -153,6 +174,16 @@ export class UpdateMachineViewingDto {
 
   @ApiProperty({ maxLength: MACHINE_VIEWING_CONTACT_PERSON_MAX_LENGTH })
   @IsString() @IsUnicodeCodePointLength(1, MACHINE_VIEWING_CONTACT_PERSON_MAX_LENGTH) contactPerson!: string
+
+  @ApiPropertyOptional({ type: 'string', maxLength: MACHINE_VIEWING_REMARK_MAX_LENGTH, description: '选填备注，最多 100 个字符；不传表示清空。' })
+  @IsOptional() @IsString() @IsUnicodeCodePointLength(1, MACHINE_VIEWING_REMARK_MAX_LENGTH) remark?: string
+
+  @ApiPropertyOptional({
+    type: [MachineViewingPhotoInputDto],
+    maxItems: MACHINE_VIEWING_PHOTO_MAX_COUNT,
+    description: '照片全量替换；最多 3 张，按数组顺序展示，不传或空数组表示清空。',
+  })
+  @IsOptional() @IsArray() @ArrayMaxSize(MACHINE_VIEWING_PHOTO_MAX_COUNT) @ValidateNested({ each: true }) @Type(() => MachineViewingPhotoInputDto) photos?: MachineViewingPhotoInputDto[]
 }
 
 export class MachineViewingStatusTransitionDto {
@@ -183,6 +214,16 @@ export class MachineViewingPersonDto {
   @ApiProperty({ type: 'string', nullable: true }) avatarUrl!: string | null
 }
 
+export class MachineViewingPhotoDto {
+  @ApiProperty({ format: 'uuid' }) id!: string
+  @ApiProperty({ format: 'uuid', description: '上传源图媒体资产 ID。' })
+  sourceMediaAssetId!: string
+  @ApiProperty({ format: 'uuid', description: '已合成可试机标签的展示图媒体资产 ID，用于读取图片内容。' })
+  mediaAssetId!: string
+  @ApiProperty({ description: '该物料是否可试机。' }) canTestRun!: boolean
+  @ApiProperty() sortOrder!: number
+}
+
 export class MachineViewingDto {
   @ApiProperty({ format: 'uuid' }) id!: string
   @ApiProperty({ maxLength: 64, example: 'MV/20261106-0001', description: '看机预约编号，由规则 MACHINE_VIEWING_NO 在提交时派发。' })
@@ -197,6 +238,9 @@ export class MachineViewingDto {
   @ApiProperty() customerName!: string
   @ApiProperty({ type: 'string', nullable: true }) customerPhone!: string | null
   @ApiProperty() contactPerson!: string
+  @ApiProperty({ type: 'string', nullable: true, maxLength: MACHINE_VIEWING_REMARK_MAX_LENGTH })
+  remark!: string | null
+  @ApiProperty({ type: [MachineViewingPhotoDto] }) photos!: MachineViewingPhotoDto[]
   @ApiProperty({
     enum: MACHINE_VIEWING_STATUS_VALUES,
     description: '预约状态；提交后默认为 PENDING_APPOINTMENT，之后按 已预约 → 已反馈 顺序流转，或从待预约/已预约取消。',
@@ -213,6 +257,17 @@ export class MachineViewingPageDto {
   @ApiProperty() page!: number
   @ApiProperty() pageSize!: number
   @ApiProperty() total!: number
+}
+
+export class MachineViewingPhotoUploadDto {
+  @ApiProperty({ format: 'uuid', description: '源图媒体资产 ID；提交预约时作为 photos[].sourceMediaAssetId。' })
+  sourceMediaAssetId!: string
+  @ApiProperty() fileName!: string
+}
+
+export class MachineViewingPhotoParamsDto {
+  @ApiProperty({ format: 'uuid' })
+  @IsUUID('4') assetId!: string
 }
 
 export class MachineViewingManualNotificationTextDto {

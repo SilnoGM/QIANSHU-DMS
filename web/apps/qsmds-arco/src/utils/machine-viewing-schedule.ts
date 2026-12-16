@@ -26,11 +26,20 @@ export const MACHINE_VIEWING_HOURS: readonly number[] = Array.from({ length: 12 
 export const MACHINE_VIEWING_CUSTOMER_NAME_MAX_LENGTH = 128
 export const MACHINE_VIEWING_CUSTOMER_PHONE_MAX_LENGTH = 64
 export const MACHINE_VIEWING_CONTACT_PERSON_MAX_LENGTH = 64
+export const MACHINE_VIEWING_REMARK_MAX_LENGTH = 100
+export const MACHINE_VIEWING_PHOTO_MAX_COUNT = 3
 
 export interface ShanghaiDateParts {
   readonly year: number
   readonly month: number
   readonly day: number
+}
+
+export interface MachineViewingPhotoDraft {
+  sourceMediaAssetId: string
+  canTestRun: boolean
+  /** 编辑回填时已有展示图 ID；新上传照片在保存前没有合成图。 */
+  mediaAssetId?: string
 }
 
 export interface MachineViewingDraft {
@@ -44,6 +53,8 @@ export interface MachineViewingDraft {
   customerName: string
   customerPhone: string
   contactPerson: string
+  remark: string
+  photos: MachineViewingPhotoDraft[]
 }
 
 export type MachineViewingField
@@ -53,6 +64,8 @@ export type MachineViewingField
     | 'customerName'
     | 'customerPhone'
     | 'contactPerson'
+    | 'remark'
+    | 'photos'
 
 export type MachineViewingDraftErrors = Partial<Record<MachineViewingField, string>>
 
@@ -112,6 +125,8 @@ export function createMachineViewingDraft(issuerPrefix: string | null | undefine
     customerName: '',
     customerPhone: '',
     contactPerson: issuerPrefix?.trim() ?? '',
+    remark: '',
+    photos: [],
   }
 }
 
@@ -156,7 +171,21 @@ export function validateMachineViewingDraft(
   else if (codePointLength(contactPerson) > MACHINE_VIEWING_CONTACT_PERSON_MAX_LENGTH) {
     errors.contactPerson = 'machineViewing.validation.contactPersonTooLong'
   }
+
+  if (codePointLength(draft.remark.trim()) > MACHINE_VIEWING_REMARK_MAX_LENGTH) {
+    errors.remark = 'machineViewing.validation.remarkTooLong'
+  }
+  if (draft.photos.length > MACHINE_VIEWING_PHOTO_MAX_COUNT) {
+    errors.photos = 'machineViewing.validation.photosTooMany'
+  }
   return errors
+}
+
+function toMachineViewingPhotoPayload(photos: readonly MachineViewingPhotoDraft[]) {
+  return photos.map(photo => ({
+    sourceMediaAssetId: photo.sourceMediaAssetId,
+    canTestRun: photo.canTestRun,
+  }))
 }
 
 export function toMachineViewingCreatePayload(draft: MachineViewingDraft): CreateMachineViewingDto {
@@ -173,6 +202,8 @@ export function toMachineViewingCreatePayload(draft: MachineViewingDraft): Creat
     customerName: draft.customerName.trim(),
     ...(draft.customerPhone.trim() === '' ? {} : { customerPhone: draft.customerPhone.trim() }),
     contactPerson: draft.contactPerson.trim(),
+    ...(draft.remark.trim() === '' ? {} : { remark: draft.remark.trim() }),
+    ...(draft.photos.length === 0 ? {} : { photos: toMachineViewingPhotoPayload(draft.photos) }),
   }
 }
 
@@ -245,6 +276,14 @@ export function createMachineViewingEditDraft(record: MachineViewingDto): Machin
     customerName: record.customerName,
     customerPhone: record.customerPhone ?? '',
     contactPerson: record.contactPerson,
+    remark: record.remark ?? '',
+    photos: [...record.photos]
+      .sort((left, right) => left.sortOrder - right.sortOrder)
+      .map(photo => ({
+        sourceMediaAssetId: photo.sourceMediaAssetId,
+        canTestRun: photo.canTestRun,
+        mediaAssetId: photo.mediaAssetId,
+      })),
   }
 }
 
@@ -332,5 +371,7 @@ export function toMachineViewingUpdatePayload(
     customerName: draft.customerName.trim(),
     ...(draft.customerPhone.trim() === '' ? {} : { customerPhone: draft.customerPhone.trim() }),
     contactPerson: draft.contactPerson.trim(),
+    ...(draft.remark.trim() === '' ? {} : { remark: draft.remark.trim() }),
+    ...(draft.photos.length === 0 ? {} : { photos: toMachineViewingPhotoPayload(draft.photos) }),
   }
 }
