@@ -25,7 +25,7 @@ export const PURCHASE_REPORT_PRODUCT_METRICS = [
 ] as const satisfies readonly PurchaseReportProductMetric[]
 export const PURCHASE_REPORT_DEFAULT_METRICS = {
   trend: 'purchaseAmount',
-  supplier: 'purchaseAmount',
+  supplier: 'orderCount',
   product: 'quantity',
   buyer: 'purchaseAmount',
   fulfillment: 'orderCount',

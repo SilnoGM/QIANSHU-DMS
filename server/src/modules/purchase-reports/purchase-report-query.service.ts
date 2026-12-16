@@ -6,6 +6,10 @@ import { PrismaService } from '../../infrastructure/database/prisma.service'
 import { ApiException } from '../../infrastructure/http/api.exception'
 import { DataScopeService, dataScopeFallback } from '../access-control/data-scope.service'
 import { DictionaryLookupService } from '../dictionaries/dictionary-lookup.service'
+import {
+  loadExcludedReportProductIds,
+  reportProductLineFilter,
+} from '../operations-reports/report-product-exclusion'
 import { purchaseOrderScopeWhere } from '../purchase-orders/purchase-order-access'
 import { SUPPLIER_DICTIONARY_CODE } from '../purchase-orders/purchase-order-query.service'
 import {
@@ -184,6 +188,8 @@ export class PurchaseReportQueryService {
       granularity,
     )
     const paymentRange = resolveShanghaiReportRangeUtc(input.dateFrom, input.dateTo)
+    // 不参与报表统计的产品只从产品排行剔除；自定义行 productId 为空，必须显式保留。
+    const excludedProductIds = await loadExcludedReportProductIds(this.prisma)
 
     const [
       orderAggregate,
@@ -222,7 +228,10 @@ export class PurchaseReportQueryService {
         }),
         transaction.purchaseOrderLine.groupBy({
           by: ['purchaseOrderId', 'productId', 'productNameSnapshot'],
-          where: { purchaseOrder: { is: orderPeriodWhere } },
+          where: {
+            purchaseOrder: { is: orderPeriodWhere },
+            ...reportProductLineFilter(excludedProductIds),
+          },
           _sum: { lineTotalAmount: true, quantity: true },
         }),
         transaction.purchaseOrder.groupBy({

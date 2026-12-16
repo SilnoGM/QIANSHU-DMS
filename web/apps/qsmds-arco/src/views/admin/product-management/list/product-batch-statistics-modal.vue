@@ -226,7 +226,7 @@ async function submit(): Promise<void> {
       </div>
 
       <p class="qs-type-meta text-muted-foreground m-0">
-        参与会保留在销售报表「产品 Top 10」；不参与会从该排行中排除，订单数、销售额及其他维度统计不受影响。
+        参与会保留在销售报表、采购报表的「产品 Top 10」；不参与会从这些排行中排除，订单数、销售额、采购额及其他维度统计不受影响。
       </p>
       <p class="qs-type-meta m-0" aria-live="polite">
         {{ footerSummary }}

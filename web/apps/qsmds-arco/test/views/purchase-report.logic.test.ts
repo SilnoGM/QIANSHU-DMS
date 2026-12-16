@@ -227,7 +227,7 @@ test('付款趋势按付款类型拆分，只显示有金额的类型并保持�
 test('排行卡默认统计口径与产品按采购量排序符合约定', () => {
   assert.deepEqual(PURCHASE_REPORT_DEFAULT_METRICS, {
     trend: 'purchaseAmount',
-    supplier: 'purchaseAmount',
+    supplier: 'orderCount',
     product: 'quantity',
     buyer: 'purchaseAmount',
     fulfillment: 'orderCount',

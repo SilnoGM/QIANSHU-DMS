@@ -6,6 +6,10 @@ import { PrismaService } from '../../infrastructure/database/prisma.service'
 import { ApiException } from '../../infrastructure/http/api.exception'
 import { DataScopeService, dataScopeFallback } from '../access-control/data-scope.service'
 import { OPERATIONS_STAFF_ROLE_CODE } from '../access-control/data-scope'
+import {
+  loadExcludedReportProductIds,
+  reportProductLineFilter,
+} from '../operations-reports/report-product-exclusion'
 import { SALES_ORDER_EFFECTIVE_STATUSES } from '../sales-orders/domain/sales-order-effective-statuses'
 import {
   averageOrderValue,
@@ -178,12 +182,7 @@ export class SalesReportQueryService {
     )
     const collectionRange = resolveShanghaiReportRangeUtc(input.dateFrom, input.dateTo)
     // 不参与报表统计的产品只从产品排行剔除；自定义行 productId 为空，必须显式保留。
-    const excludedProductIds = (
-      await this.prisma.product.findMany({
-        where: { excludeFromSalesReport: true },
-        select: { id: true },
-      })
-    ).map(product => product.id)
+    const excludedProductIds = await loadExcludedReportProductIds(this.prisma)
 
     const [
       orderAggregate,
@@ -224,14 +223,7 @@ export class SalesReportQueryService {
         where: {
           removedAt: null,
           salesOrder: { is: orderPeriodWhere },
-          ...(excludedProductIds.length === 0
-            ? {}
-            : {
-                OR: [
-                  { productId: null },
-                  { productId: { notIn: excludedProductIds } },
-                ],
-              }),
+          ...reportProductLineFilter(excludedProductIds),
         },
         _sum: { lineTotalAmount: true },
         _count: { _all: true },
