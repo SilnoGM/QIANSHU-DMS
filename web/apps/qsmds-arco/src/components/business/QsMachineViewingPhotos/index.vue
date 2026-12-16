@@ -1,11 +1,15 @@
 <script setup lang="ts">
+import type { MachineViewingPhotoUploadError } from '@/utils/machine-viewing-photo-upload'
 import type { MachineViewingPhotoDraft } from '@/utils/machine-viewing-schedule'
-import { useFaImagePreview } from '@fantastic-admin/components'
+import { useFaImagePreview, useFileDrop } from '@fantastic-admin/components'
 import { getApiClientFailureMessage } from '@/api/errors'
 import machineViewingsApi from '@/api/modules/machine-viewings'
 import { useQsToast } from '@/components/base/QsToast/useQsToast'
-import { validateUploadImage } from '@/utils/image-upload-rules'
 import { machineViewingPhotoContentUrl } from '@/utils/machine-viewing-photo'
+import {
+  extractMachineViewingClipboardFiles,
+  validateMachineViewingPhotoUploadBatch,
+} from '@/utils/machine-viewing-photo-upload'
 import { MACHINE_VIEWING_PHOTO_MAX_COUNT } from '@/utils/machine-viewing-schedule'
 import { IMAGE_ONLY_ACCEPT } from '@/utils/upload-policy'
 
@@ -42,6 +46,14 @@ const canAdd = computed(() => (
   && props.modelValue.length < MACHINE_VIEWING_PHOTO_MAX_COUNT
 ))
 
+const { handlers: dropHandlers, isDragging } = useFileDrop({
+  disabled: computed(() => !canAdd.value),
+  multiple: true,
+  onFiles: (files) => {
+    void uploadFiles(files)
+  },
+})
+
 function releasePreview(sourceMediaAssetId: string): void {
   const url = previews.value[sourceMediaAssetId]
   if (url === undefined) {
@@ -64,7 +76,12 @@ watch(
   },
 )
 
+onMounted(() => {
+  document.addEventListener('paste', handleClipboardPaste)
+})
+
 onBeforeUnmount(() => {
+  document.removeEventListener('paste', handleClipboardPaste)
   activeController?.abort()
   for (const url of Object.values(previews.value)) {
     URL.revokeObjectURL(url)
@@ -81,6 +98,84 @@ function openPreview(index: number): void {
   imagePreview.open(urls, index)
 }
 
+function uploadFailureMessage(failure: MachineViewingPhotoUploadError): string {
+  if (failure === 'too-many') {
+    return t('machineViewing.validation.photosTooMany')
+  }
+  if (failure === 'too-large') {
+    return t('machineViewing.photo.tooLarge')
+  }
+  if (failure === 'empty') {
+    return t('machineViewing.photo.empty')
+  }
+  return t('machineViewing.photo.invalid')
+}
+
+async function uploadFiles(files: readonly File[]): Promise<void> {
+  if (props.disabled || uploading.value) {
+    return
+  }
+  const validation = validateMachineViewingPhotoUploadBatch(
+    files,
+    props.modelValue.length,
+    MACHINE_VIEWING_PHOTO_MAX_COUNT,
+  )
+  if ('error' in validation) {
+    toast.error(uploadFailureMessage(validation.error))
+    return
+  }
+  if (validation.files.length === 0) {
+    return
+  }
+  uploading.value = true
+  const controller = new AbortController()
+  activeController = controller
+  const uploadedDrafts: MachineViewingPhotoDraft[] = []
+  try {
+    for (const file of validation.files) {
+      try {
+        const response = await machineViewingsApi.uploadPhoto(file, controller.signal)
+        if (controller.signal.aborted) {
+          return
+        }
+        const sourceMediaAssetId = response.data.sourceMediaAssetId
+        const previewUrl = URL.createObjectURL(file)
+        previews.value = { ...previews.value, [sourceMediaAssetId]: previewUrl }
+        uploadedDrafts.push({ sourceMediaAssetId, canTestRun: false })
+        const uploadingIds = new Set(uploadedDrafts.map(draft => draft.sourceMediaAssetId))
+        emit('update:modelValue', [
+          ...props.modelValue.filter(photo => !uploadingIds.has(photo.sourceMediaAssetId)),
+          ...uploadedDrafts,
+        ])
+      }
+      catch (failure) {
+        if (!controller.signal.aborted) {
+          toast.error(getApiClientFailureMessage(failure, t('machineViewing.photo.uploadFailed')))
+        }
+        return
+      }
+    }
+  }
+  finally {
+    if (activeController === controller) {
+      uploading.value = false
+      activeController = null
+    }
+  }
+}
+
+function handleClipboardPaste(event: ClipboardEvent): void {
+  if (props.disabled || uploading.value) {
+    return
+  }
+  const files = extractMachineViewingClipboardFiles(event.clipboardData)
+  if (files.length === 0) {
+    return
+  }
+  event.preventDefault()
+  void uploadFiles(files)
+}
+
 function chooseFile(): void {
   if (!canAdd.value) {
     if (!props.disabled && !uploading.value && props.modelValue.length >= MACHINE_VIEWING_PHOTO_MAX_COUNT) {
@@ -93,39 +188,12 @@ function chooseFile(): void {
 
 async function onFileChange(event: Event): Promise<void> {
   const input = event.target as HTMLInputElement
-  const file = input.files?.[0]
+  const files = [...(input.files ?? [])]
   input.value = ''
-  if (file === undefined || props.disabled || uploading.value) {
+  if (files.length === 0 || props.disabled || uploading.value) {
     return
   }
-  const failure = validateUploadImage(file)
-  if (failure !== null) {
-    toast.error(failure === 'too-large'
-      ? t('machineViewing.photo.tooLarge')
-      : failure === 'empty'
-        ? t('machineViewing.photo.empty')
-        : t('machineViewing.photo.invalid'))
-    return
-  }
-  uploading.value = true
-  activeController = new AbortController()
-  try {
-    const response = await machineViewingsApi.uploadPhoto(file, activeController.signal)
-    const sourceMediaAssetId = response.data.sourceMediaAssetId
-    const previewUrl = URL.createObjectURL(file)
-    previews.value = { ...previews.value, [sourceMediaAssetId]: previewUrl }
-    emit('update:modelValue', [
-      ...props.modelValue,
-      { sourceMediaAssetId, canTestRun: false },
-    ])
-  }
-  catch (failure) {
-    toast.error(getApiClientFailureMessage(failure, t('machineViewing.photo.uploadFailed')))
-  }
-  finally {
-    uploading.value = false
-    activeController = null
-  }
+  await uploadFiles(files)
 }
 
 function updatePhoto(sourceMediaAssetId: string, patch: Partial<MachineViewingPhotoDraft>): void {
@@ -243,36 +311,50 @@ function movePhoto(index: number, delta: -1 | 1): void {
       </div>
     </div>
 
-    <div v-if="entries.length < MACHINE_VIEWING_PHOTO_MAX_COUNT" class="flex flex-wrap gap-2 items-center">
-      <FaButton
+    <div
+      v-if="entries.length < MACHINE_VIEWING_PHOTO_MAX_COUNT"
+      v-bind="dropHandlers"
+      class="rounded-lg transition-colors duration-150"
+    >
+      <button
         type="button"
-        variant="outline"
+        class="p-4 text-center border rounded-lg border-dashed bg-muted/20 flex flex-col gap-1.5 w-full cursor-pointer transition-colors items-center justify-center focus-visible:outline-none hover:border-primary/50 hover:bg-muted/40 disabled:opacity-60 disabled:cursor-not-allowed focus-visible:ring-2 focus-visible:ring-primary/40"
+        :class="isDragging ? 'border-primary bg-primary/5' : 'border-border'"
         :disabled="!canAdd"
+        :aria-label="`${uploading ? t('machineViewing.photo.uploading') : t('machineViewing.form.addPhoto')}：${t('machineViewing.form.photosDropHint')}`"
         @click="chooseFile"
       >
         <FaIcon
           :name="uploading ? 'i-lucide:loader-circle' : 'i-lucide:image-plus'"
           :class="uploading ? 'animate-spin motion-reduce:animate-none' : undefined"
-          class="size-4"
+          class="text-muted-foreground size-5"
           aria-hidden="true"
         />
-        {{ uploading ? t('machineViewing.photo.uploading') : t('machineViewing.form.addPhoto') }}
-      </FaButton>
-      <span class="qs-type-meta text-muted-foreground">
-        {{ entries.length }} / {{ MACHINE_VIEWING_PHOTO_MAX_COUNT }}
-      </span>
+        <span class="text-sm font-medium">
+          {{ uploading ? t('machineViewing.photo.uploading') : t('machineViewing.form.addPhoto') }}
+        </span>
+        <span class="qs-type-meta text-muted-foreground">
+          {{ t('machineViewing.form.photosDropHint') }}
+        </span>
+      </button>
     </div>
 
     <input
       ref="fileInput"
       type="file"
       class="hidden"
+      multiple
       :accept="IMAGE_ONLY_ACCEPT"
       :disabled="disabled || uploading"
       @change="onFileChange"
     >
-    <p class="qs-type-meta text-muted-foreground m-0">
-      {{ t('machineViewing.form.photosHint') }}
-    </p>
+    <div class="flex gap-2 items-center justify-between">
+      <p class="qs-type-meta text-muted-foreground m-0">
+        {{ t('machineViewing.form.photosHint') }}
+      </p>
+      <span class="qs-type-meta text-muted-foreground shrink-0">
+        {{ entries.length }} / {{ MACHINE_VIEWING_PHOTO_MAX_COUNT }}
+      </span>
+    </div>
   </div>
 </template>

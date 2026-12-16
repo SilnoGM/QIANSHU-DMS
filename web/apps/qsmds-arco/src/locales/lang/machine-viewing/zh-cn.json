@@ -152,6 +152,7 @@
       "remarkPlaceholder": "选填，最多 100 字",
       "photos": "照片附件",
       "photosHint": "选填，最多 3 张；支持 JPEG、PNG、WebP，单张不超过 10 MiB。",
+      "photosDropHint": "点击选择、拖入或粘贴图片",
       "addPhoto": "上传照片",
       "submit": "提交预约",
       "save": "保存修改",

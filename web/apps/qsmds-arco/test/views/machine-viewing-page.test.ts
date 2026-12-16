@@ -216,6 +216,16 @@ test('表单接入备注与照片字段，照片组件提供开关、标签、�
   assert.match(photoField, /removePhoto/u)
   assert.match(photoField, /type="button"/u)
   assert.match(photoField, /MACHINE_VIEWING_PHOTO_MAX_COUNT/u)
+  assert.match(photoField, /useFileDrop/u)
+  assert.match(photoField, /v-bind="dropHandlers"/u)
+  assert.match(photoField, /isDragging/u)
+  assert.match(photoField, /handleClipboardPaste/u)
+  assert.match(photoField, /document\.addEventListener\('paste'/u)
+  assert.match(photoField, /extractMachineViewingClipboardFiles/u)
+  assert.match(photoField, /validateMachineViewingPhotoUploadBatch/u)
+  assert.match(photoField, /border-dashed/u)
+  assert.match(photoField, /photosDropHint/u)
+  assert.match(photoField, /\bmultiple\b/u)
 })
 
 test('详情抽屉只读展示备注与照片附件', () => {
