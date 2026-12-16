@@ -438,7 +438,8 @@ test('销售订单记录弹窗按需读取详情并分开展示收款、凭证�
   const documentsEnd = source.indexOf('<section v-else-if="kind === \'changes\'"', documentsStart)
   const documentsSource = source.slice(documentsStart, documentsEnd)
 
-  assert.equal(source.match(/<QsGenericModal/gu)?.length, 1)
+  // 记录弹窗与表外收款取消确认弹窗各一个；旧的独立收付款/签收弹窗状态已收口。
+  assert.equal(source.match(/<QsGenericModal/gu)?.length, 2)
   assert.match(source, /salesOrdersApi\.getById/u)
   assert.match(source, /kind === 'payments'/u)
   assert.match(source, /kind === 'documents'/u)

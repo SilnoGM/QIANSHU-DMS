@@ -39,7 +39,7 @@
 | `PURCHASE_ORDER_COMPLETED` | `purchase.paymentVoucher` / `purchase.deliveryReceipt` | 取当前有效的付款凭证与签收单 |
 | `PURCHASE_PAYABLE_PAID` | `purchase.paymentVoucher` | 本次付款上传的凭证，在同一事务内先激活并归档后发布 |
 
-明确不接入附件：`PURCHASE_REVIEW_PENDING`（审核图片尚未生成）、`PURCHASE_REVIEW_REJECTED`（驳回不归档图片）、`SALES_ORDER_COMPLETED`（避免与签收通知重复带同一张签收单）、销售单终止/采购取消（终态，低价值）、`PURCHASE_PAYABLE_PENDING` 与 `PACKAGING_COST_PAYMENT_PENDING`（跨多单汇总摘要，没有单一来源）、`SLH_RECONCILIATION_COMPLETED`（账单原件是 XLSX，不属于图片）、运输/寄仓/看机/代理/资金调整/小助理离线等无媒体事件。
+明确不接入附件：`PURCHASE_REVIEW_PENDING`（审核图片尚未生成）、`PURCHASE_REVIEW_REJECTED`（驳回不归档图片）、`SALES_ORDER_COMPLETED`（避免与签收通知重复带同一张签收单）、销售单终止/采购取消（终态，低价值）、`SALES_RECEIPT_CANCELLED`（取消通知纯文本，避免重复展示凭证）、`PURCHASE_PAYABLE_PENDING` 与 `PACKAGING_COST_PAYMENT_PENDING`（跨多单汇总摘要，没有单一来源）、`SLH_RECONCILIATION_COMPLETED`（账单原件是 XLSX，不属于图片）、运输/寄仓/看机/代理/资金调整/小助理离线等无媒体事件。
 - 实际首批事件为采购审核、开票审核、货件到仓；`SLH_RECONCILIATION_COMPLETED` 章节保留为后续候选，当前没有业务发布点。
 - 站内模板通过 `20261108110000_notification_inbox_business_links` 接收业务标识变量：采购/到仓使用 `orderId`，开票使用 `invoiceRequestId`；详情链接分别打开采购、开票记录和到仓货件页面。
 
@@ -250,7 +250,7 @@
 
 2026-11-10 起，以下事件已登记并接入业务发布点：
 
-- 销售：`SALES_RECEIPT_REVIEW_PENDING`、`SALES_RECEIPT_APPROVED`、`SALES_RECEIPT_REJECTED`
+- 销售：`SALES_RECEIPT_REVIEW_PENDING`、`SALES_RECEIPT_APPROVED`、`SALES_RECEIPT_REJECTED`、`SALES_RECEIPT_CANCELLED`
 - 采购：`PURCHASE_REVIEW_APPROVED`、`PURCHASE_REVIEW_REJECTED`、`PURCHASE_ORDER_CANCELLED`、`PURCHASE_PAYABLE_PAID`
 - 货件运输：`STORAGE_CLAIM_REQUEST_PENDING`、`STORAGE_CLAIM_REQUEST_APPROVED`、`STORAGE_CLAIM_REQUEST_REJECTED`、`SHIPMENT_RELEASED_TO_STORAGE`
 - 财务：`FUND_WITHDRAWAL_APPROVED`、`FUND_WITHDRAWAL_REJECTED`、`PACKAGING_COST_PAID`
@@ -307,3 +307,23 @@
 - 群目标必须 `internalOnly`，策略必须 `allowSensitive = true`，否则客户名/金额被脱敏、图片被 `SENSITIVE_BLOCKED` 拦下。
 - 该事件只对「新订单」发布：创建时勾选「补发配件」的销售单（`sales_orders.is_replacement_parts = true`）在业务侧直接不调用发布，站内与企微同口径跳过，也不会留下 `notification` 记录。补发配件单仍正常派号、关联出单凭证并写审计。
 - 量级上仍按「每张新订单一条」评估群消息噪声与微信风控，后续如要「金额阈值/指定业务员才发」需要另加业务条件。
+
+## 9. `SALES_RECEIPT_CANCELLED`
+
+订单侧在「待发群」或「待确认」阶段取消表外收款申请时触发，用于通知财务群停止处理。
+
+| 项目 | 内容 |
+| --- | --- |
+| 发布位置 | `SalesReceiptService.cancel()` 事务内，状态更新与 `SALES_RECEIPT_CANCELLED` 审计之后 |
+| 事件类型 | `SALES_RECEIPT_CANCELLED`（标签「收款取消」，域 `sales`） |
+| 命令兜底目标 | `{ kind: 'PERMISSION', permissionCode: 'sales-receipts:review' }`；实际发群由 WECOM 渠道的 `GROUP` 目标决定 |
+| 幂等键 | `sales-receipt-cancelled:${requestId}:v${version}` |
+| 附件来源 | 无；纯文本通知，`NOTIFICATION_EVENT_MEDIA` 不登记该事件 |
+| 迁移预建 | 仅 WECOM 群机器人渠道，`ROBOT` + `GROUP` + 空 `targetKeys` + `enabled=false` + `allowSensitive=true`；管理员需绑定内部群、补充正文并启用 |
+
+变量：`collectionNo`、`submitterName`、`cancelledByName`（取消人）、`orderNo`、`customerName`、`amount`、`currencyCode`、`paymentType`、`paymentMethod`、`receivedAt`、`remark`、`fromStatus`（取消前状态：待发群/待确认）、`reason`（取消原因，必填）。
+
+注意：
+
+- 取消只推进申请状态并释放待审核额度，不生成正式收款、不改订单付款状态；通知配置缺失或群目标不可用时取消仍成功，通知落 `FAILED`。
+- 待确认且已真实发群的水单消息无法撤回；取消通知只补充告知，可能晚于原水单消息送达。

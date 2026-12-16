@@ -403,6 +403,8 @@ pnpm -C server notifications:machine-viewing-scan --dry-run
 
 `PURCHASE_PAYABLE_PAID` 由迁移预建站内与企业微信两条事件渠道，默认 `COMMAND_TARGET` 且 `enabled=false`、不带任何消息内容；上线前需在事件配置页为两条渠道补充正文并启用，否则通知只落 `FAILED`，但不会阻断付款记录与付款状态更新。财务记录付款成功（含批量付款逐笔）后通知采购单创建人并附带本次付款凭证。
 
+`SALES_RECEIPT_CANCELLED` 由迁移预建企业微信群机器人渠道（`ROBOT` + `GROUP`、空 `targetKeys`、`enabled=false`、`allow_sensitive=true`、无静默时段），不内置消息内容；上线前需在事件配置页绑定财务内部群、补充文本正文并启用，否则取消通知只落 `FAILED`，但不会阻断表外收款取消。订单侧在待发群或待确认阶段取消申请时发布，待确认且水单已发群时无法撤回原群消息。
+
 仓库资产：
 
 - [`qianshu-dms-machine-viewing-notification-scan.service`](../../deploy/docker/systemd/qianshu-dms-machine-viewing-notification-scan.service)

@@ -83,4 +83,47 @@ describe('sales receipt HTTP permissions on real PostgreSQL', () => {
     expect(response.body as unknown).toMatchObject({code:'SALES_ORDER_RECEIPT_REVIEW_REQUIRED'})
     await browser.post(`/api/sales-orders/${orderId}/payments/${randomUUID()}/void`).set(headers).send({reason:'仅销售权限',expectedOrderVersion:1}).expect(403)
   })
+
+  async function commitRequest(): Promise<{ orderId: string; receiptId: string }> {
+    await client.query('BEGIN')
+    try {
+      const fixture = await insertFixture(client)
+      const requestId = await insertRequest(client, fixture)
+      await client.query('COMMIT')
+      return { orderId: fixture.salesOrderId, receiptId: requestId }
+    }
+    catch (error) {
+      await client.query('ROLLBACK')
+      throw error
+    }
+  }
+
+  it('cancel requires submit permissions, reason, matching order and order data scope',async()=>{
+    const target = await commitRequest()
+    const url = `/api/sales-orders/${target.orderId}/receipt-requests/${target.receiptId}/cancel`
+
+    const reviewOnly = await browserWithPermissions(['sales-receipts:review'])
+    await reviewOnly.browser.post(url).set(headers).send({ expectedVersion: 1, reason: '无提交权限' }).expect(403)
+
+    const paymentOnly = await browserWithPermissions(['sales-orders:payment'])
+    await paymentOnly.browser.post(url).set(headers).send({ expectedVersion: 1, reason: '缺凭证权限' }).expect(403)
+
+    const submitter = await browserWithPermissions(['sales-orders:payment', 'sales-orders:document'])
+    await submitter.browser.post(url).set(headers).send({ expectedVersion: 1, reason: '   ' }).expect(422)
+    await submitter.browser.post(`/api/sales-orders/${randomUUID()}/receipt-requests/${target.receiptId}/cancel`).set(headers).send({ expectedVersion: 1, reason: '错误订单' }).expect(404)
+    const cancelled = await submitter.browser.post(url).set(headers).send({ expectedVersion: 1, reason: '销售撤回' }).expect(200)
+    expect(cancelled.body as unknown).toMatchObject({
+      id: target.receiptId,
+      status: 'CANCELLED',
+      version: 2,
+      cancelReason: '销售撤回',
+      cancelledBy: { id: submitter.user.id },
+    })
+    expect(await prisma.auditEvent.count({ where: { eventType: 'SALES_RECEIPT_CANCELLED', targetId: target.receiptId } })).toBe(1)
+
+    // 自定义角色没有 data-scope:all 以外的数据范围时不能再取消其他出单人的申请。
+    const scoped = await commitRequest()
+    const selfOnly = await browserWithPermissions(['sales-orders:payment', 'sales-orders:document', 'data-scope:self'])
+    await selfOnly.browser.post(`/api/sales-orders/${scoped.orderId}/receipt-requests/${scoped.receiptId}/cancel`).set(headers).send({ expectedVersion: 1, reason: '越权取消' }).expect(404)
+  })
 })

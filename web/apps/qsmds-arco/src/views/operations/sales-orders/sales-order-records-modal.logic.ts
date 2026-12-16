@@ -84,7 +84,30 @@ export function countTotalReceiptRequests(
   return countPendingReceiptRequests(counts)
     + counts.APPROVED
     + counts.REJECTED
+    + counts.CANCELLED
     + counts.VOIDED
+}
+
+/** 订单侧取消申请：原因必填并去除首尾空白，载荷只携带版本与原因。 */
+export function buildReceiptCancelRequest(
+  request: { readonly salesOrderId: string, readonly id: string, readonly version: number },
+  reason: string,
+): { readonly valid: false } | {
+  readonly valid: true
+  readonly orderId: string
+  readonly requestId: string
+  readonly payload: { readonly expectedVersion: number, readonly reason: string }
+} {
+  const normalized = reason.trim()
+  if (!normalized) {
+    return { valid: false }
+  }
+  return {
+    valid: true,
+    orderId: request.salesOrderId,
+    requestId: request.id,
+    payload: { expectedVersion: request.version, reason: normalized },
+  }
 }
 
 /** 表格快捷操作直接进入表单视图，避免先渲染记录弹窗再切换造成闪屏。 */

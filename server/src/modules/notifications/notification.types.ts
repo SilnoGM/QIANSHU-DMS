@@ -53,6 +53,7 @@ export const NOTIFICATION_EVENT_TYPES = [
   'FUND_ACCOUNT_REVERSED',
   'AD_ACCOUNT_BALANCE_LOW',
   'PURCHASE_PAYABLE_PAID',
+  'SALES_RECEIPT_CANCELLED',
 ] as const
 
 export type NotificationEventType = (typeof NOTIFICATION_EVENT_TYPES)[number]
@@ -133,6 +134,7 @@ export const NOTIFICATION_EVENT_DOMAIN: Readonly<Record<NotificationEventType, N
   FUND_ACCOUNT_REVERSED: 'finance',
   AD_ACCOUNT_BALANCE_LOW: 'operations',
   PURCHASE_PAYABLE_PAID: 'purchase',
+  SALES_RECEIPT_CANCELLED: 'sales',
 })
 
 export const NOTIFICATION_EVENT_LABELS: Readonly<Record<NotificationEventType, string>> = Object.freeze({
@@ -182,6 +184,7 @@ export const NOTIFICATION_EVENT_LABELS: Readonly<Record<NotificationEventType, s
   FUND_ACCOUNT_REVERSED: '资金冲账',
   AD_ACCOUNT_BALANCE_LOW: '广告户余额预警',
   PURCHASE_PAYABLE_PAID: '采购已付款',
+  SALES_RECEIPT_CANCELLED: '收款取消',
 })
 
 /** 已有业务发布点的事件；未登记的事件允许提前配置但不会触发。 */
@@ -232,6 +235,7 @@ export const IMPLEMENTED_NOTIFICATION_EVENT_TYPES: readonly NotificationEventTyp
   'FUND_ACCOUNT_REVERSED',
   'AD_ACCOUNT_BALANCE_LOW',
   'PURCHASE_PAYABLE_PAID',
+  'SALES_RECEIPT_CANCELLED',
 ])
 
 /**
@@ -287,6 +291,7 @@ export const NOTIFICATION_EVENT_DYNAMIC_TARGET_LABELS: Readonly<Record<Notificat
   FUND_ACCOUNT_REVERSED: '原流水归属用户',
   AD_ACCOUNT_BALANCE_LOW: '广告户绑定负责人；未绑定时发给拥有广告户管理权限的人',
   PURCHASE_PAYABLE_PAID: '采购单创建人',
+  SALES_RECEIPT_CANCELLED: '拥有收款审核权限的人',
 })
 
 export function notificationEventDynamicTargetLabel(eventType: string): string | null {
@@ -386,6 +391,7 @@ export const NOTIFICATION_EVENT_VARIABLES: Readonly<Partial<Record<NotificationE
   FUND_ACCOUNT_REVERSED: ['amount', 'currencyCode', 'reason', 'occurredAt'],
   AD_ACCOUNT_BALANCE_LOW: ['adAccountName', 'adAccountNo', 'availableBalance', 'balanceThreshold', 'sevenDayAverage', 'expectedDays', 'companyName'],
   PURCHASE_PAYABLE_PAID: ['orderNo', 'orderId', 'vendorName', 'paymentType', 'amount', 'currencyCode', 'paidAt', 'paymentStatus'],
+  SALES_RECEIPT_CANCELLED: ['collectionNo', 'submitterName', 'cancelledByName', 'orderNo', 'customerName', 'amount', 'currencyCode', 'paymentType', 'paymentMethod', 'receivedAt', 'remark', 'fromStatus', 'reason'],
 })
 
 /**
@@ -812,6 +818,24 @@ export const NOTIFICATION_VARIABLE_DEFINITIONS: Readonly<Record<string, Notifica
     example: '王五',
     sensitive: false,
     maxLength: 128,
+    required: true,
+  },
+  cancelledByName: {
+    name: 'cancelledByName',
+    label: '取消人',
+    description: '取消表外收款申请的员工姓名。',
+    example: '赵六',
+    sensitive: false,
+    maxLength: 128,
+    required: true,
+  },
+  fromStatus: {
+    name: 'fromStatus',
+    label: '取消前状态',
+    description: '申请被取消前所处的环节：待发群或待确认。',
+    example: '待确认',
+    sensitive: false,
+    maxLength: 16,
     required: true,
   },
   issuerName: {

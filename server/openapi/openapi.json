@@ -48352,6 +48352,7 @@
                 "PENDING_POSTING",
                 "APPROVED",
                 "REJECTED",
+                "CANCELLED",
                 "VOIDED"
               ]
             }
@@ -48367,7 +48368,8 @@
                 "PENDING_CONFIRM",
                 "PENDING_POSTING",
                 "APPROVED",
-                "REJECTED"
+                "REJECTED",
+                "CANCELLED"
               ]
             }
           },
@@ -52547,6 +52549,7 @@
                 "PENDING_POSTING",
                 "APPROVED",
                 "REJECTED",
+                "CANCELLED",
                 "VOIDED"
               ]
             }
@@ -52562,7 +52565,8 @@
                 "PENDING_CONFIRM",
                 "PENDING_POSTING",
                 "APPROVED",
-                "REJECTED"
+                "REJECTED",
+                "CANCELLED"
               ]
             }
           },
@@ -52873,6 +52877,361 @@
             {
               "status": 403,
               "codes": [
+                "FORBIDDEN",
+                "PASSWORD_CHANGE_REQUIRED"
+              ]
+            },
+            {
+              "status": 404,
+              "codes": [
+                "SALES_ORDER_DOCUMENT_NOT_FOUND",
+                "SALES_ORDER_NOT_FOUND",
+                "SALES_RECEIPT_NOT_FOUND"
+              ]
+            },
+            {
+              "status": 409,
+              "codes": [
+                "SALES_RECEIPT_CONTEXT_CHANGED",
+                "SALES_RECEIPT_IDEMPOTENCY_CONFLICT",
+                "SALES_RECEIPT_NUMBERING_UNAVAILABLE",
+                "SALES_RECEIPT_NUMBER_CONFLICT",
+                "SALES_RECEIPT_REVERSAL_CONFLICT",
+                "SALES_RECEIPT_STATE_CHANGED"
+              ]
+            },
+            {
+              "status": 422,
+              "codes": [
+                "SALES_ORDER_AMOUNT_INVALID",
+                "SALES_ORDER_CANCELLED",
+                "SALES_ORDER_COMPLETED",
+                "SALES_ORDER_DOCUMENT_UNAVAILABLE",
+                "SALES_ORDER_PAYMENT_AMOUNT_INVALID",
+                "SALES_ORDER_PAYMENT_METHOD_UNAVAILABLE",
+                "SALES_RECEIPT_AMOUNT_EXCEEDS_AVAILABLE",
+                "SALES_RECEIPT_CNY_AMOUNT_INVALID",
+                "SALES_RECEIPT_POSTING_UNAVAILABLE",
+                "SALES_RECEIPT_RATE_UNAVAILABLE",
+                "SALES_RECEIPT_VOUCHER_NOT_IMAGE",
+                "SALES_RECEIPT_VOUCHER_SEND_UNAVAILABLE",
+                "VALIDATION_FAILED"
+              ]
+            },
+            {
+              "status": 503,
+              "codes": [
+                "MEDIA_STORAGE_UNAVAILABLE"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "/api/sales-orders/{salesOrderId}/receipt-requests/{requestId}/cancel": {
+      "post": {
+        "operationId": "sales_orders_cancel_receipt_request",
+        "parameters": [
+          {
+            "name": "salesOrderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "requestId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Qianshu-CSRF",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SalesReceiptCancelDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalesReceiptRequestDetailDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "sales-orders"
+        ],
+        "x-qianshu-contract": {
+          "kind": "application",
+          "authentication": true,
+          "authorization": true,
+          "resourceLocator": true,
+          "conflict": true,
+          "validation": true,
+          "session": "required",
+          "csrf": true,
+          "privateNoStore": true,
+          "errors": [
+            {
+              "status": 403,
+              "codes": [
+                "CSRF_REJECTED",
                 "FORBIDDEN",
                 "PASSWORD_CHANGE_REQUIRED"
               ]
@@ -91749,7 +92108,8 @@
                 "EXTERNAL_LINK_DELETED",
                 "TECHNICIAN_CREATED",
                 "TECHNICIAN_UPDATED",
-                "TECHNICIAN_DELETED"
+                "TECHNICIAN_DELETED",
+                "SALES_RECEIPT_CANCELLED"
               ]
             }
           },
@@ -151328,7 +151688,8 @@
               "PENDING_CONFIRM",
               "PENDING_POSTING",
               "APPROVED",
-              "REJECTED"
+              "REJECTED",
+              "CANCELLED"
             ]
           },
           "submittedAt": {
@@ -151355,6 +151716,15 @@
             "format": "date-time"
           },
           "reviewRemark": {
+            "type": "string",
+            "nullable": true
+          },
+          "cancelledAt": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time"
+          },
+          "cancelReason": {
             "type": "string",
             "nullable": true
           },
@@ -151402,6 +151772,15 @@
               }
             ]
           },
+          "cancelledBy": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SalesReceiptPersonDto"
+              }
+            ]
+          },
           "voucher": {
             "$ref": "#/components/schemas/SalesReceiptVoucherDto"
           },
@@ -151434,6 +151813,8 @@
           "confirmedAt",
           "reviewedAt",
           "reviewRemark",
+          "cancelledAt",
+          "cancelReason",
           "version",
           "resubmittedFromId",
           "salesOrder",
@@ -151442,6 +151823,7 @@
           "voucherSentBy",
           "confirmedBy",
           "reviewedBy",
+          "cancelledBy",
           "voucher",
           "approvedPayment"
         ]
@@ -151464,6 +151846,9 @@
           "REJECTED": {
             "type": "number"
           },
+          "CANCELLED": {
+            "type": "number"
+          },
           "VOIDED": {
             "type": "number"
           }
@@ -151474,6 +151859,7 @@
           "PENDING_POSTING",
           "APPROVED",
           "REJECTED",
+          "CANCELLED",
           "VOIDED"
         ]
       },
@@ -151672,6 +152058,22 @@
           "paymentMethod",
           "remark",
           "voucher"
+        ]
+      },
+      "SalesReceiptCancelDto": {
+        "type": "object",
+        "properties": {
+          "expectedVersion": {
+            "type": "number"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "expectedVersion",
+          "reason"
         ]
       },
       "ShipmentStorageProductImageDto": {
@@ -162138,7 +162540,8 @@
               "EXTERNAL_LINK_DELETED",
               "TECHNICIAN_CREATED",
               "TECHNICIAN_UPDATED",
-              "TECHNICIAN_DELETED"
+              "TECHNICIAN_DELETED",
+              "SALES_RECEIPT_CANCELLED"
             ]
           },
           "outcome": {

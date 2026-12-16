@@ -30,7 +30,7 @@ import { noopSystemNotifications } from '../../notifications/noop-system-notific
 import { SystemNotificationService } from '../../notifications/system-notification.service'
 import type { SystemNotificationPublishResult } from '../../notifications/notification.types'
 import { formatNotificationDateTime, salesOrderPaymentTypeLabel } from '../../notifications/notification-display-labels'
-import type { SalesReceiptActionDto, SalesReceiptApproveDto, SalesReceiptRejectDto, SalesReceiptRequestCreateDto, SalesReceiptApprovalContextDto } from '../dto/sales-receipt.dto'
+import type { SalesReceiptActionDto, SalesReceiptApproveDto, SalesReceiptCancelDto, SalesReceiptRejectDto, SalesReceiptRequestCreateDto, SalesReceiptApprovalContextDto } from '../dto/sales-receipt.dto'
 import { SalesReceiptQueryService } from './sales-receipt-query.service'
 import { assertReceiptCapacity, convertReceiptToCny, receiptFailure } from './sales-receipt-money'
 import { SALES_RECEIPT_ENTRY_STATUS, SALES_RECEIPT_IN_FLIGHT_STATUSES, SALES_RECEIPT_POSTING_STATUS, isSalesReceiptInFlight } from './sales-receipt-status'
@@ -264,8 +264,8 @@ export class SalesReceiptService {
         let reuse = false
         if (normalized.resubmittedFromId) {
           await this.authorize(tx, context, ['sales-orders:read'])
-          const source = await tx.salesReceiptRequest.findFirst({ where: { id: normalized.resubmittedFromId, salesOrderId, status: 'REJECTED' } })
-          if (!source) receiptFailure('SALES_RECEIPT_STATE_CHANGED', '只能重新提交本订单已驳回的申请', HttpStatus.CONFLICT)
+          const source = await tx.salesReceiptRequest.findFirst({ where: { id: normalized.resubmittedFromId, salesOrderId, status: { in: ['REJECTED', 'CANCELLED'] } } })
+          if (!source) receiptFailure('SALES_RECEIPT_STATE_CHANGED', '只能重新提交本订单已驳回或已取消的申请', HttpStatus.CONFLICT)
           reuse = source.voucherMediaAssetId === normalized.voucherMediaAssetId
         }
         await tx.$queryRaw(Prisma.sql`SELECT id FROM media_assets WHERE id = ${normalized.voucherMediaAssetId}::uuid FOR UPDATE`)
@@ -428,6 +428,68 @@ export class SalesReceiptService {
         requestedByUserId: context.actorUserId,
       }, { transaction: tx })
     })
+    return this.query.getById(id, context.actorUserId)
+  }
+
+  /**
+   * 订单侧取消：在待发群或待确认阶段撤回申请并释放额度。
+   *
+   * 取消是终态，必须填写原因；不生成正式收款、不触碰资金与订单付款状态。
+   * 通知按普通事件发布，配置缺失或群目标不可用时只落通知失败记录，不阻断取消。
+   */
+  async cancel(context: SalesOrderMutationContext, salesOrderId: string, id: string, input: SalesReceiptCancelDto) {
+    const cancelReason = reason(input.reason)
+    if (!cancelReason) receiptFailure('VALIDATION_FAILED', '必须填写取消原因')
+    try {
+      await this.prisma.$transaction(async tx => {
+        await applyTransactionTimeouts(tx)
+        await this.authorize(tx, context, ['sales-orders:payment', 'sales-orders:document'])
+        const locator = await tx.salesReceiptRequest.findUnique({ where: { id }, select: { salesOrderId: true } })
+        if (!locator || locator.salesOrderId !== salesOrderId) receiptFailure('SALES_RECEIPT_NOT_FOUND', '收款申请不存在', HttpStatus.NOT_FOUND)
+        const { order, row } = await this.lockRequest(tx, id, context.actorUserId)
+        // 同一操作者的网络重试：状态、版本与取消原因一致时视为成功，不重复写审计与通知。
+        if (row.status === 'CANCELLED' && row.cancelledByUserId === context.actorUserId && row.cancelReason === cancelReason && row.version === input.expectedVersion + 1) return
+        if ((row.status !== SALES_RECEIPT_ENTRY_STATUS && row.status !== 'PENDING_CONFIRM') || row.version !== input.expectedVersion) {
+          receiptFailure('SALES_RECEIPT_STATE_CHANGED', '申请已变化，请刷新后重试', HttpStatus.CONFLICT)
+        }
+        const now = new Date()
+        await tx.salesReceiptRequest.update({ where: { id }, data: {
+          status: 'CANCELLED',
+          cancelledByUserId: context.actorUserId,
+          cancelledAt: now,
+          cancelReason,
+          version: { increment: 1 },
+        } })
+        await this.auditEvent(tx, context, AuditEventType.SALES_RECEIPT_CANCELLED, id, order.id, {
+          fromStatus: row.status,
+          voucherSendSkipped: row.voucherSendSkipped,
+        })
+        const submitterName = await this.submitterName(tx, row.submittedByUserId)
+        const cancelledByName = await this.submitterName(tx, context.actorUserId)
+        await this.notifications.publish({
+          eventType: 'SALES_RECEIPT_CANCELLED',
+          source: { type: 'SALES_RECEIPT_REQUEST', id },
+          target: { kind: 'PERMISSION', permissionCode: 'sales-receipts:review' },
+          variables: {
+            amount: row.amount.toFixed(2),
+            collectionNo: row.collectionNo ?? '',
+            currencyCode: row.currencyCode,
+            customerName: order.customerName,
+            orderNo: order.orderNo,
+            paymentMethod: row.paymentMethodNameSnapshot,
+            paymentType: salesOrderPaymentTypeLabel(row.paymentType),
+            receivedAt: formatNotificationDateTime(row.receivedAt),
+            remark: row.remark ?? '',
+            submitterName,
+            cancelledByName,
+            fromStatus: row.status === SALES_RECEIPT_ENTRY_STATUS ? '待发群' : '待确认',
+            reason: cancelReason,
+          },
+          dedupeKey: `sales-receipt-cancelled:${id}:v${row.version + 1}`,
+          requestedByUserId: context.actorUserId,
+        }, { transaction: tx })
+      })
+    } catch (error) { return mapError(error) }
     return this.query.getById(id, context.actorUserId)
   }
 

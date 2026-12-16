@@ -30,14 +30,14 @@ const page = ref(1)
 const pageSize = ref(20)
 const items = shallowRef<SalesReceiptRequestDetailDto[]>([])
 const total = ref(0)
-const counts = ref<SalesReceiptStatusCountsDto>({ PENDING_REVIEW: 0, PENDING_CONFIRM: 0, PENDING_POSTING: 0, APPROVED: 0, REJECTED: 0, VOIDED: 0 })
+const counts = ref<SalesReceiptStatusCountsDto>({ PENDING_REVIEW: 0, PENDING_CONFIRM: 0, PENDING_POSTING: 0, APPROVED: 0, REJECTED: 0, CANCELLED: 0, VOIDED: 0 })
 const loading = ref(false)
 const error = ref('')
 const selectedId = ref<string | null>(null)
 let controller: AbortController | null = null
 const canRead = computed(() => auth('sales-receipts:read'))
 const canReview = computed(() => auth('sales-receipts:review'))
-const tabs = computed(() => (['PENDING_REVIEW', 'PENDING_CONFIRM', 'PENDING_POSTING', 'APPROVED', 'REJECTED', 'VOIDED'] as const).map(value => ({ value, label: t(`salesReceipt.status.${value}`), count: counts.value[value] })))
+const tabs = computed(() => (['PENDING_REVIEW', 'PENDING_CONFIRM', 'PENDING_POSTING', 'APPROVED', 'REJECTED', 'CANCELLED', 'VOIDED'] as const).map(value => ({ value, label: t(`salesReceipt.status.${value}`), count: counts.value[value] })))
 const filterDefinitions = computed<QsGenericTableFilterDefinition[]>(() => [{
   key: 'currencyCode',
   label: t('salesReceipt.currency'),
@@ -68,7 +68,7 @@ function actionLabel(item: SalesReceiptRequestDetailDto): string {
   if (item.status === 'APPROVED') {
     return t(item.approvedPayment?.voidedAt ? 'salesReceipt.viewDetails' : 'salesReceipt.voidAction')
   }
-  return t(item.status === 'REJECTED' ? 'salesReceipt.viewDetails' : 'salesReceipt.view')
+  return t(item.status === 'REJECTED' || item.status === 'CANCELLED' ? 'salesReceipt.viewDetails' : 'salesReceipt.view')
 }
 
 function actionShortLabel(item: SalesReceiptRequestDetailDto): string {
@@ -87,6 +87,9 @@ function actionShortLabel(item: SalesReceiptRequestDetailDto): string {
   return '详情'
 }
 function statusClass(item: SalesReceiptRequestDetailDto): string {
+  if (item.status === 'CANCELLED') {
+    return 'border-border bg-muted/60 text-muted-foreground'
+  }
   if (item.status === 'REJECTED') {
     return 'border-destructive/30 bg-destructive/10 text-destructive'
   }
@@ -202,7 +205,7 @@ async function load(): Promise<void> {
   }
 }
 function selectTab(value: string | number): void {
-  if (value === 'PENDING_REVIEW' || value === 'PENDING_CONFIRM' || value === 'PENDING_POSTING' || value === 'APPROVED' || value === 'REJECTED' || value === 'VOIDED') {
+  if (value === 'PENDING_REVIEW' || value === 'PENDING_CONFIRM' || value === 'PENDING_POSTING' || value === 'APPROVED' || value === 'REJECTED' || value === 'CANCELLED' || value === 'VOIDED') {
     status.value = value
     page.value = 1
     void load()
@@ -214,7 +217,7 @@ function search(): void {
 }
 watch(() => [canRead.value, accountStore.authEpoch], () => {
   items.value = []
-  counts.value = { PENDING_REVIEW: 0, PENDING_CONFIRM: 0, PENDING_POSTING: 0, APPROVED: 0, REJECTED: 0, VOIDED: 0 }
+  counts.value = { PENDING_REVIEW: 0, PENDING_CONFIRM: 0, PENDING_POSTING: 0, APPROVED: 0, REJECTED: 0, CANCELLED: 0, VOIDED: 0 }
   selectedId.value = null
   void load()
 }, { immediate: true })
@@ -330,9 +333,10 @@ onBeforeUnmount(() => {
         <template #cell-review="{ row }">
           <QsTableStackedCell>
             <QsPersonDisplay v-if="row.original.reviewedBy" :display-name="row.original.reviewedBy.name" size="sm" :avatar-url="row.original.reviewedBy.avatarUrl" />
+            <QsPersonDisplay v-else-if="row.original.cancelledBy" :display-name="row.original.cancelledBy.name" size="sm" :avatar-url="row.original.cancelledBy.avatarUrl" />
             <span v-else class="qs-type-meta">—</span>
-            <QsTableStackedLine v-if="row.original.reviewedAt" tone="muted">
-              <DateTimeDisplay :value="row.original.reviewedAt" />
+            <QsTableStackedLine v-if="row.original.reviewedAt || row.original.cancelledAt" tone="muted">
+              <DateTimeDisplay :value="row.original.reviewedAt || row.original.cancelledAt" />
             </QsTableStackedLine>
           </QsTableStackedCell>
         </template>
@@ -343,6 +347,9 @@ onBeforeUnmount(() => {
             </QsTableStackedLine>
             <QsTableStackedLine v-if="row.original.reviewRemark" :label="t('salesReceipt.reviewRemark')" tone="muted" content-class="whitespace-pre-wrap break-words">
               {{ row.original.reviewRemark }}
+            </QsTableStackedLine>
+            <QsTableStackedLine v-if="row.original.cancelReason" :label="t('salesReceipt.cancelReason')" tone="muted" content-class="whitespace-pre-wrap break-words">
+              {{ row.original.cancelReason }}
             </QsTableStackedLine>
           </QsTableStackedCell>
         </template>
@@ -467,6 +474,21 @@ onBeforeUnmount(() => {
                   {{ t('salesReceipt.reviewRemark') }}
                 </dt><dd class="m-0 whitespace-pre-wrap break-words">
                   {{ row.reviewRemark }}
+                </dd>
+              </div>
+              <div v-if="row.cancelledAt">
+                <dt class="qs-type-meta">
+                  {{ t('salesReceipt.cancelledAt') }}
+                </dt><dd class="m-0 flex flex-col gap-1 items-start">
+                  <QsPersonDisplay v-if="row.cancelledBy" :display-name="row.cancelledBy.name" size="sm" :avatar-url="row.cancelledBy.avatarUrl" />
+                  <span class="text-muted-foreground block"><DateTimeDisplay :value="row.cancelledAt" /></span>
+                </dd>
+              </div>
+              <div v-if="row.cancelReason">
+                <dt class="qs-type-meta">
+                  {{ t('salesReceipt.cancelReason') }}
+                </dt><dd class="m-0 whitespace-pre-wrap break-words">
+                  {{ row.cancelReason }}
                 </dd>
               </div>
               <template v-if="row.approvedPayment?.voidedAt">

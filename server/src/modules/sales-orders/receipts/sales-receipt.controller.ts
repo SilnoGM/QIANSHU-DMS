@@ -6,7 +6,7 @@ import { ApiContractResponse } from '../../../openapi/contract-response.decorato
 import { getRequestAuthContext } from '../../auth/auth-context'
 import { RequirePermissions } from '../../auth/decorators/auth.decorators'
 import { CurrentUserId, resolveDataScopeActor } from '../../auth/decorators/current-user-id.decorator'
-import { SalesReceiptActionDto, SalesReceiptApprovalContextDto, SalesReceiptApproveDto, SalesReceiptIdDto, SalesReceiptListQueryDto, SalesReceiptOrderIdDto, SalesReceiptOrderVoucherIdDto, SalesReceiptRejectDto, SalesReceiptRequestCreateDto, SalesReceiptRequestDetailDto, SalesReceiptRequestPageDto } from '../dto/sales-receipt.dto'
+import { SalesReceiptActionDto, SalesReceiptApprovalContextDto, SalesReceiptApproveDto, SalesReceiptCancelDto, SalesReceiptIdDto, SalesReceiptListQueryDto, SalesReceiptOrderIdDto, SalesReceiptOrderRequestIdDto, SalesReceiptOrderVoucherIdDto, SalesReceiptRejectDto, SalesReceiptRequestCreateDto, SalesReceiptRequestDetailDto, SalesReceiptRequestPageDto } from '../dto/sales-receipt.dto'
 import { SalesReceiptService } from './sales-receipt.service'
 import { SalesReceiptQueryService } from './sales-receipt-query.service'
 import { SalesReceiptVoucherService } from './sales-receipt-voucher.service'
@@ -69,6 +69,8 @@ export class SalesReceiptOrderController {
   submit(@Param() params: SalesReceiptOrderIdDto, @Body() body: SalesReceiptRequestCreateDto, @Headers('idempotency-key') key: unknown, @Req() request: object) { return this.commands.submit(context(request), params.salesOrderId, body, key) }
   @Get(':salesOrderId/receipt-requests') @RequirePermissions('sales-orders:read') @ApiContractResponse({ status: 200, type: SalesReceiptRequestPageDto }) @contract('sales_orders_list_receipt_requests')
   list(@Param() params: SalesReceiptOrderIdDto, @Query() query: SalesReceiptListQueryDto, @CurrentUserId() actorUserId: string = resolveDataScopeActor()) { return this.queries.list(query, params.salesOrderId, actorUserId) }
+  @Post(':salesOrderId/receipt-requests/:requestId/cancel') @HttpCode(HttpStatus.OK) @RequirePermissions('sales-orders:payment', 'sales-orders:document') @ApiContractResponse({ status: 200, type: SalesReceiptRequestDetailDto }) @contract('sales_orders_cancel_receipt_request', true)
+  cancel(@Param() params: SalesReceiptOrderRequestIdDto, @Body() body: SalesReceiptCancelDto, @Req() request: object) { return this.commands.cancel(context(request), params.salesOrderId, params.requestId, body) }
   @Get(':salesOrderId/receipt-requests/:requestId/voucher') @RequirePermissions('sales-orders:read') @voucherContract('sales_orders_get_receipt_voucher')
   async voucher(@Param() params: SalesReceiptOrderVoucherIdDto, @CurrentUserId() actorUserId: string = resolveDataScopeActor(), @Headers('if-none-match') tag: unknown, @Res({ passthrough: true }) response: ContentResponse) { return contentResult(await this.vouchers.resolveContent(params.requestId, params.salesOrderId, tag, 'GET', actorUserId), response) }
   @Head(':salesOrderId/receipt-requests/:requestId/voucher') @RequirePermissions('sales-orders:read') @voucherContract('sales_orders_head_receipt_voucher', true)
