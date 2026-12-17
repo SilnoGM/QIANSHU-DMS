@@ -244,6 +244,12 @@ const routes: RouteRecordRaw[] = [
         },
       },
       {
+        path: 'proxy-node-renewals',
+        name: 'qsOperationsNetworkAdsProxyNodeRenewals',
+        component: () => import('@/views/workbenches/network-ads/proxy-node-renewals/index.vue'),
+        meta: { title: '静态续费', icon: 'qs-static-node', auth: 'proxy-node-renewals:read-self', keepAlive: true },
+      },
+      {
         path: 'leopard-ad-accounts',
         name: 'qsOperationsNetworkAdsLeopardAdAccounts',
         component: () => import('@/views/operations/network-ads/leopard-ad-accounts/index.vue'),
@@ -260,12 +266,6 @@ const routes: RouteRecordRaw[] = [
         name: 'qsOperationsNetworkAdsAdvertisingRecharges',
         component: () => import('@/views/workbenches/network-ads/advertising-recharges/index.vue'),
         meta: { title: '广告户充值', icon: 'qs-advertising-recharge', auth: 'advertising-recharges:read-self', keepAlive: true },
-      },
-      {
-        path: 'proxy-node-renewals',
-        name: 'qsOperationsNetworkAdsProxyNodeRenewals',
-        component: () => import('@/views/workbenches/network-ads/proxy-node-renewals/index.vue'),
-        meta: { title: '静态续费', icon: 'qs-static-node', auth: 'proxy-node-renewals:read-self', keepAlive: true },
       },
     ],
   },

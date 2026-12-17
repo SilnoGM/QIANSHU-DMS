@@ -139,6 +139,13 @@ test('运营工作台网络与广告分组：静态代理、猎豹广告户、�
         title: '静态代理',
       },
       {
+        auth: 'proxy-node-renewals:read-self',
+        icon: 'qs-static-node',
+        name: 'qsOperationsNetworkAdsProxyNodeRenewals',
+        path: 'proxy-node-renewals',
+        title: '静态续费',
+      },
+      {
         auth: 'ad-accounts:read',
         icon: 'qs-ad-account',
         name: 'qsOperationsNetworkAdsLeopardAdAccounts',
@@ -152,19 +159,12 @@ test('运营工作台网络与广告分组：静态代理、猎豹广告户、�
         path: 'advertising-recharges',
         title: '广告户充值',
       },
-      {
-        auth: 'proxy-node-renewals:read-self',
-        icon: 'qs-static-node',
-        name: 'qsOperationsNetworkAdsProxyNodeRenewals',
-        path: 'proxy-node-renewals',
-        title: '静态续费',
-      },
     ],
   )
   assert.match(String(networkAdsGroup?.children?.[0]?.component), /views\/operations\/network-ads\/static-nodes\/index\.vue/u)
-  assert.match(String(networkAdsGroup?.children?.[1]?.component), /views\/operations\/network-ads\/leopard-ad-accounts\/index\.vue/u)
-  assert.match(String(networkAdsGroup?.children?.[2]?.component), /workbenches\/network-ads\/advertising-recharges\/index\.vue/u)
-  assert.match(String(networkAdsGroup?.children?.[3]?.component), /workbenches\/network-ads\/proxy-node-renewals\/index\.vue/u)
+  assert.match(String(networkAdsGroup?.children?.[1]?.component), /workbenches\/network-ads\/proxy-node-renewals\/index\.vue/u)
+  assert.match(String(networkAdsGroup?.children?.[2]?.component), /views\/operations\/network-ads\/leopard-ad-accounts\/index\.vue/u)
+  assert.match(String(networkAdsGroup?.children?.[3]?.component), /workbenches\/network-ads\/advertising-recharges\/index\.vue/u)
 
   assert.deepEqual(
     visibleLeafPaths(networkAdsGroup, [OPERATIONS_WORKBENCH_PERMISSION, 'advertising-recharges:read-self']),
