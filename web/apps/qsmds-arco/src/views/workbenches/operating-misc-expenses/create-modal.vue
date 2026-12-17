@@ -11,6 +11,8 @@ import ExpenseImageUpload from './expense-image-upload.vue'
 import {
   filterOperatingMiscUserCandidates,
   findOperatingMiscCategoryMode,
+  formatMoneyCents,
+  moneyToCents,
   normalizePositiveMoney,
   operatingMiscExpenseCategoryLabelKey,
   operatingMiscExpenseSettlementModeLabelKey,
@@ -93,6 +95,33 @@ const summary = computed(() => summarizeOperatingMiscAllocation(
   totalAmount.value,
   selectedUserIds.value.map(id => ({ amount: allocations.value[id] ?? '' })),
 ))
+const totalCents = computed(() => {
+  const cents = moneyToCents(totalAmount.value)
+  return cents !== null && cents > 0n ? cents : null
+})
+const allocatedCents = computed(() => selectedUserIds.value.reduce<bigint>((sum, id) => {
+  const cents = moneyToCents(allocations.value[id] ?? '')
+  return cents !== null && cents > 0n ? sum + cents : sum
+}, 0n))
+const differenceCents = computed(() => totalCents.value === null ? null : totalCents.value - allocatedCents.value)
+const totalDisplay = computed(() => totalCents.value === null ? '—' : formatMoneyCents(totalCents.value))
+const allocatedDisplay = computed(() => formatMoneyCents(allocatedCents.value))
+const differenceDisplay = computed(() => {
+  if (differenceCents.value === null) {
+    return '—'
+  }
+  const sign = differenceCents.value > 0n ? '+' : ''
+  return `${sign}${formatMoneyCents(differenceCents.value)}`
+})
+const differenceTone = computed(() => {
+  if (differenceCents.value === null) {
+    return 'text-muted-foreground'
+  }
+  if (differenceCents.value === 0n) {
+    return 'text-primary dark:text-emerald-300'
+  }
+  return allocatedCents.value > 0n ? 'text-destructive' : 'text-muted-foreground'
+})
 const canSplit = computed(() => (
   effectiveMode.value !== null
   && !isCompanyFull.value
@@ -337,9 +366,6 @@ function updateVisible(value: boolean): void {
               <template #start>
                 <span class="qs-type-meta text-muted-foreground">¥</span>
               </template>
-              <template #end>
-                <span class="qs-type-meta text-muted-foreground">CNY</span>
-              </template>
             </FaInput>
             <span v-if="!isCompanyFull && category !== ''" class="qs-type-meta text-muted-foreground">
               {{ t('operatingMisc.create.totalHint') }}
@@ -468,19 +494,23 @@ function updateVisible(value: boolean): void {
               </div>
 
               <template v-else>
-                <div class="p-3 border border-border rounded-lg bg-background flex flex-wrap gap-2 items-center justify-between">
-                  <span class="qs-type-body-medium tabular-nums">
-                    {{ t('operatingMisc.create.allocatedLabel') }} <span class="font-mono">{{ summary.valid ? summary.allocated : '—' }}</span>
-                  </span>
-                  <span v-if="summary.valid" class="qs-type-meta" :class="summary.balanced ? 'text-primary dark:text-emerald-300' : 'text-destructive'">
-                    {{ summary.balanced
-                      ? t('operatingMisc.hint.allocationBalanced')
-                      : t('operatingMisc.hint.allocationBalance', { allocated: summary.allocated, difference: summary.difference }) }}
-                  </span>
+                <div class="p-3 border border-border rounded-lg bg-background grid grid-cols-3 gap-2" role="status" aria-live="polite">
+                  <div class="min-w-0 flex flex-col gap-0.5">
+                    <span class="qs-type-meta text-muted-foreground">{{ t('operatingMisc.create.summaryTotal') }}</span>
+                    <span class="qs-type-body-medium font-mono tabular-nums">{{ totalDisplay }}</span>
+                  </div>
+                  <div class="min-w-0 flex flex-col gap-0.5">
+                    <span class="qs-type-meta text-muted-foreground">{{ t('operatingMisc.create.summaryAllocated') }}</span>
+                    <span class="qs-type-body-medium font-mono tabular-nums">{{ allocatedDisplay }}</span>
+                  </div>
+                  <div class="min-w-0 flex flex-col gap-0.5 items-end">
+                    <span class="qs-type-meta text-muted-foreground">{{ t('operatingMisc.create.summaryDifference') }}</span>
+                    <span class="qs-type-body-medium font-mono tabular-nums" :class="differenceTone">{{ differenceDisplay }}</span>
+                  </div>
                 </div>
                 <span v-if="splitError" role="alert" class="qs-type-meta text-destructive">{{ splitError }}</span>
-                <div class="max-h-64 gap-2 grid overflow-y-auto grid-cols-1 content-start">
-                  <div v-for="candidate in selectedCandidates" :key="candidate.id" class="p-2.5 border border-border rounded-lg bg-background grid gap-2 grid-cols-[minmax(0,1fr)_170px_auto] items-center max-sm:grid-cols-[minmax(0,1fr)_130px_auto]">
+                <div class="max-h-72 gap-2 grid overflow-y-auto grid-cols-1 content-start">
+                  <div v-for="candidate in selectedCandidates" :key="candidate.id" class="p-2.5 border border-border rounded-lg bg-background grid gap-2 grid-cols-[minmax(0,1fr)_160px_auto] items-center max-sm:grid-cols-[minmax(0,1fr)_125px_auto]">
                     <span class="min-w-0 flex flex-col gap-0.5">
                       <span class="qs-type-body-medium truncate">{{ candidate.displayName }}</span>
                       <span class="qs-type-meta text-muted-foreground tabular-nums">{{ candidate.username }} · {{ candidate.userShareRate ?? '—' }}%</span>
@@ -494,8 +524,8 @@ function updateVisible(value: boolean): void {
                       :disabled="busy || !enabled"
                       :aria-label="`${candidate.displayName} ${t('operatingMisc.field.allocationAmount')}`"
                     >
-                      <template #end>
-                        <span class="qs-type-meta text-muted-foreground">CNY</span>
+                      <template #start>
+                        <span class="qs-type-meta text-muted-foreground">¥</span>
                       </template>
                     </FaInput>
                     <FaButton type="button" variant="ghost" size="sm" class="min-h-11 sm:min-h-8" :disabled="busy || !enabled" :aria-label="`${t('operatingMisc.action.removeUser')} ${candidate.displayName}`" @click="removeUser(candidate.id)">
@@ -531,6 +561,7 @@ function updateVisible(value: boolean): void {
         </div>
         <ExpenseImageUpload
           v-model="proofMediaAssetId"
+          class="w-full max-w-md"
           :enabled="enabled && !busy"
           :disabled="submitting"
           :upload="uploadProof"

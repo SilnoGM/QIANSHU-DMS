@@ -94,7 +94,9 @@
       "totalHint": "各结算对象金额合计需与结算金额一致。",
       "remarkPlaceholder": "补充费用用途等说明（选填）",
       "optional": "选填",
-      "allocatedLabel": "已分配合计"
+      "summaryTotal": "结算金额",
+      "summaryAllocated": "已分配合计",
+      "summaryDifference": "差额"
     },
     "detail": {
       "title": "运营杂费详情",

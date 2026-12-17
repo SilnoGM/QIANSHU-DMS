@@ -94,7 +94,9 @@
       "totalHint": "Target amounts must sum to the total amount.",
       "remarkPlaceholder": "Add a note about the expense (optional)",
       "optional": "Optional",
-      "allocatedLabel": "Allocated"
+      "summaryTotal": "Total",
+      "summaryAllocated": "Allocated",
+      "summaryDifference": "Difference"
     },
     "detail": {
       "title": "Operating expense detail",

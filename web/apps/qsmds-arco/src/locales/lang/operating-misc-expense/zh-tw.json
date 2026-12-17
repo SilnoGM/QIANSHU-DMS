@@ -94,7 +94,9 @@
       "totalHint": "各結算對象金額合計需與結算金額一致。",
       "remarkPlaceholder": "補充費用用途等說明（選填）",
       "optional": "選填",
-      "allocatedLabel": "已分配合計"
+      "summaryTotal": "結算金額",
+      "summaryAllocated": "已分配合計",
+      "summaryDifference": "差額"
     },
     "detail": {
       "title": "營運雜費詳情",
