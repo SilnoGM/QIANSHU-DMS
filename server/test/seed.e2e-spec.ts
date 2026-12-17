@@ -46,7 +46,7 @@ const expectedDictionaries: ReadonlyArray<readonly [string, readonly string[]]> 
   ['warehouse.packaging_type', ['WOODEN_BOX', 'WOODEN_FRAME']],
 ]
 const expectedRoles: ReadonlyArray<readonly [string, number]> = [
-  ['finance_staff', 41],
+  ['finance_staff', 44],
   ['operations_staff', 43],
   ['purchasing_staff', 27],
 ]
@@ -70,6 +70,7 @@ const expectedRuleShapes: Readonly<Record<string, string>> = {
   LDC_MARK: 'FIXED(LDC) SEP(/) DATE(YYYYMMDD) SEP(-) SEQ(4)',
   MACHINE_VIEWING_NO: 'FIXED(MV) SEP(/) DATE(YYYYMMDD) SEP(-) SEQ(4)',
   NOTIFICATION_NO: 'FIXED(NTF) SEP(/) DATE(YYYYMMDD) SEP(-) SEQ(6)',
+  OPERATING_MISC_EXPENSE_NO: 'FIXED(MISC) SEP(/) DATE(YYYYMMDD) SEP(-) SEQ(4)',
   PRODUCT: 'FIXED(PROD) SEP(/) SEQ(5)',
   PROXY_NODE_RENEWAL_NO: 'FIXED(SP) SEP(/) DATE(YYYYMMDD) SEP(-) SEQ(4)',
   PSJ_MARK: 'FIXED(PSJ) SEP(/) DATE(YYYYMMDD) SEP(-) SEQ(4)',
@@ -214,9 +215,9 @@ describe('系统上线内置数据 seed', () => {
     expect(after).toEqual(before)
     const currencies = await prisma.currency.findMany({ select: { code: true, enabled: true } })
     expect(currencies.filter(currency => currency.code !== 'CNY').every(currency => !currency.enabled)).toBe(true)
-    // 资金批次、提款申请、广告充值、静态续费、看机预约与通知编号规则由 migration 预置（不是 seed 写入），
+    // 资金批次、提款申请、广告充值、静态续费、运营杂费、看机预约与通知编号规则由 migration 预置（不是 seed 写入），
     // 预览只能保持这个基线。
-    expect(await prisma.numberingRule.count()).toBe(6)
+    expect(await prisma.numberingRule.count()).toBe(7)
   })
 
   it('执行后六类内置数据全部就位', async () => {

@@ -32,7 +32,7 @@ export const financeWorkbench: RouteRecordMainRaw = {
       meta: {
         title: 'workbench.realtimePayments',
         icon: 'qs-realtime-payments',
-        auth: ['sales-receipts:read', 'purchase-orders:payment', 'packaging-costs:read', 'advertising-recharges:read', 'proxy-node-renewals:read'],
+        auth: ['sales-receipts:read', 'purchase-orders:payment', 'packaging-costs:read', 'advertising-recharges:read', 'proxy-node-renewals:read', 'operating-misc-expenses:read'],
       },
       children: [
         {
@@ -169,6 +169,29 @@ export const financeWorkbench: RouteRecordMainRaw = {
             menu: false,
             activeMenu: '/qs-finance/realtime-payments/proxy-node-renewals',
             auth: 'proxy-node-renewals:read',
+          },
+        },
+        {
+          path: 'operating-misc-expenses',
+          name: 'qsFinanceRealtimeOperatingMiscExpenses',
+          component: () => import('@/views/workbenches/operating-misc-expenses/index.vue'),
+          meta: {
+            title: 'operatingMisc.financePageTitle',
+            icon: 'qs-realtime-payments',
+            auth: 'operating-misc-expenses:read',
+          },
+        },
+        {
+          // 隐藏详情页：查看结算明细、付款截图与作废也在这一页完成。
+          path: 'operating-misc-expenses/:id',
+          name: 'qsFinanceRealtimeOperatingMiscExpenseDetail',
+          component: () => import('@/views/workbenches/operating-misc-expenses/detail.vue'),
+          meta: {
+            title: 'operatingMisc.detail.title',
+            icon: 'qs-realtime-payments',
+            menu: false,
+            activeMenu: '/qs-finance/realtime-payments/operating-misc-expenses',
+            auth: 'operating-misc-expenses:read',
           },
         },
       ],

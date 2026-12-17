@@ -428,6 +428,10 @@ const FUND_SOURCE_LINK_ROUTES: Partial<Record<
     name: 'qsFinanceRealtimeProxyNodeRenewalDetail',
     permission: 'proxy-node-renewals:read',
   },
+  OPERATING_MISC_EXPENSE: {
+    name: 'qsFinanceRealtimeOperatingMiscExpenseDetail',
+    permission: 'operating-misc-expenses:read',
+  },
 }
 
 export interface FundSourceLinkTarget {

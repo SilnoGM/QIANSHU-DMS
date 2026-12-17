@@ -105,6 +105,8 @@ const EVENT_LABELS: Readonly<Record<AuditEventDto['eventType'], string>> = {
   PROXY_NODE_RENEWAL_REJECTED: '静态续费申请已驳回',
   PROXY_NODE_RENEWAL_WITHDRAWN: '静态续费申请已撤回',
   PROXY_NODE_RENEWAL_VOIDED: '静态续费申请已作废并冲正',
+  OPERATING_MISC_EXPENSE_POSTED: '运营杂费已入账',
+  OPERATING_MISC_EXPENSE_VOIDED: '运营杂费已作废并冲正',
   PROXY_NODE_SYNCED: '静态节点已同步',
   PROXY_NODE_ASSIGNED: '静态节点已绑定',
   PROXY_NODE_RELEASED: '静态节点已解绑',

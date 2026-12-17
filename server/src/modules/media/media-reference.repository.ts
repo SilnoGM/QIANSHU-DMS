@@ -25,6 +25,7 @@ export const MEDIA_ASSET_REFERENCE_TABLES = Object.freeze([
   'community_post_images',
   'advertising_recharge_requests',
   'proxy_node_renewal_requests',
+  'operating_misc_expenses',
   'notification_media',
   'notification_event_channel_message_media',
   'notification_rendered_message_media',
@@ -32,7 +33,7 @@ export const MEDIA_ASSET_REFERENCE_TABLES = Object.freeze([
 
 type MediaReferenceReader = Pick<
   Prisma.TransactionClient,
-  'productMedia' | 'salesOrderDocument' | 'purchaseOrderDocument' | 'salesReceiptRequest' | 'purchaseOrderImageDraft' | 'packagingCostRequest' | 'paymentRecipientAccount' | 'purchaseOrderPayment' | 'containerBatch' | 'slhBill' | 'invoiceRequest' | 'fundWithdrawalRequest' | 'userProfile' | 'technicianContact' | 'machineViewingPhoto' | 'communityPostImage' | 'advertisingRechargeRequest' | 'proxyNodeRenewalRequest' | 'notificationMedia' | 'notificationEventChannelMessageMedia' | 'notificationRenderedMessageMedia'
+  'productMedia' | 'salesOrderDocument' | 'purchaseOrderDocument' | 'salesReceiptRequest' | 'purchaseOrderImageDraft' | 'packagingCostRequest' | 'paymentRecipientAccount' | 'purchaseOrderPayment' | 'containerBatch' | 'slhBill' | 'invoiceRequest' | 'fundWithdrawalRequest' | 'userProfile' | 'technicianContact' | 'machineViewingPhoto' | 'communityPostImage' | 'advertisingRechargeRequest' | 'proxyNodeRenewalRequest' | 'operatingMiscExpense' | 'notificationMedia' | 'notificationEventChannelMessageMedia' | 'notificationRenderedMessageMedia'
 >
 
 /**
@@ -121,8 +122,13 @@ export class MediaAssetReferenceRepository {
       select: { id: true },
     }) !== null) return true
     // 静态续费的收款码与付款截图是申请与付款事实的证据，申请单不可删除，图片同样不可回收。
-    return await reader.proxyNodeRenewalRequest.findFirst({
+    if (await reader.proxyNodeRenewalRequest.findFirst({
       where: { OR: [{ paymentQrMediaAssetId: assetId }, { paymentProofMediaAssetId: assetId }] },
+      select: { id: true },
+    }) !== null) return true
+    // 运营杂费的付款截图是入账与付款事实的证据，记录不可删除，截图同样不可回收。
+    return await reader.operatingMiscExpense.findFirst({
+      where: { paymentProofMediaAssetId: assetId },
       select: { id: true },
     }) !== null
   }

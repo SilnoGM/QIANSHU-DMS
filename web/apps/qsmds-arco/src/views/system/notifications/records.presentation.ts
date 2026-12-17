@@ -74,6 +74,7 @@ const SOURCE_TYPE_LABELS: Record<string, string> = {
   FUND_WITHDRAWAL_REQUEST: '提款申请',
   INVOICE_REQUEST: '开票申请',
   MACHINE_VIEWING_APPOINTMENT: '看机预约',
+  OPERATING_MISC_EXPENSE: '运营杂费',
   PACKAGING_COST_REQUEST: '打木架费用',
   PACKAGING_PAYMENT_DIGEST: '包装款日汇总',
   PROXY_NODE: '静态节点',

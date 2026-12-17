@@ -268,6 +268,17 @@ export const PROXY_NODE_RENEWAL_PERMISSION_CODES = [
 ] as const
 
 /**
+ * 运营杂费：财务在实收实付录入并立即入账，查看、录入并入账、作废分别授权。
+ *
+ * 仅财务角色持有；运营使用者通过资金账户扣款与站内通知感知，不进入该页面。
+ */
+export const OPERATING_MISC_EXPENSE_PERMISSION_CODES = [
+  'operating-misc-expenses:read',
+  'operating-misc-expenses:create',
+  'operating-misc-expenses:void',
+] as const
+
+/**
  * 静态节点占位页遗留的只读权限。IPFoxy 静态节点落地后由 proxy-nodes:read 接管，
  * 该权限不再参与接口授权，仅随迁移保留在权限目录中，避免已应用环境出现目录差异。
  */
@@ -455,6 +466,7 @@ export const MANAGEMENT_PERMISSION_CODES = [
   ...AD_ACCOUNT_PERMISSION_CODES,
   ...ADVERTISING_RECHARGE_PERMISSION_CODES,
   ...PROXY_NODE_RENEWAL_PERMISSION_CODES,
+  ...OPERATING_MISC_EXPENSE_PERMISSION_CODES,
   ...MACHINE_VIEWING_PERMISSION_CODES,
   ...NOTIFICATION_PERMISSION_CODES,
   ...NETWORK_NODES_PERMISSION_CODES,

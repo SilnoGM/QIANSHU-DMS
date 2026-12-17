@@ -91,6 +91,13 @@ import {
   PROXY_NODE_RENEWAL_VOID_CONSUMER,
 } from './fund-proxy-node-renewal'
 import {
+  OPERATING_MISC_EXPENSE_FUND_SOURCE,
+  OPERATING_MISC_EXPENSE_PAY_CONSUMERS,
+  OPERATING_MISC_EXPENSE_POSTING_TYPE_BY_MODE,
+  OPERATING_MISC_EXPENSE_PAY_CONSUMER_BY_MODE,
+  OPERATING_MISC_EXPENSE_VOID_CONSUMERS,
+} from './fund-operating-misc-expense'
+import {
   PURCHASE_PAYMENT_FUND_SOURCE,
   PURCHASE_PAYMENT_PAY_CONSUMER,
   PURCHASE_PAYMENT_POSTING_TYPE,
@@ -202,6 +209,18 @@ const CONTROLLED_POSTING_TYPE_BY_SOURCE_CONSUMER: Readonly<Record<string, string
     PROXY_NODE_RENEWAL_POSTING_TYPE,
   [`${PROXY_NODE_RENEWAL_FUND_SOURCE}/${PROXY_NODE_RENEWAL_VOID_CONSUMER}`]:
     PROXY_NODE_RENEWAL_POSTING_TYPE,
+  [`${OPERATING_MISC_EXPENSE_FUND_SOURCE}/${OPERATING_MISC_EXPENSE_PAY_CONSUMER_BY_MODE.USER_COMPANY_SHARE}`]:
+    OPERATING_MISC_EXPENSE_POSTING_TYPE_BY_MODE.USER_COMPANY_SHARE,
+  [`${OPERATING_MISC_EXPENSE_FUND_SOURCE}/${OPERATING_MISC_EXPENSE_PAY_CONSUMER_BY_MODE.COMPANY_FULL}`]:
+    OPERATING_MISC_EXPENSE_POSTING_TYPE_BY_MODE.COMPANY_FULL,
+  [`${OPERATING_MISC_EXPENSE_FUND_SOURCE}/${OPERATING_MISC_EXPENSE_PAY_CONSUMER_BY_MODE.USER_FULL}`]:
+    OPERATING_MISC_EXPENSE_POSTING_TYPE_BY_MODE.USER_FULL,
+  [`${OPERATING_MISC_EXPENSE_FUND_SOURCE}/OPERATING_MISC_EXPENSE.VOID_SHARE`]:
+    OPERATING_MISC_EXPENSE_POSTING_TYPE_BY_MODE.USER_COMPANY_SHARE,
+  [`${OPERATING_MISC_EXPENSE_FUND_SOURCE}/OPERATING_MISC_EXPENSE.VOID_COMPANY_FULL`]:
+    OPERATING_MISC_EXPENSE_POSTING_TYPE_BY_MODE.COMPANY_FULL,
+  [`${OPERATING_MISC_EXPENSE_FUND_SOURCE}/OPERATING_MISC_EXPENSE.VOID_USER_FULL`]:
+    OPERATING_MISC_EXPENSE_POSTING_TYPE_BY_MODE.USER_FULL,
 })
 
 interface PlannedLedgerEntry {
@@ -596,6 +615,7 @@ export class FundPostingApplicationService extends FundPostingService {
       SHIPMENT_STORAGE_SOURCE_CODE,
       ADVERTISING_RECHARGE_FUND_SOURCE,
       PROXY_NODE_RENEWAL_FUND_SOURCE,
+      OPERATING_MISC_EXPENSE_FUND_SOURCE,
     ].includes(request.context.sourceCode)) {
       throw postingError(FUND_POSTING_ERROR_CODES.POSTING_TYPE_NOT_ALLOWED)
     }
@@ -657,9 +677,14 @@ export class FundPostingApplicationService extends FundPostingService {
       && (action === 'POST'
         ? context.consumerCode === PROXY_NODE_RENEWAL_PAY_CONSUMER
         : context.consumerCode === PROXY_NODE_RENEWAL_VOID_CONSUMER)
+    // 运营杂费：按结算方式分别入账，作废按原批次逐条反向冲正。
+    const operatingMiscExpense = context.sourceCode === OPERATING_MISC_EXPENSE_FUND_SOURCE
+      && (action === 'POST'
+        ? OPERATING_MISC_EXPENSE_PAY_CONSUMERS.includes(context.consumerCode)
+        : OPERATING_MISC_EXPENSE_VOID_CONSUMERS.includes(context.consumerCode))
     if (!salesReceipt && !packagingPayment && !purchasePayment && !billSettlement && !billCompanyAllocation
       && !billCompanyFeeAllocation && !invoiceSettlement && !fundWithdrawal && !shipmentStorage
-      && !shipmentStorageReversal && !advertisingRecharge && !proxyNodeRenewal) {
+      && !shipmentStorageReversal && !advertisingRecharge && !proxyNodeRenewal && !operatingMiscExpense) {
       throw postingError(FUND_POSTING_ERROR_CODES.POSTING_TYPE_NOT_ALLOWED)
     }
     return normalizeFundAccountCommandContext({

@@ -1,0 +1,133 @@
+{
+  "operatingMisc": {
+    "pageTitle": "營運雜費",
+    "pageDescription": "財務直接錄入營運雜費並上傳付款截圖，按類別對應的結算方式立即過帳；公司全擔只由公司帳戶承擔。",
+    "financePageTitle": "營運雜費",
+    "financePageDescription": "錄入營運雜費並上傳付款截圖；按結算對象金額與類別對應的結算方式立即過帳，已入帳記錄只能整單作廢沖正。",
+    "searchPlaceholder": "搜尋單號、備註、錄入人或結算對象",
+    "loading": "載入中",
+    "category": {
+      "adAccountOpening": "廣告開戶",
+      "accountPageBmLine": "個號/主頁/BM/LINE",
+      "unbanCertification": "解封解限認證",
+      "repair": "維修費",
+      "rentProperty": "房租物業",
+      "utilityAirconHeat": "水電空調暖氣",
+      "officeDrinkingWater": "辦公室飲用水",
+      "publicVpn": "公共VPN",
+      "taiwanAccountTransfer": "台灣帳戶轉賬",
+      "machineViewingShared": "展機看機均攤",
+      "other": "其他"
+    },
+    "mode": {
+      "userCompanyShare": "用戶與公司按比例",
+      "companyFull": "公司全擔",
+      "userFull": "用戶全擔"
+    },
+    "status": {
+      "all": "全部",
+      "posted": "已入帳",
+      "voided": "已作廢"
+    },
+    "field": {
+      "expenseNo": "單號",
+      "category": "雜費類別",
+      "settlementMode": "結算方式",
+      "totalAmountCny": "結算金額（CNY）",
+      "settlementObjects": "結算對象",
+      "settlementSummary": "結算對象 / 金額",
+      "paymentProof": "付款截圖",
+      "remark": "備註",
+      "submittedBy": "錄入人",
+      "submittedAt": "錄入時間",
+      "status": "狀態",
+      "action": "操作",
+      "fundBatchNo": "資金批次號",
+      "allocationAmount": "金額",
+      "companyFullHint": "公司全擔：無需選擇結算對象，整筆金額僅從公司帳戶扣除。",
+      "selectUsers": "結算對象",
+      "selectUsersPlaceholder": "搜尋並勾選結算對象",
+      "userShareRate": "分成比例",
+      "noFundAccount": "未開立資金帳戶",
+      "noShareRate": "未設置分成比例",
+      "voidReason": "作廢原因",
+      "voidedAt": "作廢時間",
+      "voidedBy": "作廢人",
+      "noValue": "—",
+      "required": "請填寫該項"
+    },
+    "action": {
+      "create": "新增營運雜費",
+      "view": "詳情",
+      "void": "作廢",
+      "backToList": "返回列表",
+      "refresh": "刷新",
+      "retry": "重試",
+      "close": "關閉",
+      "cancel": "取消",
+      "removeUser": "移除結算對象",
+      "splitEvenly": "一鍵均攤",
+      "splitEvenlyHint": "把結算金額平均分配到已選結算對象，尾差歸最後一人",
+      "submitCreate": "確認入帳",
+      "confirmVoid": "確認作廢"
+    },
+    "create": {
+      "title": "新增營運雜費",
+      "description": "保存後立即按結算方式扣減對應資金帳戶；請核對結算對象、金額與付款截圖。",
+      "submitHint": "提交後立即入帳，已入帳記錄只能作廢沖正。"
+    },
+    "detail": {
+      "title": "營運雜費詳情",
+      "description": "查看結算對象明細、資金批次、付款截圖與作廢資訊。",
+      "titleText": "營運雜費詳情",
+      "voidSection": "作廢與沖正",
+      "voidConfirmTitle": "作廢營運雜費",
+      "voidConfirmDescription": "作廢後會沖正全部資金批次並通知相關結算對象，記錄保留不可刪除。",
+      "voidReasonLabel": "作廢原因",
+      "voidReasonPlaceholder": "請填寫作廢原因",
+      "voidDone": "已作廢"
+    },
+    "upload": {
+      "action": "上傳付款截圖",
+      "uploading": "上傳中…",
+      "uploaded": "上傳成功",
+      "replace": "更換圖片",
+      "invalidType": "只支援 jpg、png 或 webp 圖片",
+      "hint": "必填，單張圖片不超過 10 MiB；提交後不可更換。"
+    },
+    "hint": {
+      "allocation": "按每位結算對象當前資金帳戶分成比例拆分到個人與公司帳戶；未開戶或未設置比例的結算對象不可選。",
+      "allocationBalance": "已分配合計：{allocated}，差額：{difference}",
+      "allocationBalanced": "已分配合計與結算金額一致",
+      "splitFailed": "當前結算金額不足以按人數均攤為正數金額，請調整總額或手動修改",
+      "noCandidates": "沒有可選的結算對象，請先在資金帳戶管理中開戶並設置分成比例",
+      "companyFullHidden": "公司全擔類別不顯示結算對象與每用戶金額。"
+    },
+    "toast": {
+      "created": "營運雜費已入帳",
+      "voided": "營運雜費已作廢並沖正"
+    },
+    "error": {
+      "noPermission": "當前帳號沒有營運雜費頁面權限",
+      "noCreatePermission": "當前帳號沒有營運雜費錄入權限",
+      "noVoidPermission": "當前帳號沒有營運雜費作廢權限",
+      "load": "營運雜費列表載入失敗",
+      "loadDetail": "營運雜費詳情載入失敗",
+      "loadOptions": "營運雜費選項載入失敗",
+      "create": "營運雜費入帳失敗",
+      "void": "營運雜費作廢失敗",
+      "invalidForm": "請檢查必填項、結算對象金額與付款截圖",
+      "missingCategory": "請選擇雜費類別",
+      "missingMode": "「其他」類別必須選擇結算方式",
+      "missingUsers": "請至少選擇一名結算對象並填寫金額",
+      "missingTotal": "請填寫大於 0 的結算金額",
+      "missingProof": "請上傳付款截圖",
+      "unbalanced": "各結算對象金額合計必須等於結算金額",
+      "invalidAmount": "結算金額與各結算對象金額需為最多兩位小數的正數"
+    },
+    "empty": {
+      "all": "暫無營運雜費記錄",
+      "allHint": "點擊「新增營運雜費」錄入第一筆"
+    }
+  }
+}

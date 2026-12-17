@@ -321,6 +321,9 @@ enum AuditEventType {
   PROXY_NODE_RENEWAL_REJECTED
   PROXY_NODE_RENEWAL_WITHDRAWN
   PROXY_NODE_RENEWAL_VOIDED
+  /// 运营杂费入账与作废。追加在末尾与数据库枚举顺序一致。
+  OPERATING_MISC_EXPENSE_POSTED
+  OPERATING_MISC_EXPENSE_VOIDED
 
   @@map("audit_event_type")
 }
@@ -833,6 +836,7 @@ enum FundPostingSourceKind {
   WITHDRAWAL
   ADVERTISING_RECHARGE
   PROXY_NODE_RENEWAL
+  OPERATING_MISC_EXPENSE
   MANUAL_ADJUSTMENT
   REVERSAL
   UNRESOLVED
@@ -880,6 +884,40 @@ enum ProxyNodeRenewalStatus {
   VOIDED
 
   @@map("proxy_node_renewal_status")
+}
+
+/// 运营杂费类别：固定类别映射结算方式，只有 OTHER 允许录入时三选一。
+enum OperatingMiscExpenseCategory {
+  AD_ACCOUNT_OPENING
+  ACCOUNT_PAGE_BM_LINE
+  UNBAN_CERTIFICATION
+  REPAIR
+  RENT_PROPERTY
+  UTILITY_AIRCON_HEAT
+  OFFICE_DRINKING_WATER
+  PUBLIC_VPN
+  TAIWAN_ACCOUNT_TRANSFER
+  MACHINE_VIEWING_SHARED
+  OTHER
+
+  @@map("operating_misc_expense_category")
+}
+
+/// 运营杂费结算方式：按用户分成比例 / 公司全担 / 用户全担。
+enum OperatingMiscExpenseSettlementMode {
+  USER_COMPANY_SHARE
+  COMPANY_FULL
+  USER_FULL
+
+  @@map("operating_misc_expense_settlement_mode")
+}
+
+/// 运营杂费入账后只能整单作废冲正。
+enum OperatingMiscExpenseStatus {
+  POSTED
+  VOIDED
+
+  @@map("operating_misc_expense_status")
 }
 
 /// 业绩目标周期：月度按自然月首日、年度按自然年首日归档。
@@ -1012,6 +1050,9 @@ model User {
   proxyNodeRenewalsReviewed   ProxyNodeRenewalRequest[] @relation("ProxyNodeRenewalReviewer")
   proxyNodeRenewalsPaid       ProxyNodeRenewalRequest[] @relation("ProxyNodeRenewalPayer")
   proxyNodeRenewalsVoided     ProxyNodeRenewalRequest[] @relation("ProxyNodeRenewalVoider")
+  operatingMiscExpensesSubmitted OperatingMiscExpense[] @relation("OperatingMiscExpenseSubmittedBy")
+  operatingMiscExpensesVoided    OperatingMiscExpense[] @relation("OperatingMiscExpenseVoidedBy")
+  operatingMiscExpensePostings   OperatingMiscExpensePosting[] @relation("OperatingMiscExpensePostingUser")
   receiptRequestsOwned SalesReceiptRequest[] @relation("ReceiptAccountOwner")
   receiptRequestsSubmitted SalesReceiptRequest[] @relation("ReceiptSubmittedBy")
   receiptRequestsVoucherSent SalesReceiptRequest[] @relation("ReceiptVoucherSentBy")
@@ -1513,6 +1554,7 @@ model MediaAsset {
   advertisingRechargePaymentProofs AdvertisingRechargeRequest[] @relation("AdvertisingRechargeProof")
   proxyNodeRenewalQr ProxyNodeRenewalRequest[] @relation("ProxyNodeRenewalQr")
   proxyNodeRenewalPaymentProofs ProxyNodeRenewalRequest[] @relation("ProxyNodeRenewalProof")
+  operatingMiscExpensePaymentProofs OperatingMiscExpense[] @relation("OperatingMiscExpensePaymentProof")
   avatarProfile UserProfile? @relation("UserProfileAvatar")
   technicianProfileImage TechnicianContact? @relation("TechnicianProfileImage")
   machineViewingPhotoSources MachineViewingPhoto[] @relation("MachineViewingPhotoSource")
@@ -2714,6 +2756,7 @@ model NumberingIssuance {
   fundWithdrawalRequest FundWithdrawalRequest?
   advertisingRechargeRequest AdvertisingRechargeRequest?
   proxyNodeRenewalRequest ProxyNodeRenewalRequest?
+  operatingMiscExpense OperatingMiscExpense?
   machineViewingAppointment MachineViewingAppointment?
 
   id                     String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
@@ -2877,6 +2920,8 @@ model FundPostingBatch {
   advertisingRechargeReversal AdvertisingRechargeRequest? @relation("AdvertisingRechargeReversalBatch")
   proxyNodeRenewal ProxyNodeRenewalRequest? @relation("ProxyNodeRenewalPostingBatch")
   proxyNodeRenewalReversal ProxyNodeRenewalRequest? @relation("ProxyNodeRenewalReversalBatch")
+  operatingMiscExpensePosting OperatingMiscExpensePosting? @relation("OperatingMiscExpensePostingBatch")
+  operatingMiscExpensePostingReversal OperatingMiscExpensePosting? @relation("OperatingMiscExpenseReversalBatch")
   id                         String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   batchNo                    String               @unique(map: "fund_posting_batches_batch_no_key") @map("batch_no") @db.VarChar(64)
   numberingIssuanceId        String?              @unique(map: "fund_posting_batches_numbering_issuance_id_key") @map("numbering_issuance_id") @db.Uuid
@@ -3135,6 +3180,65 @@ model ProxyNodeRenewalRequest {
   @@index([paidByUserId, paidAt(sort: Desc), id(sort: Desc)], map: "proxy_node_renewal_requests_payer_paid_idx")
   @@index([proxyNodeId, status], map: "proxy_node_renewal_requests_node_status_idx")
   @@map("proxy_node_renewal_requests")
+}
+
+/// 运营杂费：财务录入即入账，付款截图作为不可变证据；总额与结算方式由服务端校验，
+/// 入账后只能整单作废并逐条冲正。公司全担不保存用户明细，由内部 postings 行记录公司批次。
+model OperatingMiscExpense {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  expenseNo String @unique(map: "operating_misc_expenses_number_key") @map("expense_no") @db.VarChar(64)
+  numberingIssuanceId String @unique(map: "operating_misc_expenses_issuance_key") @map("numbering_issuance_id") @db.Uuid
+  category OperatingMiscExpenseCategory
+  settlementMode OperatingMiscExpenseSettlementMode @map("settlement_mode")
+  totalAmountCny Decimal @map("total_amount_cny") @db.Decimal(30, 2)
+  remark String? @db.VarChar(500)
+  paymentProofMediaAssetId String @unique(map: "operating_misc_expenses_proof_key") @map("payment_proof_media_asset_id") @db.Uuid
+  status OperatingMiscExpenseStatus @default(POSTED)
+  submittedByUserId String @map("submitted_by_user_id") @db.Uuid
+  submittedAt DateTime @default(now()) @map("submitted_at") @db.Timestamptz(6)
+  voidedAt DateTime? @map("voided_at") @db.Timestamptz(6)
+  voidedByUserId String? @map("voided_by_user_id") @db.Uuid
+  voidReason String? @map("void_reason") @db.VarChar(500)
+  requestKeyHash Bytes @map("request_key_hash") @db.ByteA
+  requestFingerprintHash Bytes @map("request_fingerprint_hash") @db.ByteA
+  version Int @default(1)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  submittedBy User @relation("OperatingMiscExpenseSubmittedBy", fields: [submittedByUserId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  voidedBy User? @relation("OperatingMiscExpenseVoidedBy", fields: [voidedByUserId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  numberingIssuance NumberingIssuance @relation(fields: [numberingIssuanceId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  paymentProofMediaAsset MediaAsset @relation("OperatingMiscExpensePaymentProof", fields: [paymentProofMediaAssetId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  postings OperatingMiscExpensePosting[]
+
+  @@unique([submittedByUserId, requestKeyHash], map: "operating_misc_expenses_submitter_request_key")
+  @@index([status, submittedAt(sort: Desc), id(sort: Desc)], map: "operating_misc_expenses_status_submitted_idx")
+  @@index([category, submittedAt(sort: Desc), id(sort: Desc)], map: "operating_misc_expenses_category_submitted_idx")
+  @@index([submittedByUserId, submittedAt(sort: Desc), id(sort: Desc)], map: "operating_misc_expenses_submitter_submitted_idx")
+  @@map("operating_misc_expenses")
+}
+
+/// 运营杂费的逐笔资金批次：按比例/用户全担时一户一行；公司全担为一条 user_id 空的内部行，
+/// 保证作废时能找到全部原始批次并逐条冲正。
+model OperatingMiscExpensePosting {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  expenseId String @map("expense_id") @db.Uuid
+  userId String? @map("user_id") @db.Uuid
+  amount Decimal @db.Decimal(30, 2)
+  sortOrder Int @map("sort_order") @db.SmallInt
+  fundPostingBatchId String @unique(map: "operating_misc_expense_postings_posting_batch_key") @map("fund_posting_batch_id") @db.Uuid
+  fundReversalBatchId String? @unique(map: "operating_misc_expense_postings_reversal_batch_key") @map("fund_reversal_batch_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  expense OperatingMiscExpense @relation(fields: [expenseId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  user User? @relation("OperatingMiscExpensePostingUser", fields: [userId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  fundPostingBatch FundPostingBatch @relation("OperatingMiscExpensePostingBatch", fields: [fundPostingBatchId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  fundReversalBatch FundPostingBatch? @relation("OperatingMiscExpenseReversalBatch", fields: [fundReversalBatchId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([expenseId, userId], map: "operating_misc_expense_postings_expense_user_key")
+  @@unique([expenseId, sortOrder], map: "operating_misc_expense_postings_expense_sort_key")
+  @@index([userId, createdAt(sort: Desc), id(sort: Desc)], map: "operating_misc_expense_postings_user_idx")
+  @@map("operating_misc_expense_postings")
 }
 
 /// 提交后的收款事实不可修改；正式收款和资金入账只在财务审核通过时原子生成。

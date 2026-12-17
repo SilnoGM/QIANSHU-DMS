@@ -57,6 +57,8 @@ export const NOTIFICATION_EVENT_TYPES = [
   'PROXY_NODE_RENEWAL_PENDING',
   'PROXY_NODE_RENEWAL_PAYMENT_CODE_REQUIRED',
   'PROXY_NODE_RENEWAL_COMPLETED',
+  'OPERATING_MISC_EXPENSE_POSTED',
+  'OPERATING_MISC_EXPENSE_VOIDED',
 ] as const
 
 export type NotificationEventType = (typeof NOTIFICATION_EVENT_TYPES)[number]
@@ -141,6 +143,8 @@ export const NOTIFICATION_EVENT_DOMAIN: Readonly<Record<NotificationEventType, N
   PROXY_NODE_RENEWAL_PENDING: 'operations',
   PROXY_NODE_RENEWAL_PAYMENT_CODE_REQUIRED: 'operations',
   PROXY_NODE_RENEWAL_COMPLETED: 'operations',
+  OPERATING_MISC_EXPENSE_POSTED: 'operations',
+  OPERATING_MISC_EXPENSE_VOIDED: 'operations',
 })
 
 export const NOTIFICATION_EVENT_LABELS: Readonly<Record<NotificationEventType, string>> = Object.freeze({
@@ -194,6 +198,8 @@ export const NOTIFICATION_EVENT_LABELS: Readonly<Record<NotificationEventType, s
   PROXY_NODE_RENEWAL_PENDING: '静态节点续费申请',
   PROXY_NODE_RENEWAL_PAYMENT_CODE_REQUIRED: '静态节点续费补收款码',
   PROXY_NODE_RENEWAL_COMPLETED: '静态节点续费完成',
+  OPERATING_MISC_EXPENSE_POSTED: '运营杂费入账',
+  OPERATING_MISC_EXPENSE_VOIDED: '运营杂费作废',
 })
 
 /** 已有业务发布点的事件；未登记的事件允许提前配置但不会触发。 */
@@ -248,6 +254,8 @@ export const IMPLEMENTED_NOTIFICATION_EVENT_TYPES: readonly NotificationEventTyp
   'PROXY_NODE_RENEWAL_PENDING',
   'PROXY_NODE_RENEWAL_PAYMENT_CODE_REQUIRED',
   'PROXY_NODE_RENEWAL_COMPLETED',
+  'OPERATING_MISC_EXPENSE_POSTED',
+  'OPERATING_MISC_EXPENSE_VOIDED',
 ])
 
 /**
@@ -307,6 +315,8 @@ export const NOTIFICATION_EVENT_DYNAMIC_TARGET_LABELS: Readonly<Record<Notificat
   PROXY_NODE_RENEWAL_PENDING: '拥有静态续费付款权限的人',
   PROXY_NODE_RENEWAL_PAYMENT_CODE_REQUIRED: '系统管理员角色',
   PROXY_NODE_RENEWAL_COMPLETED: '续费申请人',
+  OPERATING_MISC_EXPENSE_POSTED: '结算对象用户；公司全担时无个人收件人',
+  OPERATING_MISC_EXPENSE_VOIDED: '原结算对象用户与录入人',
 })
 
 export function notificationEventDynamicTargetLabel(eventType: string): string | null {
@@ -410,6 +420,8 @@ export const NOTIFICATION_EVENT_VARIABLES: Readonly<Partial<Record<NotificationE
   PROXY_NODE_RENEWAL_PENDING: ['renewalNo', 'applicantName', 'nodeHost', 'nodePort', 'countryName', 'nodeSource', 'status', 'renewalUrl'],
   PROXY_NODE_RENEWAL_PAYMENT_CODE_REQUIRED: ['renewalNo', 'applicantName', 'nodeHost', 'nodePort', 'countryName', 'nodeSource', 'status', 'renewalUrl'],
   PROXY_NODE_RENEWAL_COMPLETED: ['renewalNo', 'applicantName', 'nodeHost', 'nodePort', 'countryName', 'nodeSource', 'renewalCostCny', 'paidAt', 'occurredAt', 'status', 'renewalUrl'],
+  OPERATING_MISC_EXPENSE_POSTED: ['expenseNo', 'categoryName', 'settlementModeName', 'amount', 'totalAmountCny', 'expenseRemark', 'occurredAt', 'detailUrl'],
+  OPERATING_MISC_EXPENSE_VOIDED: ['expenseNo', 'categoryName', 'settlementModeName', 'amount', 'totalAmountCny', 'expenseRemark', 'reason', 'occurredAt', 'detailUrl'],
 })
 
 /**
@@ -1205,6 +1217,51 @@ export const NOTIFICATION_VARIABLE_DEFINITIONS: Readonly<Record<string, Notifica
     maxLength: 32,
     required: true,
   },
+  expenseNo: {
+    name: 'expenseNo',
+    label: '运营杂费单号',
+    description: '运营杂费编号，来自编号规则签发结果。',
+    example: 'MISC/20261217-0001',
+    sensitive: false,
+    maxLength: 64,
+    required: true,
+  },
+  categoryName: {
+    name: 'categoryName',
+    label: '杂费类别',
+    description: '运营杂费的类别显示名称，如广告开户、房租物业。',
+    example: '广告开户',
+    sensitive: false,
+    maxLength: 64,
+    required: true,
+  },
+  settlementModeName: {
+    name: 'settlementModeName',
+    label: '结算方式',
+    description: '运营杂费的结算方式显示名称：用户与公司按比例、公司全担或用户全担。',
+    example: '用户与公司按比例',
+    sensitive: false,
+    maxLength: 32,
+    required: true,
+  },
+  expenseRemark: {
+    name: 'expenseRemark',
+    label: '运营杂费备注',
+    description: '运营杂费备注；未填写时为空字符串。',
+    example: '12 月办公室宽带费用',
+    sensitive: true,
+    maxLength: 500,
+    required: false,
+  },
+  detailUrl: {
+    name: 'detailUrl',
+    label: '详情链接',
+    description: '财务侧运营杂费详情页地址；站内哈希路由，已包含记录 ID。',
+    example: 'https://dms.example.com/#/qs-finance/realtime-payments/operating-misc-expenses/5f0c2d8e-8d0f-4f0e-9a7a-0f1b2c3d4e5f',
+    sensitive: false,
+    maxLength: 512,
+    required: true,
+  },
   occurredAt: {
     name: 'occurredAt',
     label: '发生时间',
@@ -1559,6 +1616,11 @@ const NOTIFICATION_DOMAIN_VARIABLE_OVERRIDES: Readonly<Partial<Record<Notificati
       example: '客户想现场试机两台',
       sensitive: false,
       maxLength: 100,
+    }),
+    totalAmountCny: Object.freeze({
+      label: '结算金额',
+      description: '运营杂费整笔结算金额（人民币，两位小数）。',
+      example: '1,200.00',
     }),
   }),
 })

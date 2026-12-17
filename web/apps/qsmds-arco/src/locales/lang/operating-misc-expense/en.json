@@ -1,0 +1,133 @@
+{
+  "operatingMisc": {
+    "pageTitle": "Operating expenses",
+    "pageDescription": "Finance records operating expenses with a payment screenshot and posts them immediately according to the settlement mode mapped to each category. Company-full expenses are charged only to the company account.",
+    "financePageTitle": "Operating expenses",
+    "financePageDescription": "Record operating expenses with a payment screenshot and post immediately by settlement target amounts and each category's settlement mode. Posted records can only be voided with a full reversal.",
+    "searchPlaceholder": "Search expense no., remark, submitter or settlement target",
+    "loading": "Loading",
+    "category": {
+      "adAccountOpening": "Ad account opening",
+      "accountPageBmLine": "Personal account / Page / BM / LINE",
+      "unbanCertification": "Unban / unlock verification",
+      "repair": "Repair",
+      "rentProperty": "Rent / property",
+      "utilityAirconHeat": "Utilities / air-conditioning / heating",
+      "officeDrinkingWater": "Office drinking water",
+      "publicVpn": "Shared VPN",
+      "taiwanAccountTransfer": "Taiwan account transfer",
+      "machineViewingShared": "Machine viewing shared",
+      "other": "Other"
+    },
+    "mode": {
+      "userCompanyShare": "Shared by user share rate",
+      "companyFull": "Company full",
+      "userFull": "User full"
+    },
+    "status": {
+      "all": "All",
+      "posted": "Posted",
+      "voided": "Voided"
+    },
+    "field": {
+      "expenseNo": "Expense no.",
+      "category": "Category",
+      "settlementMode": "Settlement mode",
+      "totalAmountCny": "Total amount (CNY)",
+      "settlementObjects": "Settlement targets",
+      "settlementSummary": "Targets / amounts",
+      "paymentProof": "Payment proof",
+      "remark": "Remark",
+      "submittedBy": "Submitted by",
+      "submittedAt": "Submitted at",
+      "status": "Status",
+      "action": "Actions",
+      "fundBatchNo": "Fund batch no.",
+      "allocationAmount": "Amount",
+      "companyFullHint": "Company full: no settlement targets; the whole amount is charged to the company account only.",
+      "selectUsers": "Settlement targets",
+      "selectUsersPlaceholder": "Search and select settlement targets",
+      "userShareRate": "Share rate",
+      "noFundAccount": "No fund account",
+      "noShareRate": "No share rate",
+      "voidReason": "Void reason",
+      "voidedAt": "Voided at",
+      "voidedBy": "Voided by",
+      "noValue": "—",
+      "required": "Required"
+    },
+    "action": {
+      "create": "New operating expense",
+      "view": "View",
+      "void": "Void",
+      "backToList": "Back to list",
+      "refresh": "Refresh",
+      "retry": "Retry",
+      "close": "Close",
+      "cancel": "Cancel",
+      "removeUser": "Remove target",
+      "splitEvenly": "Split evenly",
+      "splitEvenlyHint": "Split the total evenly across selected targets; the remainder goes to the last target",
+      "submitCreate": "Post expense",
+      "confirmVoid": "Void"
+    },
+    "create": {
+      "title": "New operating expense",
+      "description": "Saving posts immediately and debits the corresponding fund accounts. Verify settlement targets, amounts and payment proof first.",
+      "submitHint": "Posting is immediate; posted records can only be voided."
+    },
+    "detail": {
+      "title": "Operating expense detail",
+      "description": "Review settlement targets, fund batches, payment proof and void details.",
+      "titleText": "Operating expense detail",
+      "voidSection": "Void and reversal",
+      "voidConfirmTitle": "Void operating expense",
+      "voidConfirmDescription": "Voiding reverses all fund batches and notifies affected settlement targets. The record is retained.",
+      "voidReasonLabel": "Void reason",
+      "voidReasonPlaceholder": "Enter the void reason",
+      "voidDone": "Voided"
+    },
+    "upload": {
+      "action": "Upload payment proof",
+      "uploading": "Uploading…",
+      "uploaded": "Uploaded",
+      "replace": "Replace image",
+      "invalidType": "Only jpg, png or webp images are supported",
+      "hint": "Required. One image up to 10 MiB; cannot be replaced after posting."
+    },
+    "hint": {
+      "allocation": "Amounts are split into user and company accounts by each target's current fund account share rate. Targets without an account or share rate cannot be selected.",
+      "allocationBalance": "Allocated: {allocated}, difference: {difference}",
+      "allocationBalanced": "Allocated total matches the expense total",
+      "splitFailed": "The total is too small to split into positive amounts for every target; adjust the total or edit manually",
+      "noCandidates": "No selectable settlement targets. Open fund accounts and set share rates first.",
+      "companyFullHidden": "Company-full categories hide settlement targets and per-user amounts."
+    },
+    "toast": {
+      "created": "Operating expense posted",
+      "voided": "Operating expense voided and reversed"
+    },
+    "error": {
+      "noPermission": "No permission to view operating expenses",
+      "noCreatePermission": "No permission to record operating expenses",
+      "noVoidPermission": "No permission to void operating expenses",
+      "load": "Failed to load operating expenses",
+      "loadDetail": "Failed to load operating expense detail",
+      "loadOptions": "Failed to load operating expense options",
+      "create": "Failed to post operating expense",
+      "void": "Failed to void operating expense",
+      "invalidForm": "Check required fields, target amounts and payment proof",
+      "missingCategory": "Select a category",
+      "missingMode": "Select a settlement mode for Other",
+      "missingUsers": "Select at least one settlement target with an amount",
+      "missingTotal": "Enter a total amount greater than 0",
+      "missingProof": "Upload payment proof",
+      "unbalanced": "Target amounts must sum to the expense total",
+      "invalidAmount": "Amounts must be positive with at most two decimal places"
+    },
+    "empty": {
+      "all": "No operating expenses yet",
+      "allHint": "Click New operating expense to record the first expense"
+    }
+  }
+}
