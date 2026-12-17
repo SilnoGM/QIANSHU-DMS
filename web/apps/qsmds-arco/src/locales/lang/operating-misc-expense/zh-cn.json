@@ -40,6 +40,7 @@
       "remark": "备注",
       "submittedBy": "录入人",
       "submittedAt": "录入时间",
+      "submittedByAt": "录入人 / 录入时间",
       "status": "状态",
       "action": "操作",
       "fundBatchNo": "资金批次号",

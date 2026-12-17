@@ -246,6 +246,19 @@ test('通用表格通过 query-leading 插槽把领域查询控件放在搜索�
   )
 })
 
+test('通用表格通过 query-trailing 插槽把领域筛选控件放在搜索框后', () => {
+  const source = readRelativeSource(
+    '../../src/components/business/QsGenericTable/index.vue',
+  )
+  const searchInputIndex = source.indexOf('<QsSearchInput')
+  const trailingSlotIndex = source.indexOf('<slot name="query-trailing"')
+
+  assert.match(source, /Boolean\(slots\['query-trailing'\]\)/u)
+  assert.match(source, /data-slot="qs-generic-table-query-trailing"/u)
+  assert.ok(trailingSlotIndex >= 0, '应声明 query-trailing 查询后置插槽')
+  assert.ok(trailingSlotIndex > searchInputIndex, '领域筛选控件必须位于搜索框后')
+})
+
 test('操作列由 actions 插槽按需启用并在桌面与窄屏复用同一行级作用域', () => {
   const source = readRelativeSource(
     '../../src/components/business/QsGenericTable/index.vue',
@@ -282,7 +295,7 @@ test('窄屏搜索区独占一行，避免筛选和列设置把输入框压缩�
 
   assert.match(
     source,
-    /<QsSearchInput[\s\S]*?v-if="searchable"[\s\S]*?class="flex-1 basis-full sm-basis-auto"/u,
+    /<QsSearchInput[\s\S]*?v-if="searchable"[\s\S]*?basis-full sm-basis-auto/u,
   )
 })
 

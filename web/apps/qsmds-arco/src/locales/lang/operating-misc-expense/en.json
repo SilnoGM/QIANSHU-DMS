@@ -40,6 +40,7 @@
       "remark": "Remark",
       "submittedBy": "Submitted by",
       "submittedAt": "Submitted at",
+      "submittedByAt": "Submitted by / Submitted at",
       "status": "Status",
       "action": "Actions",
       "fundBatchNo": "Fund batch no.",

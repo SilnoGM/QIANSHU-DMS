@@ -78,8 +78,7 @@ const columns = computed<QsGenericTableColumn<OperatingMiscExpenseDto>[]>(() => 
   { id: 'settlementSummary', title: t('operatingMisc.field.settlementSummary'), minWidth: 220 },
   { id: 'paymentProof', title: t('operatingMisc.field.paymentProof'), minWidth: 104 },
   { id: 'remark', accessorFn: row => row.remark ?? '', title: t('operatingMisc.field.remark'), minWidth: 180 },
-  { id: 'submittedBy', accessorFn: row => row.submittedBy.name, title: t('operatingMisc.field.submittedBy'), minWidth: 170 },
-  { id: 'submittedAt', accessorKey: 'submittedAt', title: t('operatingMisc.field.submittedAt'), minWidth: 170 },
+  { id: 'submittedByAt', accessorFn: row => `${row.submittedBy.name} ${row.submittedAt}`, title: t('operatingMisc.field.submittedByAt'), minWidth: 185 },
   { id: 'status', accessorKey: 'status', title: t('operatingMisc.field.status'), minWidth: 104 },
 ])
 
@@ -248,22 +247,21 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="min-w-0">
-    <FaPageHeader :title="t('operatingMisc.financePageTitle')" :description="t('operatingMisc.financePageDescription')" />
+    <FaPageHeader :title="t('operatingMisc.financePageTitle')" :description="t('operatingMisc.financePageDescription')">
+      <FaButton v-if="canCreate" class="min-h-11 sm:min-h-9" @click="openCreate">
+        <FaIcon name="i-lucide:plus" aria-hidden="true" />
+        {{ t('operatingMisc.action.create') }}
+      </FaButton>
+    </FaPageHeader>
 
     <FaPageMain class="min-w-0">
-      <div class="mb-4 flex flex-wrap gap-3 items-center justify-between">
-        <QsStatusSwitchToolbar
-          v-model="status"
-          :items="toolbarItems"
-          :aria-label="t('operatingMisc.financePageTitle')"
-        />
-        <FaSelect
-          v-model="category"
-          :options="categoryFilterOptions"
-          :aria-label="t('operatingMisc.field.category')"
-          class="w-44"
-        />
-      </div>
+      <QsStatusSwitchToolbar
+        v-model="status"
+        :items="toolbarItems"
+        :aria-label="t('operatingMisc.financePageTitle')"
+        stretch
+        class="mb-4 w-full"
+      />
       <QsGenericTable
         v-model:page="page"
         v-model:page-size="pageSize"
@@ -273,8 +271,7 @@ onBeforeUnmount(() => {
         :total="total"
         :loading="loading"
         :error="loadError || undefined"
-        :addable="canCreate"
-        :add-label="t('operatingMisc.action.create')"
+        :addable="false"
         searchable
         :search-placeholder="t('operatingMisc.searchPlaceholder')"
         :page-size-options="[20, 50, 100]"
@@ -283,11 +280,19 @@ onBeforeUnmount(() => {
         :action-column="{ fixed: 'right', minWidth: 84, width: 84, title: t('operatingMisc.field.action') }"
         table-class="w-max min-w-full"
         :aria-label="t('operatingMisc.financePageTitle')"
-        @add="openCreate"
         @search="search"
         @pagination-change="load"
         @retry="load"
       >
+        <template #query-trailing>
+          <FaSelect
+            v-model="category"
+            :options="categoryFilterOptions"
+            :aria-label="t('operatingMisc.field.category')"
+            class="w-full sm:w-44"
+          />
+        </template>
+
         <template #cell-category="{ row }">
           {{ t(operatingMiscExpenseCategoryLabelKey(row.original.category)) }}
         </template>
@@ -318,16 +323,17 @@ onBeforeUnmount(() => {
           <span v-else class="text-muted-foreground">{{ t('operatingMisc.field.noValue') }}</span>
         </template>
 
-        <template #cell-submittedBy="{ row }">
-          <QsPersonDisplay
-            :display-name="row.original.submittedBy.name"
-            size="sm"
-            :avatar-url="row.original.submittedBy.avatarUrl"
-          />
-        </template>
-
-        <template #cell-submittedAt="{ row }">
-          <DateTimeDisplay :value="row.original.submittedAt" format="datetime" />
+        <template #cell-submittedByAt="{ row }">
+          <div class="flex flex-col gap-0.5">
+            <QsPersonDisplay
+              :display-name="row.original.submittedBy.name"
+              size="sm"
+              :avatar-url="row.original.submittedBy.avatarUrl"
+            />
+            <span class="qs-type-meta text-muted-foreground tabular-nums">
+              <DateTimeDisplay :value="row.original.submittedAt" format="datetime" />
+            </span>
+          </div>
         </template>
 
         <template #cell-status="{ row }">
