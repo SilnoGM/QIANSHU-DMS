@@ -28,6 +28,8 @@ function createFixture(scope: 'SELF' | 'ALL' = 'SELF') {
     purchaseOrder: { aggregate: jest.Mock; groupBy: jest.Mock }
     purchaseOrderLine: { groupBy: jest.Mock }
     purchaseOrderPayment: { aggregate: jest.Mock; findMany: jest.Mock }
+    purchaseOrderStatusHistory: { findMany: jest.Mock }
+    purchaseOrderPart: { findMany: jest.Mock }
     user: { findFirst: jest.Mock; findMany: jest.Mock }
     product: { findMany: jest.Mock }
   } = {
@@ -42,6 +44,12 @@ function createFixture(scope: 'SELF' | 'ALL' = 'SELF') {
     purchaseOrderPayment: {
       aggregate: jest.fn(),
       findMany: jest.fn(),
+    },
+    purchaseOrderStatusHistory: {
+      findMany: jest.fn().mockResolvedValue([]),
+    },
+    purchaseOrderPart: {
+      findMany: jest.fn().mockResolvedValue([]),
     },
     user: {
       findFirst: jest.fn(),
@@ -173,6 +181,38 @@ function mockOverviewDefaults(
       paymentType: 'BALANCE',
     },
   ])
+  prisma.purchaseOrderStatusHistory.findMany.mockResolvedValue([
+    {
+      purchaseOrderId: 'po-1',
+      dimension: 'FULFILLMENT',
+      toStatus: 'SHIPPED',
+      changedAt: new Date('2026-12-02T01:00:00.000Z'),
+      purchaseOrder: {
+        supplierValue: 'SUP_A',
+        orderDate: new Date('2026-12-01T00:00:00.000Z'),
+        orderStatus: 'COMPLETED',
+      },
+    },
+    {
+      purchaseOrderId: 'po-1',
+      dimension: 'ORDER',
+      toStatus: 'COMPLETED',
+      changedAt: new Date('2026-12-03T01:00:00.000Z'),
+      purchaseOrder: {
+        supplierValue: 'SUP_A',
+        orderDate: new Date('2026-12-01T00:00:00.000Z'),
+        orderStatus: 'COMPLETED',
+      },
+    },
+  ])
+  prisma.purchaseOrderPart.findMany.mockResolvedValue([
+    {
+      purchaseOrderId: 'po-1',
+      shippedAt: new Date('2026-12-01T02:00:00.000Z'),
+      warehouseReceivedAt: new Date('2026-12-02T02:00:00.000Z'),
+      purchaseOrder: { supplierValue: 'SUP_A' },
+    },
+  ])
   prisma.user.findMany.mockResolvedValue([
     { id: buyerUserId, displayName: '采购甲', status: 'ACTIVE' },
   ])
@@ -265,6 +305,30 @@ describe('PurchaseReportQueryService overview', () => {
         orderCount: 2,
       },
     ])
+    expect(result.supplierDeliveryMetrics).toEqual([
+      {
+        supplierValue: 'SUP_A',
+        supplierName: '供应商甲',
+        averageDays: '1.00',
+        sampleCount: 1,
+      },
+    ])
+    expect(result.supplierCompletionMetrics).toEqual([
+      {
+        supplierValue: 'SUP_A',
+        supplierName: '供应商甲',
+        averageDays: '2.00',
+        sampleCount: 1,
+      },
+    ])
+    expect(result.supplierTransitMetrics).toEqual([
+      {
+        supplierValue: 'SUP_A',
+        supplierName: '供应商甲',
+        averageDays: '1.00',
+        sampleCount: 1,
+      },
+    ])
     expect(result.fulfillmentStatusDistribution).toEqual([
       { status: 'PREPARING', purchaseAmount: '100.00', orderCount: 1 },
       { status: 'PARTIALLY_SHIPPED', purchaseAmount: '0.00', orderCount: 0 },
@@ -339,6 +403,236 @@ describe('PurchaseReportQueryService overview', () => {
         },
       },
     })
+
+    const statusHistoryCall = prisma.purchaseOrderStatusHistory.findMany.mock.calls[0] as [{
+      where: Record<string, unknown>
+    }]
+    expect(statusHistoryCall[0].where).toEqual({
+      purchaseOrder: {
+        is: {
+          orderStatus: { in: ['CONFIRMED', 'COMPLETED'] },
+          salesOrder: { is: { issuerUserId: ACTOR_ID } },
+          orderDate: {
+            gte: new Date('2026-12-01T00:00:00.000Z'),
+            lte: new Date('2026-12-02T00:00:00.000Z'),
+          },
+          supplierValue: { not: null },
+        },
+      },
+      OR: [
+        { dimension: 'FULFILLMENT', toStatus: 'SHIPPED' },
+        { dimension: 'ORDER', toStatus: 'COMPLETED' },
+      ],
+    })
+    const partCall = prisma.purchaseOrderPart.findMany.mock.calls[0] as [{
+      where: Record<string, unknown>
+    }]
+    expect(partCall[0].where).toEqual({
+      status: 'ACTIVE',
+      purchaseOrder: {
+        is: {
+          orderStatus: { in: ['CONFIRMED', 'COMPLETED'] },
+          salesOrder: { is: { issuerUserId: ACTOR_ID } },
+          orderDate: {
+            gte: new Date('2026-12-01T00:00:00.000Z'),
+            lte: new Date('2026-12-02T00:00:00.000Z'),
+          },
+          supplierValue: { not: null },
+        },
+      },
+    })
+  })
+
+  it('按最新完成事件与完整入仓货件计算字典供应商时长，忽略临时供应商与未入仓单', async () => {
+    const { service, prisma, dictionaryLookup } = createFixture('ALL')
+    mockOverviewDefaults(prisma, ACTOR_ID)
+    const orderA = {
+      supplierValue: 'SUP_A',
+      orderDate: new Date('2026-12-01T00:00:00.000Z'),
+      orderStatus: 'COMPLETED',
+    }
+    const orderB = {
+      supplierValue: 'SUP_B',
+      orderDate: new Date('2026-12-01T00:00:00.000Z'),
+      orderStatus: 'CONFIRMED',
+    }
+    prisma.purchaseOrder.groupBy.mockImplementation((args: { by?: string[] }) => {
+      if (args.by?.includes('supplierValue')) {
+        return Promise.resolve([
+          {
+            supplierValue: 'SUP_A',
+            customSupplierName: null,
+            _sum: { purchaseTotalAmount: decimal('200.00') },
+            _count: { _all: 2 },
+          },
+          {
+            supplierValue: 'SUP_B',
+            customSupplierName: null,
+            _sum: { purchaseTotalAmount: decimal('100.00') },
+            _count: { _all: 1 },
+          },
+          {
+            supplierValue: null,
+            customSupplierName: '临时供应商',
+            _sum: { purchaseTotalAmount: decimal('50.00') },
+            _count: { _all: 1 },
+          },
+        ])
+      }
+      return Promise.resolve([])
+    })
+    dictionaryLookup.resolveStoredValues.mockResolvedValue([
+      SUPPLIER_RESOLUTION,
+      {
+        ...SUPPLIER_RESOLUTION,
+        value: 'SUP_B',
+        label: '供应商乙',
+      },
+    ])
+    prisma.purchaseOrderStatusHistory.findMany.mockResolvedValue([
+      // po-a：采购日期 12-01，12-02 发货、12-03 完成 → 交货 1 天、完成 2 天。
+      {
+        purchaseOrderId: 'po-a',
+        dimension: 'FULFILLMENT',
+        toStatus: 'SHIPPED',
+        changedAt: new Date('2026-12-02T01:00:00.000Z'),
+        purchaseOrder: orderA,
+      },
+      {
+        purchaseOrderId: 'po-a',
+        dimension: 'ORDER',
+        toStatus: 'COMPLETED',
+        changedAt: new Date('2026-12-03T01:00:00.000Z'),
+        purchaseOrder: orderA,
+      },
+      // po-b：当前 COMPLETED，两次完成记录取最新（12-03）→ 完成 2 天。
+      {
+        purchaseOrderId: 'po-b',
+        dimension: 'FULFILLMENT',
+        toStatus: 'SHIPPED',
+        changedAt: new Date('2026-12-02T01:00:00.000Z'),
+        purchaseOrder: orderA,
+      },
+      {
+        purchaseOrderId: 'po-b',
+        dimension: 'ORDER',
+        toStatus: 'COMPLETED',
+        changedAt: new Date('2026-12-02T02:00:00.000Z'),
+        purchaseOrder: orderA,
+      },
+      {
+        purchaseOrderId: 'po-b',
+        dimension: 'ORDER',
+        toStatus: 'COMPLETED',
+        changedAt: new Date('2026-12-03T02:00:00.000Z'),
+        purchaseOrder: orderA,
+      },
+      // po-c：当前 CONFIRMED 但留有历史完成记录 → 不计完成；交货样本 2 天。
+      {
+        purchaseOrderId: 'po-c',
+        dimension: 'FULFILLMENT',
+        toStatus: 'SHIPPED',
+        changedAt: new Date('2026-12-03T01:00:00.000Z'),
+        purchaseOrder: orderB,
+      },
+      {
+        purchaseOrderId: 'po-c',
+        dimension: 'ORDER',
+        toStatus: 'COMPLETED',
+        changedAt: new Date('2026-12-04T01:00:00.000Z'),
+        purchaseOrder: orderB,
+      },
+      // 临时产品供应商（supplierValue 为空）不参与统计。
+      {
+        purchaseOrderId: 'po-custom',
+        dimension: 'ORDER',
+        toStatus: 'COMPLETED',
+        changedAt: new Date('2026-12-04T01:00:00.000Z'),
+        purchaseOrder: {
+          supplierValue: null,
+          orderDate: new Date('2026-12-01T00:00:00.000Z'),
+          orderStatus: 'COMPLETED',
+        },
+      },
+    ])
+    prisma.purchaseOrderPart.findMany.mockResolvedValue([
+      // po-a 多货件分别入仓：取最晚发货到最晚入仓，12-01 → 12-03 共 2 天。
+      {
+        purchaseOrderId: 'po-a',
+        shippedAt: new Date('2026-12-01T02:00:00.000Z'),
+        warehouseReceivedAt: new Date('2026-12-02T02:00:00.000Z'),
+        purchaseOrder: { supplierValue: 'SUP_A' },
+      },
+      {
+        purchaseOrderId: 'po-a',
+        shippedAt: new Date('2026-12-01T03:00:00.000Z'),
+        warehouseReceivedAt: new Date('2026-12-03T02:00:00.000Z'),
+        purchaseOrder: { supplierValue: 'SUP_A' },
+      },
+      // po-b 同日发货入仓 → 0 天。
+      {
+        purchaseOrderId: 'po-b',
+        shippedAt: new Date('2026-12-02T02:00:00.000Z'),
+        warehouseReceivedAt: new Date('2026-12-02T10:00:00.000Z'),
+        purchaseOrder: { supplierValue: 'SUP_A' },
+      },
+      // po-c 还有一个货件未入仓 → 整单不计物流时长。
+      {
+        purchaseOrderId: 'po-c',
+        shippedAt: new Date('2026-12-01T02:00:00.000Z'),
+        warehouseReceivedAt: new Date('2026-12-02T02:00:00.000Z'),
+        purchaseOrder: { supplierValue: 'SUP_B' },
+      },
+      {
+        purchaseOrderId: 'po-c',
+        shippedAt: new Date('2026-12-01T02:00:00.000Z'),
+        warehouseReceivedAt: null,
+        purchaseOrder: { supplierValue: 'SUP_B' },
+      },
+      {
+        purchaseOrderId: 'po-custom',
+        shippedAt: new Date('2026-12-01T02:00:00.000Z'),
+        warehouseReceivedAt: new Date('2026-12-02T02:00:00.000Z'),
+        purchaseOrder: { supplierValue: null },
+      },
+    ])
+
+    const result = await service.overview({
+      dateFrom: '2026-12-01',
+      dateTo: '2026-12-07',
+      granularity: 'day',
+    }, ACTOR_ID)
+
+    expect(result.supplierDeliveryMetrics).toEqual([
+      {
+        supplierValue: 'SUP_B',
+        supplierName: '供应商乙',
+        averageDays: '2.00',
+        sampleCount: 1,
+      },
+      {
+        supplierValue: 'SUP_A',
+        supplierName: '供应商甲',
+        averageDays: '1.00',
+        sampleCount: 2,
+      },
+    ])
+    expect(result.supplierCompletionMetrics).toEqual([
+      {
+        supplierValue: 'SUP_A',
+        supplierName: '供应商甲',
+        averageDays: '2.00',
+        sampleCount: 2,
+      },
+    ])
+    expect(result.supplierTransitMetrics).toEqual([
+      {
+        supplierValue: 'SUP_A',
+        supplierName: '供应商甲',
+        averageDays: '1.00',
+        sampleCount: 2,
+      },
+    ])
   })
 
   it('rejects self-scope requests that try to filter by buyer', async () => {

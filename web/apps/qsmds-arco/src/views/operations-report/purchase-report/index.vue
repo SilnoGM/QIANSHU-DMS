@@ -28,6 +28,7 @@ import {
   buildPurchaseOrderCountTrendOption,
   buildPurchaseReportQuery,
   buildPurchaseTypeSelectOptions,
+  buildSupplierDurationOption,
   defaultGranularityForPreset,
   formatPurchaseReportFull,
   PURCHASE_REPORT_DEFAULT_METRICS,
@@ -123,6 +124,12 @@ const fulfillmentDescription = computed(() =>
     : t('purchaseReport.charts.fulfillmentCountDescription', { scope: scopeLabel.value }))
 const paymentDescription = computed(() =>
   t('purchaseReport.charts.paymentDescription', { range: rangeLabel.value, scope: scopeLabel.value }))
+const supplierDeliveryDescription = computed(() =>
+  t('purchaseReport.charts.supplierDeliveryDescription', { range: rangeLabel.value, scope: scopeLabel.value }))
+const supplierCompletionDescription = computed(() =>
+  t('purchaseReport.charts.supplierCompletionDescription', { range: rangeLabel.value, scope: scopeLabel.value }))
+const supplierTransitDescription = computed(() =>
+  t('purchaseReport.charts.supplierTransitDescription', { range: rangeLabel.value, scope: scopeLabel.value }))
 
 const trendAmountAria = computed(() =>
   t('purchaseReport.charts.trendAmountAria', { range: rangeLabel.value }))
@@ -146,6 +153,12 @@ const fulfillmentAria = computed(() =>
     : t('purchaseReport.charts.fulfillmentCountAria'))
 const paymentAria = computed(() =>
   t('purchaseReport.charts.paymentAria', { range: rangeLabel.value }))
+const supplierDeliveryAria = computed(() =>
+  t('purchaseReport.charts.supplierDeliveryAria', { range: rangeLabel.value }))
+const supplierCompletionAria = computed(() =>
+  t('purchaseReport.charts.supplierCompletionAria', { range: rangeLabel.value }))
+const supplierTransitAria = computed(() =>
+  t('purchaseReport.charts.supplierTransitAria', { range: rangeLabel.value }))
 
 const trendPoints = computed(() => overview.value?.trend ?? [])
 const purchaseAmountTrendOption = computed(() =>
@@ -296,6 +309,19 @@ const fulfillmentOption = computed(() => buildHorizontalRankingOption({
 }))
 const fulfillmentEmpty = computed(() =>
   !loading.value && (overview.value?.kpis.orderCount ?? 0) === 0)
+
+const supplierDeliveryOption = computed(() =>
+  buildSupplierDurationOption(overview.value?.supplierDeliveryMetrics ?? []))
+const supplierDeliveryEmpty = computed(() =>
+  !loading.value && (overview.value?.supplierDeliveryMetrics.length ?? 0) === 0)
+const supplierCompletionOption = computed(() =>
+  buildSupplierDurationOption(overview.value?.supplierCompletionMetrics ?? []))
+const supplierCompletionEmpty = computed(() =>
+  !loading.value && (overview.value?.supplierCompletionMetrics.length ?? 0) === 0)
+const supplierTransitOption = computed(() =>
+  buildSupplierDurationOption(overview.value?.supplierTransitMetrics ?? []))
+const supplierTransitEmpty = computed(() =>
+  !loading.value && (overview.value?.supplierTransitMetrics.length ?? 0) === 0)
 
 const paymentPoints = computed(() => overview.value?.paymentTrend ?? [])
 const paymentOption = computed(() =>
@@ -614,6 +640,41 @@ onBeforeUnmount(() => {
               />
             </template>
           </PurchaseReportChartCard>
+
+          <div class="gap-3 grid grid-cols-1 min-w-0 xl:col-span-2 xl:grid-cols-3">
+            <PurchaseReportChartCard
+              icon="i-lucide:timer"
+              :title="t('purchaseReport.charts.supplierDeliveryTitle')"
+              :description="supplierDeliveryDescription"
+              :option="supplierDeliveryOption"
+              :loading="loading"
+              :empty="supplierDeliveryEmpty"
+              :aria-label="supplierDeliveryAria"
+              :empty-text="t('purchaseReport.charts.empty')"
+            />
+
+            <PurchaseReportChartCard
+              icon="i-lucide:calendar-check"
+              :title="t('purchaseReport.charts.supplierCompletionTitle')"
+              :description="supplierCompletionDescription"
+              :option="supplierCompletionOption"
+              :loading="loading"
+              :empty="supplierCompletionEmpty"
+              :aria-label="supplierCompletionAria"
+              :empty-text="t('purchaseReport.charts.empty')"
+            />
+
+            <PurchaseReportChartCard
+              icon="i-lucide:route"
+              :title="t('purchaseReport.charts.supplierTransitTitle')"
+              :description="supplierTransitDescription"
+              :option="supplierTransitOption"
+              :loading="loading"
+              :empty="supplierTransitEmpty"
+              :aria-label="supplierTransitAria"
+              :empty-text="t('purchaseReport.charts.empty')"
+            />
+          </div>
 
           <PurchaseReportChartCard
             class="xl:col-span-2"

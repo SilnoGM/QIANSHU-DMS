@@ -176646,6 +176646,33 @@
           "orderCount"
         ]
       },
+      "PurchaseReportSupplierDurationItemDto": {
+        "type": "object",
+        "properties": {
+          "supplierValue": {
+            "type": "string",
+            "description": "供应商字典 raw value。"
+          },
+          "supplierName": {
+            "type": "string"
+          },
+          "averageDays": {
+            "type": "string",
+            "description": "平均天数（Asia/Shanghai 自然日差），保留两位小数。"
+          },
+          "sampleCount": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "参与平均的有效采购单数。"
+          }
+        },
+        "required": [
+          "supplierValue",
+          "supplierName",
+          "averageDays",
+          "sampleCount"
+        ]
+      },
       "PurchaseReportProductRankingItemDto": {
         "type": "object",
         "properties": {
@@ -176791,6 +176818,27 @@
               "$ref": "#/components/schemas/PurchaseReportSupplierRankingItemDto"
             }
           },
+          "supplierDeliveryMetrics": {
+            "description": "供应商平均交货时间：按采购日期到全部有效货件已发货的自然日差，仅统计供应商字典供应商。",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PurchaseReportSupplierDurationItemDto"
+            }
+          },
+          "supplierCompletionMetrics": {
+            "description": "采购单平均完成时间：按采购日期到最近一次已完成的自然日差，仅统计当前已完成且属于供应商字典的采购单。",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PurchaseReportSupplierDurationItemDto"
+            }
+          },
+          "supplierTransitMetrics": {
+            "description": "物流平均运输时长：全部有效货件已发货到全部已入仓的自然日差，仅统计供应商字典供应商。",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PurchaseReportSupplierDurationItemDto"
+            }
+          },
           "productRanking": {
             "description": "按采购额与按采购量各自 Top 10 的并集；前端按所选口径排序截取 Top 10。",
             "type": "array",
@@ -176823,6 +176871,9 @@
           "kpis",
           "trend",
           "supplierRanking",
+          "supplierDeliveryMetrics",
+          "supplierCompletionMetrics",
+          "supplierTransitMetrics",
           "productRanking",
           "buyerRanking",
           "fulfillmentStatusDistribution",

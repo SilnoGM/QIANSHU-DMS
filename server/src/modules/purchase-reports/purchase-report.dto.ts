@@ -136,6 +136,20 @@ export class PurchaseReportSupplierRankingItemDto {
   readonly orderCount!: number
 }
 
+export class PurchaseReportSupplierDurationItemDto {
+  @ApiProperty({ type: 'string', description: '供应商字典 raw value。' })
+  readonly supplierValue!: string
+
+  @ApiProperty({ type: 'string' })
+  readonly supplierName!: string
+
+  @ApiProperty({ type: 'string', description: '平均天数（Asia/Shanghai 自然日差），保留两位小数。' })
+  readonly averageDays!: string
+
+  @ApiProperty({ type: 'integer', minimum: 1, description: '参与平均的有效采购单数。' })
+  readonly sampleCount!: number
+}
+
 export class PurchaseReportProductRankingItemDto {
   @ApiProperty({ type: 'string', format: 'uuid', nullable: true, description: '目录产品 ID；自定义行或未关联产品时为 null。' })
   readonly productId!: string | null
@@ -210,6 +224,15 @@ export class PurchaseReportOverviewDto {
 
   @ApiProperty({ type: () => [PurchaseReportSupplierRankingItemDto], description: '按采购额与按单量各自 Top 10 的并集；前端按所选口径排序截取 Top 10。' })
   readonly supplierRanking!: PurchaseReportSupplierRankingItemDto[]
+
+  @ApiProperty({ type: () => [PurchaseReportSupplierDurationItemDto], description: '供应商平均交货时间：按采购日期到全部有效货件已发货的自然日差，仅统计供应商字典供应商。' })
+  readonly supplierDeliveryMetrics!: PurchaseReportSupplierDurationItemDto[]
+
+  @ApiProperty({ type: () => [PurchaseReportSupplierDurationItemDto], description: '采购单平均完成时间：按采购日期到最近一次已完成的自然日差，仅统计当前已完成且属于供应商字典的采购单。' })
+  readonly supplierCompletionMetrics!: PurchaseReportSupplierDurationItemDto[]
+
+  @ApiProperty({ type: () => [PurchaseReportSupplierDurationItemDto], description: '物流平均运输时长：全部有效货件已发货到全部已入仓的自然日差，仅统计供应商字典供应商。' })
+  readonly supplierTransitMetrics!: PurchaseReportSupplierDurationItemDto[]
 
   @ApiProperty({ type: () => [PurchaseReportProductRankingItemDto], description: '按采购额与按采购量各自 Top 10 的并集；前端按所选口径排序截取 Top 10。' })
   readonly productRanking!: PurchaseReportProductRankingItemDto[]

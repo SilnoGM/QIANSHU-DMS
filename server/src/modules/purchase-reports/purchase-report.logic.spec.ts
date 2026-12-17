@@ -5,8 +5,10 @@ import {
   buildPaymentTrendPoints,
   buildProductRanking,
   buildPurchaseTrendPoints,
+  buildSupplierDurationMetrics,
   buildSupplierRanking,
   enumeratePurchaseReportBuckets,
+  shanghaiCalendarDaysBetween,
   PURCHASE_REPORT_EFFECTIVE_STATUSES,
   PURCHASE_REPORT_FULFILLMENT_STATUSES,
   resolvePurchaseReportDateRange,
@@ -308,5 +310,89 @@ describe('purchase report aggregation helpers', () => {
       purchaseAmount: '0.00',
       orderCount: 0,
     })
+  })
+})
+
+describe('purchase report supplier duration helpers', () => {
+  it('计算 Asia/Shanghai 自然日差，同日为 0 天、上海零点跨日加 1 天', () => {
+    // 上海 2026-12-01 00:00 对应 UTC 2026-11-30 16:00。
+    const orderDate = new Date('2026-12-01T00:00:00.000Z')
+    expect(shanghaiCalendarDaysBetween(orderDate, new Date('2026-12-01T15:59:59.000Z'))).toBe(0)
+    expect(shanghaiCalendarDaysBetween(orderDate, new Date('2026-12-01T16:00:00.000Z'))).toBe(1)
+    expect(shanghaiCalendarDaysBetween(
+      new Date('2026-12-01T05:00:00.000Z'),
+      new Date('2026-12-03T02:00:00.000Z'),
+    )).toBe(2)
+  })
+
+  it('按供应商汇总平均天数并按耗时降序返回样本数', () => {
+    const metrics = buildSupplierDurationMetrics([
+      {
+        supplierValue: 'SUP_A',
+        supplierName: '供应商甲',
+        startAt: new Date('2026-12-01T00:00:00.000Z'),
+        endAt: new Date('2026-12-03T01:00:00.000Z'),
+      },
+      {
+        supplierValue: 'SUP_A',
+        supplierName: '供应商甲',
+        startAt: new Date('2026-12-02T00:00:00.000Z'),
+        endAt: new Date('2026-12-02T10:00:00.000Z'),
+      },
+      {
+        supplierValue: 'SUP_B',
+        supplierName: '供应商乙',
+        startAt: new Date('2026-12-01T00:00:00.000Z'),
+        endAt: new Date('2026-12-04T01:00:00.000Z'),
+      },
+      // 结束时间早于开始时间的异常样本不参与平均。
+      {
+        supplierValue: 'SUP_A',
+        supplierName: '供应商甲',
+        startAt: new Date('2026-12-05T00:00:00.000Z'),
+        endAt: new Date('2026-12-01T00:00:00.000Z'),
+      },
+    ])
+
+    expect(metrics).toEqual([
+      {
+        supplierValue: 'SUP_B',
+        supplierName: '供应商乙',
+        averageDays: '3.00',
+        sampleCount: 1,
+      },
+      {
+        supplierValue: 'SUP_A',
+        supplierName: '供应商甲',
+        averageDays: '1.00',
+        sampleCount: 2,
+      },
+    ])
+  })
+
+  it('无有效样本时返回空数组，同均值按名称稳定排序', () => {
+    expect(buildSupplierDurationMetrics([])).toEqual([])
+    expect(buildSupplierDurationMetrics([{
+      supplierValue: 'SUP_A',
+      supplierName: '供应商甲',
+      startAt: new Date('2026-12-01T00:00:00.000Z'),
+      endAt: new Date('2026-11-30T15:00:00.000Z'),
+    }])).toEqual([])
+
+    const metrics = buildSupplierDurationMetrics([
+      {
+        supplierValue: 'SUP_B',
+        supplierName: '乙供应商',
+        startAt: new Date('2026-12-01T00:00:00.000Z'),
+        endAt: new Date('2026-12-02T00:00:00.000Z'),
+      },
+      {
+        supplierValue: 'SUP_A',
+        supplierName: '甲供应商',
+        startAt: new Date('2026-12-01T00:00:00.000Z'),
+        endAt: new Date('2026-12-02T15:00:00.000Z'),
+      },
+    ])
+    expect(metrics.map(item => item.supplierValue)).toEqual(['SUP_B', 'SUP_A'])
   })
 })
