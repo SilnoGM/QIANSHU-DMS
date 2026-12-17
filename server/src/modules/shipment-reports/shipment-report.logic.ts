@@ -168,6 +168,14 @@ export interface ShipmentReportContainerVolumePoint {
   readonly chargeableVolumeCai: string | null
 }
 
+export interface ShipmentReportContainerVolumeSummary {
+  readonly containerBatchCount: number
+  readonly packageCount: number
+  readonly grossWeightKg: string | null
+  readonly volumeCai: string | null
+  readonly chargeableVolumeCai: string | null
+}
+
 export interface ShipmentReportStorageFact {
   readonly id: string
   readonly status: ShipmentStorageStatus
@@ -629,6 +637,48 @@ export function buildShipmentReportIssuerRanking(
     compareCount,
     limit,
   )
+}
+
+export function buildShipmentReportContainerVolumeSummary(
+  facts: readonly ShipmentReportContainerVolumeFact[],
+): ShipmentReportContainerVolumeSummary {
+  const batchIds = new Set<string>()
+  let packageCount = 0
+  let grossWeight = new Prisma.Decimal(0)
+  let grossWeightMissing = false
+  let volumeCai = new Prisma.Decimal(0)
+  let volumeCaiMissing = false
+  let chargeableVolumeCai = new Prisma.Decimal(0)
+  let chargeableVolumeMissing = false
+  for (const fact of facts) {
+    batchIds.add(fact.containerBatchId)
+    packageCount += fact.packageCount
+    if (fact.grossWeightKg === null) {
+      grossWeightMissing = true
+    }
+    else {
+      grossWeight = grossWeight.plus(fact.grossWeightKg)
+    }
+    if (fact.volumeCai === null) {
+      volumeCaiMissing = true
+    }
+    else {
+      volumeCai = volumeCai.plus(fact.volumeCai)
+    }
+    if (fact.chargeableVolumeCai === null) {
+      chargeableVolumeMissing = true
+    }
+    else {
+      chargeableVolumeCai = chargeableVolumeCai.plus(fact.chargeableVolumeCai)
+    }
+  }
+  return {
+    containerBatchCount: batchIds.size,
+    packageCount,
+    grossWeightKg: grossWeightMissing ? null : grossWeight.toFixed(2),
+    volumeCai: volumeCaiMissing ? null : volumeCai.toFixed(2),
+    chargeableVolumeCai: chargeableVolumeMissing ? null : chargeableVolumeCai.toFixed(2),
+  }
 }
 
 export function buildShipmentReportContainerVolumeTrendPoints(

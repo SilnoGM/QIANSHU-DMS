@@ -104,10 +104,18 @@
       "containerAria": "海運裝櫃量趨勢，{range}",
       "containerScopeAll": "整櫃計量",
       "containerScopeOwn": "涉及櫃次，僅按本人/該運營明細計量",
+      "containerSummary": {
+        "containerBatchCount": "貨櫃數量",
+        "packageCount": "總包裝件數",
+        "grossWeightKg": "總毛重",
+        "volumeCai": "裝櫃材積",
+        "chargeableVolumeCai": "計費材積"
+      },
       "containerMetric": {
-        "containerBatchCount": "櫃次",
+        "containerBatchCount": "貨櫃數量",
         "packageCount": "包裝件數",
         "grossWeightKg": "毛重",
+        "volumeCai": "裝櫃材積",
         "chargeableVolumeCai": "計費材積"
       },
       "storageTitle": "寄倉概況",

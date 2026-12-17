@@ -17,6 +17,8 @@ test('货件仓运报表页面通过 QsChart 接入图表、按任一权限加�
   assert.match(source, /canSelectIssuer/u)
   assert.match(source, /buildShipmentFlowTrendOption/u)
   assert.match(source, /buildContainerVolumeTrendOption/u)
+  assert.match(source, /containerVolumeSummary/u)
+  assert.match(source, /formatContainerMetricValue/u)
   assert.match(source, /buildTimelinessTrendOption/u)
   assert.match(source, /buildStorageTrendOption/u)
   assert.match(source, /buildHorizontalRankingOption/u)

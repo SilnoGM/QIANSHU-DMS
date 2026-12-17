@@ -331,6 +331,13 @@ describe('ShipmentReportQueryService overview', () => {
       volumeCai: '1.00',
       chargeableVolumeCai: '2.00',
     })
+    expect(result.containerVolumeSummary).toEqual({
+      containerBatchCount: 1,
+      packageCount: 2,
+      grossWeightKg: '10.00',
+      volumeCai: '1.00',
+      chargeableVolumeCai: '2.00',
+    })
     expect(result.containerVolumeTrend[1]).toMatchObject({
       bucketStart: '2026-12-02',
       containerBatchCount: 0,
@@ -453,6 +460,10 @@ describe('ShipmentReportQueryService overview', () => {
       containerBatchCount: 1,
       packageCount: 3,
     })
+    expect(result.containerVolumeSummary).toMatchObject({
+      containerBatchCount: 1,
+      packageCount: 3,
+    })
     expect(result.storageOverview.totalShipmentCount).toBe(1)
 
     expect(prisma.user.findFirst).toHaveBeenCalledWith({
@@ -534,6 +545,10 @@ describe('ShipmentReportQueryService overview', () => {
       select: { id: true },
     })
     expect(result.containerVolumeTrend[0]).toMatchObject({
+      containerBatchCount: 1,
+      packageCount: 2,
+    })
+    expect(result.containerVolumeSummary).toMatchObject({
       containerBatchCount: 1,
       packageCount: 2,
     })

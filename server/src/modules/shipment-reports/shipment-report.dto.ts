@@ -247,6 +247,23 @@ export class ShipmentReportContainerVolumeTrendPointDto {
   readonly chargeableVolumeCai!: string | null
 }
 
+export class ShipmentReportContainerVolumeSummaryDto {
+  @ApiProperty({ type: 'integer', minimum: 0, description: '区间内至少含一条纳入明细的货柜数量（柜次去重）。' })
+  readonly containerBatchCount!: number
+
+  @ApiProperty({ type: 'integer', minimum: 0, description: '总包装件数（package_count 合计）。' })
+  readonly packageCount!: number
+
+  @ApiProperty({ type: 'string', nullable: true, description: '总毛重 kg；任一纳入明细缺值时为 null。前端按吨展示。' })
+  readonly grossWeightKg!: string | null
+
+  @ApiProperty({ type: 'string', nullable: true, description: '装柜材积（volume_cai 合计）；任一纳入明细缺值时为 null。' })
+  readonly volumeCai!: string | null
+
+  @ApiProperty({ type: 'string', nullable: true, description: '计费材积（chargeable_volume_cai 合计）；任一纳入明细缺值时为 null。' })
+  readonly chargeableVolumeCai!: string | null
+}
+
 export class ShipmentReportStorageOverviewItemDto {
   @ApiProperty({ enum: ShipmentStorageLocationScope })
   readonly locationScope!: ShipmentStorageLocationScope
@@ -372,6 +389,12 @@ export class ShipmentReportOverviewDto {
 
   @ApiProperty({ type: () => [ShipmentReportContainerVolumeTrendPointDto] })
   readonly containerVolumeTrend!: ShipmentReportContainerVolumeTrendPointDto[]
+
+  @ApiProperty({
+    type: () => ShipmentReportContainerVolumeSummaryDto,
+    description: '区间内海运装柜量合计（按纳入明细汇总，缺值指标返回 null）。',
+  })
+  readonly containerVolumeSummary!: ShipmentReportContainerVolumeSummaryDto
 
   @ApiProperty({ type: () => ShipmentReportStorageOverviewDto })
   readonly storageOverview!: ShipmentReportStorageOverviewDto

@@ -104,11 +104,19 @@
       "containerAria": "Sea container loading volume trend, {range}",
       "containerScopeAll": "full-container measurement",
       "containerScopeOwn": "containers involved, own line items only",
+      "containerSummary": {
+        "containerBatchCount": "Containers",
+        "packageCount": "Total packages",
+        "grossWeightKg": "Total gross weight",
+        "volumeCai": "Container volume (cai)",
+        "chargeableVolumeCai": "Chargeable volume (cai)"
+      },
       "containerMetric": {
         "containerBatchCount": "Containers",
         "packageCount": "Packages",
         "grossWeightKg": "Gross weight",
-        "chargeableVolumeCai": "Chargeable volume"
+        "volumeCai": "Container volume (cai)",
+        "chargeableVolumeCai": "Chargeable volume (cai)"
       },
       "storageTitle": "Storage overview",
       "storageDescription": "Current snapshot · unaffected by date range · {scope} · attributed to original issuer",

@@ -1,5 +1,6 @@
 import {
   buildShipmentReportChannelDistribution,
+  buildShipmentReportContainerVolumeSummary,
   buildShipmentReportContainerVolumeTrendPoints,
   buildShipmentReportIssuerRanking,
   buildShipmentReportKpis,
@@ -446,6 +447,45 @@ describe('shipment report KPIs and distributions', () => {
       { userId: 'u1', displayName: '运营甲', shipmentCount: 2, quantity: 3 },
       { userId: 'u2', displayName: '未知用户', shipmentCount: 1, quantity: 5 },
     ])
+  })
+
+  it('summarizes container volume totals with null propagation and zero empty results', () => {
+    expect(buildShipmentReportContainerVolumeSummary([])).toEqual({
+      containerBatchCount: 0,
+      packageCount: 0,
+      grossWeightKg: '0.00',
+      volumeCai: '0.00',
+      chargeableVolumeCai: '0.00',
+    })
+    expect(buildShipmentReportContainerVolumeSummary([
+      containerFact({
+        containerBatchId: 'b1',
+        packageCount: 2,
+        grossWeightKg: '10.50',
+        volumeCai: '1.20',
+        chargeableVolumeCai: '1.50',
+      }),
+      containerFact({
+        containerBatchId: 'b1',
+        packageCount: 3,
+        grossWeightKg: '20.25',
+        volumeCai: '2.30',
+        chargeableVolumeCai: '2.50',
+      }),
+      containerFact({
+        containerBatchId: 'b2',
+        packageCount: 1,
+        grossWeightKg: null,
+        volumeCai: '1.00',
+        chargeableVolumeCai: null,
+      }),
+    ])).toEqual({
+      containerBatchCount: 2,
+      packageCount: 6,
+      grossWeightKg: null,
+      volumeCai: '4.50',
+      chargeableVolumeCai: null,
+    })
   })
 
   it('sums container volume by loading date with null propagation when a metric is missing', () => {

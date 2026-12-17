@@ -18,6 +18,7 @@ export type ShipmentReportContainerMetric
   = | 'containerBatchCount'
     | 'packageCount'
     | 'grossWeightKg'
+    | 'volumeCai'
     | 'chargeableVolumeCai'
 export type ShipmentReportTimelinessMetric = 'avg' | 'p50' | 'p90'
 export type ShipmentReportStage
@@ -37,6 +38,7 @@ export const SHIPMENT_REPORT_CONTAINER_METRICS = [
   'containerBatchCount',
   'packageCount',
   'grossWeightKg',
+  'volumeCai',
   'chargeableVolumeCai',
 ] as const satisfies readonly ShipmentReportContainerMetric[]
 export const SHIPMENT_REPORT_TIMELINESS_METRICS = [
@@ -264,11 +266,13 @@ export function formatContainerMetricValue(
   if (metric === 'packageCount') {
     return `${value.toLocaleString('zh-CN')} 件`
   }
-  const formatted = value.toLocaleString('zh-CN', {
+  // 毛重接口保持 kg 原始合计，页面统一按吨展示并保留两位小数。
+  const displayValue = metric === 'grossWeightKg' ? value / 1000 : value
+  const formatted = displayValue.toLocaleString('zh-CN', {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   })
-  return metric === 'grossWeightKg' ? `${formatted} kg` : `${formatted} 材`
+  return metric === 'grossWeightKg' ? `${formatted} 吨` : `${formatted} 材`
 }
 
 function formatAxisCompact(value: number): string {
@@ -444,9 +448,10 @@ export function buildHorizontalRankingOption(
 }
 
 const CONTAINER_METRIC_DEFINITIONS = [
-  { key: 'containerBatchCount', label: '柜次数', metric: 'containerBatchCount' },
+  { key: 'containerBatchCount', label: '货柜数量', metric: 'containerBatchCount' },
   { key: 'packageCount', label: '包装件数', metric: 'packageCount' },
   { key: 'grossWeightKg', label: '毛重', metric: 'grossWeightKg' },
+  { key: 'volumeCai', label: '装柜材积', metric: 'volumeCai' },
   { key: 'chargeableVolumeCai', label: '计费材积', metric: 'chargeableVolumeCai' },
 ] as const satisfies readonly {
   key: keyof ShipmentReportContainerVolumePoint
@@ -478,7 +483,13 @@ export function buildContainerVolumeTrendOption(
 ): QsChartOption {
   const field = containerMetricField(metric)
   const isCount = metric === 'containerBatchCount' || metric === 'packageCount'
-  const data = points.map(point => containerMetricNumber(point[field]))
+  const data = points.map((point) => {
+    const value = containerMetricNumber(point[field])
+    if (value === null) {
+      return null
+    }
+    return metric === 'grossWeightKg' ? value / 1000 : value
+  })
   const series = isCount
     ? {
         name: containerMetricLabel(metric),

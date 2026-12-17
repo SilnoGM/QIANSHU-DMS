@@ -11,6 +11,7 @@ import { purchaseOrderPartScopeWhere } from '../purchase-orders/purchase-order-a
 import { readShipmentStorageAllocations } from '../shipment-storage/shipment-storage-allocation'
 import {
   buildShipmentReportChannelDistribution,
+  buildShipmentReportContainerVolumeSummary,
   buildShipmentReportContainerVolumeTrendPoints,
   buildShipmentReportIssuerRanking,
   buildShipmentReportKpis,
@@ -32,6 +33,7 @@ import {
   type ShipmentReportChannel,
   type ShipmentReportContainerVolumeFact,
   type ShipmentReportContainerVolumePoint,
+  type ShipmentReportContainerVolumeSummary,
   type ShipmentReportGranularity,
   type ShipmentReportIssuerRankingItem,
   type ShipmentReportKpis,
@@ -87,6 +89,7 @@ export interface ShipmentReportOverview {
   readonly channelDistribution: readonly ShipmentReportChannelDistributionItem[]
   readonly issuerRanking: readonly ShipmentReportIssuerRankingItem[]
   readonly containerVolumeTrend: readonly ShipmentReportContainerVolumePoint[]
+  readonly containerVolumeSummary: ShipmentReportContainerVolumeSummary
   readonly storageOverview: ShipmentReportStorageOverview & { readonly asOf: string }
   readonly storageTrend: readonly ShipmentReportStorageTrendPoint[]
   readonly timelinessTrend: readonly ShipmentReportTimelinessPoint[]
@@ -466,6 +469,7 @@ export class ShipmentReportQueryService {
         containerFacts,
         granularity,
       ),
+      containerVolumeSummary: buildShipmentReportContainerVolumeSummary(containerFacts),
       storageOverview: {
         asOf: new Date().toISOString(),
         ...storageOverview,

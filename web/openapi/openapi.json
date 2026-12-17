@@ -177330,6 +177330,43 @@
           "chargeableVolumeCai"
         ]
       },
+      "ShipmentReportContainerVolumeSummaryDto": {
+        "type": "object",
+        "properties": {
+          "containerBatchCount": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "区间内至少含一条纳入明细的货柜数量（柜次去重）。"
+          },
+          "packageCount": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "总包装件数（package_count 合计）。"
+          },
+          "grossWeightKg": {
+            "type": "string",
+            "nullable": true,
+            "description": "总毛重 kg；任一纳入明细缺值时为 null。前端按吨展示。"
+          },
+          "volumeCai": {
+            "type": "string",
+            "nullable": true,
+            "description": "装柜材积（volume_cai 合计）；任一纳入明细缺值时为 null。"
+          },
+          "chargeableVolumeCai": {
+            "type": "string",
+            "nullable": true,
+            "description": "计费材积（chargeable_volume_cai 合计）；任一纳入明细缺值时为 null。"
+          }
+        },
+        "required": [
+          "containerBatchCount",
+          "packageCount",
+          "grossWeightKg",
+          "volumeCai",
+          "chargeableVolumeCai"
+        ]
+      },
       "ShipmentReportStorageOverviewItemDto": {
         "type": "object",
         "properties": {
@@ -177563,6 +177600,14 @@
               "$ref": "#/components/schemas/ShipmentReportContainerVolumeTrendPointDto"
             }
           },
+          "containerVolumeSummary": {
+            "description": "区间内海运装柜量合计（按纳入明细汇总，缺值指标返回 null）。",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ShipmentReportContainerVolumeSummaryDto"
+              }
+            ]
+          },
           "storageOverview": {
             "$ref": "#/components/schemas/ShipmentReportStorageOverviewDto"
           },
@@ -177588,6 +177633,7 @@
           "channelDistribution",
           "issuerRanking",
           "containerVolumeTrend",
+          "containerVolumeSummary",
           "storageOverview",
           "storageTrend",
           "timelinessTrend"

@@ -68,7 +68,7 @@ const containerPoints = [
     bucketEnd: '2026-12-02',
     containerBatchCount: 1,
     packageCount: 4,
-    grossWeightKg: '5.00',
+    grossWeightKg: '5000.00',
     volumeCai: null,
     chargeableVolumeCai: '3.00',
   },
@@ -186,7 +186,9 @@ test('计数、天数和比例格式化区分空值与零分母', () => {
   assert.equal(formatShipmentRate(0, 0), '—')
   assert.equal(formatContainerMetricValue('containerBatchCount', 2), '2 柜')
   assert.equal(formatContainerMetricValue('packageCount', 1382), '1,382 件')
-  assert.equal(formatContainerMetricValue('grossWeightKg', '593496.50'), '593,496.50 kg')
+  assert.equal(formatContainerMetricValue('grossWeightKg', '593496.50'), '593.50 吨')
+  assert.equal(formatContainerMetricValue('grossWeightKg', '28748.00'), '28.75 吨')
+  assert.equal(formatContainerMetricValue('volumeCai', '3545.29'), '3,545.29 材')
   assert.equal(formatContainerMetricValue('chargeableVolumeCai', '68327.00'), '68,327.00 材')
   assert.equal(formatContainerMetricValue('grossWeightKg', null), '—')
 })
@@ -240,7 +242,7 @@ test('横向榜单输出标签、数值与完整 tooltip', () => {
   assert.equal(formatter({ dataIndex: 0 }), '华南仓<br/>货件数：2 票<br/>件数：6 件')
 })
 
-test('海运装柜量四项指标切换并在 tooltip 展示全部数值', () => {
+test('海运装柜量五项指标切换并在 tooltip 展示全部数值', () => {
   const defaultOption = buildContainerVolumeTrendOption(containerPoints, 'day', 'chargeableVolumeCai')
   const defaultSeries = defaultOption.series as Array<{ type: string, name: string, data: Array<number | null> }>
   assert.equal(defaultSeries[0]?.type, 'line')
@@ -249,20 +251,32 @@ test('海运装柜量四项指标切换并在 tooltip 展示全部数值', () =>
   const formatter = (defaultOption.tooltip as { formatter: (input: unknown) => string }).formatter
   const firstTooltip = formatter({ dataIndex: 0 })
   assert.match(firstTooltip, /2026-12-01/)
-  assert.match(firstTooltip, /柜次数：2 柜/)
+  assert.match(firstTooltip, /货柜数量：2 柜/)
   assert.match(firstTooltip, /包装件数：6 件/)
   assert.match(firstTooltip, /毛重：—/)
+  assert.match(firstTooltip, /装柜材积：4\.50 材/)
   assert.match(firstTooltip, /计费材积：5\.00 材/)
+  const secondTooltip = formatter({ dataIndex: 1 })
+  assert.match(secondTooltip, /毛重：5\.00 吨/)
+  assert.match(secondTooltip, /装柜材积：—/)
+  assert.match(secondTooltip, /计费材积：3\.00 材/)
 
   const batchOption = buildContainerVolumeTrendOption(containerPoints, 'day', 'containerBatchCount')
   const batchSeries = batchOption.series as Array<{ type: string, name: string, data: number[] }>
   assert.equal(batchSeries[0]?.type, 'bar')
-  assert.equal(batchSeries[0]?.name, '柜次数')
+  assert.equal(batchSeries[0]?.name, '货柜数量')
   assert.deepEqual(batchSeries[0]?.data, [2, 1])
 
   const weightOption = buildContainerVolumeTrendOption(containerPoints, 'day', 'grossWeightKg')
   const weightSeries = weightOption.series as Array<{ data: Array<number | null> }>
+  // 毛重折线按吨绘制。
   assert.deepEqual(weightSeries[0]?.data, [null, 5])
+
+  const volumeOption = buildContainerVolumeTrendOption(containerPoints, 'day', 'volumeCai')
+  const volumeSeries = volumeOption.series as Array<{ type: string, name: string, data: Array<number | null> }>
+  assert.equal(volumeSeries[0]?.type, 'line')
+  assert.equal(volumeSeries[0]?.name, '装柜材积')
+  assert.deepEqual(volumeSeries[0]?.data, [4.5, null])
 })
 
 test('阶段时效按平均/P50/P90 切换，tooltip 同时给出三者与样本量', () => {

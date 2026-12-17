@@ -31,6 +31,7 @@ import {
   buildStorageTrendOption,
   buildTimelinessTrendOption,
   defaultGranularityForPreset,
+  formatContainerMetricValue,
   formatShipmentCount,
   resolveIssuerFilterValue,
   resolvePresetRange,
@@ -94,6 +95,7 @@ const containerMetricOptions = computed(() => [
   { value: 'containerBatchCount', label: t('shipmentReport.charts.containerMetric.containerBatchCount') },
   { value: 'packageCount', label: t('shipmentReport.charts.containerMetric.packageCount') },
   { value: 'grossWeightKg', label: t('shipmentReport.charts.containerMetric.grossWeightKg') },
+  { value: 'volumeCai', label: t('shipmentReport.charts.containerMetric.volumeCai') },
   { value: 'chargeableVolumeCai', label: t('shipmentReport.charts.containerMetric.chargeableVolumeCai') },
 ])
 const timelinessMetricOptions = computed(() => [
@@ -276,6 +278,25 @@ const containerOption = computed(() =>
 const containerEmpty = computed(() =>
   !loading.value && containerPoints.value.every(point =>
     point.containerBatchCount === 0 && point.packageCount === 0))
+const containerSummaryItems = computed(() => {
+  const summary = overview.value?.containerVolumeSummary
+  const definitions = [
+    { key: 'containerBatchCount', metric: 'containerBatchCount' },
+    { key: 'packageCount', metric: 'packageCount' },
+    { key: 'grossWeightKg', metric: 'grossWeightKg' },
+    { key: 'volumeCai', metric: 'volumeCai' },
+    { key: 'chargeableVolumeCai', metric: 'chargeableVolumeCai' },
+  ] as const
+  return definitions.map((definition) => {
+    const raw = summary === undefined ? null : summary[definition.metric]
+    const value = raw === null ? '—' : formatContainerMetricValue(definition.metric, raw)
+    return {
+      key: definition.key,
+      label: t(`shipmentReport.charts.containerSummary.${definition.key}`),
+      value,
+    }
+  })
+})
 
 const storageItems = computed(() =>
   sortShipmentRankingByMetric(
@@ -347,6 +368,7 @@ function setContainerMetric(value: string): void {
     value === 'containerBatchCount'
     || value === 'packageCount'
     || value === 'grossWeightKg'
+    || value === 'volumeCai'
     || value === 'chargeableVolumeCai'
   ) {
     containerMetric.value = value
@@ -709,6 +731,21 @@ onBeforeUnmount(() => {
                 :options="containerMetricOptions"
                 @update:model-value="setContainerMetric"
               />
+            </div>
+            <div class="gap-2 grid grid-cols-2 min-w-0 sm:grid-cols-3 xl:grid-cols-5">
+              <div
+                v-for="item in containerSummaryItems"
+                :key="item.key"
+                class="p-2.5 border border-border/50 rounded-lg bg-muted/30 flex flex-col gap-1 min-w-0"
+              >
+                <span class="qs-type-compact-label truncate">{{ item.label }}</span>
+                <strong
+                  class="text-base leading-6 font-mono font-semibold truncate tabular-nums sm:text-lg"
+                  :title="item.value"
+                >
+                  {{ item.value }}
+                </strong>
+              </div>
             </div>
             <QsChart
               :option="containerOption"
