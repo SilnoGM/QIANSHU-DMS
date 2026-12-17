@@ -182,11 +182,11 @@ test('三个角色只看到自己工作台与运营报表，业务码本身不�
     ['财务', rolePermissions.finance_staff],
     ['采运', rolePermissions.purchasing_staff],
   ] as const) {
-    for (const path of ['/qs-operations-report/personal-home', '/qs-operations-report/sales-report', '/qs-operations-report/purchase-report']) {
+    for (const path of ['/qs-operations-report/personal-home', '/qs-operations-report/sales-report', '/qs-operations-report/purchase-report', '/qs-operations-report/shipment-report']) {
       assert.equal(canEnter(permissions, path), true, `${label}角色应能进入 ${path}`)
     }
   }
-  for (const path of ['/qs-operations-report/personal-home', '/qs-operations-report/sales-report', '/qs-operations-report/purchase-report']) {
+  for (const path of ['/qs-operations-report/personal-home', '/qs-operations-report/sales-report', '/qs-operations-report/purchase-report', '/qs-operations-report/shipment-report']) {
     assert.equal(canEnter(['sales-performance:read', 'sales-orders:read'], path), false)
   }
 

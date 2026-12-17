@@ -647,5 +647,13 @@
     "usages": [
       "千树运营报表 / 采购报表"
     ]
+  },
+  {
+    "name": "qs-shipment-report",
+    "label": "货件仓运报表",
+    "category": "工作台",
+    "usages": [
+      "千树运营报表 / 货件仓运报表"
+    ]
   }
 ]

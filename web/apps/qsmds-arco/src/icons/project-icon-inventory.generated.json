@@ -729,6 +729,15 @@
     "source": "brand"
   },
   {
+    "name": "qs-shipment-report",
+    "label": "货件仓运报表",
+    "category": "工作台",
+    "usages": [
+      "千树运营报表 / 货件仓运报表"
+    ],
+    "source": "brand"
+  },
+  {
     "name": "app-toolbar-collapse",
     "label": "app-toolbar-collapse",
     "category": "通用图标",
@@ -1243,6 +1252,7 @@
     "category": "通用图标",
     "source": "iconify",
     "usages": [
+      "apps/qsmds-arco/src/views/operations-report/shipment-report/index.vue",
       "apps/qsmds-arco/src/views/system/basic-data/numbering/numbering-rule-detail-drawer.vue",
       "apps/qsmds-arco/src/views/system/status/index.vue"
     ]
@@ -1609,7 +1619,8 @@
     "source": "iconify",
     "usages": [
       "apps/qsmds-arco/src/views/operations-report/purchase-report/components/PurchaseReportFilterBar.vue",
-      "apps/qsmds-arco/src/views/operations-report/sales-report/components/SalesReportFilterBar.vue"
+      "apps/qsmds-arco/src/views/operations-report/sales-report/components/SalesReportFilterBar.vue",
+      "apps/qsmds-arco/src/views/operations-report/shipment-report/components/ShipmentReportFilterBar.vue"
     ]
   },
   {
@@ -1629,7 +1640,8 @@
     "source": "iconify",
     "usages": [
       "apps/qsmds-arco/src/views/operations-report/purchase-report/index.vue",
-      "apps/qsmds-arco/src/views/operations-report/sales-report/index.vue"
+      "apps/qsmds-arco/src/views/operations-report/sales-report/index.vue",
+      "apps/qsmds-arco/src/views/operations-report/shipment-report/index.vue"
     ]
   },
   {
@@ -1827,6 +1839,7 @@
       "apps/qsmds-arco/src/views/operations-report/personal-home/components/HomeVersionsCard.vue",
       "apps/qsmds-arco/src/views/operations-report/purchase-report/index.vue",
       "apps/qsmds-arco/src/views/operations-report/sales-report/index.vue",
+      "apps/qsmds-arco/src/views/operations-report/shipment-report/index.vue",
       "apps/qsmds-arco/src/views/operations/goods-storage/index.vue",
       "apps/qsmds-arco/src/views/operations/network-ads/static-nodes/index.vue",
       "apps/qsmds-arco/src/views/operations/sales-orders/sales-order-records-modal.vue",
@@ -2167,6 +2180,7 @@
     "source": "iconify",
     "usages": [
       "apps/qsmds-arco/src/components/business/QsOceanContainerList/index.vue",
+      "apps/qsmds-arco/src/views/operations-report/shipment-report/index.vue",
       "apps/qsmds-arco/src/views/workbenches/containers/container-form-modal.vue",
       "apps/qsmds-arco/src/views/workbenches/containers/detail.vue"
     ]
@@ -2644,6 +2658,7 @@
       "apps/qsmds-arco/src/components/business/QsPurchaseOrderDrawer/index.vue",
       "apps/qsmds-arco/src/components/business/QsSalesOrderDrawer/index.vue",
       "apps/qsmds-arco/src/views/operations-report/personal-home/components/HomeVersionsCard.vue",
+      "apps/qsmds-arco/src/views/operations-report/shipment-report/index.vue",
       "apps/qsmds-arco/src/views/operations/purchase-orders/purchase-order-change-records.vue",
       "apps/qsmds-arco/src/views/operations/purchase-orders/purchase-order-records-modal.logic.ts",
       "apps/qsmds-arco/src/views/operations/sales-orders/index.vue",
@@ -2835,7 +2850,8 @@
     "source": "iconify",
     "usages": [
       "apps/qsmds-arco/src/views/operations-report/purchase-report/components/PurchaseReportFilterBar.vue",
-      "apps/qsmds-arco/src/views/operations-report/sales-report/components/SalesReportFilterBar.vue"
+      "apps/qsmds-arco/src/views/operations-report/sales-report/components/SalesReportFilterBar.vue",
+      "apps/qsmds-arco/src/views/operations-report/shipment-report/components/ShipmentReportFilterBar.vue"
     ]
   },
   {
@@ -3366,6 +3382,7 @@
       "apps/qsmds-arco/src/views/component_library/business/components/OceanContainerLineDrawer.vue",
       "apps/qsmds-arco/src/views/operations-report/purchase-report/index.vue",
       "apps/qsmds-arco/src/views/operations-report/sales-report/index.vue",
+      "apps/qsmds-arco/src/views/operations-report/shipment-report/components/ShipmentReportKpiCards.vue",
       "apps/qsmds-arco/src/views/operations/ocean-containers/ocean-container-line-drawer.vue",
       "apps/qsmds-arco/src/views/workbenches/containers/loading-item-form-drawer.vue",
       "apps/qsmds-arco/src/views/workbenches/packaging-payments/payment-page.vue",
@@ -3379,6 +3396,7 @@
     "source": "iconify",
     "usages": [
       "apps/qsmds-arco/src/views/component_library/business/part-configurator.vue",
+      "apps/qsmds-arco/src/views/operations-report/shipment-report/components/ShipmentReportKpiCards.vue",
       "apps/qsmds-arco/src/views/operations/sales-orders/sales-order-list-view.logic.ts",
       "apps/qsmds-arco/src/views/operations/sales-orders/sales-order-records-modal.vue",
       "apps/qsmds-arco/src/views/workbenches/shipments/index.vue"
@@ -3954,6 +3972,7 @@
       "apps/qsmds-arco/src/views/component_library/business/dictionary-select.vue",
       "apps/qsmds-arco/src/views/operations-report/purchase-report/index.vue",
       "apps/qsmds-arco/src/views/operations-report/sales-report/index.vue",
+      "apps/qsmds-arco/src/views/operations-report/shipment-report/index.vue",
       "apps/qsmds-arco/src/views/operations/network-ads/leopard-ad-accounts/index.vue",
       "apps/qsmds-arco/src/views/operations/network-ads/static-nodes/index.vue",
       "apps/qsmds-arco/src/views/operations/ocean-containers/all.vue",
@@ -4059,6 +4078,7 @@
     "category": "通用图标",
     "source": "iconify",
     "usages": [
+      "apps/qsmds-arco/src/views/operations-report/shipment-report/index.vue",
       "apps/qsmds-arco/src/views/workbenches/slh-reconciliation/detail.logic.ts",
       "apps/qsmds-arco/src/views/workbenches/slh-reconciliation/exception-modal.vue"
     ]
@@ -4115,6 +4135,7 @@
       "apps/qsmds-arco/src/views/admin/fund-account-management/list/index.vue",
       "apps/qsmds-arco/src/views/operations-report/purchase-report/components/PurchaseReportFilterBar.vue",
       "apps/qsmds-arco/src/views/operations-report/sales-report/components/SalesReportFilterBar.vue",
+      "apps/qsmds-arco/src/views/operations-report/shipment-report/components/ShipmentReportFilterBar.vue",
       "apps/qsmds-arco/src/views/operations/personal-finance/fund-accounts/ledger.logic.ts"
     ]
   },
@@ -4289,6 +4310,16 @@
     ]
   },
   {
+    "name": "i-lucide:timer",
+    "label": "i-lucide:timer",
+    "category": "通用图标",
+    "source": "iconify",
+    "usages": [
+      "apps/qsmds-arco/src/views/operations-report/shipment-report/components/ShipmentReportKpiCards.vue",
+      "apps/qsmds-arco/src/views/operations-report/shipment-report/index.vue"
+    ]
+  },
+  {
     "name": "i-lucide:trash",
     "label": "i-lucide:trash",
     "category": "通用图标",
@@ -4420,6 +4451,7 @@
       "apps/qsmds-arco/src/views/component_library/business/factory-shipment-modal.vue",
       "apps/qsmds-arco/src/views/operations-report/purchase-report/index.vue",
       "apps/qsmds-arco/src/views/operations-report/sales-report/index.vue",
+      "apps/qsmds-arco/src/views/operations-report/shipment-report/components/ShipmentReportKpiCards.vue",
       "apps/qsmds-arco/src/views/operations/purchase-orders/purchase-order-list.logic.ts",
       "apps/qsmds-arco/src/views/workbenches/invoices/invoice-request-info.vue",
       "apps/qsmds-arco/src/views/workbenches/shipments/shipment-detail-drawer.vue"
@@ -4535,6 +4567,7 @@
       "apps/qsmds-arco/src/views/component_library/business/components/PersonDisplayShowcase.vue",
       "apps/qsmds-arco/src/views/component_library/business/person-display.vue",
       "apps/qsmds-arco/src/views/operations-report/purchase-report/index.vue",
+      "apps/qsmds-arco/src/views/operations-report/shipment-report/index.vue",
       "apps/qsmds-arco/src/views/operations/personal-finance/fund-accounts/index.vue",
       "apps/qsmds-arco/src/views/workbenches/sales-receipts/receipt-posting-summary.vue"
     ]
@@ -4614,6 +4647,8 @@
     "usages": [
       "apps/qsmds-arco/src/components/business/QsPurchaseOrderDrawer/index.vue",
       "apps/qsmds-arco/src/components/business/QsWarehouseReceiptModal/index.vue",
+      "apps/qsmds-arco/src/views/operations-report/shipment-report/components/ShipmentReportKpiCards.vue",
+      "apps/qsmds-arco/src/views/operations-report/shipment-report/index.vue",
       "apps/qsmds-arco/src/views/operations/purchase-orders/index.vue",
       "apps/qsmds-arco/src/views/operations/purchase-orders/purchase-order-list.logic.ts",
       "apps/qsmds-arco/src/views/operations/sales-orders/sales-order-list-view.logic.ts",
@@ -4653,6 +4688,7 @@
       "apps/qsmds-arco/src/views/component_library/business/purchase-order-desc.vue",
       "apps/qsmds-arco/src/views/component_library/business/sales-order-products-editor-modal.vue",
       "apps/qsmds-arco/src/views/component_library/business/sales-order-selector-modal.vue",
+      "apps/qsmds-arco/src/views/operations-report/shipment-report/index.vue",
       "apps/qsmds-arco/src/views/workbenches/purchase-reviews/purchase-auto-review-setting-modal.vue"
     ]
   },

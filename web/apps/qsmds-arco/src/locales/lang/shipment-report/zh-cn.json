@@ -1,0 +1,125 @@
+{
+  "shipmentReport": {
+    "title": "货件仓运报表",
+    "description": "统计有效货件从发货、到仓、装柜/海快到签收的作业量与时效。",
+    "noPermission": "当前账号没有查看货件仓运报表的权限",
+    "loadFailed": "货件仓运报表加载失败",
+    "retry": "重试",
+    "filter": {
+      "title": "统计条件",
+      "effectiveBadge": "有效货件",
+      "byShippedDate": "按发货日期",
+      "timeRangeLabel": "时间范围",
+      "dateRangeLabel": "统计日期范围",
+      "dateRangePlaceholder": "选择日期范围",
+      "dimensionLabel": "统计维度",
+      "granularityLabel": "时间粒度",
+      "purchaseTypeLabel": "采购类型",
+      "issuerLabel": "运营",
+      "presets": {
+        "thisMonth": "本月",
+        "lastMonth": "上月",
+        "last30Days": "近30天",
+        "thisQuarter": "本季度",
+        "lastQuarter": "上季度",
+        "thisYear": "本年",
+        "custom": "自定义"
+      },
+      "granularity": {
+        "day": "日",
+        "week": "周",
+        "month": "月",
+        "quarter": "季",
+        "year": "年"
+      }
+    },
+    "kpi": {
+      "sectionLabel": "货件指标",
+      "shippedShipmentCount": "发货货件数",
+      "receivedShipmentCount": "已到仓货件数",
+      "departedShipmentCount": "已装柜/海快货件",
+      "deliveredShipmentCount": "已签收货件数",
+      "averageDeliveryDays": "平均签收时长",
+      "shipmentUnit": "票",
+      "quantityUnit": "件",
+      "dayUnit": "天",
+      "shippedHint": "本期发货 · 商品 {quantity}",
+      "receivedHint": "到仓率 {rate} · 商品 {quantity}",
+      "departedHint": "装柜 {container} 票 · 海快 {seaExpress} 票",
+      "deliveredHint": "签收率 {rate} · 商品 {quantity}",
+      "averageDeliveryDaysHint": "发货→签收 · 已签收 {sample} 票样本"
+    },
+    "charts": {
+      "metricToggleLabel": "统计口径",
+      "empty": "暂无数据",
+      "scopeAll": "全部运营",
+      "scopeSelf": "本人货件",
+      "metric": {
+        "shipmentCount": "按货件数",
+        "quantity": "按件数",
+        "shipmentCountLabel": "货件数",
+        "quantityLabel": "件数"
+      },
+      "trendTitle": "货件流转趋势",
+      "trendDescription": "按各事件发生日期 · {range} · {scope}",
+      "trendAria": "货件流转趋势，按事件发生日期，{range}",
+      "stageTitle": "当前货件阶段分布",
+      "stageDescription": "本期发货货件当前所处阶段（截至当前时点） · {scope}",
+      "stageCountAria": "当前货件阶段分布，按货件数，{scope}",
+      "stageQuantityAria": "当前货件阶段分布，按件数，{scope}",
+      "stage": {
+        "SHIPPED": "已发货（待到仓）",
+        "WAREHOUSE_RECEIVED": "已到仓（待装柜/海快）",
+        "CONTAINER_LOADED": "海运在途",
+        "SEA_EXPRESS_DISPATCHED": "海快在途",
+        "DELIVERED": "已签收",
+        "STORED": "寄仓中"
+      },
+      "warehouseTitle": "目的仓库分布 Top 10",
+      "warehouseDescription": "本期发货货件 · 按目的仓 · {range} · {scope}",
+      "warehouseAria": "目的仓库分布，{range}",
+      "channelTitle": "运输渠道分布",
+      "channelDescription": "按装柜日期/海快出货日期 · {range} · {scope}",
+      "channelAria": "运输渠道分布，{range}",
+      "channel": {
+        "CONTAINER": "海运柜次",
+        "SEA_EXPRESS_SLH": "顺联航海快",
+        "SEA_EXPRESS_YOUJI": "优集海快"
+      },
+      "issuerTitle": "运营货件排行 Top 10",
+      "issuerCountDescription": "本期发货货件 · 按货件数 · {range} · {scope}",
+      "issuerQuantityDescription": "本期发货货件 · 按件数 · {range} · {scope}",
+      "issuerCountAria": "运营货件数排行，{range}",
+      "issuerQuantityAria": "运营件数排行，{range}",
+      "timelinessTitle": "阶段时效趋势",
+      "timelinessDescription": "按阶段完成日期 · {range} · {scope} · 仅统计时间完整货件；迁移前历史时间戳不代表实际业务时间",
+      "timelinessAria": "阶段时效趋势，{range}",
+      "timelinessMetric": {
+        "avg": "平均",
+        "p50": "P50",
+        "p90": "P90"
+      },
+      "containerTitle": "海运装柜量趋势",
+      "containerDescription": "按柜次装柜日期 · {range} · {scope} · 海运柜次（不含海快）· {metering}",
+      "containerAria": "海运装柜量趋势，{range}",
+      "containerScopeAll": "整柜计量",
+      "containerScopeOwn": "涉及柜次，仅按本人/该运营明细计量",
+      "containerMetric": {
+        "containerBatchCount": "柜次",
+        "packageCount": "包装件数",
+        "grossWeightKg": "毛重",
+        "chargeableVolumeCai": "计费材积"
+      },
+      "storageTitle": "寄仓概况",
+      "storageDescription": "当前时点 · 不受时间范围影响 · {scope} · 按原出单人归属",
+      "storageAria": "当前寄仓概况，{scope}",
+      "storageScope": {
+        "MAINLAND": "内地",
+        "OVERSEAS": "海外"
+      },
+      "storageTrendTitle": "寄仓流转趋势",
+      "storageTrendDescription": "按寄仓/认领日期 · {range} · {scope} · 按原出单人归属",
+      "storageTrendAria": "寄仓流转趋势，{range}"
+    }
+  }
+}
