@@ -40,6 +40,16 @@ const emit = defineEmits<{
 }>()
 
 const { t } = useI18n()
+const MODE_HINT_KEYS: Record<OperatingMiscExpenseSettlementMode, string> = {
+  USER_COMPANY_SHARE: 'operatingMisc.modeHint.userCompanyShare',
+  COMPANY_FULL: 'operatingMisc.modeHint.companyFull',
+  USER_FULL: 'operatingMisc.modeHint.userFull',
+}
+const MODE_ICON_NAMES: Record<OperatingMiscExpenseSettlementMode, string> = {
+  USER_COMPANY_SHARE: 'i-lucide:users',
+  COMPANY_FULL: 'i-lucide:building-2',
+  USER_FULL: 'i-lucide:user-round',
+}
 const category = ref<OperatingMiscExpenseCategory | ''>('')
 const settlementMode = ref<OperatingMiscExpenseSettlementMode | ''>('')
 const totalAmount = ref('')
@@ -71,7 +81,10 @@ const effectiveMode = computed<OperatingMiscExpenseSettlementMode | null>(() => 
   return findOperatingMiscCategoryMode(props.options, category.value)
 })
 const isCompanyFull = computed(() => effectiveMode.value === 'COMPANY_FULL')
+const modeHint = computed(() => effectiveMode.value === null ? '' : t(MODE_HINT_KEYS[effectiveMode.value]))
+const modeIcon = computed(() => effectiveMode.value === null ? 'i-lucide:info' : MODE_ICON_NAMES[effectiveMode.value])
 const candidates = computed(() => props.options?.userCandidates ?? [])
+const selectableCandidateCount = computed(() => candidates.value.filter(candidate => candidate.selectable).length)
 const filteredCandidates = computed(() => filterOperatingMiscUserCandidates(candidates.value, searchKeyword.value))
 const selectedCandidates = computed(() => selectedUserIds.value
   .map(id => candidates.value.find(candidate => candidate.id === id))
@@ -243,7 +256,7 @@ function updateVisible(value: boolean): void {
     :model-value="modelValue"
     :title="t('operatingMisc.create.title')"
     :description="t('operatingMisc.create.description')"
-    size="xl"
+    size="2xl"
     :submitting="busy"
     :dismiss-on-escape="!busy"
     :dismiss-on-overlay="!busy"
@@ -258,185 +271,274 @@ function updateVisible(value: boolean): void {
       </template>
     </FaAlert>
 
-    <div class="gap-4 grid min-w-0">
-      <div class="gap-4 grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] max-sm:grid-cols-1">
-        <label class="flex flex-col gap-1.5">
-          <span class="text-sm font-medium">
-            <span aria-hidden="true" class="text-destructive">*</span>
-            {{ t('operatingMisc.field.category') }}
-          </span>
-          <FaSelect
-            v-model="category"
-            :options="categoryOptions"
-            :disabled="busy || optionsLoading || !enabled || options === null"
-            :placeholder="t('operatingMisc.field.category')"
-            class="w-full"
-            :aria-label="t('operatingMisc.field.category')"
-          />
-        </label>
-
-        <div v-if="category === 'OTHER'" class="flex flex-col gap-1.5">
-          <span class="text-sm font-medium">
-            <span aria-hidden="true" class="text-destructive">*</span>
-            {{ t('operatingMisc.field.settlementMode') }}
-          </span>
-          <FaSelect
-            v-model="settlementMode"
-            :options="modeOptions"
-            :disabled="busy || optionsLoading || !enabled || options === null"
-            :placeholder="t('operatingMisc.field.settlementMode')"
-            class="w-full"
-            :aria-label="t('operatingMisc.field.settlementMode')"
-          />
-        </div>
-        <div v-else class="flex flex-col gap-1.5">
-          <span class="text-sm font-medium">{{ t('operatingMisc.field.settlementMode') }}</span>
-          <div class="min-h-11 px-3 border border-border rounded-md bg-muted/25 flex items-center sm:min-h-9">
-            <span v-if="effectiveMode" class="qs-type-body-medium">
-              {{ t(operatingMiscExpenseSettlementModeLabelKey(effectiveMode)) }}
-            </span>
-            <span v-else class="qs-type-meta text-muted-foreground">{{ t('operatingMisc.field.noValue') }}</span>
-          </div>
-        </div>
-      </div>
-
-      <p v-if="isCompanyFull" class="qs-type-meta text-muted-foreground m-0">
-        {{ t('operatingMisc.field.companyFullHint') }}
-      </p>
-
-      <div class="gap-4 grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] max-sm:grid-cols-1">
-        <label class="flex flex-col gap-1.5">
-          <span class="text-sm font-medium">
-            <span aria-hidden="true" class="text-destructive">*</span>
-            {{ t('operatingMisc.field.totalAmountCny') }}
-          </span>
-          <FaInput
-            v-model="totalAmount"
-            inputmode="decimal"
-            autocomplete="off"
-            placeholder="0.00"
-            :disabled="busy || !enabled"
-            :aria-label="t('operatingMisc.field.totalAmountCny')"
-          />
-        </label>
-        <label class="flex flex-col gap-1.5">
-          <span class="text-sm font-medium">{{ t('operatingMisc.field.remark') }}</span>
-          <FaInput
-            v-model="remark"
-            maxlength="500"
-            :disabled="busy || !enabled"
-            :aria-label="t('operatingMisc.field.remark')"
-          />
-        </label>
-      </div>
-
-      <section v-if="!isCompanyFull && category !== ''" class="gap-4 grid p-4 border border-border rounded-xl min-w-0">
-        <div class="flex flex-col gap-2 min-w-0">
-          <div class="flex flex-wrap gap-2 items-center justify-between">
+    <div class="gap-5 grid min-w-0">
+      <section class="gap-3 grid min-w-0">
+        <span class="qs-type-component-title">{{ t('operatingMisc.create.sectionBasic') }}</span>
+        <div class="gap-4 grid grid-cols-1 sm:grid-cols-2">
+          <label class="flex flex-col gap-1.5">
             <span class="text-sm font-medium">
               <span aria-hidden="true" class="text-destructive">*</span>
-              {{ t('operatingMisc.field.selectUsers') }}
+              {{ t('operatingMisc.field.category') }}
             </span>
-            <FaInput
-              v-model="searchKeyword"
-              :placeholder="t('operatingMisc.field.selectUsersPlaceholder')"
-              :disabled="busy || !enabled"
-              class="w-56 max-sm:w-full"
-              :aria-label="t('operatingMisc.field.selectUsersPlaceholder')"
+            <FaSelect
+              v-model="category"
+              :options="categoryOptions"
+              :disabled="busy || optionsLoading || !enabled || options === null"
+              :placeholder="t('operatingMisc.field.category')"
+              class="w-full"
+              :aria-label="t('operatingMisc.field.category')"
+            />
+          </label>
+
+          <div v-if="category === 'OTHER'" class="flex flex-col gap-1.5">
+            <span class="text-sm font-medium">
+              <span aria-hidden="true" class="text-destructive">*</span>
+              {{ t('operatingMisc.field.settlementMode') }}
+            </span>
+            <FaSelect
+              v-model="settlementMode"
+              :options="modeOptions"
+              :disabled="busy || optionsLoading || !enabled || options === null"
+              :placeholder="t('operatingMisc.field.settlementMode')"
+              class="w-full"
+              :aria-label="t('operatingMisc.field.settlementMode')"
             />
           </div>
-          <p class="qs-type-meta text-muted-foreground m-0">
-            {{ t('operatingMisc.hint.allocation') }}
-          </p>
-          <div v-if="optionsLoading" class="qs-type-meta text-muted-foreground py-3">
-            {{ t('operatingMisc.loading') }}
-          </div>
-          <div v-else-if="filteredCandidates.length === 0" class="qs-type-meta text-muted-foreground py-3">
-            {{ t('operatingMisc.hint.noCandidates') }}
-          </div>
-          <div v-else class="max-h-56 p-2 border border-border rounded-lg overflow-y-auto grid gap-1 sm:grid-cols-2">
-            <label
-              v-for="candidate in filteredCandidates"
-              :key="candidate.id"
-              class="px-2 py-1.5 rounded-md flex gap-2 items-center"
-              :class="candidate.selectable ? 'cursor-pointer hover:bg-muted/50' : 'opacity-60 cursor-not-allowed'"
-            >
-              <FaCheckbox
-                :model-value="selectedUserIds.includes(candidate.id)"
-                :disabled="busy || !enabled || !candidate.selectable"
-                @update:model-value="toggleUser(candidate, Boolean($event))"
-              />
-              <span class="min-w-0 flex flex-col">
-                <span class="qs-type-body-medium truncate">{{ candidate.displayName }}</span>
-                <span class="qs-type-meta text-muted-foreground truncate">
-                  <template v-if="candidate.selectable">
-                    {{ candidate.username }} · {{ t('operatingMisc.field.userShareRate') }} {{ candidate.userShareRate }}%
-                  </template>
-                  <template v-else>
-                    {{ unresolvedCandidateReason(candidate) }}
-                  </template>
-                </span>
+          <div v-else class="flex flex-col gap-1.5">
+            <span class="text-sm font-medium">{{ t('operatingMisc.field.settlementMode') }}</span>
+            <div class="min-h-11 px-3 border border-border rounded-md bg-muted/30 flex gap-2 items-center sm:min-h-9">
+              <FaIcon :name="modeIcon" class="text-muted-foreground shrink-0 size-4" aria-hidden="true" />
+              <span v-if="effectiveMode" class="qs-type-body-medium">
+                {{ t(operatingMiscExpenseSettlementModeLabelKey(effectiveMode)) }}
               </span>
-            </label>
+              <span v-else class="qs-type-meta text-muted-foreground">{{ t('operatingMisc.field.noValue') }}</span>
+            </div>
           </div>
         </div>
+        <p v-if="modeHint" class="qs-type-meta text-muted-foreground m-0">
+          {{ modeHint }}
+        </p>
 
-        <div v-if="selectedCandidates.length > 0" class="gap-3 grid min-w-0">
-          <div class="flex flex-wrap gap-2 items-center justify-between">
-            <div class="flex flex-col gap-0.5">
-              <span class="text-sm font-medium">{{ t('operatingMisc.field.settlementSummary') }}</span>
-              <span v-if="summary.valid" class="qs-type-meta" :class="summary.balanced ? 'text-primary dark:text-emerald-300' : 'text-destructive'">
-                {{ summary.balanced
-                  ? t('operatingMisc.hint.allocationBalanced')
-                  : t('operatingMisc.hint.allocationBalance', { allocated: summary.allocated, difference: summary.difference }) }}
+        <div class="gap-4 grid grid-cols-1 sm:grid-cols-2">
+          <label class="flex flex-col gap-1.5">
+            <span class="text-sm font-medium">
+              <span aria-hidden="true" class="text-destructive">*</span>
+              {{ t('operatingMisc.field.totalAmountCny') }}
+            </span>
+            <FaInput
+              v-model="totalAmount"
+              inputmode="decimal"
+              autocomplete="off"
+              placeholder="0.00"
+              input-class="text-right font-mono tabular-nums"
+              :disabled="busy || !enabled"
+              :aria-label="t('operatingMisc.field.totalAmountCny')"
+            >
+              <template #start>
+                <span class="qs-type-meta text-muted-foreground">¥</span>
+              </template>
+              <template #end>
+                <span class="qs-type-meta text-muted-foreground">CNY</span>
+              </template>
+            </FaInput>
+            <span v-if="!isCompanyFull && category !== ''" class="qs-type-meta text-muted-foreground">
+              {{ t('operatingMisc.create.totalHint') }}
+            </span>
+          </label>
+          <label class="flex flex-col gap-1.5">
+            <span class="flex gap-2 items-center text-sm font-medium">
+              {{ t('operatingMisc.field.remark') }}
+              <span class="qs-type-meta px-1.5 py-0.5 border border-border rounded bg-muted/40 text-muted-foreground font-normal">
+                {{ t('operatingMisc.create.optional') }}
               </span>
-            </div>
-            <div class="flex flex-col gap-1 items-end">
-              <FaButton type="button" variant="outline" size="sm" :disabled="busy || !enabled || !canSplit" :title="t('operatingMisc.action.splitEvenlyHint')" @click="splitEvenly">
-                {{ t('operatingMisc.action.splitEvenly') }}
-              </FaButton>
-              <span v-if="splitError" role="alert" class="qs-type-meta text-destructive">{{ splitError }}</span>
-            </div>
-          </div>
-
-          <div class="gap-2 grid">
-            <div v-for="candidate in selectedCandidates" :key="candidate.id" class="gap-2 grid grid-cols-[minmax(0,1fr)_140px_auto] items-center max-sm:grid-cols-[minmax(0,1fr)_110px_auto]">
-              <span class="min-w-0 flex flex-col">
-                <span class="qs-type-body-medium truncate">{{ candidate.displayName }}</span>
-                <span class="qs-type-meta text-muted-foreground tabular-nums">{{ candidate.username }} · {{ candidate.userShareRate ?? '—' }}%</span>
-              </span>
-              <FaInput
-                v-model="allocations[candidate.id]"
-                inputmode="decimal"
-                autocomplete="off"
-                placeholder="0.00"
-                :disabled="busy || !enabled"
-                :aria-label="`${candidate.displayName} ${t('operatingMisc.field.allocationAmount')}`"
-              />
-              <FaButton type="button" variant="ghost" size="sm" class="min-h-11 sm:min-h-8" :disabled="busy || !enabled" :aria-label="`${t('operatingMisc.action.removeUser')} ${candidate.displayName}`" @click="removeUser(candidate.id)">
-                <FaIcon name="i-lucide:trash-2" class="size-4" aria-hidden="true" />
-              </FaButton>
-            </div>
-          </div>
+            </span>
+            <FaInput
+              v-model="remark"
+              maxlength="500"
+              :placeholder="t('operatingMisc.create.remarkPlaceholder')"
+              :disabled="busy || !enabled"
+              :aria-label="t('operatingMisc.field.remark')"
+            />
+          </label>
         </div>
       </section>
 
-      <div class="flex flex-col gap-1.5">
-        <span class="text-sm font-medium">
-          <span aria-hidden="true" class="text-destructive">*</span>
-          {{ t('operatingMisc.field.paymentProof') }}
-        </span>
+      <section v-if="category !== ''" class="gap-4 grid p-4 border border-border rounded-xl bg-muted/20 min-w-0">
+        <template v-if="!isCompanyFull">
+          <div class="flex flex-col gap-0.5 min-w-0">
+            <span class="flex flex-wrap gap-2 items-center qs-type-component-title">
+              {{ t('operatingMisc.create.sectionAllocation') }}
+              <span class="qs-type-meta px-1.5 py-0.5 border border-border rounded bg-background text-muted-foreground font-normal">
+                {{ t('operatingMisc.create.selectedCount', { count: selectedCandidates.length }) }}
+              </span>
+            </span>
+            <span class="qs-type-meta text-muted-foreground">{{ t('operatingMisc.hint.allocation') }}</span>
+          </div>
+
+          <div class="gap-4 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] min-w-0">
+            <div class="gap-2 grid content-start min-w-0">
+              <div class="flex gap-2 items-center justify-between">
+                <span class="text-sm font-medium">
+                  <span aria-hidden="true" class="text-destructive">*</span>
+                  {{ t('operatingMisc.field.selectUsers') }}
+                </span>
+                <span class="qs-type-meta text-muted-foreground">
+                  {{ t('operatingMisc.create.candidateCount', { count: selectableCandidateCount }) }}
+                </span>
+              </div>
+              <FaInput
+                v-model="searchKeyword"
+                clearable
+                :placeholder="t('operatingMisc.field.selectUsersPlaceholder')"
+                :disabled="busy || !enabled"
+                class="w-full"
+                :aria-label="t('operatingMisc.field.selectUsersPlaceholder')"
+              >
+                <template #start>
+                  <FaIcon name="i-lucide:search" class="text-muted-foreground size-4" aria-hidden="true" />
+                </template>
+              </FaInput>
+              <div v-if="optionsLoading" class="qs-type-meta text-muted-foreground py-3">
+                {{ t('operatingMisc.loading') }}
+              </div>
+              <div v-else-if="selectableCandidateCount === 0" class="qs-type-meta text-muted-foreground py-3">
+                {{ t('operatingMisc.hint.noCandidates') }}
+              </div>
+              <div v-else-if="filteredCandidates.length === 0" class="qs-type-meta text-muted-foreground py-3">
+                {{ t('operatingMisc.create.noMatch') }}
+              </div>
+              <div v-else class="max-h-72 p-1.5 border border-border rounded-lg bg-background overflow-y-auto grid gap-1 content-start">
+                <label
+                  v-for="candidate in filteredCandidates"
+                  :key="candidate.id"
+                  class="px-2.5 py-2 border rounded-lg flex gap-2.5 items-center transition-colors"
+                  :class="selectedUserIds.includes(candidate.id)
+                    ? 'border-primary/35 bg-primary/5 cursor-pointer'
+                    : candidate.selectable
+                      ? 'border-transparent hover:border-border hover:bg-muted/40 cursor-pointer'
+                      : 'border-transparent bg-muted/30 opacity-65 cursor-not-allowed'"
+                >
+                  <FaCheckbox
+                    :model-value="selectedUserIds.includes(candidate.id)"
+                    :disabled="busy || !enabled || !candidate.selectable"
+                    @update:model-value="toggleUser(candidate, Boolean($event))"
+                  />
+                  <span class="min-w-0 flex-1 flex flex-col gap-0.5">
+                    <span class="flex gap-1.5 items-center min-w-0">
+                      <span class="qs-type-body-medium truncate">{{ candidate.displayName }}</span>
+                      <span v-if="candidate.selectable" class="qs-type-meta text-muted-foreground truncate">
+                        {{ candidate.username }}
+                      </span>
+                    </span>
+                    <span class="qs-type-meta" :class="candidate.selectable ? 'text-muted-foreground' : 'text-destructive'">
+                      <template v-if="candidate.selectable">
+                        {{ t('operatingMisc.field.userShareRate') }} {{ candidate.userShareRate }}%
+                      </template>
+                      <template v-else>
+                        {{ unresolvedCandidateReason(candidate) }}
+                      </template>
+                    </span>
+                  </span>
+                </label>
+              </div>
+            </div>
+
+            <div class="gap-3 grid content-start min-w-0">
+              <div class="flex gap-2 items-center justify-between">
+                <span class="text-sm font-medium">{{ t('operatingMisc.create.allocationTitle') }}</span>
+                <FaButton
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  :disabled="busy || !enabled || !canSplit"
+                  :title="t('operatingMisc.action.splitEvenlyHint')"
+                  @click="splitEvenly"
+                >
+                  <FaIcon name="i-lucide:calculator" class="size-4" aria-hidden="true" />
+                  {{ t('operatingMisc.action.splitEvenly') }}
+                </FaButton>
+              </div>
+
+              <div v-if="selectedCandidates.length === 0" class="p-5 border border-border rounded-lg border-dashed bg-background flex flex-col gap-2 items-center justify-center text-center">
+                <FaIcon name="i-lucide:users" class="text-muted-foreground size-6" aria-hidden="true" />
+                <span class="qs-type-body-medium">{{ t('operatingMisc.create.allocationEmptyTitle') }}</span>
+                <span class="qs-type-meta text-muted-foreground max-w-72">
+                  {{ t('operatingMisc.create.allocationEmptyDescription') }}
+                </span>
+              </div>
+
+              <template v-else>
+                <div class="p-3 border border-border rounded-lg bg-background flex flex-wrap gap-2 items-center justify-between">
+                  <span class="qs-type-body-medium tabular-nums">
+                    {{ t('operatingMisc.create.allocatedLabel') }} <span class="font-mono">{{ summary.valid ? summary.allocated : '—' }}</span>
+                  </span>
+                  <span v-if="summary.valid" class="qs-type-meta" :class="summary.balanced ? 'text-primary dark:text-emerald-300' : 'text-destructive'">
+                    {{ summary.balanced
+                      ? t('operatingMisc.hint.allocationBalanced')
+                      : t('operatingMisc.hint.allocationBalance', { allocated: summary.allocated, difference: summary.difference }) }}
+                  </span>
+                </div>
+                <span v-if="splitError" role="alert" class="qs-type-meta text-destructive">{{ splitError }}</span>
+                <div class="max-h-64 gap-2 grid overflow-y-auto grid-cols-1 content-start">
+                  <div v-for="candidate in selectedCandidates" :key="candidate.id" class="p-2.5 border border-border rounded-lg bg-background grid gap-2 grid-cols-[minmax(0,1fr)_170px_auto] items-center max-sm:grid-cols-[minmax(0,1fr)_130px_auto]">
+                    <span class="min-w-0 flex flex-col gap-0.5">
+                      <span class="qs-type-body-medium truncate">{{ candidate.displayName }}</span>
+                      <span class="qs-type-meta text-muted-foreground tabular-nums">{{ candidate.username }} · {{ candidate.userShareRate ?? '—' }}%</span>
+                    </span>
+                    <FaInput
+                      v-model="allocations[candidate.id]"
+                      inputmode="decimal"
+                      autocomplete="off"
+                      placeholder="0.00"
+                      input-class="text-right font-mono tabular-nums"
+                      :disabled="busy || !enabled"
+                      :aria-label="`${candidate.displayName} ${t('operatingMisc.field.allocationAmount')}`"
+                    >
+                      <template #end>
+                        <span class="qs-type-meta text-muted-foreground">CNY</span>
+                      </template>
+                    </FaInput>
+                    <FaButton type="button" variant="ghost" size="sm" class="min-h-11 sm:min-h-8" :disabled="busy || !enabled" :aria-label="`${t('operatingMisc.action.removeUser')} ${candidate.displayName}`" @click="removeUser(candidate.id)">
+                      <FaIcon name="i-lucide:trash-2" class="size-4" aria-hidden="true" />
+                    </FaButton>
+                  </div>
+                </div>
+              </template>
+            </div>
+          </div>
+        </template>
+
+        <template v-else>
+          <div class="p-4 border border-border rounded-xl bg-background flex flex-wrap gap-3 items-center">
+            <span class="p-2.5 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
+              <FaIcon name="i-lucide:building-2" class="size-5" aria-hidden="true" />
+            </span>
+            <div class="min-w-0 flex-1 flex flex-col gap-0.5">
+              <span class="qs-type-body-medium">{{ t('operatingMisc.create.companyFullTitle') }}</span>
+              <span class="qs-type-meta text-muted-foreground">{{ t('operatingMisc.create.companyFullDescription') }}</span>
+            </div>
+          </div>
+        </template>
+      </section>
+
+      <section class="gap-2 grid min-w-0">
+        <div class="flex flex-wrap gap-2 items-baseline">
+          <span class="text-sm font-medium">
+            <span aria-hidden="true" class="text-destructive">*</span>
+            {{ t('operatingMisc.field.paymentProof') }}
+          </span>
+          <span class="qs-type-meta text-muted-foreground">{{ t('operatingMisc.upload.hint') }}</span>
+        </div>
         <ExpenseImageUpload
           v-model="proofMediaAssetId"
           :enabled="enabled && !busy"
           :disabled="submitting"
           :upload="uploadProof"
           :label="t('operatingMisc.field.paymentProof')"
-          :hint="t('operatingMisc.upload.hint')"
           :reset-key="modelValue ? 'open' : 'closed'"
           @busy-change="uploading = $event"
         />
-      </div>
+      </section>
     </div>
 
     <template #footer>

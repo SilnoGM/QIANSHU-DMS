@@ -24,6 +24,11 @@
       "companyFull": "公司全擔",
       "userFull": "用戶全擔"
     },
+    "modeHint": {
+      "userCompanyShare": "按每位結算對象資金帳戶的當前分成比例，拆分到個人與公司帳戶。",
+      "companyFull": "整筆金額從公司帳戶扣除，無需選擇結算對象。",
+      "userFull": "每位結算對象的金額全部從個人帳戶扣除。"
+    },
     "status": {
       "all": "全部",
       "posted": "已入帳",
@@ -75,7 +80,21 @@
     "create": {
       "title": "新增營運雜費",
       "description": "保存後立即按結算方式扣減對應資金帳戶；請核對結算對象、金額與付款截圖。",
-      "submitHint": "提交後立即入帳，已入帳記錄只能作廢沖正。"
+      "submitHint": "提交後立即入帳，已入帳記錄只能作廢沖正。",
+      "sectionBasic": "基本資訊",
+      "sectionAllocation": "結算對象與金額",
+      "candidateCount": "可分配 {count} 人",
+      "selectedCount": "已選 {count} 人",
+      "allocationTitle": "金額分配",
+      "allocationEmptyTitle": "尚未選擇結算對象",
+      "allocationEmptyDescription": "在左側勾選結算對象後，可逐人填寫金額，或使用一鍵均攤。",
+      "companyFullTitle": "公司全擔，無需配置結算對象",
+      "companyFullDescription": "整筆結算金額將僅從公司帳戶扣除；提交後不可修改，只能整單作廢沖正。",
+      "noMatch": "沒有匹配的結算對象",
+      "totalHint": "各結算對象金額合計需與結算金額一致。",
+      "remarkPlaceholder": "補充費用用途等說明（選填）",
+      "optional": "選填",
+      "allocatedLabel": "已分配合計"
     },
     "detail": {
       "title": "營運雜費詳情",

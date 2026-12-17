@@ -24,6 +24,11 @@
       "companyFull": "公司全担",
       "userFull": "用户全担"
     },
+    "modeHint": {
+      "userCompanyShare": "按每位结算对象资金账户的当前分成比例，拆分到个人与公司账户。",
+      "companyFull": "整笔金额从公司账户扣除，无需选择结算对象。",
+      "userFull": "每位结算对象的金额全部从个人账户扣除。"
+    },
     "status": {
       "all": "全部",
       "posted": "已入账",
@@ -75,7 +80,21 @@
     "create": {
       "title": "新增运营杂费",
       "description": "保存后立即按结算方式扣减对应资金账户；请核对结算对象、金额与付款截图。",
-      "submitHint": "提交后立即入账，已入账记录只能作废冲正。"
+      "submitHint": "提交后立即入账，已入账记录只能作废冲正。",
+      "sectionBasic": "基本信息",
+      "sectionAllocation": "结算对象与金额",
+      "candidateCount": "可分配 {count} 人",
+      "selectedCount": "已选 {count} 人",
+      "allocationTitle": "金额分配",
+      "allocationEmptyTitle": "尚未选择结算对象",
+      "allocationEmptyDescription": "在左侧勾选结算对象后，可逐人填写金额，或使用一键均摊。",
+      "companyFullTitle": "公司全担，无需配置结算对象",
+      "companyFullDescription": "整笔结算金额将仅从公司账户扣除；提交后不可修改，只能整单作废冲正。",
+      "noMatch": "没有匹配的结算对象",
+      "totalHint": "各结算对象金额合计需与结算金额一致。",
+      "remarkPlaceholder": "补充费用用途等说明（选填）",
+      "optional": "选填",
+      "allocatedLabel": "已分配合计"
     },
     "detail": {
       "title": "运营杂费详情",
