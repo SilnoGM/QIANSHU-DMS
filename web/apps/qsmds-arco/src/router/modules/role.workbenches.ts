@@ -32,7 +32,7 @@ export const financeWorkbench: RouteRecordMainRaw = {
       meta: {
         title: 'workbench.realtimePayments',
         icon: 'qs-realtime-payments',
-        auth: ['sales-receipts:read', 'purchase-orders:payment', 'packaging-costs:read', 'advertising-recharges:read'],
+        auth: ['sales-receipts:read', 'purchase-orders:payment', 'packaging-costs:read', 'advertising-recharges:read', 'proxy-node-renewals:read'],
       },
       children: [
         {
@@ -146,6 +146,29 @@ export const financeWorkbench: RouteRecordMainRaw = {
             menu: false,
             activeMenu: '/qs-finance/realtime-payments/advertising-recharges',
             auth: 'advertising-recharges:read',
+          },
+        },
+        {
+          path: 'proxy-node-renewals',
+          name: 'qsFinanceRealtimeProxyNodeRenewals',
+          component: () => import('@/views/workbenches/proxy-node-renewals/index.vue'),
+          meta: {
+            title: 'proxyNodeRenewal.financePageTitle',
+            icon: 'qs-static-node',
+            auth: 'proxy-node-renewals:read',
+          },
+        },
+        {
+          // 隐藏详情页：补收款码、登记付款与作废都在这一页完成。
+          path: 'proxy-node-renewals/:id',
+          name: 'qsFinanceRealtimeProxyNodeRenewalDetail',
+          component: () => import('@/views/workbenches/proxy-node-renewals/detail.vue'),
+          meta: {
+            title: 'proxyNodeRenewal.detail.financeTitle',
+            icon: 'qs-static-node',
+            menu: false,
+            activeMenu: '/qs-finance/realtime-payments/proxy-node-renewals',
+            auth: 'proxy-node-renewals:read',
           },
         },
       ],

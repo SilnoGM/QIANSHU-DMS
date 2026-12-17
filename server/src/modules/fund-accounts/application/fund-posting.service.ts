@@ -85,6 +85,12 @@ import {
   ADVERTISING_RECHARGE_VOID_CONSUMER,
 } from './fund-advertising-recharge'
 import {
+  PROXY_NODE_RENEWAL_FUND_SOURCE,
+  PROXY_NODE_RENEWAL_PAY_CONSUMER,
+  PROXY_NODE_RENEWAL_POSTING_TYPE,
+  PROXY_NODE_RENEWAL_VOID_CONSUMER,
+} from './fund-proxy-node-renewal'
+import {
   PURCHASE_PAYMENT_FUND_SOURCE,
   PURCHASE_PAYMENT_PAY_CONSUMER,
   PURCHASE_PAYMENT_POSTING_TYPE,
@@ -192,6 +198,10 @@ const CONTROLLED_POSTING_TYPE_BY_SOURCE_CONSUMER: Readonly<Record<string, string
     ADVERTISING_RECHARGE_POSTING_TYPE,
   [`${ADVERTISING_RECHARGE_FUND_SOURCE}/${ADVERTISING_RECHARGE_VOID_CONSUMER}`]:
     ADVERTISING_RECHARGE_POSTING_TYPE,
+  [`${PROXY_NODE_RENEWAL_FUND_SOURCE}/${PROXY_NODE_RENEWAL_PAY_CONSUMER}`]:
+    PROXY_NODE_RENEWAL_POSTING_TYPE,
+  [`${PROXY_NODE_RENEWAL_FUND_SOURCE}/${PROXY_NODE_RENEWAL_VOID_CONSUMER}`]:
+    PROXY_NODE_RENEWAL_POSTING_TYPE,
 })
 
 interface PlannedLedgerEntry {
@@ -585,6 +595,7 @@ export class FundPostingApplicationService extends FundPostingService {
       INVOICE_REQUEST_FUND_SOURCE,
       SHIPMENT_STORAGE_SOURCE_CODE,
       ADVERTISING_RECHARGE_FUND_SOURCE,
+      PROXY_NODE_RENEWAL_FUND_SOURCE,
     ].includes(request.context.sourceCode)) {
       throw postingError(FUND_POSTING_ERROR_CODES.POSTING_TYPE_NOT_ALLOWED)
     }
@@ -641,9 +652,14 @@ export class FundPostingApplicationService extends FundPostingService {
       && (action === 'POST'
         ? context.consumerCode === ADVERTISING_RECHARGE_PAY_CONSUMER
         : context.consumerCode === ADVERTISING_RECHARGE_VOID_CONSUMER)
+    // 静态节点续费：付款按 NETWORK_IP_VPN_FEE 拆两腿，作废整单反向冲正。
+    const proxyNodeRenewal = context.sourceCode === PROXY_NODE_RENEWAL_FUND_SOURCE
+      && (action === 'POST'
+        ? context.consumerCode === PROXY_NODE_RENEWAL_PAY_CONSUMER
+        : context.consumerCode === PROXY_NODE_RENEWAL_VOID_CONSUMER)
     if (!salesReceipt && !packagingPayment && !purchasePayment && !billSettlement && !billCompanyAllocation
       && !billCompanyFeeAllocation && !invoiceSettlement && !fundWithdrawal && !shipmentStorage
-      && !shipmentStorageReversal && !advertisingRecharge) {
+      && !shipmentStorageReversal && !advertisingRecharge && !proxyNodeRenewal) {
       throw postingError(FUND_POSTING_ERROR_CODES.POSTING_TYPE_NOT_ALLOWED)
     }
     return normalizeFundAccountCommandContext({

@@ -54,6 +54,9 @@ export const NOTIFICATION_EVENT_TYPES = [
   'AD_ACCOUNT_BALANCE_LOW',
   'PURCHASE_PAYABLE_PAID',
   'SALES_RECEIPT_CANCELLED',
+  'PROXY_NODE_RENEWAL_PENDING',
+  'PROXY_NODE_RENEWAL_PAYMENT_CODE_REQUIRED',
+  'PROXY_NODE_RENEWAL_COMPLETED',
 ] as const
 
 export type NotificationEventType = (typeof NOTIFICATION_EVENT_TYPES)[number]
@@ -135,6 +138,9 @@ export const NOTIFICATION_EVENT_DOMAIN: Readonly<Record<NotificationEventType, N
   AD_ACCOUNT_BALANCE_LOW: 'operations',
   PURCHASE_PAYABLE_PAID: 'purchase',
   SALES_RECEIPT_CANCELLED: 'sales',
+  PROXY_NODE_RENEWAL_PENDING: 'operations',
+  PROXY_NODE_RENEWAL_PAYMENT_CODE_REQUIRED: 'operations',
+  PROXY_NODE_RENEWAL_COMPLETED: 'operations',
 })
 
 export const NOTIFICATION_EVENT_LABELS: Readonly<Record<NotificationEventType, string>> = Object.freeze({
@@ -185,6 +191,9 @@ export const NOTIFICATION_EVENT_LABELS: Readonly<Record<NotificationEventType, s
   AD_ACCOUNT_BALANCE_LOW: '广告户余额预警',
   PURCHASE_PAYABLE_PAID: '采购已付款',
   SALES_RECEIPT_CANCELLED: '收款取消',
+  PROXY_NODE_RENEWAL_PENDING: '静态节点续费申请',
+  PROXY_NODE_RENEWAL_PAYMENT_CODE_REQUIRED: '静态节点续费补收款码',
+  PROXY_NODE_RENEWAL_COMPLETED: '静态节点续费完成',
 })
 
 /** 已有业务发布点的事件；未登记的事件允许提前配置但不会触发。 */
@@ -236,6 +245,9 @@ export const IMPLEMENTED_NOTIFICATION_EVENT_TYPES: readonly NotificationEventTyp
   'AD_ACCOUNT_BALANCE_LOW',
   'PURCHASE_PAYABLE_PAID',
   'SALES_RECEIPT_CANCELLED',
+  'PROXY_NODE_RENEWAL_PENDING',
+  'PROXY_NODE_RENEWAL_PAYMENT_CODE_REQUIRED',
+  'PROXY_NODE_RENEWAL_COMPLETED',
 ])
 
 /**
@@ -292,6 +304,9 @@ export const NOTIFICATION_EVENT_DYNAMIC_TARGET_LABELS: Readonly<Record<Notificat
   AD_ACCOUNT_BALANCE_LOW: '广告户绑定负责人；未绑定时发给拥有广告户管理权限的人',
   PURCHASE_PAYABLE_PAID: '采购单创建人',
   SALES_RECEIPT_CANCELLED: '拥有收款审核权限的人',
+  PROXY_NODE_RENEWAL_PENDING: '拥有静态续费付款权限的人',
+  PROXY_NODE_RENEWAL_PAYMENT_CODE_REQUIRED: '系统管理员角色',
+  PROXY_NODE_RENEWAL_COMPLETED: '续费申请人',
 })
 
 export function notificationEventDynamicTargetLabel(eventType: string): string | null {
@@ -392,6 +407,9 @@ export const NOTIFICATION_EVENT_VARIABLES: Readonly<Partial<Record<NotificationE
   AD_ACCOUNT_BALANCE_LOW: ['adAccountName', 'adAccountNo', 'availableBalance', 'balanceThreshold', 'sevenDayAverage', 'expectedDays', 'companyName'],
   PURCHASE_PAYABLE_PAID: ['orderNo', 'orderId', 'vendorName', 'paymentType', 'amount', 'currencyCode', 'paidAt', 'paymentStatus'],
   SALES_RECEIPT_CANCELLED: ['collectionNo', 'submitterName', 'cancelledByName', 'orderNo', 'customerName', 'amount', 'currencyCode', 'paymentType', 'paymentMethod', 'receivedAt', 'remark', 'fromStatus', 'reason'],
+  PROXY_NODE_RENEWAL_PENDING: ['renewalNo', 'applicantName', 'nodeHost', 'nodePort', 'countryName', 'nodeSource', 'status', 'renewalUrl'],
+  PROXY_NODE_RENEWAL_PAYMENT_CODE_REQUIRED: ['renewalNo', 'applicantName', 'nodeHost', 'nodePort', 'countryName', 'nodeSource', 'status', 'renewalUrl'],
+  PROXY_NODE_RENEWAL_COMPLETED: ['renewalNo', 'applicantName', 'nodeHost', 'nodePort', 'countryName', 'nodeSource', 'renewalCostCny', 'paidAt', 'occurredAt', 'status', 'renewalUrl'],
 })
 
 /**
@@ -424,6 +442,10 @@ const ADVERTISING_SOURCES: readonly NotificationEventMediaSource[] = Object.free
 ])
 const MACHINE_VIEWING_PHOTO_SOURCE: readonly NotificationEventMediaSource[] = Object.freeze([
   Object.freeze({ key: 'machineViewing.materialPhoto', label: '看机物料照片' }),
+])
+const PROXY_NODE_RENEWAL_SOURCES: readonly NotificationEventMediaSource[] = Object.freeze([
+  Object.freeze({ key: 'proxyNodeRenewal.qr', label: '收款码' }),
+  Object.freeze({ key: 'proxyNodeRenewal.proof', label: '付款截图' }),
 ])
 
 export const NOTIFICATION_EVENT_MEDIA: Readonly<Partial<Record<NotificationEventType, NotificationEventMediaCapability>>> = Object.freeze({
@@ -535,6 +557,18 @@ export const NOTIFICATION_EVENT_MEDIA: Readonly<Partial<Record<NotificationEvent
     maxCount: MAX_NOTIFICATION_MEDIA_ATTACHMENTS,
     kinds: NOTIFICATION_MEDIA_ALLOWED_KINDS,
     sources: MACHINE_VIEWING_PHOTO_SOURCE,
+  }),
+  PROXY_NODE_RENEWAL_PENDING: Object.freeze({
+    maxCount: MAX_NOTIFICATION_MEDIA_ATTACHMENTS,
+    kinds: NOTIFICATION_MEDIA_ALLOWED_KINDS,
+    sources: Object.freeze([
+      Object.freeze({ key: 'proxyNodeRenewal.qr', label: '收款码' }),
+    ]),
+  }),
+  PROXY_NODE_RENEWAL_COMPLETED: Object.freeze({
+    maxCount: MAX_NOTIFICATION_MEDIA_ATTACHMENTS,
+    kinds: NOTIFICATION_MEDIA_ALLOWED_KINDS,
+    sources: PROXY_NODE_RENEWAL_SOURCES,
   }),
 })
 
@@ -817,6 +851,69 @@ export const NOTIFICATION_VARIABLE_DEFINITIONS: Readonly<Record<string, Notifica
     example: '张三',
     sensitive: true,
     maxLength: 128,
+    required: true,
+  },
+  renewalUrl: {
+    name: 'renewalUrl',
+    label: '续费申请链接',
+    description: '财务侧静态续费详情页地址；站内哈希路由，已包含申请 ID，可直接补收款码或付款。',
+    example: 'https://dms.example.com/#/qs-finance/realtime-payments/proxy-node-renewals/5f0c2d8e-8d0f-4f0e-9a7a-0f1b2c3d4e5f',
+    sensitive: false,
+    maxLength: 512,
+    required: true,
+  },
+  nodeHost: {
+    name: 'nodeHost',
+    label: '节点地址',
+    description: '静态节点连接地址（不含端口与凭据）。',
+    example: '203.0.113.10',
+    sensitive: false,
+    maxLength: 255,
+    required: true,
+  },
+  nodePort: {
+    name: 'nodePort',
+    label: '节点端口',
+    description: '静态节点连接端口。',
+    example: '45001',
+    sensitive: false,
+    maxLength: 16,
+    required: true,
+  },
+  countryName: {
+    name: 'countryName',
+    label: '节点地区',
+    description: '静态节点展示用地区名。',
+    example: '中国台湾',
+    sensitive: false,
+    maxLength: 64,
+    required: false,
+  },
+  nodeSource: {
+    name: 'nodeSource',
+    label: '节点来源',
+    description: '静态节点来源：IPFoxy 或手动维护。',
+    example: 'IPFoxy',
+    sensitive: false,
+    maxLength: 32,
+    required: true,
+  },
+  renewalNo: {
+    name: 'renewalNo',
+    label: '续费申请号',
+    description: '静态节点续费申请编号。',
+    example: 'SP/20261217-0001',
+    sensitive: false,
+    maxLength: 64,
+    required: true,
+  },
+  renewalCostCny: {
+    name: 'renewalCostCny',
+    label: '续费花费金额',
+    description: '财务回填的实际续费花费金额（人民币）。',
+    example: '120.00',
+    sensitive: true,
+    maxLength: 32,
     required: true,
   },
   submitterName: {

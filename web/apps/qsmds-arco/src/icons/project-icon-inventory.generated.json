@@ -1294,6 +1294,7 @@
       "apps/qsmds-arco/src/views/workbenches/containers/import/index.vue",
       "apps/qsmds-arco/src/views/workbenches/invoices/records/create.vue",
       "apps/qsmds-arco/src/views/workbenches/packaging-payments/payment-page.vue",
+      "apps/qsmds-arco/src/views/workbenches/proxy-node-renewals/detail.vue",
       "apps/qsmds-arco/src/views/workbenches/purchase-payments/batch-payment-page.vue",
       "apps/qsmds-arco/src/views/workbenches/purchase-payments/payment-page.vue",
       "apps/qsmds-arco/src/views/workbenches/purchase-payments/payment-records-page.vue",
@@ -1581,6 +1582,7 @@
     "category": "通用图标",
     "source": "iconify",
     "usages": [
+      "apps/qsmds-arco/src/views/operations-report/purchase-report/index.vue",
       "apps/qsmds-arco/src/views/operations/machine-viewings/machine-viewing-detail-drawer.vue",
       "apps/qsmds-arco/src/views/operations/machine-viewings/machine-viewing-form-modal.vue",
       "apps/qsmds-arco/src/views/workbenches/machine-viewings/machine-viewing-detail-drawer.vue",
@@ -1906,6 +1908,7 @@
       "apps/qsmds-arco/src/views/system/notifications/wecom.vue",
       "apps/qsmds-arco/src/views/workbenches/containers/import/shipment-match-drawer.vue",
       "apps/qsmds-arco/src/views/workbenches/network-ads/advertising-recharges/recharge-image-upload.vue",
+      "apps/qsmds-arco/src/views/workbenches/network-ads/proxy-node-renewals/renewal-image-upload.vue",
       "apps/qsmds-arco/src/views/workbenches/purchase-payments/payment-form.vue",
       "apps/qsmds-arco/src/views/workbenches/purchase-payments/payment-voucher-upload.vue",
       "apps/qsmds-arco/src/views/workbenches/purchase-payments/purchase-batch-payment-form.vue",
@@ -2739,6 +2742,7 @@
       "apps/qsmds-arco/src/views/system/notifications/events/message-type-menu.ts",
       "apps/qsmds-arco/src/views/workbenches/invoices/approval/index.vue",
       "apps/qsmds-arco/src/views/workbenches/network-ads/advertising-recharges/recharge-image-upload.vue",
+      "apps/qsmds-arco/src/views/workbenches/network-ads/proxy-node-renewals/renewal-image-upload.vue",
       "apps/qsmds-arco/src/views/workbenches/packaging-payments/payment-voucher-upload.vue",
       "apps/qsmds-arco/src/views/workbenches/purchase-payments/payment-voucher-upload.vue",
       "apps/qsmds-arco/src/views/workbenches/purchase-payments/purchase-batch-payment-voucher.vue"
@@ -3082,8 +3086,10 @@
       "apps/qsmds-arco/src/views/workbenches/advertising-recharges/detail.vue",
       "apps/qsmds-arco/src/views/workbenches/containers/import/index.vue",
       "apps/qsmds-arco/src/views/workbenches/network-ads/advertising-recharges/recharge-image-upload.vue",
+      "apps/qsmds-arco/src/views/workbenches/network-ads/proxy-node-renewals/renewal-image-upload.vue",
       "apps/qsmds-arco/src/views/workbenches/packaging-payments/payment-image-preview.vue",
       "apps/qsmds-arco/src/views/workbenches/packaging-payments/payment-page.vue",
+      "apps/qsmds-arco/src/views/workbenches/proxy-node-renewals/detail.vue",
       "apps/qsmds-arco/src/views/workbenches/purchase-payments/payment-page.vue",
       "apps/qsmds-arco/src/views/workbenches/purchase-payments/payment-voucher-upload.vue",
       "apps/qsmds-arco/src/views/workbenches/purchase-payments/purchase-batch-payment-form.vue"
@@ -3629,6 +3635,7 @@
       "apps/qsmds-arco/src/views/workbenches/invoices/records/create.vue",
       "apps/qsmds-arco/src/views/workbenches/machine-viewings/index.vue",
       "apps/qsmds-arco/src/views/workbenches/network-ads/advertising-recharges/index.vue",
+      "apps/qsmds-arco/src/views/workbenches/network-ads/proxy-node-renewals/index.vue",
       "apps/qsmds-arco/src/views/workbenches/proxy-nodes/index.vue",
       "apps/qsmds-arco/src/views/workbenches/slh-reconciliation/index.vue"
     ]
@@ -3751,6 +3758,7 @@
       "apps/qsmds-arco/src/views/workbenches/invoices/invoice-request-detail-drawer.vue",
       "apps/qsmds-arco/src/views/workbenches/packaging-payments/index.vue",
       "apps/qsmds-arco/src/views/workbenches/packaging-payments/payment-page.vue",
+      "apps/qsmds-arco/src/views/workbenches/proxy-node-renewals/detail.vue",
       "apps/qsmds-arco/src/views/workbenches/proxy-nodes/index.vue",
       "apps/qsmds-arco/src/views/workbenches/purchase-payments/payment-form.vue",
       "apps/qsmds-arco/src/views/workbenches/purchase-payments/payment-page.vue",
@@ -3765,6 +3773,7 @@
     "source": "iconify",
     "usages": [
       "apps/qsmds-arco/src/views/workbenches/network-ads/advertising-recharges/recharge-image-upload.vue",
+      "apps/qsmds-arco/src/views/workbenches/network-ads/proxy-node-renewals/renewal-image-upload.vue",
       "apps/qsmds-arco/src/views/workbenches/purchase-payments/payment-voucher-upload.vue"
     ]
   },
@@ -3797,7 +3806,8 @@
     "usages": [
       "apps/qsmds-arco/src/views/component_library/business/factory-shipment-modal.vue",
       "apps/qsmds-arco/src/views/component_library/business/index.vue",
-      "apps/qsmds-arco/src/views/component_library/business/region-selector.vue"
+      "apps/qsmds-arco/src/views/component_library/business/region-selector.vue",
+      "apps/qsmds-arco/src/views/operations-report/purchase-report/index.vue"
     ]
   },
   {
@@ -4003,6 +4013,7 @@
       "apps/qsmds-arco/src/views/workbenches/leopard-ad-accounts/index.vue",
       "apps/qsmds-arco/src/views/workbenches/packaging-payments/index.vue",
       "apps/qsmds-arco/src/views/workbenches/packaging-payments/payment-page.vue",
+      "apps/qsmds-arco/src/views/workbenches/proxy-node-renewals/detail.vue",
       "apps/qsmds-arco/src/views/workbenches/proxy-nodes/index.vue",
       "apps/qsmds-arco/src/views/workbenches/purchase-payments/batch-payment-page.vue",
       "apps/qsmds-arco/src/views/workbenches/purchase-payments/index.vue",
@@ -4315,6 +4326,7 @@
     "category": "通用图标",
     "source": "iconify",
     "usages": [
+      "apps/qsmds-arco/src/views/operations-report/purchase-report/index.vue",
       "apps/qsmds-arco/src/views/operations-report/shipment-report/components/ShipmentReportKpiCards.vue",
       "apps/qsmds-arco/src/views/operations-report/shipment-report/index.vue"
     ]
@@ -4419,6 +4431,7 @@
       "apps/qsmds-arco/src/views/workbenches/invoices/approval/review-modal.vue",
       "apps/qsmds-arco/src/views/workbenches/invoices/invoice-request-detail-drawer.vue",
       "apps/qsmds-arco/src/views/workbenches/packaging-payments/payment-page.vue",
+      "apps/qsmds-arco/src/views/workbenches/proxy-node-renewals/detail.vue",
       "apps/qsmds-arco/src/views/workbenches/purchase-payments/payment-page.vue",
       "apps/qsmds-arco/src/views/workbenches/purchase-payments/payment-void-modal.vue",
       "apps/qsmds-arco/src/views/workbenches/shipments/shipment-deliver-modal.vue",

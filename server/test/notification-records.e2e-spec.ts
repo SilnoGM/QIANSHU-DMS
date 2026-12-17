@@ -162,7 +162,7 @@ describe('Notification records API with PostgreSQL', () => {
     const options = await browser
       .get('/api/notifications/records/options')
       .expect(200)
-    expect(options.body.events).toHaveLength(47)
+    expect(options.body.events).toHaveLength(50)
 
     const now = Date.now()
     const list = await browser

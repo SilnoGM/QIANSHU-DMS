@@ -255,6 +255,19 @@ export const ADVERTISING_RECHARGE_PERMISSION_CODES = [
 ] as const
 
 /**
+ * 静态节点续费：运营只选本人节点提交，管理员为 IPFoxy 节点补收款码，
+ * 财务读取全部并登记付款或作废。
+ *
+ * 本人读取与全量读取分开授予，避免运营因提交权限顺带看到他人申请与付款凭证。
+ */
+export const PROXY_NODE_RENEWAL_PERMISSION_CODES = [
+  'proxy-node-renewals:read-self',
+  'proxy-node-renewals:create',
+  'proxy-node-renewals:read',
+  'proxy-node-renewals:pay',
+] as const
+
+/**
  * 静态节点占位页遗留的只读权限。IPFoxy 静态节点落地后由 proxy-nodes:read 接管，
  * 该权限不再参与接口授权，仅随迁移保留在权限目录中，避免已应用环境出现目录差异。
  */
@@ -441,6 +454,7 @@ export const MANAGEMENT_PERMISSION_CODES = [
   ...PROXY_NODE_PERMISSION_CODES,
   ...AD_ACCOUNT_PERMISSION_CODES,
   ...ADVERTISING_RECHARGE_PERMISSION_CODES,
+  ...PROXY_NODE_RENEWAL_PERMISSION_CODES,
   ...MACHINE_VIEWING_PERMISSION_CODES,
   ...NOTIFICATION_PERMISSION_CODES,
   ...NETWORK_NODES_PERMISSION_CODES,

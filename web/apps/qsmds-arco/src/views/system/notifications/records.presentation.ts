@@ -77,6 +77,7 @@ const SOURCE_TYPE_LABELS: Record<string, string> = {
   PACKAGING_COST_REQUEST: '打木架费用',
   PACKAGING_PAYMENT_DIGEST: '包装款日汇总',
   PROXY_NODE: '静态节点',
+  PROXY_NODE_RENEWAL_REQUEST: '静态续费申请',
   PURCHASE_ORDER: '采购订单',
   PURCHASE_PAYABLE_DIGEST: '采购应付款日汇总',
   PURCHASE_SHIPMENT: '采购货件',

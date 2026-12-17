@@ -32,10 +32,23 @@ const emit = defineEmits<{
   release: []
   edit: []
   delete: []
+  renew: []
 }>()
 
+const { auth } = useAppAuth()
 const toast = useQsToast()
 const hostId = useId()
+/** 与广告户卡片「充值」同码：没有建单权限的人不显示这个入口，避免点了才被拒。 */
+const canCreateRenewal = computed(() => auth('proxy-node-renewals:create'))
+const renewDisabledReason = computed(() => {
+  if (props.node.vendorMissing) {
+    return '供应商侧已不可见，暂不能续费'
+  }
+  if (props.node.status === 'EXPIRED') {
+    return '节点已过期，不能提交续费'
+  }
+  return null
+})
 
 const countryLabel = computed(() => resolveProxyNodeCountryLabel(props.node))
 const typeLabel = computed(() => resolveProxyNodeTypeLabel(props.node.ipType))
@@ -193,6 +206,21 @@ async function copy(): Promise<void> {
           <FaIcon name="i-lucide:unlink" class="size-3.5" aria-hidden="true" />
           解绑
         </button>
+      </div>
+
+      <div v-else-if="canCreateRenewal" class="ml-auto flex shrink-0 items-center">
+        <FaTooltip v-if="renewDisabledReason" :text="renewDisabledReason">
+          <span class="inline-flex" tabindex="0">
+            <FaButton size="sm" variant="secondary" disabled>
+              <FaIcon name="i-lucide:refresh-cw" class="size-3.5" aria-hidden="true" />
+              续费
+            </FaButton>
+          </span>
+        </FaTooltip>
+        <FaButton v-else size="sm" variant="secondary" :disabled="busy" @click="emit('renew')">
+          <FaIcon name="i-lucide:refresh-cw" class="size-3.5" aria-hidden="true" />
+          续费
+        </FaButton>
       </div>
     </header>
 

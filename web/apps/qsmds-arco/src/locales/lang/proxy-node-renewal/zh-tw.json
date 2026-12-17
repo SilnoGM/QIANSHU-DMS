@@ -1,0 +1,132 @@
+{
+  "proxyNodeRenewal": {
+    "pageTitle": "靜態續費",
+    "pageDescription": "提交靜態節點續費申請並查看本人記錄；IPFoxy 節點由管理員補收款碼後進入待付款，財務付款後按回填的續費花費金額分攤。",
+    "financePageTitle": "靜態續費",
+    "financePageDescription": "查看全部靜態節點續費申請，補充收款碼、回填續費花費金額與付款截圖；付款後按申請人分成比例計入個人與公司資金帳戶。",
+    "searchPlaceholder": "搜尋單號、節點地址或地區",
+    "financeSearchPlaceholder": "搜尋單號、節點地址、地區或申請人",
+    "loading": "載入中",
+    "source": {
+      "ipfoxy": "IPFoxy",
+      "manual": "手動維護"
+    },
+    "status": {
+      "all": "全部",
+      "pendingPaymentCode": "待補收款碼",
+      "pending": "待付款",
+      "completed": "已完成",
+      "rejected": "已駁回",
+      "withdrawn": "已撤回",
+      "voided": "已作廢"
+    },
+    "field": {
+      "renewalNo": "申請單號",
+      "nodeHost": "節點地址",
+      "nodeSource": "節點來源",
+      "countryName": "地區",
+      "nodeExpiresAt": "到期時間（申請時）",
+      "nodeProtocol": "協議",
+      "nodeType": "節點類型",
+      "paymentQr": "收款碼",
+      "paymentProof": "付款憑證",
+      "renewalCostCny": "續費花費金額（CNY）",
+      "applicant": "申請人",
+      "applicantAndSubmittedAt": "申請人 / 提交時間",
+      "submittedAt": "提交時間",
+      "paidAt": "付款時間",
+      "paidBy": "付款人",
+      "fundBatchNo": "資金批次號",
+      "rejectReason": "駁回原因",
+      "voidReason": "作廢原因",
+      "status": "狀態",
+      "action": "操作",
+      "selectNode": "續費節點",
+      "selectNodePlaceholder": "請選擇本人綁定的靜態節點",
+      "required": "請填寫該項"
+    },
+    "action": {
+      "create": "新增申請",
+      "view": "詳情",
+      "copyInfo": "複製資訊",
+      "close": "關閉",
+      "cancel": "取消",
+      "withdraw": "撤回申請",
+      "backToList": "返回列表",
+      "refresh": "刷新",
+      "retry": "重試",
+      "reject": "駁回",
+      "submitPayment": "提交付款",
+      "submitPaymentCode": "提交收款碼",
+      "void": "作廢並沖正"
+    },
+    "empty": {
+      "own": "還沒有靜態續費申請",
+      "ownHint": "點擊右上角「新增申請」或在靜態代理卡片點擊「續費」提交",
+      "all": "沒有符合條件的申請",
+      "allHint": "調整狀態或搜尋條件後重試"
+    },
+    "create": {
+      "title": "新增靜態續費申請",
+      "description": "選擇需要續費的靜態節點；IPFoxy 節點提交後由管理員補收款碼，手動維護節點直接進入待付款。",
+      "nodeHint": "只展示本人綁定、未過期且供應商側可見的節點",
+      "noEligibleNodes": "目前沒有可提交續費的靜態節點",
+      "noEligibleNodesHint": "請聯繫管理員綁定未過期的靜態節點",
+      "missing": "還需填寫：{fields}",
+      "submit": "提交申請",
+      "submitted": "續費申請已提交",
+      "submittedPaymentCode": "申請已提交，等待管理員補充收款碼",
+      "copied": "續費資訊已複製",
+      "copyFailed": "複製失敗，請手動選擇文字複製"
+    },
+    "upload": {
+      "action": "上傳圖片",
+      "uploading": "上傳中",
+      "uploaded": "已上傳",
+      "replace": "重新選擇",
+      "invalidType": "靜態續費只支援 jpg、png 或 webp 圖片"
+    },
+    "detail": {
+      "title": "靜態續費詳情",
+      "financeTitle": "靜態續費詳情",
+      "financeDescription": "核對申請資訊，補充收款碼並回填續費花費金額與付款截圖",
+      "payment": "付款資訊",
+      "paymentProof": "付款截圖憑證",
+      "paymentProofHint": "僅支援 jpg、png、webp，單張不超過 10 MiB",
+      "paymentCodeTitle": "補充收款碼",
+      "paymentCodeDescription": "IPFoxy 節點需要先上傳收款碼；提交後申請進入待付款，財務即可按此付款。",
+      "paymentCode": "收款碼",
+      "paymentCodeHint": "僅支援 jpg、png、webp，單張不超過 10 MiB；提交後不可更換",
+      "paySectionTitle": "登記付款",
+      "resultTitle": "申請結果",
+      "paidHint": "付款已完成並入帳；節點到期時間以採運管理員續費後同步或維護結果為準。",
+      "rejected": "申請已駁回",
+      "voided": "申請已作廢",
+      "withdrawn": "申請已撤回",
+      "rejectDescription": "駁回後申請關閉，不產生資金流水；請填寫原因供運營核對。",
+      "voidDescription": "作廢會按原付款金額整單沖正個人與公司資金帳戶，申請保留歷史記錄。",
+      "noValue": "—",
+      "nodeSection": "節點資訊"
+    },
+    "toast": {
+      "withdrawn": "續費申請已撤回",
+      "paid": "付款已登記並入帳",
+      "paymentCodeSubmitted": "收款碼已提交，申請進入待付款",
+      "rejected": "續費申請已駁回",
+      "voided": "續費申請已作廢並沖正"
+    },
+    "error": {
+      "load": "載入靜態續費申請失敗",
+      "loadDetail": "載入靜態續費詳情失敗",
+      "loadNodes": "載入可續費節點失敗",
+      "submit": "提交靜態續費申請失敗",
+      "withdraw": "撤回靜態續費申請失敗",
+      "pay": "登記付款失敗",
+      "paymentCode": "提交收款碼失敗",
+      "reject": "駁回靜態續費申請失敗",
+      "void": "作廢靜態續費申請失敗",
+      "noPermission": "沒有查看靜態續費的權限",
+      "noPayPermission": "目前帳號沒有靜態續費的補碼與付款權限"
+    }
+  }
+}

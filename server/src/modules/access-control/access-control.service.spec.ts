@@ -149,6 +149,10 @@ describe('permission constants', () => {
       'advertising-recharges:create',
       'advertising-recharges:read',
       'advertising-recharges:pay',
+      'proxy-node-renewals:read-self',
+      'proxy-node-renewals:create',
+      'proxy-node-renewals:read',
+      'proxy-node-renewals:pay',
       'machine-viewings:read',
       'machine-viewings:create',
       'machine-viewings:update',
@@ -185,7 +189,7 @@ describe('permission constants', () => {
       'slh-reconciliation:fix-loading-item',
       'slh-reconciliation:adjust-sales-amount',
     ])
-    expect(new Set(MANAGEMENT_PERMISSION_CODES)).toHaveProperty('size', 153)
+    expect(new Set(MANAGEMENT_PERMISSION_CODES)).toHaveProperty('size', 157)
   })
 })
 

@@ -203,6 +203,7 @@ export class ProxyNodeController {
       codes: [
         'PROXY_NODE_ASSIGNED',
         'PROXY_NODE_READONLY',
+        'PROXY_NODE_RENEWAL_HISTORY_EXISTS',
         'PROXY_NODE_STATE_CHANGED',
       ],
     },

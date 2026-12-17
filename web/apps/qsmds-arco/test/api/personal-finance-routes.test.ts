@@ -118,6 +118,7 @@ test('运营工作台网络与广告分组：静态代理、猎豹广告户、�
     'proxy-nodes:read',
     'ad-accounts:read',
     'advertising-recharges:read-self',
+    'proxy-node-renewals:read-self',
   ])
   // 三个叶子权限互不覆盖，分组不设固定 redirect，交给 Route Store 回退。
   assert.equal(networkAdsGroup?.redirect, undefined)
@@ -151,11 +152,19 @@ test('运营工作台网络与广告分组：静态代理、猎豹广告户、�
         path: 'advertising-recharges',
         title: '广告户充值',
       },
+      {
+        auth: 'proxy-node-renewals:read-self',
+        icon: 'qs-static-node',
+        name: 'qsOperationsNetworkAdsProxyNodeRenewals',
+        path: 'proxy-node-renewals',
+        title: '静态续费',
+      },
     ],
   )
   assert.match(String(networkAdsGroup?.children?.[0]?.component), /views\/operations\/network-ads\/static-nodes\/index\.vue/u)
   assert.match(String(networkAdsGroup?.children?.[1]?.component), /views\/operations\/network-ads\/leopard-ad-accounts\/index\.vue/u)
   assert.match(String(networkAdsGroup?.children?.[2]?.component), /workbenches\/network-ads\/advertising-recharges\/index\.vue/u)
+  assert.match(String(networkAdsGroup?.children?.[3]?.component), /workbenches\/network-ads\/proxy-node-renewals\/index\.vue/u)
 
   assert.deepEqual(
     visibleLeafPaths(networkAdsGroup, [OPERATIONS_WORKBENCH_PERMISSION, 'advertising-recharges:read-self']),
@@ -195,6 +204,15 @@ test('运营工作台网络与广告分组：静态代理、猎豹广告户、�
     canEnter([OPERATIONS_WORKBENCH_PERMISSION, 'advertising-recharges:read'], '/qs-operations/network-ads/advertising-recharges'),
     false,
     '财务侧全量读取码不能进入运营广告充值页',
+  )
+  assert.equal(
+    canEnter([OPERATIONS_WORKBENCH_PERMISSION, 'proxy-node-renewals:read-self'], '/qs-operations/network-ads/proxy-node-renewals'),
+    true,
+  )
+  assert.equal(
+    canEnter([OPERATIONS_WORKBENCH_PERMISSION, 'proxy-node-renewals:read'], '/qs-operations/network-ads/proxy-node-renewals'),
+    false,
+    '财务侧全量读取码不能进入运营静态续费页',
   )
 })
 

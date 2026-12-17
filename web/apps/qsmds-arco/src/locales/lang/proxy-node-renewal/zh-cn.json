@@ -1,0 +1,132 @@
+{
+  "proxyNodeRenewal": {
+    "pageTitle": "静态续费",
+    "pageDescription": "提交静态节点续费申请并查看本人记录；IPFoxy 节点由管理员补收款码后进入待付款，财务付款后按回填的续费花费金额分摊。",
+    "financePageTitle": "静态续费",
+    "financePageDescription": "查看全部静态节点续费申请，补充收款码、回填续费花费金额与付款截图；付款后按申请人分成比例计入个人与公司资金账户。",
+    "searchPlaceholder": "搜索单号、节点地址或地区",
+    "financeSearchPlaceholder": "搜索单号、节点地址、地区或申请人",
+    "loading": "加载中",
+    "source": {
+      "ipfoxy": "IPFoxy",
+      "manual": "手动维护"
+    },
+    "status": {
+      "all": "全部",
+      "pendingPaymentCode": "待补收款码",
+      "pending": "待付款",
+      "completed": "已完成",
+      "rejected": "已驳回",
+      "withdrawn": "已撤回",
+      "voided": "已作废"
+    },
+    "field": {
+      "renewalNo": "申请单号",
+      "nodeHost": "节点地址",
+      "nodeSource": "节点来源",
+      "countryName": "地区",
+      "nodeExpiresAt": "到期时间（申请时）",
+      "nodeProtocol": "协议",
+      "nodeType": "节点类型",
+      "paymentQr": "收款码",
+      "paymentProof": "付款凭证",
+      "renewalCostCny": "续费花费金额（CNY）",
+      "applicant": "申请人",
+      "applicantAndSubmittedAt": "申请人 / 提交时间",
+      "submittedAt": "提交时间",
+      "paidAt": "付款时间",
+      "paidBy": "付款人",
+      "fundBatchNo": "资金批次号",
+      "rejectReason": "驳回原因",
+      "voidReason": "作废原因",
+      "status": "状态",
+      "action": "操作",
+      "selectNode": "续费节点",
+      "selectNodePlaceholder": "请选择本人绑定的静态节点",
+      "required": "请填写该项"
+    },
+    "action": {
+      "create": "新增申请",
+      "view": "详情",
+      "copyInfo": "复制信息",
+      "close": "关闭",
+      "cancel": "取消",
+      "withdraw": "撤回申请",
+      "backToList": "返回列表",
+      "refresh": "刷新",
+      "retry": "重试",
+      "reject": "驳回",
+      "submitPayment": "提交付款",
+      "submitPaymentCode": "提交收款码",
+      "void": "作废并冲正"
+    },
+    "empty": {
+      "own": "还没有静态续费申请",
+      "ownHint": "点击右上角「新增申请」或在静态代理卡片点击「续费」提交",
+      "all": "没有符合条件的申请",
+      "allHint": "调整状态或搜索条件后重试"
+    },
+    "create": {
+      "title": "新增静态续费申请",
+      "description": "选择需要续费的静态节点；IPFoxy 节点提交后由管理员补收款码，手动维护节点直接进入待付款。",
+      "nodeHint": "只展示本人绑定、未过期且供应商侧可见的节点",
+      "noEligibleNodes": "当前没有可提交续费的静态节点",
+      "noEligibleNodesHint": "请联系管理员绑定未过期的静态节点",
+      "missing": "还需填写：{fields}",
+      "submit": "提交申请",
+      "submitted": "续费申请已提交",
+      "submittedPaymentCode": "申请已提交，等待管理员补充收款码",
+      "copied": "续费信息已复制",
+      "copyFailed": "复制失败，请手动选择文本复制"
+    },
+    "upload": {
+      "action": "上传图片",
+      "uploading": "上传中",
+      "uploaded": "已上传",
+      "replace": "重新选择",
+      "invalidType": "静态续费只支持 jpg、png 或 webp 图片"
+    },
+    "detail": {
+      "title": "静态续费详情",
+      "financeTitle": "静态续费详情",
+      "financeDescription": "核对申请信息，补充收款码并回填续费花费金额和付款截图",
+      "payment": "付款信息",
+      "paymentProof": "付款截图凭证",
+      "paymentProofHint": "仅支持 jpg、png、webp，单张不超过 10 MiB",
+      "paymentCodeTitle": "补充收款码",
+      "paymentCodeDescription": "IPFoxy 节点需要先上传收款码；提交后申请进入待付款，财务即可按此付款。",
+      "paymentCode": "收款码",
+      "paymentCodeHint": "仅支持 jpg、png、webp，单张不超过 10 MiB；提交后不可更换",
+      "paySectionTitle": "登记付款",
+      "resultTitle": "申请结果",
+      "paidHint": "付款已完成并入账；节点到期时间以采运管理员续费后的同步或维护结果为准。",
+      "rejected": "申请已驳回",
+      "voided": "申请已作废",
+      "withdrawn": "申请已撤回",
+      "rejectDescription": "驳回后申请关闭，不产生资金流水；请填写原因供运营核对。",
+      "voidDescription": "作废会按原付款金额整单冲正个人与公司资金账户，申请保留历史记录。",
+      "noValue": "—",
+      "nodeSection": "节点信息"
+    },
+    "toast": {
+      "withdrawn": "续费申请已撤回",
+      "paid": "付款已登记并入账",
+      "paymentCodeSubmitted": "收款码已提交，申请进入待付款",
+      "rejected": "续费申请已驳回",
+      "voided": "续费申请已作废并冲正"
+    },
+    "error": {
+      "load": "加载静态续费申请失败",
+      "loadDetail": "加载静态续费详情失败",
+      "loadNodes": "加载可续费节点失败",
+      "submit": "提交静态续费申请失败",
+      "withdraw": "撤回静态续费申请失败",
+      "pay": "登记付款失败",
+      "paymentCode": "提交收款码失败",
+      "reject": "驳回静态续费申请失败",
+      "void": "作废静态续费申请失败",
+      "noPermission": "没有查看静态续费的权限",
+      "noPayPermission": "当前账号没有静态续费的补码与付款权限"
+    }
+  }
+}

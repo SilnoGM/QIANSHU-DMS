@@ -24,6 +24,7 @@ export const MEDIA_ASSET_REFERENCE_TABLES = Object.freeze([
   'machine_viewing_photos',
   'community_post_images',
   'advertising_recharge_requests',
+  'proxy_node_renewal_requests',
   'notification_media',
   'notification_event_channel_message_media',
   'notification_rendered_message_media',
@@ -31,7 +32,7 @@ export const MEDIA_ASSET_REFERENCE_TABLES = Object.freeze([
 
 type MediaReferenceReader = Pick<
   Prisma.TransactionClient,
-  'productMedia' | 'salesOrderDocument' | 'purchaseOrderDocument' | 'salesReceiptRequest' | 'purchaseOrderImageDraft' | 'packagingCostRequest' | 'paymentRecipientAccount' | 'purchaseOrderPayment' | 'containerBatch' | 'slhBill' | 'invoiceRequest' | 'fundWithdrawalRequest' | 'userProfile' | 'technicianContact' | 'machineViewingPhoto' | 'communityPostImage' | 'advertisingRechargeRequest' | 'notificationMedia' | 'notificationEventChannelMessageMedia' | 'notificationRenderedMessageMedia'
+  'productMedia' | 'salesOrderDocument' | 'purchaseOrderDocument' | 'salesReceiptRequest' | 'purchaseOrderImageDraft' | 'packagingCostRequest' | 'paymentRecipientAccount' | 'purchaseOrderPayment' | 'containerBatch' | 'slhBill' | 'invoiceRequest' | 'fundWithdrawalRequest' | 'userProfile' | 'technicianContact' | 'machineViewingPhoto' | 'communityPostImage' | 'advertisingRechargeRequest' | 'proxyNodeRenewalRequest' | 'notificationMedia' | 'notificationEventChannelMessageMedia' | 'notificationRenderedMessageMedia'
 >
 
 /**
@@ -115,8 +116,13 @@ export class MediaAssetReferenceRepository {
     // 账单原件是外部凭证的唯一留痕；账单本身不可删，原件同样不可回收。
     if (await reader.slhBill.findFirst({ where: { sourceFileId: assetId }, select: { id: true } }) !== null) return true
     // 看机预约照片的源图与合成展示图都要随照片引用保留；切换开关替换展示图时由业务事务主动回收。
-    return await reader.machineViewingPhoto.findFirst({
+    if (await reader.machineViewingPhoto.findFirst({
       where: { OR: [{ sourceMediaAssetId: assetId }, { renderedMediaAssetId: assetId }] },
+      select: { id: true },
+    }) !== null) return true
+    // 静态续费的收款码与付款截图是申请与付款事实的证据，申请单不可删除，图片同样不可回收。
+    return await reader.proxyNodeRenewalRequest.findFirst({
+      where: { OR: [{ paymentQrMediaAssetId: assetId }, { paymentProofMediaAssetId: assetId }] },
       select: { id: true },
     }) !== null
   }

@@ -184,8 +184,8 @@ test('财务分为实时收付、发票管理、账户管理、海快对账与�
   // 海运对账分组新增挂起单可见叶子与导入/详情隐藏叶子；组内对账新增对账详情一个隐藏叶子；
   // 发票管理分组只有一个可见叶子：只读详情并入了共用抽屉，不占独立路由；
   // 账户管理分组新增账户提款审批可见叶子与审批详情隐藏叶子；采购付款新增记录页隐藏叶子；
-  // 实收实付新增广告充值列表与隐藏详情两个叶子。
-  assert.equal(new Set(routes.map(route => route.name)).size, 23)
+  // 实收实付新增广告充值、静态续费各自的列表与隐藏详情叶子。
+  assert.equal(new Set(routes.map(route => route.name)).size, 25)
   const advertisingRecharges = routes.find(route => route.name === 'qsFinanceRealtimeAdvertisingRecharges')
   assert.equal(advertisingRecharges?.path, 'advertising-recharges')
   assert.equal(advertisingRecharges?.meta?.auth, 'advertising-recharges:read')
@@ -196,6 +196,17 @@ test('财务分为实时收付、发票管理、账户管理、海快对账与�
   assert.equal(advertisingRechargeDetail?.meta?.menu, false)
   assert.equal(advertisingRechargeDetail?.meta?.auth, 'advertising-recharges:read')
   assert.equal(advertisingRechargeDetail?.meta?.activeMenu, '/qs-finance/realtime-payments/advertising-recharges')
+  const proxyNodeRenewals = routes.find(route => route.name === 'qsFinanceRealtimeProxyNodeRenewals')
+  assert.equal(proxyNodeRenewals?.path, 'proxy-node-renewals')
+  assert.equal(proxyNodeRenewals?.meta?.title, 'proxyNodeRenewal.financePageTitle')
+  assert.equal(proxyNodeRenewals?.meta?.auth, 'proxy-node-renewals:read')
+  assert.equal(proxyNodeRenewals?.meta?.icon, 'qs-static-node')
+  assert.equal(proxyNodeRenewals?.meta?.menu, undefined)
+  const proxyNodeRenewalDetail = routes.find(route => route.name === 'qsFinanceRealtimeProxyNodeRenewalDetail')
+  assert.equal(proxyNodeRenewalDetail?.path, 'proxy-node-renewals/:id')
+  assert.equal(proxyNodeRenewalDetail?.meta?.menu, false)
+  assert.equal(proxyNodeRenewalDetail?.meta?.auth, 'proxy-node-renewals:read')
+  assert.equal(proxyNodeRenewalDetail?.meta?.activeMenu, '/qs-finance/realtime-payments/proxy-node-renewals')
   const paymentRecords = routes.find(route => route.name === 'qsFinanceRealtimePurchasePaymentRecords')
   assert.equal(paymentRecords?.path, 'purchase-payment-records')
   assert.equal(paymentRecords?.meta?.menu, false)

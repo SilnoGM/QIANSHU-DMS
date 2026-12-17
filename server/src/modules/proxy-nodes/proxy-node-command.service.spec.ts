@@ -42,6 +42,9 @@ function createFixture() {
     user: {
       findUnique: jest.fn(),
     },
+    proxyNodeRenewalRequest: {
+      count: jest.fn().mockResolvedValue(0),
+    },
   }
   const prisma = {
     $transaction: jest.fn(async (
@@ -661,6 +664,19 @@ describe('ProxyNodeCommandService', () => {
         fixture.service.deleteManual(deleteRow.id, context),
         409,
         'PROXY_NODE_READONLY',
+      )
+      expect(fixture.transaction.proxyNode.delete).not.toHaveBeenCalled()
+    })
+
+    it('rejects manual nodes that still have renewal request history', async () => {
+      const fixture = createFixture()
+      fixture.transaction.$queryRaw.mockResolvedValue([deleteRow])
+      fixture.transaction.proxyNodeRenewalRequest.count.mockResolvedValue(1)
+
+      await expectApiError(
+        fixture.service.deleteManual(deleteRow.id, context),
+        409,
+        'PROXY_NODE_RENEWAL_HISTORY_EXISTS',
       )
       expect(fixture.transaction.proxyNode.delete).not.toHaveBeenCalled()
     })
