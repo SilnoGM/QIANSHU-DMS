@@ -37,6 +37,7 @@ import { TechnicianModule } from './modules/technicians/technician.module'
 import { SalesPerformanceModule } from './modules/sales-performance/sales-performance.module'
 import { SalesReportModule } from './modules/sales-reports/sales-report.module'
 import { PurchaseReportModule } from './modules/purchase-reports/purchase-report.module'
+import { ShipmentReportModule } from './modules/shipment-reports/shipment-report.module'
 import { SystemStatusModule } from './modules/system-status/system-status.module'
 import { UsersModule } from './modules/users/users.module'
 
@@ -81,6 +82,7 @@ export const HTTP_MODULES = [
   SalesPerformanceModule,
   SalesReportModule,
   PurchaseReportModule,
+  ShipmentReportModule,
   SystemStatusModule,
   AdAccountsModule,
 ] as const

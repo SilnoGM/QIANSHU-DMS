@@ -139811,6 +139811,459 @@
         }
       }
     },
+    "/api/shipment-reports/overview": {
+      "get": {
+        "operationId": "shipment_reports_overview",
+        "parameters": [
+          {
+            "name": "dateFrom",
+            "required": true,
+            "in": "query",
+            "description": "开始日期（含），YYYY-MM-DD。",
+            "schema": {
+              "format": "date",
+              "example": "2026-12-01",
+              "type": "string"
+            }
+          },
+          {
+            "name": "dateTo",
+            "required": true,
+            "in": "query",
+            "description": "结束日期（含），YYYY-MM-DD。",
+            "schema": {
+              "format": "date",
+              "example": "2026-12-31",
+              "type": "string"
+            }
+          },
+          {
+            "name": "granularity",
+            "required": false,
+            "in": "query",
+            "description": "时间桶粒度；日期序列由服务端按 Asia/Shanghai 聚合。",
+            "schema": {
+              "default": "day",
+              "type": "string",
+              "enum": [
+                "day",
+                "week",
+                "month",
+                "quarter",
+                "year"
+              ]
+            }
+          },
+          {
+            "name": "purchaseType",
+            "required": false,
+            "in": "query",
+            "description": "采购类型筛选：销售关联采购或备货采购。",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "SALES_LINKED",
+                "STOCK"
+              ]
+            }
+          },
+          {
+            "name": "issuerUserId",
+            "required": false,
+            "in": "query",
+            "description": "运营人员过滤；仅全量数据范围角色可指定，本人范围传入其他 ID 会被拒绝。",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShipmentReportOverviewDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "shipment-reports"
+        ],
+        "x-qianshu-contract": {
+          "kind": "application",
+          "authentication": true,
+          "authorization": true,
+          "resourceLocator": false,
+          "conflict": false,
+          "validation": true,
+          "session": "required",
+          "privateNoStore": true,
+          "errors": [
+            {
+              "status": 403,
+              "codes": [
+                "FORBIDDEN",
+                "PASSWORD_CHANGE_REQUIRED"
+              ]
+            },
+            {
+              "status": 422,
+              "codes": [
+                "VALIDATION_FAILED"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "/api/shipment-reports/issuer-options": {
+      "get": {
+        "operationId": "shipment_reports_issuer_options",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShipmentReportIssuerOptionsDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "shipment-reports"
+        ],
+        "x-qianshu-contract": {
+          "kind": "application",
+          "authentication": true,
+          "authorization": true,
+          "resourceLocator": false,
+          "conflict": false,
+          "validation": true,
+          "session": "required",
+          "privateNoStore": true,
+          "errors": [
+            {
+              "status": 403,
+              "codes": [
+                "FORBIDDEN",
+                "PASSWORD_CHANGE_REQUIRED"
+              ]
+            }
+          ]
+        }
+      }
+    },
     "/api/system/status": {
       "get": {
         "operationId": "system_status_get",
@@ -176415,6 +176868,719 @@
         },
         "required": [
           "canSelectBuyer",
+          "items"
+        ]
+      },
+      "ShipmentReportMetaDto": {
+        "type": "object",
+        "properties": {
+          "dateFrom": {
+            "type": "string",
+            "format": "date"
+          },
+          "dateTo": {
+            "type": "string",
+            "format": "date"
+          },
+          "granularity": {
+            "type": "string",
+            "enum": [
+              "day",
+              "week",
+              "month",
+              "quarter",
+              "year"
+            ]
+          },
+          "viewScope": {
+            "type": "string",
+            "enum": [
+              "ALL",
+              "SELF"
+            ],
+            "description": "SELF：运营本人；ALL：全量数据范围。"
+          },
+          "canSelectIssuer": {
+            "type": "boolean",
+            "description": "当前角色是否可切换到指定运营人员视角。"
+          },
+          "selectedIssuerUserId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "当前生效的运营标签；全量未指定时或本人视角为账号本身。"
+          },
+          "selectedIssuerName": {
+            "type": "string",
+            "nullable": true,
+            "description": "当前视图对应的运营姓名。"
+          },
+          "includesStockPurchase": {
+            "type": "boolean",
+            "description": "当前数据范围是否包含备货采购；本人范围固定为 false。"
+          },
+          "includesNonSalesOwned": {
+            "type": "boolean",
+            "description": "当前数据范围是否包含无销售归属（寄仓池/公司持有）货件；本人范围固定为 false。"
+          },
+          "effectiveStatuses": {
+            "description": "计入统计的有效货件状态。",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "stageOrder": {
+            "description": "当前货件阶段分布的固定顺序。",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "channelOrder": {
+            "description": "运输渠道分布的固定顺序。",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "timeZone": {
+            "type": "string",
+            "enum": [
+              "Asia/Shanghai"
+            ]
+          }
+        },
+        "required": [
+          "dateFrom",
+          "dateTo",
+          "granularity",
+          "viewScope",
+          "canSelectIssuer",
+          "selectedIssuerUserId",
+          "selectedIssuerName",
+          "includesStockPurchase",
+          "includesNonSalesOwned",
+          "effectiveStatuses",
+          "stageOrder",
+          "channelOrder",
+          "timeZone"
+        ]
+      },
+      "ShipmentReportKpisDto": {
+        "type": "object",
+        "properties": {
+          "shippedShipmentCount": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "本期发货的有效货件数。"
+          },
+          "shippedQuantity": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "本期发货有效货件的商品数量合计。"
+          },
+          "receivedShipmentCount": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "本期发货货件中已到仓数量。"
+          },
+          "receivedQuantity": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "本期发货且已到仓货件的商品数量合计。"
+          },
+          "departedShipmentCount": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "本期发货货件中已装柜或已发海快数量。"
+          },
+          "departedQuantity": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "本期发货且已装柜或已发海快货件的商品数量合计。"
+          },
+          "containerLoadedShipmentCount": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "已离仓货件中已装柜数量。"
+          },
+          "seaExpressShipmentCount": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "已离仓货件中已发海快数量。"
+          },
+          "deliveredShipmentCount": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "本期发货货件中已签收数量。"
+          },
+          "deliveredQuantity": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "本期发货且已签收货件的商品数量合计。"
+          },
+          "averageDeliveryDays": {
+            "type": "string",
+            "nullable": true,
+            "description": "本期发货且已签收货件的发货到签收平均天数；无样本时为 null。"
+          },
+          "deliverySampleCount": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "平均签收时长的有效样本数。"
+          }
+        },
+        "required": [
+          "shippedShipmentCount",
+          "shippedQuantity",
+          "receivedShipmentCount",
+          "receivedQuantity",
+          "departedShipmentCount",
+          "departedQuantity",
+          "containerLoadedShipmentCount",
+          "seaExpressShipmentCount",
+          "deliveredShipmentCount",
+          "deliveredQuantity",
+          "averageDeliveryDays",
+          "deliverySampleCount"
+        ]
+      },
+      "ShipmentReportTrendPointDto": {
+        "type": "object",
+        "properties": {
+          "bucketStart": {
+            "type": "string",
+            "format": "date"
+          },
+          "bucketEnd": {
+            "type": "string",
+            "format": "date"
+          },
+          "shippedCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "shippedQuantity": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "receivedCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "receivedQuantity": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "containerLoadedCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "containerLoadedQuantity": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "seaExpressCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "seaExpressQuantity": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "deliveredCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "deliveredQuantity": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "bucketStart",
+          "bucketEnd",
+          "shippedCount",
+          "shippedQuantity",
+          "receivedCount",
+          "receivedQuantity",
+          "containerLoadedCount",
+          "containerLoadedQuantity",
+          "seaExpressCount",
+          "seaExpressQuantity",
+          "deliveredCount",
+          "deliveredQuantity"
+        ]
+      },
+      "ShipmentReportStageDistributionItemDto": {
+        "type": "object",
+        "properties": {
+          "stage": {
+            "type": "string",
+            "enum": [
+              "SHIPPED",
+              "WAREHOUSE_RECEIVED",
+              "CONTAINER_LOADED",
+              "SEA_EXPRESS_DISPATCHED",
+              "DELIVERED",
+              "STORED"
+            ]
+          },
+          "shipmentCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "quantity": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "stage",
+          "shipmentCount",
+          "quantity"
+        ]
+      },
+      "ShipmentReportWarehouseRankingItemDto": {
+        "type": "object",
+        "properties": {
+          "warehouseKey": {
+            "type": "string",
+            "description": "VALUE:<warehouseValue> 或 MISSING（未记录）。"
+          },
+          "warehouseValue": {
+            "type": "string",
+            "nullable": true,
+            "description": "mainland.warehouse 稳定 value；未记录时为 null。"
+          },
+          "warehouseLabel": {
+            "type": "string",
+            "description": "字典展示名；未知历史值回退原值，空值显示「未记录」。"
+          },
+          "known": {
+            "type": "boolean",
+            "description": "是否命中当前字典值。"
+          },
+          "shipmentCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "quantity": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "warehouseKey",
+          "warehouseValue",
+          "warehouseLabel",
+          "known",
+          "shipmentCount",
+          "quantity"
+        ]
+      },
+      "ShipmentReportChannelDistributionItemDto": {
+        "type": "object",
+        "properties": {
+          "channel": {
+            "type": "string",
+            "enum": [
+              "CONTAINER",
+              "SEA_EXPRESS_SLH",
+              "SEA_EXPRESS_YOUJI"
+            ]
+          },
+          "shipmentCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "quantity": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "channel",
+          "shipmentCount",
+          "quantity"
+        ]
+      },
+      "ShipmentReportIssuerRankingItemDto": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "shipmentCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "quantity": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "userId",
+          "displayName",
+          "shipmentCount",
+          "quantity"
+        ]
+      },
+      "ShipmentReportContainerVolumeTrendPointDto": {
+        "type": "object",
+        "properties": {
+          "bucketStart": {
+            "type": "string",
+            "format": "date"
+          },
+          "bucketEnd": {
+            "type": "string",
+            "format": "date"
+          },
+          "containerBatchCount": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "桶内至少含一条纳入明细的柜次数。"
+          },
+          "packageCount": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "包装件数合计（package_count）。"
+          },
+          "grossWeightKg": {
+            "type": "string",
+            "nullable": true,
+            "description": "毛重合计 kg；任一纳入明细缺值时为 null。"
+          },
+          "volumeCai": {
+            "type": "string",
+            "nullable": true,
+            "description": "材积合计（材）；任一纳入明细缺值时为 null。"
+          },
+          "chargeableVolumeCai": {
+            "type": "string",
+            "nullable": true,
+            "description": "计费材积合计；任一纳入明细缺值时为 null。"
+          }
+        },
+        "required": [
+          "bucketStart",
+          "bucketEnd",
+          "containerBatchCount",
+          "packageCount",
+          "grossWeightKg",
+          "volumeCai",
+          "chargeableVolumeCai"
+        ]
+      },
+      "ShipmentReportStorageOverviewItemDto": {
+        "type": "object",
+        "properties": {
+          "locationScope": {
+            "type": "string",
+            "enum": [
+              "MAINLAND",
+              "OVERSEAS"
+            ]
+          },
+          "warehouseValue": {
+            "type": "string"
+          },
+          "warehouseLabel": {
+            "type": "string"
+          },
+          "shipmentCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "quantity": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "locationScope",
+          "warehouseValue",
+          "warehouseLabel",
+          "shipmentCount",
+          "quantity"
+        ]
+      },
+      "ShipmentReportStorageOverviewDto": {
+        "type": "object",
+        "properties": {
+          "asOf": {
+            "type": "string",
+            "format": "date-time",
+            "description": "当前快照生成时刻；该块不受时间范围影响。"
+          },
+          "totalShipmentCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "totalQuantity": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ShipmentReportStorageOverviewItemDto"
+            }
+          }
+        },
+        "required": [
+          "asOf",
+          "totalShipmentCount",
+          "totalQuantity",
+          "items"
+        ]
+      },
+      "ShipmentReportStorageTrendPointDto": {
+        "type": "object",
+        "properties": {
+          "bucketStart": {
+            "type": "string",
+            "format": "date"
+          },
+          "bucketEnd": {
+            "type": "string",
+            "format": "date"
+          },
+          "releasedShipmentCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "releasedQuantity": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "claimedShipmentCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "claimedQuantity": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "bucketStart",
+          "bucketEnd",
+          "releasedShipmentCount",
+          "releasedQuantity",
+          "claimedShipmentCount",
+          "claimedQuantity"
+        ]
+      },
+      "ShipmentReportTimelinessPointDto": {
+        "type": "object",
+        "properties": {
+          "bucketStart": {
+            "type": "string",
+            "format": "date"
+          },
+          "bucketEnd": {
+            "type": "string",
+            "format": "date"
+          },
+          "shipToReceiveAvgDays": {
+            "type": "string",
+            "nullable": true,
+            "description": "发货到到仓平均天数；无样本为 null。"
+          },
+          "shipToReceiveP50Days": {
+            "type": "string",
+            "nullable": true,
+            "description": "发货到到仓 P50 天数；无样本为 null。"
+          },
+          "shipToReceiveP90Days": {
+            "type": "string",
+            "nullable": true,
+            "description": "发货到到仓 P90 天数；无样本为 null。"
+          },
+          "shipToReceiveSampleCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "receiveToDepartAvgDays": {
+            "type": "string",
+            "nullable": true,
+            "description": "到仓到装柜/海快平均天数；无样本为 null。"
+          },
+          "receiveToDepartP50Days": {
+            "type": "string",
+            "nullable": true,
+            "description": "到仓到装柜/海快 P50 天数；无样本为 null。"
+          },
+          "receiveToDepartP90Days": {
+            "type": "string",
+            "nullable": true,
+            "description": "到仓到装柜/海快 P90 天数；无样本为 null。"
+          },
+          "receiveToDepartSampleCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "departToDeliverAvgDays": {
+            "type": "string",
+            "nullable": true,
+            "description": "装柜/海快到签收平均天数；无样本为 null。"
+          },
+          "departToDeliverP50Days": {
+            "type": "string",
+            "nullable": true,
+            "description": "装柜/海快到签收 P50 天数；无样本为 null。"
+          },
+          "departToDeliverP90Days": {
+            "type": "string",
+            "nullable": true,
+            "description": "装柜/海快到签收 P90 天数；无样本为 null。"
+          },
+          "departToDeliverSampleCount": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "bucketStart",
+          "bucketEnd",
+          "shipToReceiveAvgDays",
+          "shipToReceiveP50Days",
+          "shipToReceiveP90Days",
+          "shipToReceiveSampleCount",
+          "receiveToDepartAvgDays",
+          "receiveToDepartP50Days",
+          "receiveToDepartP90Days",
+          "receiveToDepartSampleCount",
+          "departToDeliverAvgDays",
+          "departToDeliverP50Days",
+          "departToDeliverP90Days",
+          "departToDeliverSampleCount"
+        ]
+      },
+      "ShipmentReportOverviewDto": {
+        "type": "object",
+        "properties": {
+          "meta": {
+            "$ref": "#/components/schemas/ShipmentReportMetaDto"
+          },
+          "kpis": {
+            "$ref": "#/components/schemas/ShipmentReportKpisDto"
+          },
+          "trend": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ShipmentReportTrendPointDto"
+            }
+          },
+          "stageDistribution": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ShipmentReportStageDistributionItemDto"
+            }
+          },
+          "warehouseRanking": {
+            "description": "按货件数与按件数各自 Top 10 的并集；前端按所选口径排序截取 Top 10。",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ShipmentReportWarehouseRankingItemDto"
+            }
+          },
+          "channelDistribution": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ShipmentReportChannelDistributionItemDto"
+            }
+          },
+          "issuerRanking": {
+            "description": "按货件数与按件数各自 Top 10 的并集；前端按所选口径排序截取 Top 10。",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ShipmentReportIssuerRankingItemDto"
+            }
+          },
+          "containerVolumeTrend": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ShipmentReportContainerVolumeTrendPointDto"
+            }
+          },
+          "storageOverview": {
+            "$ref": "#/components/schemas/ShipmentReportStorageOverviewDto"
+          },
+          "storageTrend": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ShipmentReportStorageTrendPointDto"
+            }
+          },
+          "timelinessTrend": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ShipmentReportTimelinessPointDto"
+            }
+          }
+        },
+        "required": [
+          "meta",
+          "kpis",
+          "trend",
+          "stageDistribution",
+          "warehouseRanking",
+          "channelDistribution",
+          "issuerRanking",
+          "containerVolumeTrend",
+          "storageOverview",
+          "storageTrend",
+          "timelinessTrend"
+        ]
+      },
+      "ShipmentReportIssuerOptionDto": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ACTIVE",
+              "DISABLED"
+            ]
+          }
+        },
+        "required": [
+          "userId",
+          "displayName",
+          "status"
+        ]
+      },
+      "ShipmentReportIssuerOptionsDto": {
+        "type": "object",
+        "properties": {
+          "canSelectIssuer": {
+            "type": "boolean"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ShipmentReportIssuerOptionDto"
+            }
+          }
+        },
+        "required": [
+          "canSelectIssuer",
           "items"
         ]
       },
