@@ -356,6 +356,7 @@ function updateVisible(value: boolean): void {
             </span>
             <FaInput
               v-model="totalAmount"
+              class="w-full"
               inputmode="decimal"
               autocomplete="off"
               placeholder="0.00"
@@ -380,6 +381,7 @@ function updateVisible(value: boolean): void {
             </span>
             <FaInput
               v-model="remark"
+              class="w-full"
               maxlength="500"
               :placeholder="t('operatingMisc.create.remarkPlaceholder')"
               :disabled="busy || !enabled"
@@ -517,6 +519,7 @@ function updateVisible(value: boolean): void {
                     </span>
                     <FaInput
                       v-model="allocations[candidate.id]"
+                      class="w-full min-w-0"
                       inputmode="decimal"
                       autocomplete="off"
                       placeholder="0.00"
