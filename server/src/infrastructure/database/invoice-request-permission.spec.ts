@@ -23,6 +23,7 @@ const permissionIds = [
 describe('invoice request permission migration', () => {
   it('lists every invoice request permission in the complete catalog without duplicates', () => {
     expect(INVOICE_REQUEST_PERMISSION_CODES).toEqual([
+      'invoice-requests:auto-review',
       'invoice-requests:cancel',
       'invoice-requests:create',
       'invoice-requests:document',

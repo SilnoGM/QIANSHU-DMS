@@ -1,5 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto'
 import { Injectable } from '@nestjs/common'
+import { ConfigService } from '@nestjs/config'
+import type { AuthConfiguration } from '../../config/auth.config'
 import { Prisma } from '../../generated/prisma/client'
 import { PrismaService } from '../../infrastructure/database/prisma.service'
 import { AuditService } from '../audit/audit.service'
@@ -37,6 +39,9 @@ import {
 } from '../fund-accounts/application/fund-invoice-request'
 import { calculateSettleAmountCny, INVOICE_MAILING_FEE_CNY, INVOICE_SERVICE_FEE_RATE, INVOICE_TOTAL_TOLERANCE_CENTS, isSettleable, resolveInvoiceAmounts, resolveSettleableAt, sumBatchSettleAmountsCny, sumLineAmounts } from './invoice-request.logic'
 import { assertInvoiceRequestVisible, InvoiceRequestQueryService } from './invoice-request-query.service'
+import { INVOICE_AUTO_REVIEW_ACTOR_ID } from './auto-review/invoice-auto-review.constants'
+import { InvoiceAutoReviewService, noopInvoiceAutoReview } from './auto-review/invoice-auto-review.service'
+import { buildInvoiceRequestReviewVariables } from './invoice-request-notification'
 
 export interface InvoiceRequestCommandContext {
   readonly actorUserId: string
@@ -204,8 +209,44 @@ export class InvoiceRequestService {
     private readonly funds: FundPostingService,
     private readonly numbering: NumberingGeneratorService,
     private readonly audit: AuditService,
+    private readonly config: ConfigService,
     private readonly notifications: SystemNotificationService = noopSystemNotifications,
+    private readonly autoReview: InvoiceAutoReviewService = noopInvoiceAutoReview,
   ) {}
+
+  private get appOrigin(): string {
+    return this.config.getOrThrow<AuthConfiguration>('auth').appOrigin
+  }
+
+  /**
+   * 提交与重新提交共用的待审核通知变量：金额保持整数台币原样，
+   * 明细块沿用既有 `[明细行N]` 口径，并附带独立审核页直达链接。
+   */
+  private reviewPendingVariables(
+    payload: NormalizedSubmit,
+    requestId: string,
+    invoiceNo: string,
+  ): Record<string, string> {
+    return buildInvoiceRequestReviewVariables(this.appOrigin, {
+      id: requestId,
+      invoiceNo,
+      buyerName: payload.buyerName,
+      buyerTaxId: payload.buyerTaxId,
+      lines: payload.lines.map(line => ({
+        productName: line.productName,
+        quantity: line.quantity,
+        unitPrice: line.unitPrice.toString(),
+        amount: line.amount.toString(),
+      })),
+      salesAmount: payload.salesAmount.toString(),
+      taxAmount: payload.taxAmount.toString(),
+      totalAmount: payload.totalAmount.toString(),
+      invoiceRemark: payload.invoiceRemark,
+      recipientName: payload.recipientName,
+      recipientPhone: payload.recipientPhone,
+      recipientAddress: payload.recipientAddress,
+    })
+  }
 
   // ---------------------------------------------------------------- 提交与重新提交
 
@@ -217,6 +258,8 @@ export class InvoiceRequestService {
     const requestKey = requireRequestKey(key)
     const payload = normalizeSubmit(input)
     const fingerprint = submitFingerprint(payload)
+    // 开关快照在事务外读取：本次请求内的「是否入队」与审计记录保持同一取值。
+    const autoReviewEnabled = await this.autoReview.isEnabled()
     try {
       const id = await this.prisma.$transaction(async (tx) => {
         // 幂等锁在发号之前：网络重试只恢复同一张单，不再次消耗编号。
@@ -262,26 +305,27 @@ export class InvoiceRequestService {
             createdById: context.actorUserId,
             lines: { create: payload.lines.map((line, index) => ({ lineNo: index + 1, productName: line.productName, quantity: line.quantity, unitPrice: line.unitPrice.toString(), amount: line.amount.toString() })) },
           },
-          select: { id: true, invoiceNo: true },
+          select: { id: true, invoiceNo: true, version: true },
         })
         await this.writeHistory(tx, {
           action: 'SUBMIT', fromStatus: null, toStatus: 'PENDING_REVIEW', reason: null,
           requestId: created.id, actorUserId: context.actorUserId,
         })
+        // 自动托管与订单同事务入队；待审核通知照常发送，不因开启自动托管而抑制。
+        if (autoReviewEnabled) {
+          await this.autoReview.enqueueForRequest(tx, created.id, created.version)
+        }
         await this.audit.record(tx, {
           eventType: 'INVOICE_REQUEST_CREATED', outcome: 'SUCCESS', actorType: 'USER', actorUserId: context.actorUserId,
           requestId: context.requestId, targetType: 'INVOICE_REQUEST', targetId: created.id,
-          metadata: { invoiceNo: created.invoiceNo, lineCount: payload.lines.length, totalAmount: payload.totalAmount.toString(), taxAdjusted: payload.taxAdjusted },
+          metadata: { invoiceNo: created.invoiceNo, lineCount: payload.lines.length, totalAmount: payload.totalAmount.toString(), taxAdjusted: payload.taxAdjusted, autoReview: autoReviewEnabled },
         })
         await this.notifications.publish({
           eventType: 'INVOICE_REQUEST_REVIEW_PENDING',
           source: { type: 'INVOICE_REQUEST', id: created.id },
           target: { kind: 'PERMISSION', permissionCode: 'invoice-requests:review' },
           variables: {
-            invoiceNo: created.invoiceNo,
-            invoiceRequestId: created.id,
-            buyerName: payload.buyerName,
-            totalAmount: payload.totalAmount.toString(),
+            ...this.reviewPendingVariables(payload, created.id, created.invoiceNo),
             lineCount: payload.lines.length,
           },
           dedupeKey: `invoice-review:${created.id}:v1`,
@@ -302,6 +346,7 @@ export class InvoiceRequestService {
    */
   async resubmit(context: InvoiceRequestCommandContext, id: string, input: InvoiceRequestResubmitDto): Promise<InvoiceRequestDto> {
     const payload = normalizeSubmit(input)
+    const autoReviewEnabled = await this.autoReview.isEnabled()
     try {
       await this.prisma.$transaction(async (tx) => {
         const viewer = await resolveInvoiceRequestViewer(tx, context.actorUserId)
@@ -337,27 +382,29 @@ export class InvoiceRequestService {
             version: { increment: 1 },
           },
         })
+        const nextVersion = row.version + 1
         await this.writeHistory(tx, {
           action: 'RESUBMIT', fromStatus: 'RETURNED', toStatus: 'PENDING_REVIEW', reason: null,
           requestId: id, actorUserId: context.actorUserId,
         })
+        // 重新提交按新版本入队新任务；旧任务在退回时已取消，扫描预检也会兜底作废。
+        if (autoReviewEnabled) {
+          await this.autoReview.enqueueForRequest(tx, id, nextVersion)
+        }
         await this.audit.record(tx, {
           eventType: 'INVOICE_REQUEST_RESUBMITTED', outcome: 'SUCCESS', actorType: 'USER', actorUserId: context.actorUserId,
           requestId: context.requestId, targetType: 'INVOICE_REQUEST', targetId: id,
-          metadata: { invoiceNo: row.invoiceNo, lineCount: payload.lines.length, totalAmount: payload.totalAmount.toString(), taxAdjusted: payload.taxAdjusted },
+          metadata: { invoiceNo: row.invoiceNo, lineCount: payload.lines.length, totalAmount: payload.totalAmount.toString(), taxAdjusted: payload.taxAdjusted, autoReview: autoReviewEnabled },
         })
         await this.notifications.publish({
           eventType: 'INVOICE_REQUEST_REVIEW_PENDING',
           source: { type: 'INVOICE_REQUEST', id },
           target: { kind: 'PERMISSION', permissionCode: 'invoice-requests:review' },
           variables: {
-            invoiceNo: row.invoiceNo,
-            invoiceRequestId: id,
-            buyerName: payload.buyerName,
-            totalAmount: payload.totalAmount.toString(),
+            ...this.reviewPendingVariables(payload, id, row.invoiceNo),
             lineCount: payload.lines.length,
           },
-          dedupeKey: `invoice-review:${id}:v${row.version + 1}`,
+          dedupeKey: `invoice-review:${id}:v${nextVersion}`,
           requestedByUserId: context.actorUserId,
         }, { transaction: tx })
       }, { timeout: 60_000 })
@@ -391,6 +438,7 @@ export class InvoiceRequestService {
           action: 'RETURN', fromStatus: 'PENDING_REVIEW', toStatus: 'RETURNED', reason: input.reason.trim(),
           requestId: id, actorUserId: context.actorUserId,
         })
+        await this.autoReview.cancelPendingForRequest(tx, id)
         await this.audit.record(tx, {
           eventType: 'INVOICE_REQUEST_RETURNED', outcome: 'SUCCESS', actorType: 'USER', actorUserId: context.actorUserId,
           requestId: context.requestId, targetType: 'INVOICE_REQUEST', targetId: id,
@@ -437,7 +485,11 @@ export class InvoiceRequestService {
         await this.audit.record(tx, {
           eventType: 'INVOICE_REQUEST_NOTIFIED', outcome: 'SUCCESS', actorType: 'USER', actorUserId: context.actorUserId,
           requestId: context.requestId, targetType: 'INVOICE_REQUEST', targetId: id,
-          metadata: { invoiceNo: row.invoiceNo },
+          metadata: {
+            invoiceNo: row.invoiceNo,
+            // 系统账号代替审核人执行时显式标记，审计查询无需再按账号名推断。
+            ...(context.actorUserId === INVOICE_AUTO_REVIEW_ACTOR_ID ? { automatic: true } : {}),
+          },
         })
         await this.notifications.publish({
           eventType: 'INVOICE_REQUEST_NOTIFIED',
@@ -491,6 +543,7 @@ export class InvoiceRequestService {
           action: 'CANCEL', fromStatus: row.status, toStatus: 'CANCELLED', reason: input.reason.trim(),
           requestId: id, actorUserId: context.actorUserId,
         })
+        await this.autoReview.cancelPendingForRequest(tx, id)
         await this.audit.record(tx, {
           eventType: 'INVOICE_REQUEST_CANCELLED', outcome: 'SUCCESS', actorType: 'USER', actorUserId: context.actorUserId,
           requestId: context.requestId, targetType: 'INVOICE_REQUEST', targetId: id,

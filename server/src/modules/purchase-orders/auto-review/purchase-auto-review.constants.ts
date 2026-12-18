@@ -1,3 +1,5 @@
+import { SYSTEM_AUTOMATION_ACCOUNT_ID } from '../../system-automation.constants'
+
 /**
  * 采购审核自动托管的固定参数。
  *
@@ -7,9 +9,8 @@
  */
 export const PURCHASE_AUTO_REVIEW_SETTINGS_ID = 'default' as const
 
-/** 迁移 20261126130000_purchase_auto_review 创建的系统账号，审计与历史外键使用。 */
-export const PURCHASE_AUTO_REVIEW_ACTOR_ID =
-  '00000000-0000-4000-8000-000000002449' as const
+/** 与开票审核自动托管共用的 DMS 系统托管账号，审计与历史外键使用固定 ID。 */
+export const PURCHASE_AUTO_REVIEW_ACTOR_ID = SYSTEM_AUTOMATION_ACCOUNT_ID
 
 /** 自动审核写入状态历史与审计的原因文案。 */
 export const PURCHASE_AUTO_REVIEW_REASON = '系统自动托管审核通过'

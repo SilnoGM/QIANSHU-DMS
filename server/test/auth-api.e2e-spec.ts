@@ -61,6 +61,7 @@ const MANAGEMENT_PERMISSION_CODES = [
   'fund-transactions:reverse',
   'fund-withdrawals:create',
   'fund-withdrawals:review',
+  'invoice-requests:auto-review',
   'invoice-requests:cancel',
   'invoice-requests:create',
   'invoice-requests:document',

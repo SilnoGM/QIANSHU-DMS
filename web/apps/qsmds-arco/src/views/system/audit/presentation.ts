@@ -107,6 +107,8 @@ const EVENT_LABELS: Readonly<Record<AuditEventDto['eventType'], string>> = {
   PROXY_NODE_RENEWAL_VOIDED: '静态续费申请已作废并冲正',
   OPERATING_MISC_EXPENSE_POSTED: '运营杂费已入账',
   OPERATING_MISC_EXPENSE_VOIDED: '运营杂费已作废并冲正',
+  INVOICE_AUTO_REVIEW_SETTING_UPDATED: '开票审核自动托管设置已变更',
+  INVOICE_REQUEST_AUTO_REVIEW_FAILED: '开票自动审核失败',
   PROXY_NODE_SYNCED: '静态节点已同步',
   PROXY_NODE_ASSIGNED: '静态节点已绑定',
   PROXY_NODE_RELEASED: '静态节点已解绑',

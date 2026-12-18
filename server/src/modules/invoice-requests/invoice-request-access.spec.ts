@@ -30,4 +30,11 @@ describe('resolveInvoiceRequestViewer', () => {
     await expect(resolveInvoiceRequestViewer(fixture.value, 'actor'))
       .resolves.toEqual({ actorUserId: 'actor', canManageOthers: false })
   })
+
+  it('treats the DMS system automation account as a cross-submitter manager without role query', async () => {
+    const fixture = reader(null)
+    await expect(resolveInvoiceRequestViewer(fixture.value, '00000000-0000-4000-8000-000000002449'))
+      .resolves.toEqual({ actorUserId: '00000000-0000-4000-8000-000000002449', canManageOthers: true })
+    expect(fixture.findFirst).not.toHaveBeenCalled()
+  })
 })

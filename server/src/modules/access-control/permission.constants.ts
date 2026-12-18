@@ -148,6 +148,7 @@ export const SLH_BILL_PERMISSION_CODES = [
  * `:import` 是 system_only 的运维能力（代历史开票人建单），只授 system_admin，不参与角色委派。
  */
 export const INVOICE_REQUEST_PERMISSION_CODES = [
+  'invoice-requests:auto-review',
   'invoice-requests:cancel',
   'invoice-requests:create',
   'invoice-requests:document',

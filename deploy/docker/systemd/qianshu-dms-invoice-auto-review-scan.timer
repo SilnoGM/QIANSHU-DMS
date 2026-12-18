@@ -1,0 +1,11 @@
+[Unit]
+Description=Run Qianshu DMS Invoice Auto Review Scan (Docker)
+
+[Timer]
+OnCalendar=*-*-* *:0/1:00 Asia/Shanghai
+AccuracySec=10s
+Persistent=true
+Unit=qianshu-dms-invoice-auto-review-scan.service
+
+[Install]
+WantedBy=timers.target

@@ -324,6 +324,9 @@ enum AuditEventType {
   /// 运营杂费入账与作废。追加在末尾与数据库枚举顺序一致。
   OPERATING_MISC_EXPENSE_POSTED
   OPERATING_MISC_EXPENSE_VOIDED
+  /// 开票审核自动托管设置变更与任务失败转人工。追加在末尾与数据库枚举顺序一致。
+  INVOICE_AUTO_REVIEW_SETTING_UPDATED
+  INVOICE_REQUEST_AUTO_REVIEW_FAILED
 
   @@map("audit_event_type")
 }
@@ -1101,6 +1104,7 @@ model User {
   notificationSettingsUpdated       NotificationSettings[]        @relation("NotificationSettingsUpdatedBy")
   notificationChannelSettingsUpdated NotificationChannelSettings[] @relation("NotificationChannelSettingsUpdatedBy")
   purchaseAutoReviewSettingsUpdated  PurchaseAutoReviewSettings[]  @relation("PurchaseAutoReviewSettingsUpdatedBy")
+  invoiceAutoReviewSettingsUpdated   InvoiceAutoReviewSettings[]   @relation("InvoiceAutoReviewSettingsUpdatedBy")
   wecomBinding                      WecomBinding?                  @relation("WecomBindingUser")
   wecomBindingsCreated              WecomBinding[]                 @relation("WecomBindingBoundBy")
   wecomBindingsVerified             WecomBinding[]                 @relation("WecomBindingVerifiedBy")
@@ -4029,6 +4033,7 @@ model InvoiceRequest {
   cancelledBy User? @relation("InvoiceRequestCancelledBy", fields: [cancelledByUserId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   lines InvoiceRequestLine[]
   statusHistory InvoiceRequestStatusHistory[]
+  autoReviewJobs InvoiceRequestAutoReviewJob[]
 
   @@unique([createdById, requestKeyHash], map: "invoice_requests_actor_request_key")
   @@index([createdById, createdAt(sort: Desc), id(sort: Desc)], map: "invoice_requests_creator_created_idx")
@@ -4077,6 +4082,55 @@ model InvoiceRequestStatusHistory {
 
   @@index([requestId, occurredAt, id], map: "invoice_request_status_history_request_occurred_idx")
   @@map("invoice_request_status_history")
+}
+
+/// 开票审核自动托管全局开关；单例 id = 'default'，只控制此后提交或重新提交的开票申请。
+model InvoiceAutoReviewSettings {
+  id              String    @id @db.VarChar(32)
+  enabled         Boolean   @default(false)
+  version         Int       @default(1)
+  updatedByUserId String?   @map("updated_by_user_id") @db.Uuid
+  updatedAt       DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  /// 扫描命令每次运行的数据库时间；用于发现 timer 未生效。
+  lastScanAt      DateTime? @map("last_scan_at") @db.Timestamptz(6)
+
+  updatedBy User? @relation("InvoiceAutoReviewSettingsUpdatedBy", fields: [updatedByUserId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@map("invoice_auto_review_settings")
+}
+
+/// 每次进入待审核的提交（含重新提交）一行；按申请单与提交版本唯一，领取、重试与失败原因都以本表为准。
+model InvoiceRequestAutoReviewJob {
+  id               String                   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  invoiceRequestId String                   @map("invoice_request_id") @db.Uuid
+  requestVersion   Int                      @map("request_version")
+  state            InvoiceAutoReviewJobState @default(PENDING)
+  attempts         Int                      @default(0)
+  nextAttemptAt    DateTime                 @default(now()) @map("next_attempt_at") @db.Timestamptz(6)
+  leaseExpiresAt   DateTime?                @map("lease_expires_at") @db.Timestamptz(6)
+  lastErrorCode    String?                  @map("last_error_code") @db.VarChar(64)
+  lastErrorMessage String?                  @map("last_error_message") @db.VarChar(500)
+  createdAt        DateTime                 @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime                 @updatedAt @map("updated_at") @db.Timestamptz(6)
+  completedAt      DateTime?                @map("completed_at") @db.Timestamptz(6)
+
+  invoiceRequest InvoiceRequest @relation(fields: [invoiceRequestId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([invoiceRequestId, requestVersion], map: "invoice_request_auto_review_jobs_request_version_key")
+  @@index([state, nextAttemptAt], map: "invoice_request_auto_review_jobs_state_next_idx")
+  @@map("invoice_request_auto_review_jobs")
+}
+
+/// 开票审核自动托管任务只负责「自动审核并进入已通知开票」的调度状态；
+/// 申请单本身的审核状态仍以 invoice_requests 为准。
+enum InvoiceAutoReviewJobState {
+  PENDING
+  PROCESSING
+  SUCCEEDED
+  CANCELLED
+  FAILED
+
+  @@map("invoice_auto_review_job_state")
 }
 
 /// 看机地点：当前只有新北林口与台中龙井两个固定场地。

@@ -119,6 +119,7 @@ describe('invoice request schema constraints with isolated PostgreSQL', () => {
       'INVOICE_REQUEST_DOCUMENT_UPLOADED',
       'INVOICE_REQUEST_SETTLED',
       'INVOICE_REQUEST_CANCELLED',
+      'INVOICE_REQUEST_AUTO_REVIEW_FAILED',
     ])
   })
 

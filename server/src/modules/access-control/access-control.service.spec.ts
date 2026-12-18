@@ -125,6 +125,7 @@ describe('permission constants', () => {
       'slh-bills:create',
       'slh-bills:read',
       'slh-bills:reconcile',
+      'invoice-requests:auto-review',
       'invoice-requests:cancel',
       'invoice-requests:create',
       'invoice-requests:document',
@@ -192,7 +193,7 @@ describe('permission constants', () => {
       'slh-reconciliation:fix-loading-item',
       'slh-reconciliation:adjust-sales-amount',
     ])
-    expect(new Set(MANAGEMENT_PERMISSION_CODES)).toHaveProperty('size', 160)
+    expect(new Set(MANAGEMENT_PERMISSION_CODES)).toHaveProperty('size', 161)
   })
 })
 
