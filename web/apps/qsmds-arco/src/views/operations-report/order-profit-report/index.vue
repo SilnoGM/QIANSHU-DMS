@@ -72,16 +72,17 @@ const chartColors = computed(() => resolveOrderProfitColors(
 
 const todayKey = resolveShanghaiTodayKey()
 const maxDate = parseDate(todayKey)
-const initialRange = resolvePresetRange('thisMonth', todayKey)
+// 订单从下单到完成结算通常需要 1～2 个月，默认看本年避免本月因无完成单全是 0。
+const initialRange = resolvePresetRange('thisYear', todayKey)
 
-const preset = ref<OrderProfitReportPresetKey>('thisMonth')
+const preset = ref<OrderProfitReportPresetKey>('thisYear')
 const dateFrom = ref(initialRange.dateFrom)
 const dateTo = ref(initialRange.dateTo)
 const dateRange = shallowRef<CalendarDateRangeValue>({
   start: parseDate(initialRange.dateFrom),
   end: parseDate(initialRange.dateTo),
 })
-const granularity = ref<OrderProfitReportGranularity>(defaultGranularityForPreset('thisMonth'))
+const granularity = ref<OrderProfitReportGranularity>(defaultGranularityForPreset('thisYear'))
 const issuerSelectValue = ref<string>(ALL_ISSUERS)
 const issuerOptions = ref<OrderProfitReportIssuerOptionsDto | null>(null)
 const overview = ref<OrderProfitReportOverviewDto | null>(null)
@@ -403,7 +404,7 @@ function handleDateRangeComplete(value: CalendarDateRangeCompleteValue): void {
 }
 
 function clearDateRange(): void {
-  applyPreset('thisMonth')
+  applyPreset('thisYear')
 }
 
 function setGranularity(value: OrderProfitReportGranularity): void {

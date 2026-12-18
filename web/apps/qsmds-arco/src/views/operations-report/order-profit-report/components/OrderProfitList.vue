@@ -151,22 +151,22 @@ function toggleSortOrder(): void {
         </div>
       </div>
 
-      <div class="min-w-0 w-full lg:w-72 sm:w-64">
-        <QsSearchInput
-          :model-value="keyword"
-          :disabled="loading"
-          :loading="loading"
-          :show-button="false"
-          :debounce="300"
-          :placeholder="t('orderProfitReport.list.searchPlaceholder')"
-          :aria-label="t('orderProfitReport.list.searchPlaceholder')"
-          class="w-full"
-          @update:model-value="emit('update:keyword', $event)"
-          @search="emit('search', $event)"
-        />
-      </div>
+      <div class="ms-auto flex flex-wrap gap-2 w-full items-center sm:w-auto sm:justify-end">
+        <div class="min-w-0 w-full lg:w-64 sm:w-56">
+          <QsSearchInput
+            :model-value="keyword"
+            :disabled="loading"
+            :loading="loading"
+            :show-button="false"
+            :debounce="300"
+            :placeholder="t('orderProfitReport.list.searchPlaceholder')"
+            :aria-label="t('orderProfitReport.list.searchPlaceholder')"
+            class="w-full"
+            @update:model-value="emit('update:keyword', $event)"
+            @search="emit('search', $event)"
+          />
+        </div>
 
-      <div class="ms-auto flex flex-wrap gap-2 items-center">
         <div class="flex flex-wrap gap-2 items-center">
           <span class="qs-type-compact-label shrink-0">{{ t('orderProfitReport.list.sortLabel') }}</span>
           <FaSelect

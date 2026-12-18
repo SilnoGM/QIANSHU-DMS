@@ -20,6 +20,8 @@ test('订单利润报表页面接入概览、列表与出单人接口并支持�
   assert.doesNotMatch(source, /<FaPageHeader/u)
   assert.match(source, /OrderProfitChartCard/u)
   assert.match(source, /tone="primary"/u)
+  assert.match(source, /resolvePresetRange\('thisYear', todayKey\)/u)
+  assert.doesNotMatch(source, /resolvePresetRange\('thisMonth', todayKey\)/u)
   assert.match(source, /orderProfitReportsApi\.overview/u)
   assert.match(source, /orderProfitReportsApi\.orders/u)
   assert.match(source, /orderProfitReportsApi\.issuerOptions/u)
