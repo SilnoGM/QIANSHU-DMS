@@ -217,6 +217,19 @@ export const financeWorkbench: RouteRecordMainRaw = {
             auth: 'invoice-requests:review',
           },
         },
+        {
+          // 审核独立页：通知消息里的「千树DMS链接」直达这里；隐藏叶子挂回审批列表高亮。
+          path: 'approval/:id',
+          name: 'qsFinanceInvoicesApprovalDetail',
+          component: () => import('@/views/workbenches/invoices/approval/detail.vue'),
+          meta: {
+            title: 'workbench.invoiceApproval',
+            icon: 'qs-invoice-approval',
+            menu: false,
+            activeMenu: '/qs-finance/invoices/approval',
+            auth: 'invoice-requests:review',
+          },
+        },
       ],
     },
     FundAccountManagement,

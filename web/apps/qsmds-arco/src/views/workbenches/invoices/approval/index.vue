@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import type { InvoiceBatchSettleRow } from '../invoice-batch-settle.logic'
 import type { InvoiceIssuedSettleView, InvoiceRequestStatusValue } from '../invoice-status.logic'
-import type { InvoiceRequestListItemDto } from '@/api/generated/types.gen'
+import type { InvoiceAutoReviewSettingDto, InvoiceRequestListItemDto } from '@/api/generated/types.gen'
 import type { ActionMenuItem } from '@/components/business/QsGenericTable/action-column-width'
 import type { QsGenericTableColumn } from '@/components/business/QsGenericTable/logic'
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useRouter } from 'vue-router'
 import exchangeRatesApi from '@/api/modules/exchange-rates'
 import invoiceRequestsApi from '@/api/modules/invoice-requests'
 import AmountDisplay from '@/components/base/AmountDisplay/index.vue'
@@ -31,22 +32,37 @@ import { resolveInvoiceFailureKey } from '../invoice-failure.logic'
 import InvoiceRequestDetailDrawer from '../invoice-request-detail-drawer.vue'
 import { isSettleable, issuedSettleSwitchItems, resolveListIssuedView, resolveSettleRemaining, statusSwitchItems, statusTagClass } from '../invoice-status.logic'
 import BatchSettleModal from './batch-settle-modal.vue'
-import InvoiceRequestReviewModal from './review-modal.vue'
+import InvoiceAutoReviewSettingModal from './invoice-auto-review-setting-modal.vue'
 
 /**
  * 开票审批（财务）：一个页面 + 六态筛选（始终带计数）+ 按状态给动作 + 只读详情抽屉。
  *
- * 发票审批走独立的三步弹窗（review-modal）；退回、取消（原因必填）、上传发票照片（上传即定稿）、
- * 结算入账（满 120 小时才可用，展示汇率与算式）各是一个聚焦式弹窗。
+ * 发票审核走独立页面（approval/:id，含审核/退回/取消）；退回、取消（原因必填）、上传发票照片、
+ * 结算入账在本页仍是聚焦式弹窗；页面顶部展示自动托管状态与设置入口。
  */
 type ActionMode = 'return' | 'cancel' | 'document' | 'settle'
 
 const { t } = useI18n()
+const router = useRouter()
 const { auth } = useAppAuth()
+const account = useAppAccountStore()
 const currencyCatalog = useCurrencyCatalog()
 const toast = useQsToast()
 const canReview = computed(() => auth('invoice-requests:review'))
 const canSettle = computed(() => auth('invoice-requests:settle'))
+const canManageAutoReview = computed(() => auth('invoice-requests:auto-review'))
+const autoReviewSetting = shallowRef<InvoiceAutoReviewSettingDto | null>(null)
+const autoReviewError = ref('')
+const autoReviewSettingVisible = ref(false)
+let autoReviewController: AbortController | null = null
+const autoReviewStale = computed(() => {
+  const setting = autoReviewSetting.value
+  if (setting?.enabled !== true) {
+    return false
+  }
+  return setting.lastScanAt === null
+    || Date.now() - new Date(setting.lastScanAt).getTime() > 5 * 60_000
+})
 
 const status = ref<'ALL' | InvoiceRequestStatusValue>('PENDING_REVIEW')
 /** 「已开出邮寄」下的二级视图；第一层其他状态不展示也不传参。 */
@@ -78,8 +94,6 @@ const pickedUploadName = ref<string | null>(null)
 const pickedPreviewUrl = ref<string | null>(null)
 const pickedFileMeta = computed(() => pickedFile.value === null ? '' : formatInvoiceDocumentFileSize(pickedFile.value.size))
 const rate = ref<{ id: string, version: number, foreignUnitsPerCny: string } | null>(null)
-const reviewOpen = ref(false)
-const reviewId = ref<string | null>(null)
 
 /** 批量结算：跨页选择存整行快照，上限与服务端一致；弹窗打开时单独取一次汇率。 */
 const tableRef = ref<{
@@ -315,9 +329,9 @@ function approvalMenuItems(row: InvoiceRequestListItemDto): ActionMenuItem[][] {
   return []
 }
 
+/** 审核动作打开独立页，通知消息里的链接与列表入口共用同一路由。 */
 function openReview(row: InvoiceRequestListItemDto): void {
-  reviewId.value = row.id
-  reviewOpen.value = true
+  void router.push({ name: 'qsFinanceInvoicesApprovalDetail', params: { id: row.id } })
 }
 
 function closeDetail(): void {
@@ -376,7 +390,49 @@ onBeforeUnmount(() => {
   if (pickedPreviewUrl.value !== null) {
     URL.revokeObjectURL(pickedPreviewUrl.value)
   }
+  autoReviewController?.abort()
 })
+
+async function loadAutoReviewSetting(): Promise<void> {
+  autoReviewController?.abort()
+  if (!canReview.value) {
+    autoReviewSetting.value = null
+    return
+  }
+  const current = new AbortController()
+  autoReviewController = current
+  const epoch = account.authEpoch
+  try {
+    const response = await invoiceRequestsApi.autoReviewSetting(current.signal)
+    if (!current.signal.aborted && epoch === account.authEpoch && canReview.value) {
+      autoReviewSetting.value = response.data
+      autoReviewError.value = ''
+    }
+  }
+  catch {
+    if (!current.signal.aborted && epoch === account.authEpoch && canReview.value) {
+      autoReviewError.value = t('invoiceRequest.autoReview.loadFailed')
+    }
+  }
+  finally {
+    if (autoReviewController === current) {
+      autoReviewController = null
+    }
+  }
+}
+
+function openAutoReviewSetting(): void {
+  if (!canManageAutoReview.value) {
+    return
+  }
+  autoReviewSettingVisible.value = true
+  void loadAutoReviewSetting()
+}
+
+function handleAutoReviewUpdated(setting: InvoiceAutoReviewSettingDto): void {
+  autoReviewSetting.value = setting
+  autoReviewError.value = ''
+}
 
 function clearPick(): void {
   pickedFile.value = null
@@ -484,7 +540,10 @@ const cancelBodyKey = computed(() => target.value?.documentMediaAssetId === null
   ? 'invoiceRequest.approval.cancelBody'
   : 'invoiceRequest.approval.cancelBodyIssued')
 
-onMounted(load)
+onMounted(() => {
+  void load()
+  void loadAutoReviewSetting()
+})
 </script>
 
 <template>
@@ -520,6 +579,67 @@ onMounted(load)
       <FaEmpty icon="i-lucide:shield-alert" :title="t('invoiceRequest.list.noPermission')" class="py-12" />
     </FaPageMain>
     <FaPageMain v-else class="min-w-0">
+      <div
+        v-if="canReview && (autoReviewSetting || autoReviewError)"
+        data-testid="invoice-auto-review-banner"
+        class="mb-4 px-3 py-2 border border-border/70 rounded-xl flex flex-wrap gap-x-4 gap-y-2 items-center"
+      >
+        <div class="flex gap-2 items-center">
+          <span
+            class="rounded-full size-2"
+            :class="autoReviewSetting?.enabled ? 'bg-emerald-500' : 'bg-muted-foreground/50'"
+            aria-hidden="true"
+          />
+          <span class="font-medium">{{ t('invoiceRequest.autoReview.title') }}</span>
+          <FaTag
+            v-if="autoReviewSetting"
+            variant="outline"
+            class="qs-type-status-tag shrink-0"
+            :class="autoReviewSetting.enabled
+              ? 'border-emerald-500/30 bg-emerald-500/8 text-emerald-700 dark:text-emerald-300'
+              : 'text-muted-foreground'"
+          >
+            {{ autoReviewSetting.enabled ? t('invoiceRequest.autoReview.badgeOn') : t('invoiceRequest.autoReview.badgeOff') }}
+          </FaTag>
+        </div>
+        <p v-if="autoReviewError" class="text-sm text-destructive">
+          {{ autoReviewError }}
+        </p>
+        <template v-else-if="autoReviewSetting">
+          <p class="text-sm text-muted-foreground">
+            {{ autoReviewSetting.enabled ? t('invoiceRequest.autoReview.bannerOn') : t('invoiceRequest.autoReview.bannerOff') }}
+          </p>
+          <p v-if="autoReviewSetting.enabled" class="text-xs text-muted-foreground">
+            <template v-if="autoReviewSetting.lastScanAt">
+              {{ t('invoiceRequest.autoReview.lastScan') }}<DateTimeDisplay :value="autoReviewSetting.lastScanAt" />
+            </template>
+            <template v-else>
+              {{ t('invoiceRequest.autoReview.neverScanned') }}
+            </template>
+            <span v-if="autoReviewStale" class="text-amber-700 dark:text-amber-300">
+              · {{ t('invoiceRequest.autoReview.stale') }}
+            </span>
+          </p>
+          <p
+            v-if="autoReviewSetting.pendingJobCount + autoReviewSetting.failedJobCount > 0"
+            class="text-xs text-muted-foreground"
+          >
+            {{ t('invoiceRequest.autoReview.jobs', { pending: autoReviewSetting.pendingJobCount, failed: autoReviewSetting.failedJobCount }) }}
+          </p>
+        </template>
+        <span class="grow" />
+        <FaButton
+          v-if="canManageAutoReview"
+          type="button"
+          variant="outline"
+          size="sm"
+          class="min-h-11 sm:min-h-9"
+          data-testid="invoice-auto-review-setting-open"
+          @click="openAutoReviewSetting"
+        >
+          {{ t('invoiceRequest.autoReview.settingAction') }}
+        </FaButton>
+      </div>
       <QsStatusSwitchToolbar v-model="status" :items="toolbarItems" :aria-label="t('invoiceRequest.approval.title')" class="mb-4" @update:model-value="changeStatus" />
       <QsStatusSwitchToolbar
         v-if="status === 'ISSUED'"
@@ -876,7 +996,11 @@ onMounted(load)
     </FaPageMain>
 
     <InvoiceRequestDetailDrawer :id="detailId" v-model="detailOpen" @closed="closeDetail" />
-    <InvoiceRequestReviewModal :id="reviewId" v-model="reviewOpen" @completed="load" />
+    <InvoiceAutoReviewSettingModal
+      v-model="autoReviewSettingVisible"
+      :setting="autoReviewSetting"
+      @updated="handleAutoReviewUpdated"
+    />
     <BatchSettleModal v-model="batchSettleOpen" :rows="batchSettleRows" :rate="batchRate" @completed="handleBatchCompleted" />
 
     <QsGenericModal

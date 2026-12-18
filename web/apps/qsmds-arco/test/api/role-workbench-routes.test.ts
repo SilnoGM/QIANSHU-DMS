@@ -106,8 +106,13 @@ test('发票管理入口排在实收实付之后，审批与详情各用独立�
   assert.deepEqual(leaves.filter(leaf => leaf.meta?.menu !== false).map(FIVE_TUPLE), [
     ['approval', 'qsFinanceInvoicesApproval', 'workbench.invoiceApproval', 'qs-invoice-approval', 'invoice-requests:review'],
   ])
-  // 只读详情并入了共用抽屉，本组没有隐藏叶子。
-  assert.deepEqual(leaves.filter(leaf => leaf.meta?.menu === false), [])
+  // 审核独立页是隐藏叶子，挂回审批列表高亮；只读详情仍并入共用抽屉。
+  assert.deepEqual(
+    leaves.filter(leaf => leaf.meta?.menu === false).map(leaf => [leaf.path, leaf.name, leaf.meta?.title, leaf.meta?.activeMenu, leaf.meta?.auth]),
+    [
+      ['approval/:id', 'qsFinanceInvoicesApprovalDetail', 'workbench.invoiceApproval', '/qs-finance/invoices/approval', 'invoice-requests:review'],
+    ],
+  )
   assert.ok(leaves.every(leaf => leaf.children === undefined))
 })
 
@@ -183,10 +188,10 @@ test('财务分为实时收付、发票管理、账户管理、海快对账与�
   assert.deepEqual(financeWorkbench.children.map(route => route.path), ['/qs-finance/realtime-payments', '/qs-finance/invoices', '/qs-finance/fund-accounts', '/qs-finance/sea-express', '/qs-finance/bill-reconciliation'])
   const routes = financeWorkbench.children.flatMap(route => route.children ?? [])
   // 海运对账分组新增挂起单可见叶子与导入/详情隐藏叶子；组内对账新增对账详情一个隐藏叶子；
-  // 发票管理分组只有一个可见叶子：只读详情并入了共用抽屉，不占独立路由；
+  // 发票管理分组只有一个可见叶子与审核独立页隐藏叶子：只读详情仍并入共用抽屉；
   // 账户管理分组新增账户提款审批可见叶子与审批详情隐藏叶子；采购付款新增记录页隐藏叶子；
   // 实收实付新增广告充值、静态续费各自的列表与隐藏详情叶子，以及运营杂费的列表与隐藏详情叶子。
-  assert.equal(new Set(routes.map(route => route.name)).size, 27)
+  assert.equal(new Set(routes.map(route => route.name)).size, 28)
   const advertisingRecharges = routes.find(route => route.name === 'qsFinanceRealtimeAdvertisingRecharges')
   assert.equal(advertisingRecharges?.path, 'advertising-recharges')
   assert.equal(advertisingRecharges?.meta?.auth, 'advertising-recharges:read')
