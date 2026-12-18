@@ -550,20 +550,18 @@ function updateVisible(value: boolean): void {
       </section>
 
       <section class="gap-2 grid min-w-0">
-        <div class="flex flex-wrap gap-2 items-baseline">
-          <span class="text-sm font-medium">
-            <span aria-hidden="true" class="text-destructive">*</span>
-            {{ t('operatingMisc.field.paymentProof') }}
-          </span>
-          <span class="qs-type-meta text-muted-foreground">{{ t('operatingMisc.upload.hint') }}</span>
-        </div>
+        <span class="text-sm font-medium">
+          <span aria-hidden="true" class="text-destructive">*</span>
+          {{ t('operatingMisc.field.paymentProof') }}
+        </span>
         <ExpenseImageUpload
           v-model="proofMediaAssetId"
-          class="w-full max-w-md"
-          :enabled="enabled && !busy"
+          class="w-full"
+          :enabled="enabled"
           :disabled="submitting"
           :upload="uploadProof"
           :label="t('operatingMisc.field.paymentProof')"
+          :hint="t('operatingMisc.upload.hint')"
           :reset-key="modelValue ? 'open' : 'closed'"
           @busy-change="uploading = $event"
         />

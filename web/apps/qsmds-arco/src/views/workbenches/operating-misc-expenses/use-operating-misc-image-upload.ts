@@ -53,11 +53,12 @@ export function useOperatingMiscImageUpload(options: {
     if (!options.enabled.value || options.locked.value || uploading.value) {
       return
     }
-    reset()
-    if (validateUploadFile(file, UPLOAD_POLICIES.IMAGE_ONLY) !== null) {
+    const failure = validateUploadFile(file, UPLOAD_POLICIES.IMAGE_ONLY)
+    if (failure !== null) {
       error.value = options.invalidTypeMessage ?? '只支持 jpg、png 或 webp 图片'
       return
     }
+    reset()
     const request = new AbortController()
     controller = request
     uploading.value = true

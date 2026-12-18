@@ -110,11 +110,13 @@
     },
     "upload": {
       "action": "Upload payment proof",
+      "dropHint": "Click, drop or paste an image",
       "uploading": "Uploading…",
       "uploaded": "Uploaded",
       "replace": "Replace image",
+      "remove": "Remove image",
       "invalidType": "Only jpg, png or webp images are supported",
-      "hint": "Required. One image up to 10 MiB; cannot be replaced after posting."
+      "hint": "Required. JPEG, PNG or WebP, one image up to 10 MiB; cannot be replaced after posting."
     },
     "hint": {
       "allocation": "Amounts are split automatically between user and company accounts by each target's fund account. Targets without an account or with an incomplete account cannot be selected.",

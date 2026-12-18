@@ -110,11 +110,13 @@
     },
     "upload": {
       "action": "上傳付款截圖",
+      "dropHint": "點擊選擇、拖入或粘貼圖片",
       "uploading": "上傳中…",
       "uploaded": "上傳成功",
       "replace": "更換圖片",
+      "remove": "移除圖片",
       "invalidType": "只支援 jpg、png 或 webp 圖片",
-      "hint": "必填，單張圖片不超過 10 MiB；提交後不可更換。"
+      "hint": "必填，支援 JPEG、PNG、WebP，單張不超過 10 MiB，提交後不可更換。"
     },
     "hint": {
       "allocation": "金額按結算對象資金帳戶自動拆分到個人與公司帳戶；未開戶或帳戶配置不完整的結算對象不可選。",

@@ -110,11 +110,13 @@
     },
     "upload": {
       "action": "上传付款截图",
+      "dropHint": "点击选择、拖入或粘贴图片",
       "uploading": "上传中…",
       "uploaded": "上传成功",
       "replace": "更换图片",
+      "remove": "移除图片",
       "invalidType": "只支持 jpg、png 或 webp 图片",
-      "hint": "必填，单张图片不超过 10 MiB；提交后不可更换。"
+      "hint": "必填，支持 JPEG、PNG、WebP，单张不超过 10 MiB，提交后不可更换。"
     },
     "hint": {
       "allocation": "金额按结算对象资金账户自动拆分到个人与公司账户；未开户或账户配置不完整的结算对象不可选。",
