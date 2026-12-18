@@ -1,0 +1,190 @@
+{
+  "orderProfitReport": {
+    "description": "Revenue, five full-pipeline costs and gross profit for completed orders.",
+    "noPermission": "You do not have permission to view the order profit report",
+    "loadFailed": "Failed to load the order profit report",
+    "ordersLoadFailed": "Failed to load the order profit list",
+    "retry": "Retry",
+    "footnote": "Basis: revenue = agreed total ÷ settlement rate; costs = purchase cost + packaging fee + ocean freight payable + TWD surcharge + payment fee. Settlement amount is the net cash returned by SLH and is not deducted again. The payment fee is charged once per order; purchase cost uses the current actual purchase-line price. Grouped by order date; only currently completed, non-replacement-part orders are included. Orders with missing purchase cost or settlement rate stay in the list but are excluded from monetary totals. Components and per-order values are rounded to 2 decimals, so totals may differ from the sum of components by ¥0.01.",
+    "filter": {
+      "title": "Filters",
+      "byOrderDate": "By order date · Completed orders",
+      "timeRangeLabel": "Date range",
+      "dateRangeLabel": "Report date range",
+      "dateRangePlaceholder": "Select date range",
+      "dimensionLabel": "Granularity",
+      "granularityLabel": "Time granularity",
+      "issuerLabel": "Operator",
+      "presets": {
+        "thisMonth": "This month",
+        "lastMonth": "Last month",
+        "last30Days": "Last 30 days",
+        "thisQuarter": "This quarter",
+        "lastQuarter": "Last quarter",
+        "thisYear": "This year",
+        "custom": "Custom"
+      },
+      "granularity": {
+        "day": "Day",
+        "week": "Week",
+        "month": "Month",
+        "quarter": "Quarter",
+        "year": "Year"
+      }
+    },
+    "quality": {
+      "sectionLabel": "Data quality",
+      "filterHint": "Click to filter the list below",
+      "costIncomplete": "Missing purchase cost: {count}",
+      "rateMissing": "Missing settlement rate: {count}",
+      "packagingPending": "Packaging pending payment: {count} / {amount}",
+      "loss": "Loss-making orders: {count}",
+      "replacementExcluded": "Replacement-part orders excluded: {count}"
+    },
+    "kpi": {
+      "sectionLabel": "Profit overview",
+      "orderCount": "Completed orders",
+      "orderUnit": "orders",
+      "orderCountHint": "{total} total · {excluded} excluded (missing cost {costIncomplete} / missing rate {rateMissing})",
+      "revenue": "Total revenue",
+      "revenueHint": "Avg {average} · converted per order by settlement rate",
+      "cost": "Total cost",
+      "costHint": "Cost ratio {rate} · purchase, packaging, freight, TWD surcharge and payment fee",
+      "grossProfit": "Gross profit",
+      "grossProfitHint": "Avg {average} · {loss} loss-making",
+      "grossMargin": "Blended gross margin",
+      "grossMarginHint": "Σ gross profit ÷ Σ revenue (weighted, not average of ratios)"
+    },
+    "costs": {
+      "PURCHASE": "Purchase cost",
+      "PACKAGING": "Packaging fee",
+      "FREIGHT": "Ocean freight payable",
+      "NTD_SURCHARGE": "TWD surcharge",
+      "PAYMENT_FEE": "Payment fee",
+      "PROFIT": "Gross profit"
+    },
+    "charts": {
+      "metricToggleLabel": "Metric",
+      "empty": "No data",
+      "scopeAll": "All operators",
+      "scopeSelf": "My profit",
+      "trendTitle": "Revenue, cost and gross margin trend",
+      "trendDescription": "By order date · {range} · {scope}",
+      "trendAria": "Revenue, cost and gross margin trend, {range}",
+      "costStructureTitle": "Cost structure",
+      "costStructureDescription": "Five cost components of reportable orders · {range} · {scope}",
+      "costStructureAria": "Cost structure, {range}",
+      "costStructureCenter": "Total cost",
+      "costShare": "Share of cost",
+      "revenueShare": "Share of revenue",
+      "costRateTitle": "Cost-to-revenue trend",
+      "costRateDescription": "Cost components as a share of revenue plus gross margin · {range} · {scope}",
+      "costRateAria": "Cost-to-revenue trend, {range}",
+      "costTotalRate": "Cost ratio",
+      "marginTitle": "Gross margin distribution",
+      "marginDescription": "Reportable orders by gross margin bucket · {range} · {scope}",
+      "marginAria": "Gross margin distribution, {range}",
+      "marginBuckets": {
+        "NEGATIVE": "Loss",
+        "0_10": "0%–10%",
+        "10_20": "10%–20%",
+        "20_30": "20%–30%",
+        "30_40": "30%–40%",
+        "40_PLUS": "40%+"
+      },
+      "issuerTitle": "Top 10 operators by profit",
+      "issuerDescription": "Top 10 operators by the selected metric · {range} · {scope}",
+      "issuerAria": "Operator profit ranking, {range}",
+      "rankingMetrics": {
+        "grossProfitCny": "By profit",
+        "revenueCny": "By revenue",
+        "grossMarginPercent": "By margin"
+      },
+      "series": {
+        "revenue": "Revenue",
+        "cost": "Cost",
+        "grossProfit": "Gross profit",
+        "grossMargin": "Gross margin",
+        "orderCount": "Orders"
+      }
+    },
+    "list": {
+      "title": "Order profit details",
+      "description": "{total} orders · one row per order with revenue, five costs and gross profit",
+      "filterAll": "All",
+      "filterIssues": "Issues only",
+      "filterLoss": "Loss only",
+      "filterAccounting": {
+        "COST_INCOMPLETE": "Missing purchase cost",
+        "RATE_MISSING": "Missing settlement rate"
+      },
+      "filterPackagingPending": "Packaging pending payment",
+      "clearFilter": "Clear filter",
+      "sortLabel": "Sort",
+      "sortAsc": "Ascending",
+      "sortDesc": "Descending",
+      "sort": {
+        "orderDate": "Order date",
+        "completedAt": "Completed at",
+        "revenueCny": "Revenue",
+        "grossProfitCny": "Gross profit",
+        "grossMarginPercent": "Gross margin"
+      },
+      "pageTotal": "Total {total} orders",
+      "empty": "No completed orders",
+      "emptyHint": "No completed orders to show in the current date and data scope.",
+      "emptyFiltered": "No orders match the current filters",
+      "expand": "Expand details",
+      "collapse": "Collapse details",
+      "viewCloseout": "View closeout",
+      "row": {
+        "labels": {
+          "issuer": "Issuer",
+          "orderDate": "Ordered",
+          "completedAt": "Completed",
+          "revenue": "Revenue",
+          "cost": "Cost",
+          "grossMargin": "Margin"
+        },
+        "badges": {
+          "costIncomplete": "Missing cost",
+          "rateMissing": "Not convertible",
+          "packagingPending": "Packaging pending",
+          "loss": "Loss"
+        },
+        "costBarAria": "Revenue {revenue}, cost {cost}, gross profit {profit}",
+        "rateMissingHint": "No settlement rate; revenue and gross profit cannot be converted",
+        "costOverrun": "Cost exceeds revenue by {amount}",
+        "expand": {
+          "incomeTitle": "Revenue calculation",
+          "agreedTotal": "Agreed total",
+          "rate": "Rate",
+          "rateSource": "Rate source",
+          "rateSourceText": {
+            "SYSTEM": "System rate",
+            "EMBEDDED": "Bill embedded rate",
+            "MANUAL": "Manual rate",
+            "MIXED": "Mixed source"
+          },
+          "rateNote": {
+            "COD_WEIGHTED": "Multiple settlement rates differ; weighted by COD in TWD",
+            "LATEST_SETTLEMENT": "Multiple settlement rates differ; latest active settlement used",
+            "MIXED_RATE_SOURCE": "Settlement rates match but sources differ",
+            "NO_SETTLEMENT_RATE": "No active settlement rate; cannot convert",
+            "NON_TWD_ORDER": "Non-TWD order; no settlement conversion"
+          },
+          "conversionUnavailable": "Not convertible: excluded from monetary totals",
+          "noOwnedShipment": "No owned shipment found; purchase cost treated as 0 and flagged",
+          "missingCostShipmentNote": "{count} owned shipment(s) lack purchase-line allocation; purchase cost may be underestimated",
+          "costTitle": "Cost breakdown",
+          "costTotal": "Total cost",
+          "qualityTitle": "Data completeness",
+          "ownedShipmentCount": "Owned shipments: {count}",
+          "missingCostShipmentCount": "Shipments missing purchase cost: {count}",
+          "settlementCount": "Active settlements: {count}",
+          "packagingPending": "Packaging pending payment: {amount}"
+        }
+      }
+    }
+  }
+}

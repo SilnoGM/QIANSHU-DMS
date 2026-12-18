@@ -42,6 +42,7 @@ import { ShipmentReportModule } from './modules/shipment-reports/shipment-report
 import { SystemStatusModule } from './modules/system-status/system-status.module'
 import { UsersModule } from './modules/users/users.module'
 import { OperatingMiscExpenseModule } from './modules/operating-misc-expenses/operating-misc-expense.module'
+import { OrderProfitReportModule } from './modules/order-profit-reports/order-profit-report.module'
 
 // 正式运行应用与 OpenAPI preview 必须消费同一清单，避免路由和快照随两份手工列表漂移。
 export const HTTP_MODULES = [
@@ -89,4 +90,5 @@ export const HTTP_MODULES = [
   AdAccountsModule,
   ProxyNodeRenewalModule,
   OperatingMiscExpenseModule,
+  OrderProfitReportModule,
 ] as const

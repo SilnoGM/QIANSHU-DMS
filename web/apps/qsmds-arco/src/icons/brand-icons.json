@@ -655,5 +655,13 @@
     "usages": [
       "千树运营报表 / 货件仓运报表"
     ]
+  },
+  {
+    "name": "qs-order-profit-report",
+    "label": "订单利润报表",
+    "category": "工作台",
+    "usages": [
+      "千树运营报表 / 订单利润报表"
+    ]
   }
 ]

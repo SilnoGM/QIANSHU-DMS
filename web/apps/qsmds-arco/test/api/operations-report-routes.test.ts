@@ -32,7 +32,7 @@ test('千树运营报表以独立准入码装配在运营工作台之后', () =>
   assert.equal(operationsReportWorkbench.meta?.icon, 'qs-operations-report')
   assert.deepEqual(operationsReportWorkbench.meta?.auth, [OPERATIONS_REPORT_PERMISSION])
 
-  const [page, salesReport, purchaseReport, shipmentReport] = operationsReportWorkbench.children ?? []
+  const [page, salesReport, purchaseReport, shipmentReport, orderProfitReport] = operationsReportWorkbench.children ?? []
   assert.equal(page.path, '/qs-operations-report/personal-home')
   assert.equal(page.name, 'qsOperationsReportPersonalHome')
   assert.equal(page.meta?.title, '个人首页')
@@ -69,6 +69,15 @@ test('千树运营报表以独立准入码装配在运营工作台之后', () =>
   assert.equal(shipmentReport.meta?.singleMenu, true)
   assert.equal(typeof shipmentReport.component, 'function')
   assert.match(moduleSource, /@\/views\/operations-report\/shipment-report\/index\.vue/u)
+
+  assert.equal(orderProfitReport.path, '/qs-operations-report/order-profit-report')
+  assert.equal(orderProfitReport.name, 'qsOperationsReportOrderProfitReport')
+  assert.equal(orderProfitReport.meta?.title, '订单利润报表')
+  assert.equal(orderProfitReport.meta?.icon, 'qs-order-profit-report')
+  assert.deepEqual(orderProfitReport.meta?.auth, OPERATIONS_REPORT_PERMISSION)
+  assert.equal(orderProfitReport.meta?.singleMenu, true)
+  assert.equal(typeof orderProfitReport.component, 'function')
+  assert.match(moduleSource, /@\/views\/operations-report\/order-profit-report\/index\.vue/u)
 
   // 运营工作台保持最左，报表分组件紧随其后，财务工作台再往后。
   assert.match(
@@ -110,7 +119,7 @@ test('个人首页与销售报表直接 URL 只对持有运营报表准入码的
     return matched.every(record => matchesAuthorization(permissions, record.meta?.auth ?? ''))
   }
 
-  for (const path of ['/qs-operations-report/personal-home', '/qs-operations-report/sales-report', '/qs-operations-report/purchase-report', '/qs-operations-report/shipment-report']) {
+  for (const path of ['/qs-operations-report/personal-home', '/qs-operations-report/sales-report', '/qs-operations-report/purchase-report', '/qs-operations-report/shipment-report', '/qs-operations-report/order-profit-report']) {
     assert.equal(canEnter([OPERATIONS_REPORT_PERMISSION], path), true, `${path} 应对准入码开放`)
     assert.equal(canEnter([], path), false, `${path} 不应匿名开放`)
     assert.equal(canEnter(['sales-performance:read', 'sales-orders:read'], path), false, `${path} 不应由业务读码开放`)

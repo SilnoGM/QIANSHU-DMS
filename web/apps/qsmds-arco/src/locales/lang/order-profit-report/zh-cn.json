@@ -1,0 +1,190 @@
+{
+  "orderProfitReport": {
+    "description": "统计已完成订单的收入、五项全流程成本与毛利。",
+    "noPermission": "当前账号没有查看订单利润报表的权限",
+    "loadFailed": "订单利润报表加载失败",
+    "ordersLoadFailed": "订单利润列表加载失败",
+    "retry": "重试",
+    "footnote": "口径说明：收入按约定总额 ÷ 结算汇率；成本为采购成本 + 包装费 + 海运应付 + 台币杂费 + 金流费；结算金额是顺联航结回的净现金，不重复计入成本；金流费整单只计一次；采购成本按当前采购行实际单价。按销售订单下单日期归期，仅统计当前状态为已完成的非补发配件订单；缺采购成本与缺结算汇率订单保留在列表，但不计入金额汇总。分项与逐单四舍五入后，汇总与分项之间可能存在 ¥0.01 尾差。",
+    "filter": {
+      "title": "统计条件",
+      "byOrderDate": "按订单日期 · 已完成订单",
+      "timeRangeLabel": "时间范围",
+      "dateRangeLabel": "统计日期范围",
+      "dateRangePlaceholder": "选择日期范围",
+      "dimensionLabel": "统计维度",
+      "granularityLabel": "时间粒度",
+      "issuerLabel": "运营",
+      "presets": {
+        "thisMonth": "本月",
+        "lastMonth": "上月",
+        "last30Days": "近30天",
+        "thisQuarter": "本季度",
+        "lastQuarter": "上季度",
+        "thisYear": "本年",
+        "custom": "自定义"
+      },
+      "granularity": {
+        "day": "日",
+        "week": "周",
+        "month": "月",
+        "quarter": "季",
+        "year": "年"
+      }
+    },
+    "quality": {
+      "sectionLabel": "数据质量",
+      "filterHint": "点击筛选到下方列表",
+      "costIncomplete": "缺采购成本 {count} 单",
+      "rateMissing": "缺结算汇率 {count} 单",
+      "packagingPending": "包装费待付款 {count} 单 / {amount}",
+      "loss": "亏损订单 {count} 单",
+      "replacementExcluded": "已排除补发配件单 {count} 单"
+    },
+    "kpi": {
+      "sectionLabel": "利润概览",
+      "orderCount": "已完成订单",
+      "orderUnit": "单",
+      "orderCountHint": "共 {total} 单 · 未纳入 {excluded} 单（缺成本 {costIncomplete} / 缺汇率 {rateMissing}）",
+      "revenue": "收入合计",
+      "revenueHint": "单均收入 {average} · 按结算汇率逐单折算",
+      "cost": "成本合计",
+      "costHint": "成本率 {rate} · 含采购、包装、海运、台币杂费与金流费",
+      "grossProfit": "毛利合计",
+      "grossProfitHint": "单均毛利 {average} · 亏损 {loss} 单",
+      "grossMargin": "综合毛利率",
+      "grossMarginHint": "Σ毛利 ÷ Σ收入（加权口径，不取单笔均值）"
+    },
+    "costs": {
+      "PURCHASE": "采购成本",
+      "PACKAGING": "包装费",
+      "FREIGHT": "海运应付",
+      "NTD_SURCHARGE": "台币杂费",
+      "PAYMENT_FEE": "金流费",
+      "PROFIT": "毛利"
+    },
+    "charts": {
+      "metricToggleLabel": "统计口径",
+      "empty": "暂无数据",
+      "scopeAll": "全部运营",
+      "scopeSelf": "本人利润",
+      "trendTitle": "收入、成本与毛利率趋势",
+      "trendDescription": "按订单日期 · {range} · {scope}",
+      "trendAria": "收入、成本与毛利率趋势，{range}",
+      "costStructureTitle": "成本结构",
+      "costStructureDescription": "可核算订单五项成本构成 · {range} · {scope}",
+      "costStructureAria": "成本结构，{range}",
+      "costStructureCenter": "成本合计",
+      "costShare": "占成本",
+      "revenueShare": "占收入",
+      "costRateTitle": "成本费用率趋势",
+      "costRateDescription": "五项成本占收入比例与毛利率 · {range} · {scope}",
+      "costRateAria": "成本费用率趋势，{range}",
+      "costTotalRate": "成本率",
+      "marginTitle": "毛利率区间分布",
+      "marginDescription": "可核算订单按毛利率区间分布 · {range} · {scope}",
+      "marginAria": "毛利率区间分布，{range}",
+      "marginBuckets": {
+        "NEGATIVE": "亏损",
+        "0_10": "0%–10%",
+        "10_20": "10%–20%",
+        "20_30": "20%–30%",
+        "30_40": "30%–40%",
+        "40_PLUS": "40% 以上"
+      },
+      "issuerTitle": "出单人利润排行 Top 10",
+      "issuerDescription": "按所选口径展示前 10 名运营 · {range} · {scope}",
+      "issuerAria": "出单人利润排行，{range}",
+      "rankingMetrics": {
+        "grossProfitCny": "按毛利",
+        "revenueCny": "按收入",
+        "grossMarginPercent": "按毛利率"
+      },
+      "series": {
+        "revenue": "收入",
+        "cost": "成本",
+        "grossProfit": "毛利",
+        "grossMargin": "毛利率",
+        "orderCount": "订单数"
+      }
+    },
+    "list": {
+      "title": "订单利润明细",
+      "description": "共 {total} 单 · 每单一行展示收入、五项成本与毛利",
+      "filterAll": "全部",
+      "filterIssues": "仅异常",
+      "filterLoss": "仅亏损",
+      "filterAccounting": {
+        "COST_INCOMPLETE": "缺采购成本",
+        "RATE_MISSING": "缺结算汇率"
+      },
+      "filterPackagingPending": "包装费待付款",
+      "clearFilter": "清除筛选",
+      "sortLabel": "排序",
+      "sortAsc": "升序",
+      "sortDesc": "降序",
+      "sort": {
+        "orderDate": "下单日期",
+        "completedAt": "完成时间",
+        "revenueCny": "收入",
+        "grossProfitCny": "毛利",
+        "grossMarginPercent": "毛利率"
+      },
+      "pageTotal": "共 {total} 单",
+      "empty": "暂无已完成订单",
+      "emptyHint": "当前时间范围与数据范围内没有可展示的已完成订单。",
+      "emptyFiltered": "没有符合当前筛选条件的订单",
+      "expand": "展开明细",
+      "collapse": "收起明细",
+      "viewCloseout": "查看结单核算",
+      "row": {
+        "labels": {
+          "issuer": "出单",
+          "orderDate": "下单",
+          "completedAt": "完成",
+          "revenue": "收入",
+          "cost": "成本",
+          "grossMargin": "毛利率"
+        },
+        "badges": {
+          "costIncomplete": "缺采购成本",
+          "rateMissing": "不可折算",
+          "packagingPending": "包装待付款",
+          "loss": "亏损"
+        },
+        "costBarAria": "收入 {revenue}，成本 {cost}，毛利 {profit}",
+        "rateMissingHint": "缺少结算汇率，无法折算收入与毛利",
+        "costOverrun": "成本超出收入 {amount}",
+        "expand": {
+          "incomeTitle": "收入计算",
+          "agreedTotal": "约定总额",
+          "rate": "汇率",
+          "rateSource": "汇率来源",
+          "rateSourceText": {
+            "SYSTEM": "系统汇率",
+            "EMBEDDED": "账单内嵌汇率",
+            "MANUAL": "手动汇率",
+            "MIXED": "混合来源"
+          },
+          "rateNote": {
+            "COD_WEIGHTED": "多条结算汇率不一致，按代收台币加权",
+            "LATEST_SETTLEMENT": "多条结算汇率不一致，取最近一条有效结算",
+            "MIXED_RATE_SOURCE": "多条结算汇率一致但来源不同",
+            "NO_SETTLEMENT_RATE": "没有有效结算汇率，无法折算",
+            "NON_TWD_ORDER": "非台币订单，不做结算折算"
+          },
+          "conversionUnavailable": "不可折算：该订单未纳入金额汇总",
+          "noOwnedShipment": "未找到归属货件，采购成本按 0 计并标记异常",
+          "missingCostShipmentNote": "有 {count} 个归属货件缺少采购行分配，采购成本可能低估",
+          "costTitle": "成本明细",
+          "costTotal": "成本合计",
+          "qualityTitle": "数据完整度",
+          "ownedShipmentCount": "归属货件 {count} 个",
+          "missingCostShipmentCount": "缺采购行货件 {count} 个",
+          "settlementCount": "有效结算 {count} 条",
+          "packagingPending": "包装费待付款 {amount}"
+        }
+      }
+    }
+  }
+}

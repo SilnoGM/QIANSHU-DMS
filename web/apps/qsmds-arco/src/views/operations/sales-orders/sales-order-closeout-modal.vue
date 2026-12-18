@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { SalesOrderCloseoutDto, SalesOrderListItemDto } from '@/api/generated/types.gen'
+import type { SalesOrderCloseoutDto } from '@/api/generated/types.gen'
 import type { CurrencyDescriptor } from '@/components/base/currency'
 
 import salesOrdersApi from '@/api/modules/sales-orders'
@@ -33,7 +33,13 @@ defineOptions({ name: 'SalesOrderCloseoutModal' })
 const props = defineProps<{
   currencies: readonly CurrencyDescriptor[]
   modelValue: boolean
-  order: SalesOrderListItemDto | null
+  /** 结单核算弹窗只需要最小订单标识：销售单列表与利润报表行都可直接复用。 */
+  order: {
+    readonly id: string
+    readonly orderNo: string
+    readonly customerName: string
+    readonly currencyCode: string
+  } | null
 }>()
 
 const emit = defineEmits<{ 'update:modelValue': [value: boolean] }>()

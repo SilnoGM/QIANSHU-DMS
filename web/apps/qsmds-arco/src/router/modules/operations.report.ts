@@ -63,5 +63,16 @@ export const operationsReportWorkbench: RouteRecordMainRaw = {
         singleMenu: true,
       },
     },
+    {
+      path: '/qs-operations-report/order-profit-report',
+      name: 'qsOperationsReportOrderProfitReport',
+      component: () => import('@/views/operations-report/order-profit-report/index.vue'),
+      meta: {
+        title: '订单利润报表',
+        icon: 'qs-order-profit-report',
+        auth: OPERATIONS_REPORT_PERMISSION,
+        singleMenu: true,
+      },
+    },
   ],
 }

@@ -179804,6 +179804,959 @@
           ]
         }
       }
+    },
+    "/api/order-profit-reports/overview": {
+      "get": {
+        "description": "返回已完成订单的收入、五项成本、毛利指标、趋势、成本结构、毛利率分布与出单人排行。",
+        "operationId": "order_profit_reports_overview",
+        "parameters": [
+          {
+            "name": "dateFrom",
+            "required": true,
+            "in": "query",
+            "description": "开始日期（含），按销售订单下单日期过滤，YYYY-MM-DD。",
+            "schema": {
+              "format": "date",
+              "example": "2026-12-01",
+              "type": "string"
+            }
+          },
+          {
+            "name": "dateTo",
+            "required": true,
+            "in": "query",
+            "description": "结束日期（含），按销售订单下单日期过滤，YYYY-MM-DD。",
+            "schema": {
+              "format": "date",
+              "example": "2026-12-31",
+              "type": "string"
+            }
+          },
+          {
+            "name": "granularity",
+            "required": false,
+            "in": "query",
+            "description": "时间桶粒度；日期序列由服务端按 Asia/Shanghai 聚合。",
+            "schema": {
+              "default": "day",
+              "example": "day",
+              "type": "string",
+              "enum": [
+                "day",
+                "week",
+                "month",
+                "quarter",
+                "year"
+              ]
+            }
+          },
+          {
+            "name": "issuerUserId",
+            "required": false,
+            "in": "query",
+            "description": "运营人员过滤；仅全量数据范围角色可指定，本人范围传入其他 ID 会被拒绝。",
+            "schema": {
+              "format": "uuid",
+              "example": "00000000-0000-4000-8000-000000000001",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "请求成功",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderProfitReportOverviewDto"
+                },
+                "example": {
+                  "meta": {
+                    "currencyCode": "CNY",
+                    "timeBasis": "ORDER_DATE",
+                    "orderStatuses": [
+                      "COMPLETED"
+                    ],
+                    "dateFrom": "2026-12-01",
+                    "dateTo": "2026-12-31",
+                    "granularity": "day",
+                    "viewScope": "ALL",
+                    "canSelectIssuer": true,
+                    "selectedIssuerUserId": "00000000-0000-4000-8000-000000000001",
+                    "selectedIssuerName": "示例名称",
+                    "includesReplacementParts": false,
+                    "excludedReplacementOrderCount": 0,
+                    "marginBuckets": [
+                      "NEGATIVE",
+                      "0_10"
+                    ],
+                    "timeZone": "Asia/Shanghai"
+                  },
+                  "kpis": {
+                    "orderCount": 1,
+                    "totalCompletedOrderCount": 2,
+                    "excludedOrderCount": 1,
+                    "costIncompleteOrderCount": 1,
+                    "rateMissingOrderCount": 0,
+                    "lossOrderCount": 0,
+                    "revenueCny": "10961.54",
+                    "costCny": "5524.58",
+                    "costBreakdown": {
+                      "purchaseCostCny": "3600.00",
+                      "packagingCostCny": "0.00",
+                      "freightPayableCny": "1847.85",
+                      "ntdSurchargeCny": "0.00",
+                      "paymentFeeCny": "76.73"
+                    },
+                    "grossProfitCny": "5436.96",
+                    "grossMarginPercent": "49.60",
+                    "averageRevenueCny": "10961.54",
+                    "averageOrderProfitCny": "5436.96",
+                    "costRatePercent": "50.40",
+                    "packagingPendingOrderCount": 0,
+                    "packagingPendingAmountCny": "0.00"
+                  },
+                  "trend": [
+                    {
+                      "bucketStart": "2026-12-01",
+                      "bucketEnd": "2026-12-01",
+                      "orderCount": 1,
+                      "revenueCny": "10961.54",
+                      "costCny": "5524.58",
+                      "costBreakdown": {
+                        "purchaseCostCny": "3600.00",
+                        "packagingCostCny": "0.00",
+                        "freightPayableCny": "1847.85",
+                        "ntdSurchargeCny": "0.00",
+                        "paymentFeeCny": "76.73"
+                      },
+                      "grossProfitCny": "5436.96",
+                      "grossMarginPercent": "49.60"
+                    }
+                  ],
+                  "costStructure": [
+                    {
+                      "key": "PURCHASE",
+                      "amountCny": "3600.00",
+                      "costSharePercent": "65.16",
+                      "revenueSharePercent": "32.84"
+                    }
+                  ],
+                  "marginDistribution": [
+                    {
+                      "bucket": "NEGATIVE",
+                      "orderCount": 1,
+                      "revenueCny": "10961.54",
+                      "grossProfitCny": "5436.96"
+                    }
+                  ],
+                  "issuerRanking": [
+                    {
+                      "userId": "00000000-0000-4000-8000-000000000001",
+                      "displayName": "示例名称",
+                      "orderCount": 1,
+                      "revenueCny": "10961.54",
+                      "costCny": "5524.58",
+                      "grossProfitCny": "5436.96",
+                      "grossMarginPercent": "49.60"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求格式错误",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未登录或登录已失效",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "没有权限执行此操作",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求参数校验失败",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "服务器内部错误",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "查询订单利润报表概览",
+        "tags": [
+          "order-profit-reports"
+        ],
+        "x-qianshu-contract": {
+          "kind": "application",
+          "authentication": true,
+          "authorization": true,
+          "resourceLocator": false,
+          "conflict": false,
+          "validation": true,
+          "session": "required",
+          "privateNoStore": true,
+          "errors": [
+            {
+              "status": 403,
+              "codes": [
+                "FORBIDDEN",
+                "PASSWORD_CHANGE_REQUIRED"
+              ]
+            },
+            {
+              "status": 422,
+              "codes": [
+                "VALIDATION_FAILED"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "/api/order-profit-reports/orders": {
+      "get": {
+        "description": "按每张已完成销售单返回收入、五项成本、毛利与核算状态，支持核算状态、异常与亏损筛选以及服务端排序分页。",
+        "operationId": "order_profit_reports_orders",
+        "parameters": [
+          {
+            "name": "dateFrom",
+            "required": true,
+            "in": "query",
+            "description": "开始日期（含），按销售订单下单日期过滤，YYYY-MM-DD。",
+            "schema": {
+              "format": "date",
+              "example": "2026-12-01",
+              "type": "string"
+            }
+          },
+          {
+            "name": "dateTo",
+            "required": true,
+            "in": "query",
+            "description": "结束日期（含），按销售订单下单日期过滤，YYYY-MM-DD。",
+            "schema": {
+              "format": "date",
+              "example": "2026-12-31",
+              "type": "string"
+            }
+          },
+          {
+            "name": "granularity",
+            "required": false,
+            "in": "query",
+            "description": "时间桶粒度；日期序列由服务端按 Asia/Shanghai 聚合。",
+            "schema": {
+              "default": "day",
+              "example": "day",
+              "type": "string",
+              "enum": [
+                "day",
+                "week",
+                "month",
+                "quarter",
+                "year"
+              ]
+            }
+          },
+          {
+            "name": "issuerUserId",
+            "required": false,
+            "in": "query",
+            "description": "运营人员过滤；仅全量数据范围角色可指定，本人范围传入其他 ID 会被拒绝。",
+            "schema": {
+              "format": "uuid",
+              "example": "00000000-0000-4000-8000-000000000001",
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "页码，从 1 开始。",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "example": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "pageSize",
+            "required": false,
+            "in": "query",
+            "description": "每页返回条数。",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "example": 20,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "sortBy",
+            "required": false,
+            "in": "query",
+            "description": "排序字段：ORDER_DATE 为下单日期；COMPLETED_AT 为完成时间；REVENUE_CNY 为收入；GROSS_PROFIT_CNY 为毛利；GROSS_MARGIN_PERCENT 为毛利率。",
+            "schema": {
+              "default": "orderDate",
+              "example": "orderDate",
+              "type": "string",
+              "enum": [
+                "orderDate",
+                "completedAt",
+                "revenueCny",
+                "grossProfitCny",
+                "grossMarginPercent"
+              ]
+            }
+          },
+          {
+            "name": "sortOrder",
+            "required": false,
+            "in": "query",
+            "description": "排序方向：asc 升序；desc 降序。空值始终排在最后。",
+            "schema": {
+              "default": "desc",
+              "example": "desc",
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ]
+            }
+          },
+          {
+            "name": "accountingState",
+            "required": false,
+            "in": "query",
+            "description": "核算状态筛选：COMPLETE=可核算；COST_INCOMPLETE=缺采购成本；RATE_MISSING=缺结算汇率。",
+            "schema": {
+              "example": "COMPLETE",
+              "type": "string",
+              "enum": [
+                "COMPLETE",
+                "COST_INCOMPLETE",
+                "RATE_MISSING"
+              ]
+            }
+          },
+          {
+            "name": "flag",
+            "required": false,
+            "in": "query",
+            "description": "列表快捷筛选：ALL=全部；ISSUES=仅异常（缺成本、缺汇率或包装费待付款）；LOSS=仅亏损的可核算订单。",
+            "schema": {
+              "default": "ALL",
+              "example": "ALL",
+              "type": "string",
+              "enum": [
+                "ALL",
+                "ISSUES",
+                "LOSS"
+              ]
+            }
+          },
+          {
+            "name": "packagingPending",
+            "required": false,
+            "in": "query",
+            "description": "只看存在包装费待付款的订单；与 accountingState、flag 同时传入时按 AND 收窄。",
+            "schema": {
+              "example": false,
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "请求成功",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderProfitReportOrderPageDto"
+                },
+                "example": {
+                  "items": [
+                    {
+                      "salesOrderId": "00000000-0000-4000-8000-000000000001",
+                      "orderNo": "SO/20261201-0001",
+                      "orderDate": "2026-12-01",
+                      "completedAt": "2026-12-01T08:00:00.000Z",
+                      "customerName": "示例客户",
+                      "issuer": {
+                        "id": "00000000-0000-4000-8000-000000000001",
+                        "displayName": "示例名称",
+                        "avatarUrl": "/api/example/avatar"
+                      },
+                      "currencyCode": "TWD",
+                      "agreedTotalAmount": "57000.00",
+                      "rate": "5.2000",
+                      "rateSource": "SYSTEM",
+                      "rateNote": "COD_WEIGHTED",
+                      "accountingState": "COMPLETE",
+                      "revenueCny": "10961.54",
+                      "purchaseCostCny": "3600.00",
+                      "packagingCostCny": "0.00",
+                      "freightPayableCny": "1847.85",
+                      "ntdSurchargeCny": "0.00",
+                      "paymentFeeCny": "76.73",
+                      "costTotalCny": "5524.58",
+                      "grossProfitCny": "5436.96",
+                      "grossMarginPercent": "49.60",
+                      "purchaseCostIncomplete": false,
+                      "missingPurchaseCostShipmentCount": 0,
+                      "ownedShipmentCount": 1,
+                      "packagingPendingAmountCny": "0.00",
+                      "settlementCount": 1
+                    }
+                  ],
+                  "total": 1,
+                  "page": 1,
+                  "pageSize": 20
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求格式错误",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未登录或登录已失效",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "没有权限执行此操作",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求参数校验失败",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "服务器内部错误",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "分页查询订单利润列表",
+        "tags": [
+          "order-profit-reports"
+        ],
+        "x-qianshu-contract": {
+          "kind": "application",
+          "authentication": true,
+          "authorization": true,
+          "resourceLocator": false,
+          "conflict": false,
+          "validation": true,
+          "session": "required",
+          "privateNoStore": true,
+          "errors": [
+            {
+              "status": 403,
+              "codes": [
+                "FORBIDDEN",
+                "PASSWORD_CHANGE_REQUIRED"
+              ]
+            },
+            {
+              "status": 422,
+              "codes": [
+                "VALIDATION_FAILED"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "/api/order-profit-reports/issuer-options": {
+      "get": {
+        "description": "查询订单利润报表出单人可选项；本人数据范围固定返回不可选择。",
+        "operationId": "order_profit_reports_issuer_options",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "请求成功",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderProfitReportIssuerOptionsDto"
+                },
+                "example": {
+                  "canSelectIssuer": true,
+                  "items": [
+                    {
+                      "userId": "00000000-0000-4000-8000-000000000001",
+                      "displayName": "示例名称",
+                      "status": "ACTIVE"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求格式错误",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未登录或登录已失效",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "没有权限执行此操作",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求参数校验失败",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "服务器内部错误",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "查询订单利润报表出单人选项",
+        "tags": [
+          "order-profit-reports"
+        ],
+        "x-qianshu-contract": {
+          "kind": "application",
+          "authentication": true,
+          "authorization": true,
+          "resourceLocator": false,
+          "conflict": false,
+          "validation": true,
+          "session": "required",
+          "privateNoStore": true,
+          "errors": [
+            {
+              "status": 403,
+              "codes": [
+                "FORBIDDEN",
+                "PASSWORD_CHANGE_REQUIRED"
+              ]
+            }
+          ]
+        }
+      }
     }
   },
   "info": {
@@ -180048,6 +181001,10 @@
     {
       "name": "shipment-reports",
       "description": "货件仓运报表"
+    },
+    {
+      "name": "order-profit-reports",
+      "description": "订单利润报表"
     },
     {
       "name": "system-status",
@@ -226517,6 +227474,838 @@
         "required": [
           "expectedVersion",
           "reason"
+        ]
+      },
+      "OrderProfitReportMetaDto": {
+        "type": "object",
+        "properties": {
+          "currencyCode": {
+            "type": "string",
+            "enum": [
+              "CNY"
+            ],
+            "description": "金额展示币种。可选值：CNY=人民币。",
+            "example": "CNY"
+          },
+          "timeBasis": {
+            "type": "string",
+            "enum": [
+              "ORDER_DATE"
+            ],
+            "description": "统计时间口径。可选值：ORDER_DATE=按下单日期归期。",
+            "example": "ORDER_DATE"
+          },
+          "orderStatuses": {
+            "description": "纳入统计的销售订单状态。",
+            "example": [
+              "COMPLETED"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "dateFrom": {
+            "type": "string",
+            "format": "date",
+            "description": "开始日期（含）。",
+            "example": "2026-12-01"
+          },
+          "dateTo": {
+            "type": "string",
+            "format": "date",
+            "description": "结束日期（含）。",
+            "example": "2026-12-31"
+          },
+          "granularity": {
+            "type": "string",
+            "enum": [
+              "day",
+              "week",
+              "month",
+              "quarter",
+              "year"
+            ],
+            "description": "时间桶粒度。可选值：day=日；week=周；month=月；quarter=季；year=年。",
+            "example": "day"
+          },
+          "viewScope": {
+            "type": "string",
+            "enum": [
+              "ALL",
+              "SELF"
+            ],
+            "description": "数据范围。可选值：ALL=全量；SELF=运营本人。",
+            "example": "ALL"
+          },
+          "canSelectIssuer": {
+            "type": "boolean",
+            "description": "当前角色是否可切换到指定运营人员视角。",
+            "example": true
+          },
+          "selectedIssuerUserId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "当前生效的运营过滤；全部视角为 null。",
+            "example": "00000000-0000-4000-8000-000000000001"
+          },
+          "selectedIssuerName": {
+            "type": "string",
+            "nullable": true,
+            "description": "当前视图对应的运营姓名；全部视角为 null。",
+            "example": "示例名称"
+          },
+          "includesReplacementParts": {
+            "type": "boolean",
+            "description": "固定为 false：补发配件单不纳入利润核算。",
+            "example": false
+          },
+          "excludedReplacementOrderCount": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "区间内被排除的已完成补发配件单数量。",
+            "example": 0
+          },
+          "marginBuckets": {
+            "type": "array",
+            "description": "毛利率区间分布固定顺序。",
+            "example": [
+              "NEGATIVE",
+              "0_10"
+            ],
+            "items": {
+              "type": "string",
+              "enum": [
+                "NEGATIVE",
+                "0_10",
+                "10_20",
+                "20_30",
+                "30_40",
+                "40_PLUS"
+              ]
+            }
+          },
+          "timeZone": {
+            "type": "string",
+            "enum": [
+              "Asia/Shanghai"
+            ],
+            "description": "时间时区。可选值：Asia/Shanghai=上海时区。",
+            "example": "Asia/Shanghai"
+          }
+        },
+        "required": [
+          "currencyCode",
+          "timeBasis",
+          "orderStatuses",
+          "dateFrom",
+          "dateTo",
+          "granularity",
+          "viewScope",
+          "canSelectIssuer",
+          "selectedIssuerUserId",
+          "selectedIssuerName",
+          "includesReplacementParts",
+          "excludedReplacementOrderCount",
+          "marginBuckets",
+          "timeZone"
+        ]
+      },
+      "OrderProfitReportCostBreakdownDto": {
+        "type": "object",
+        "properties": {
+          "purchaseCostCny": {
+            "type": "string",
+            "description": "货件采购成本（CNY），按货件当前归属与实际采购单价归集。",
+            "example": "3600.00"
+          },
+          "packagingCostCny": {
+            "type": "string",
+            "description": "包装费（CNY），含待付款申请，排除已取消。",
+            "example": "0.00"
+          },
+          "freightPayableCny": {
+            "type": "string",
+            "description": "海运应付（CNY），有效结算行合计。",
+            "example": "1847.85"
+          },
+          "ntdSurchargeCny": {
+            "type": "string",
+            "description": "台币杂费折算（CNY）。",
+            "example": "0.00"
+          },
+          "paymentFeeCny": {
+            "type": "string",
+            "description": "金流费（CNY），整单只计一次。",
+            "example": "76.73"
+          }
+        },
+        "required": [
+          "purchaseCostCny",
+          "packagingCostCny",
+          "freightPayableCny",
+          "ntdSurchargeCny",
+          "paymentFeeCny"
+        ]
+      },
+      "OrderProfitReportKpisDto": {
+        "type": "object",
+        "properties": {
+          "orderCount": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "纳入利润汇总的可核算订单数（accountingState=COMPLETE）。",
+            "example": 1
+          },
+          "totalCompletedOrderCount": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "区间内全部已完成且非补发配件订单数。",
+            "example": 2
+          },
+          "excludedOrderCount": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "未纳入汇总的订单数（缺采购成本 + 缺结算汇率）。",
+            "example": 1
+          },
+          "costIncompleteOrderCount": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "缺少归属货件或采购行分配、采购成本不完整的订单数。",
+            "example": 1
+          },
+          "rateMissingOrderCount": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "非 TWD 或没有有效结算汇率、不可折算的订单数。",
+            "example": 0
+          },
+          "lossOrderCount": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "可核算订单中毛利为负的订单数。",
+            "example": 0
+          },
+          "revenueCny": {
+            "type": "string",
+            "description": "可核算订单收入合计（CNY）。",
+            "example": "10961.54"
+          },
+          "costCny": {
+            "type": "string",
+            "description": "可核算订单五项成本合计（CNY）。",
+            "example": "5524.58"
+          },
+          "costBreakdown": {
+            "$ref": "#/components/schemas/OrderProfitReportCostBreakdownDto"
+          },
+          "grossProfitCny": {
+            "type": "string",
+            "description": "可核算订单毛利合计（CNY）。",
+            "example": "5436.96"
+          },
+          "grossMarginPercent": {
+            "type": "string",
+            "nullable": true,
+            "description": "综合毛利率＝毛利合计 ÷ 收入合计，按合计加权；收入为 0 时为 null。",
+            "example": "49.60"
+          },
+          "averageRevenueCny": {
+            "type": "string",
+            "nullable": true,
+            "description": "单均收入（CNY）；无可核算订单时为 null。",
+            "example": "10961.54"
+          },
+          "averageOrderProfitCny": {
+            "type": "string",
+            "nullable": true,
+            "description": "单均毛利（CNY）；无可核算订单时为 null。",
+            "example": "5436.96"
+          },
+          "costRatePercent": {
+            "type": "string",
+            "nullable": true,
+            "description": "成本率＝成本合计 ÷ 收入合计；收入为 0 时为 null。",
+            "example": "50.40"
+          },
+          "packagingPendingOrderCount": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "存在包装费待付款的已完成订单数（含未纳入汇总的订单）。",
+            "example": 0
+          },
+          "packagingPendingAmountCny": {
+            "type": "string",
+            "description": "包装费待付款金额合计（CNY）。",
+            "example": "0.00"
+          }
+        },
+        "required": [
+          "orderCount",
+          "totalCompletedOrderCount",
+          "excludedOrderCount",
+          "costIncompleteOrderCount",
+          "rateMissingOrderCount",
+          "lossOrderCount",
+          "revenueCny",
+          "costCny",
+          "costBreakdown",
+          "grossProfitCny",
+          "grossMarginPercent",
+          "averageRevenueCny",
+          "averageOrderProfitCny",
+          "costRatePercent",
+          "packagingPendingOrderCount",
+          "packagingPendingAmountCny"
+        ]
+      },
+      "OrderProfitReportTrendPointDto": {
+        "type": "object",
+        "properties": {
+          "bucketStart": {
+            "type": "string",
+            "format": "date",
+            "description": "存储桶开始。",
+            "example": "2026-12-01"
+          },
+          "bucketEnd": {
+            "type": "string",
+            "format": "date",
+            "description": "存储桶结束。",
+            "example": "2026-12-01"
+          },
+          "orderCount": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "可核算订单数。",
+            "example": 1
+          },
+          "revenueCny": {
+            "type": "string",
+            "description": "收入合计（CNY）。",
+            "example": "10961.54"
+          },
+          "costCny": {
+            "type": "string",
+            "description": "成本合计（CNY）。",
+            "example": "5524.58"
+          },
+          "costBreakdown": {
+            "$ref": "#/components/schemas/OrderProfitReportCostBreakdownDto"
+          },
+          "grossProfitCny": {
+            "type": "string",
+            "description": "毛利合计（CNY）。",
+            "example": "5436.96"
+          },
+          "grossMarginPercent": {
+            "type": "string",
+            "nullable": true,
+            "description": "毛利率；该桶收入为 0 时为 null。",
+            "example": "49.60"
+          }
+        },
+        "required": [
+          "bucketStart",
+          "bucketEnd",
+          "orderCount",
+          "revenueCny",
+          "costCny",
+          "costBreakdown",
+          "grossProfitCny",
+          "grossMarginPercent"
+        ]
+      },
+      "OrderProfitReportCostStructureItemDto": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "enum": [
+              "PURCHASE",
+              "PACKAGING",
+              "FREIGHT",
+              "NTD_SURCHARGE",
+              "PAYMENT_FEE"
+            ],
+            "description": "成本项。可选值：PURCHASE=采购成本；PACKAGING=包装费；FREIGHT=海运应付；NTD_SURCHARGE=台币杂费；PAYMENT_FEE=金流费。",
+            "example": "PURCHASE"
+          },
+          "amountCny": {
+            "type": "string",
+            "description": "成本项金额（CNY）。",
+            "example": "3600.00"
+          },
+          "costSharePercent": {
+            "type": "string",
+            "nullable": true,
+            "description": "占成本合计比例；成本合计为 0 时为 null。",
+            "example": "65.16"
+          },
+          "revenueSharePercent": {
+            "type": "string",
+            "nullable": true,
+            "description": "占收入合计比例；收入为 0 时为 null。",
+            "example": "32.84"
+          }
+        },
+        "required": [
+          "key",
+          "amountCny",
+          "costSharePercent",
+          "revenueSharePercent"
+        ]
+      },
+      "OrderProfitReportMarginDistributionItemDto": {
+        "type": "object",
+        "properties": {
+          "bucket": {
+            "type": "string",
+            "enum": [
+              "NEGATIVE",
+              "0_10",
+              "10_20",
+              "20_30",
+              "30_40",
+              "40_PLUS"
+            ],
+            "description": "毛利率区间。可选值：NEGATIVE=亏损；0_10=0%–10%；10_20=10%–20%；20_30=20%–30%；30_40=30%–40%；40_PLUS=40% 及以上。",
+            "example": "NEGATIVE"
+          },
+          "orderCount": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "该区间可核算订单数。",
+            "example": 1
+          },
+          "revenueCny": {
+            "type": "string",
+            "description": "该区间订单收入合计（CNY）。",
+            "example": "10961.54"
+          },
+          "grossProfitCny": {
+            "type": "string",
+            "description": "该区间订单毛利合计（CNY）。",
+            "example": "5436.96"
+          }
+        },
+        "required": [
+          "bucket",
+          "orderCount",
+          "revenueCny",
+          "grossProfitCny"
+        ]
+      },
+      "OrderProfitReportIssuerRankingItemDto": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "用户唯一标识（UUID）。",
+            "example": "00000000-0000-4000-8000-000000000001"
+          },
+          "displayName": {
+            "type": "string",
+            "description": "展示名称。",
+            "example": "示例名称"
+          },
+          "orderCount": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "可核算订单数。",
+            "example": 1
+          },
+          "revenueCny": {
+            "type": "string",
+            "description": "收入合计（CNY）。",
+            "example": "10961.54"
+          },
+          "costCny": {
+            "type": "string",
+            "description": "成本合计（CNY）。",
+            "example": "5524.58"
+          },
+          "grossProfitCny": {
+            "type": "string",
+            "description": "毛利合计（CNY）。",
+            "example": "5436.96"
+          },
+          "grossMarginPercent": {
+            "type": "string",
+            "nullable": true,
+            "description": "毛利率；收入为 0 时为 null。",
+            "example": "49.60"
+          }
+        },
+        "required": [
+          "userId",
+          "displayName",
+          "orderCount",
+          "revenueCny",
+          "costCny",
+          "grossProfitCny",
+          "grossMarginPercent"
+        ]
+      },
+      "OrderProfitReportOverviewDto": {
+        "type": "object",
+        "properties": {
+          "meta": {
+            "$ref": "#/components/schemas/OrderProfitReportMetaDto"
+          },
+          "kpis": {
+            "$ref": "#/components/schemas/OrderProfitReportKpisDto"
+          },
+          "trend": {
+            "description": "按下单日期分桶的利润趋势；空桶补零。",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OrderProfitReportTrendPointDto"
+            }
+          },
+          "costStructure": {
+            "description": "五项成本结构，固定顺序。",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OrderProfitReportCostStructureItemDto"
+            }
+          },
+          "marginDistribution": {
+            "description": "毛利率区间分布，固定六个区间。",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OrderProfitReportMarginDistributionItemDto"
+            }
+          },
+          "issuerRanking": {
+            "description": "出单人利润排行；返回完整分组，由前端按所选指标排序截取 Top 10。",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OrderProfitReportIssuerRankingItemDto"
+            }
+          }
+        },
+        "required": [
+          "meta",
+          "kpis",
+          "trend",
+          "costStructure",
+          "marginDistribution",
+          "issuerRanking"
+        ]
+      },
+      "OrderProfitReportIssuerDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "用户唯一标识（UUID）。",
+            "example": "00000000-0000-4000-8000-000000000001"
+          },
+          "displayName": {
+            "type": "string",
+            "description": "展示名称。",
+            "example": "示例名称"
+          },
+          "avatarUrl": {
+            "type": "string",
+            "nullable": true,
+            "description": "头像访问地址。",
+            "example": "/api/example/avatar"
+          }
+        },
+        "required": [
+          "id",
+          "displayName",
+          "avatarUrl"
+        ]
+      },
+      "OrderProfitReportOrderRowDto": {
+        "type": "object",
+        "properties": {
+          "salesOrderId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "销售订单唯一标识（UUID）。",
+            "example": "00000000-0000-4000-8000-000000000001"
+          },
+          "orderNo": {
+            "type": "string",
+            "description": "销售订单编号。",
+            "example": "SO/20261201-0001"
+          },
+          "orderDate": {
+            "type": "string",
+            "format": "date",
+            "description": "下单日期，YYYY-MM-DD。",
+            "example": "2026-12-01"
+          },
+          "completedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "最近一次进入已完成状态的时间。",
+            "example": "2026-12-01T08:00:00.000Z"
+          },
+          "customerName": {
+            "type": "string",
+            "description": "客户名称。",
+            "example": "示例客户"
+          },
+          "issuer": {
+            "$ref": "#/components/schemas/OrderProfitReportIssuerDto"
+          },
+          "currencyCode": {
+            "type": "string",
+            "enum": [
+              "TWD",
+              "MYR"
+            ],
+            "description": "订单币种编码。可选值：TWD=新台币；MYR=马来西亚林吉特。",
+            "example": "TWD"
+          },
+          "agreedTotalAmount": {
+            "type": "string",
+            "description": "订单币种约定总额。",
+            "example": "57000.00"
+          },
+          "rate": {
+            "type": "string",
+            "nullable": true,
+            "description": "折算汇率（1 CNY 对应外币单位数）；不可折算时为 null。",
+            "example": "5.2000"
+          },
+          "rateSource": {
+            "type": "string",
+            "enum": [
+              "SYSTEM",
+              "EMBEDDED",
+              "MANUAL"
+            ],
+            "nullable": true,
+            "description": "汇率来源；混合或不可折算时为 null。可选值：SYSTEM=系统；EMBEDDED=内嵌；MANUAL=手动。",
+            "example": "SYSTEM"
+          },
+          "rateNote": {
+            "type": "string",
+            "enum": [
+              "COD_WEIGHTED",
+              "LATEST_SETTLEMENT",
+              "MIXED_RATE_SOURCE",
+              "NO_SETTLEMENT_RATE",
+              "NON_TWD_ORDER"
+            ],
+            "nullable": true,
+            "description": "汇率说明或不可折算原因。可选值：COD_WEIGHTED=代收加权；LATEST_SETTLEMENT=最近结算；MIXED_RATE_SOURCE=多来源；NO_SETTLEMENT_RATE=无结算汇率；NON_TWD_ORDER=非 TWD 订单。",
+            "example": "COD_WEIGHTED"
+          },
+          "accountingState": {
+            "type": "string",
+            "enum": [
+              "COMPLETE",
+              "COST_INCOMPLETE",
+              "RATE_MISSING"
+            ],
+            "description": "核算状态。可选值：COMPLETE=可核算；COST_INCOMPLETE=缺采购成本；RATE_MISSING=缺结算汇率。",
+            "example": "COMPLETE"
+          },
+          "revenueCny": {
+            "type": "string",
+            "nullable": true,
+            "description": "收入（CNY）＝约定总额 ÷ 结算汇率；不可折算时为 null。",
+            "example": "10961.54"
+          },
+          "purchaseCostCny": {
+            "type": "string",
+            "description": "货件采购成本（CNY）。",
+            "example": "3600.00"
+          },
+          "packagingCostCny": {
+            "type": "string",
+            "description": "包装费（CNY）。",
+            "example": "0.00"
+          },
+          "freightPayableCny": {
+            "type": "string",
+            "description": "海运应付（CNY）。",
+            "example": "1847.85"
+          },
+          "ntdSurchargeCny": {
+            "type": "string",
+            "nullable": true,
+            "description": "台币杂费折算（CNY）；不可折算时为 null。",
+            "example": "0.00"
+          },
+          "paymentFeeCny": {
+            "type": "string",
+            "description": "金流费（CNY），整单只计一次。",
+            "example": "76.73"
+          },
+          "costTotalCny": {
+            "type": "string",
+            "nullable": true,
+            "description": "五项成本合计（CNY）；不可折算时为 null。",
+            "example": "5524.58"
+          },
+          "grossProfitCny": {
+            "type": "string",
+            "nullable": true,
+            "description": "毛利（CNY）；不可折算时为 null。",
+            "example": "5436.96"
+          },
+          "grossMarginPercent": {
+            "type": "string",
+            "nullable": true,
+            "description": "毛利率；收入为 0 或不可折算时为 null。",
+            "example": "49.60"
+          },
+          "purchaseCostIncomplete": {
+            "type": "boolean",
+            "description": "是否存在缺少采购行分配的货件，或订单没有归属货件。",
+            "example": false
+          },
+          "missingPurchaseCostShipmentCount": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "缺少采购行分配的归属货件数。",
+            "example": 0
+          },
+          "ownedShipmentCount": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "当前归属本单的有效货件数。",
+            "example": 1
+          },
+          "packagingPendingAmountCny": {
+            "type": "string",
+            "description": "包装费待付款金额（CNY）；仍计入包装成本，仅作提示。",
+            "example": "0.00"
+          },
+          "settlementCount": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "有效结算行数量。",
+            "example": 1
+          }
+        },
+        "required": [
+          "salesOrderId",
+          "orderNo",
+          "orderDate",
+          "completedAt",
+          "customerName",
+          "issuer",
+          "currencyCode",
+          "agreedTotalAmount",
+          "rate",
+          "rateSource",
+          "rateNote",
+          "accountingState",
+          "revenueCny",
+          "purchaseCostCny",
+          "packagingCostCny",
+          "freightPayableCny",
+          "ntdSurchargeCny",
+          "paymentFeeCny",
+          "costTotalCny",
+          "grossProfitCny",
+          "grossMarginPercent",
+          "purchaseCostIncomplete",
+          "missingPurchaseCostShipmentCount",
+          "ownedShipmentCount",
+          "packagingPendingAmountCny",
+          "settlementCount"
+        ]
+      },
+      "OrderProfitReportOrderPageDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "description": "当前页订单利润行。",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OrderProfitReportOrderRowDto"
+            }
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "筛选后的总订单数。",
+            "example": 1
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "当前页码。",
+            "example": 1
+          },
+          "pageSize": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "每页条数。",
+            "example": 20
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "page",
+          "pageSize"
+        ]
+      },
+      "OrderProfitReportIssuerOptionDto": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "用户唯一标识（UUID）。",
+            "example": "00000000-0000-4000-8000-000000000001"
+          },
+          "displayName": {
+            "type": "string",
+            "description": "展示名称。",
+            "example": "示例名称"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ACTIVE",
+              "DISABLED"
+            ],
+            "description": "当前状态。可选值：ACTIVE=生效；DISABLED=已停用。",
+            "example": "ACTIVE"
+          }
+        },
+        "required": [
+          "userId",
+          "displayName",
+          "status"
+        ]
+      },
+      "OrderProfitReportIssuerOptionsDto": {
+        "type": "object",
+        "properties": {
+          "canSelectIssuer": {
+            "type": "boolean",
+            "description": "是否可选择出单人。",
+            "example": true
+          },
+          "items": {
+            "description": "运营人员可选项列表。",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OrderProfitReportIssuerOptionDto"
+            }
+          }
+        },
+        "required": [
+          "canSelectIssuer",
+          "items"
         ]
       }
     }

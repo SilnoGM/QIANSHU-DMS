@@ -738,6 +738,15 @@
     "source": "brand"
   },
   {
+    "name": "qs-order-profit-report",
+    "label": "订单利润报表",
+    "category": "工作台",
+    "usages": [
+      "千树运营报表 / 订单利润报表"
+    ],
+    "source": "brand"
+  },
+  {
     "name": "app-toolbar-collapse",
     "label": "app-toolbar-collapse",
     "category": "通用图标",
@@ -1274,6 +1283,15 @@
     ]
   },
   {
+    "name": "i-lucide:arrow-down-wide-narrow",
+    "label": "i-lucide:arrow-down-wide-narrow",
+    "category": "通用图标",
+    "source": "iconify",
+    "usages": [
+      "apps/qsmds-arco/src/views/operations-report/order-profit-report/components/OrderProfitList.vue"
+    ]
+  },
+  {
     "name": "i-lucide:arrow-left",
     "label": "i-lucide:arrow-left",
     "category": "通用图标",
@@ -1293,6 +1311,7 @@
       "apps/qsmds-arco/src/views/workbenches/containers/detail.vue",
       "apps/qsmds-arco/src/views/workbenches/containers/import/index.vue",
       "apps/qsmds-arco/src/views/workbenches/invoices/records/create.vue",
+      "apps/qsmds-arco/src/views/workbenches/operating-misc-expenses/detail.vue",
       "apps/qsmds-arco/src/views/workbenches/packaging-payments/payment-page.vue",
       "apps/qsmds-arco/src/views/workbenches/proxy-node-renewals/detail.vue",
       "apps/qsmds-arco/src/views/workbenches/purchase-payments/batch-payment-page.vue",
@@ -1365,6 +1384,15 @@
     ]
   },
   {
+    "name": "i-lucide:arrow-up-narrow-wide",
+    "label": "i-lucide:arrow-up-narrow-wide",
+    "category": "通用图标",
+    "source": "iconify",
+    "usages": [
+      "apps/qsmds-arco/src/views/operations-report/order-profit-report/components/OrderProfitList.vue"
+    ]
+  },
+  {
     "name": "i-lucide:badge",
     "label": "i-lucide:badge",
     "category": "通用图标",
@@ -1429,6 +1457,7 @@
       "apps/qsmds-arco/src/components/business/QsPurchaseOrderDrawer/OrderHistory.vue",
       "apps/qsmds-arco/src/components/business/QsSalesOrderDrawer/OrderHistory.vue",
       "apps/qsmds-arco/src/views/admin/fund-account-management/withdrawal-approvals/approval-page.vue",
+      "apps/qsmds-arco/src/views/operations-report/order-profit-report/components/OrderProfitKpiCards.vue",
       "apps/qsmds-arco/src/views/operations-report/sales-report/components/SalesReportKpiCards.vue",
       "apps/qsmds-arco/src/views/workbenches/slh-reconciliation/detail.logic.ts"
     ]
@@ -1537,6 +1566,7 @@
     "category": "通用图标",
     "source": "iconify",
     "usages": [
+      "apps/qsmds-arco/src/views/workbenches/operating-misc-expenses/create-modal.vue",
       "apps/qsmds-arco/src/views/workbenches/purchase-payments/payment-form.vue",
       "apps/qsmds-arco/src/views/workbenches/purchase-payments/purchase-batch-payment-form.vue",
       "apps/qsmds-arco/src/views/workbenches/sales-receipts/receipt-posting-summary.vue"
@@ -1550,9 +1580,11 @@
     "usages": [
       "apps/qsmds-arco/src/views/admin/fund-account-management/transactions/fund-reversal-modal.vue",
       "apps/qsmds-arco/src/views/component_library/business/sales-order-products-editor-modal.vue",
+      "apps/qsmds-arco/src/views/operations-report/order-profit-report/components/OrderProfitRow.vue",
       "apps/qsmds-arco/src/views/operations/sales-orders/sales-order-closeout-modal.vue",
       "apps/qsmds-arco/src/views/system/basic-data/exchange-rates/exchange-rate-form-modal.vue",
       "apps/qsmds-arco/src/views/system/basic-data/exchange-rates/index.vue",
+      "apps/qsmds-arco/src/views/workbenches/operating-misc-expenses/create-modal.vue",
       "apps/qsmds-arco/src/views/workbenches/sea-express/index.vue",
       "apps/qsmds-arco/src/views/workbenches/slh-reconciliation/exception-modal.vue",
       "apps/qsmds-arco/src/views/workbenches/slh-reconciliation/settle-modal.vue"
@@ -1620,6 +1652,7 @@
     "category": "通用图标",
     "source": "iconify",
     "usages": [
+      "apps/qsmds-arco/src/views/operations-report/order-profit-report/components/OrderProfitFilterBar.vue",
       "apps/qsmds-arco/src/views/operations-report/purchase-report/components/PurchaseReportFilterBar.vue",
       "apps/qsmds-arco/src/views/operations-report/sales-report/components/SalesReportFilterBar.vue",
       "apps/qsmds-arco/src/views/operations-report/shipment-report/components/ShipmentReportFilterBar.vue"
@@ -1636,14 +1669,42 @@
     ]
   },
   {
+    "name": "i-lucide:chart-bar",
+    "label": "i-lucide:chart-bar",
+    "category": "通用图标",
+    "source": "iconify",
+    "usages": [
+      "apps/qsmds-arco/src/views/operations-report/order-profit-report/index.vue"
+    ]
+  },
+  {
+    "name": "i-lucide:chart-column-stacked",
+    "label": "i-lucide:chart-column-stacked",
+    "category": "通用图标",
+    "source": "iconify",
+    "usages": [
+      "apps/qsmds-arco/src/views/operations-report/order-profit-report/index.vue"
+    ]
+  },
+  {
     "name": "i-lucide:chart-line",
     "label": "i-lucide:chart-line",
     "category": "通用图标",
     "source": "iconify",
     "usages": [
+      "apps/qsmds-arco/src/views/operations-report/order-profit-report/index.vue",
       "apps/qsmds-arco/src/views/operations-report/purchase-report/index.vue",
       "apps/qsmds-arco/src/views/operations-report/sales-report/index.vue",
       "apps/qsmds-arco/src/views/operations-report/shipment-report/index.vue"
+    ]
+  },
+  {
+    "name": "i-lucide:chart-pie",
+    "label": "i-lucide:chart-pie",
+    "category": "通用图标",
+    "source": "iconify",
+    "usages": [
+      "apps/qsmds-arco/src/views/operations-report/order-profit-report/index.vue"
     ]
   },
   {
@@ -1692,6 +1753,7 @@
       "apps/qsmds-arco/src/components/business/QsSalesOrderDrawer/OrderRecords.vue",
       "apps/qsmds-arco/src/views/admin/product-management/list/index.vue",
       "apps/qsmds-arco/src/views/community/post-detail.vue",
+      "apps/qsmds-arco/src/views/operations-report/order-profit-report/components/OrderProfitRow.vue",
       "apps/qsmds-arco/src/views/operations/purchase-orders/purchase-order-payment-recipients.vue",
       "apps/qsmds-arco/src/views/operations/purchase-orders/purchase-order-shipping-marks-cell.vue",
       "apps/qsmds-arco/src/views/operations/sales-orders/sales-order-fund-change-tab.vue",
@@ -1752,6 +1814,7 @@
     "source": "iconify",
     "usages": [
       "apps/qsmds-arco/src/components/business/QsReconciliationLineSwitcher/index.vue",
+      "apps/qsmds-arco/src/views/operations-report/order-profit-report/components/OrderProfitRow.vue",
       "apps/qsmds-arco/src/views/operations/sales-orders/sales-order-fund-change-tab.vue",
       "apps/qsmds-arco/src/views/workbenches/containers/container-remark.vue",
       "apps/qsmds-arco/src/views/workbenches/containers/import/shipment-source-summary.vue",
@@ -1833,6 +1896,8 @@
       "apps/qsmds-arco/src/views/home/components/HomeCommunityFeed.vue",
       "apps/qsmds-arco/src/views/home/components/HomeExternalLinks.vue",
       "apps/qsmds-arco/src/views/home/components/HomeTechnicianDirectory.vue",
+      "apps/qsmds-arco/src/views/operations-report/order-profit-report/components/OrderProfitList.vue",
+      "apps/qsmds-arco/src/views/operations-report/order-profit-report/index.vue",
       "apps/qsmds-arco/src/views/operations-report/personal-home/components/HomeBannerCarousel.vue",
       "apps/qsmds-arco/src/views/operations-report/personal-home/components/HomeOrderCalendar.vue",
       "apps/qsmds-arco/src/views/operations-report/personal-home/components/HomePostsCard.vue",
@@ -1909,6 +1974,7 @@
       "apps/qsmds-arco/src/views/workbenches/containers/import/shipment-match-drawer.vue",
       "apps/qsmds-arco/src/views/workbenches/network-ads/advertising-recharges/recharge-image-upload.vue",
       "apps/qsmds-arco/src/views/workbenches/network-ads/proxy-node-renewals/renewal-image-upload.vue",
+      "apps/qsmds-arco/src/views/workbenches/operating-misc-expenses/expense-image-upload.vue",
       "apps/qsmds-arco/src/views/workbenches/purchase-payments/payment-form.vue",
       "apps/qsmds-arco/src/views/workbenches/purchase-payments/payment-voucher-upload.vue",
       "apps/qsmds-arco/src/views/workbenches/purchase-payments/purchase-batch-payment-form.vue",
@@ -2046,6 +2112,7 @@
     "usages": [
       "apps/qsmds-arco/src/views/component_library/business/components/GenericDrawerShowcase.vue",
       "apps/qsmds-arco/src/views/component_library/business/components/GenericTableShowcase.vue",
+      "apps/qsmds-arco/src/views/operations-report/order-profit-report/components/OrderProfitKpiCards.vue",
       "apps/qsmds-arco/src/views/operations/machine-viewings/index.vue",
       "apps/qsmds-arco/src/views/workbenches/invoices/approval/index.vue",
       "apps/qsmds-arco/src/views/workbenches/machine-viewings/index.vue",
@@ -2743,6 +2810,7 @@
       "apps/qsmds-arco/src/views/workbenches/invoices/approval/index.vue",
       "apps/qsmds-arco/src/views/workbenches/network-ads/advertising-recharges/recharge-image-upload.vue",
       "apps/qsmds-arco/src/views/workbenches/network-ads/proxy-node-renewals/renewal-image-upload.vue",
+      "apps/qsmds-arco/src/views/workbenches/operating-misc-expenses/expense-image-upload.vue",
       "apps/qsmds-arco/src/views/workbenches/packaging-payments/payment-voucher-upload.vue",
       "apps/qsmds-arco/src/views/workbenches/purchase-payments/payment-voucher-upload.vue",
       "apps/qsmds-arco/src/views/workbenches/purchase-payments/purchase-batch-payment-voucher.vue"
@@ -2813,6 +2881,7 @@
       "apps/qsmds-arco/src/views/system/basic-data/numbering/numbering-lifecycle-modal.vue",
       "apps/qsmds-arco/src/views/system/basic-data/regions/region-status-change-modal.vue",
       "apps/qsmds-arco/src/views/system/roles/role-editor-modal.vue",
+      "apps/qsmds-arco/src/views/workbenches/operating-misc-expenses/create-modal.vue",
       "apps/qsmds-arco/src/views/workbenches/sales-receipts/receipt-detail.vue",
       "apps/qsmds-arco/src/views/workbenches/shipments/shipment-load-group-modal.vue",
       "apps/qsmds-arco/src/views/workbenches/slh-bills/slh-bill-comparison.vue",
@@ -2853,6 +2922,7 @@
     "category": "通用图标",
     "source": "iconify",
     "usages": [
+      "apps/qsmds-arco/src/views/operations-report/order-profit-report/components/OrderProfitFilterBar.vue",
       "apps/qsmds-arco/src/views/operations-report/purchase-report/components/PurchaseReportFilterBar.vue",
       "apps/qsmds-arco/src/views/operations-report/sales-report/components/SalesReportFilterBar.vue",
       "apps/qsmds-arco/src/views/operations-report/shipment-report/components/ShipmentReportFilterBar.vue"
@@ -2989,6 +3059,7 @@
       "apps/qsmds-arco/src/views/component_library/business/dictionary-select.vue",
       "apps/qsmds-arco/src/views/component_library/business/reconciliation-line-switcher.vue",
       "apps/qsmds-arco/src/views/component_library/business/status-switch-toolbar.vue",
+      "apps/qsmds-arco/src/views/operations-report/order-profit-report/components/OrderProfitList.vue",
       "apps/qsmds-arco/src/views/system/basic-data/dictionaries/index.vue"
     ]
   },
@@ -3087,6 +3158,8 @@
       "apps/qsmds-arco/src/views/workbenches/containers/import/index.vue",
       "apps/qsmds-arco/src/views/workbenches/network-ads/advertising-recharges/recharge-image-upload.vue",
       "apps/qsmds-arco/src/views/workbenches/network-ads/proxy-node-renewals/renewal-image-upload.vue",
+      "apps/qsmds-arco/src/views/workbenches/operating-misc-expenses/detail.vue",
+      "apps/qsmds-arco/src/views/workbenches/operating-misc-expenses/expense-image-upload.vue",
       "apps/qsmds-arco/src/views/workbenches/packaging-payments/payment-image-preview.vue",
       "apps/qsmds-arco/src/views/workbenches/packaging-payments/payment-page.vue",
       "apps/qsmds-arco/src/views/workbenches/proxy-node-renewals/detail.vue",
@@ -3556,6 +3629,7 @@
     "category": "通用图标",
     "source": "iconify",
     "usages": [
+      "apps/qsmds-arco/src/views/operations-report/order-profit-report/components/OrderProfitKpiCards.vue",
       "apps/qsmds-arco/src/views/workbenches/slh-reconciliation/settle-modal.vue"
     ]
   },
@@ -3636,6 +3710,7 @@
       "apps/qsmds-arco/src/views/workbenches/machine-viewings/index.vue",
       "apps/qsmds-arco/src/views/workbenches/network-ads/advertising-recharges/index.vue",
       "apps/qsmds-arco/src/views/workbenches/network-ads/proxy-node-renewals/index.vue",
+      "apps/qsmds-arco/src/views/workbenches/operating-misc-expenses/index.vue",
       "apps/qsmds-arco/src/views/workbenches/proxy-nodes/index.vue",
       "apps/qsmds-arco/src/views/workbenches/slh-reconciliation/index.vue"
     ]
@@ -3670,6 +3745,15 @@
     ]
   },
   {
+    "name": "i-lucide:receipt",
+    "label": "i-lucide:receipt",
+    "category": "通用图标",
+    "source": "iconify",
+    "usages": [
+      "apps/qsmds-arco/src/views/operations-report/order-profit-report/components/OrderProfitList.vue"
+    ]
+  },
+  {
     "name": "i-lucide:receipt-text",
     "label": "i-lucide:receipt-text",
     "category": "通用图标",
@@ -3683,6 +3767,7 @@
       "apps/qsmds-arco/src/views/component_library/business/components/GenericModalShowcase.vue",
       "apps/qsmds-arco/src/views/component_library/business/components/SalesOrderDescShowcase.vue",
       "apps/qsmds-arco/src/views/component_library/business/sales-order-desc.vue",
+      "apps/qsmds-arco/src/views/operations-report/order-profit-report/components/OrderProfitKpiCards.vue",
       "apps/qsmds-arco/src/views/operations-report/purchase-report/components/PurchaseReportKpiCards.vue",
       "apps/qsmds-arco/src/views/operations-report/sales-report/components/SalesReportKpiCards.vue",
       "apps/qsmds-arco/src/views/system/basic-data/numbering/numbering-detail.logic.ts",
@@ -3756,6 +3841,7 @@
       "apps/qsmds-arco/src/views/workbenches/advertising-recharges/detail.vue",
       "apps/qsmds-arco/src/views/workbenches/invoices/approval/review-modal.vue",
       "apps/qsmds-arco/src/views/workbenches/invoices/invoice-request-detail-drawer.vue",
+      "apps/qsmds-arco/src/views/workbenches/operating-misc-expenses/detail.vue",
       "apps/qsmds-arco/src/views/workbenches/packaging-payments/index.vue",
       "apps/qsmds-arco/src/views/workbenches/packaging-payments/payment-page.vue",
       "apps/qsmds-arco/src/views/workbenches/proxy-node-renewals/detail.vue",
@@ -3774,6 +3860,7 @@
     "usages": [
       "apps/qsmds-arco/src/views/workbenches/network-ads/advertising-recharges/recharge-image-upload.vue",
       "apps/qsmds-arco/src/views/workbenches/network-ads/proxy-node-renewals/renewal-image-upload.vue",
+      "apps/qsmds-arco/src/views/workbenches/operating-misc-expenses/expense-image-upload.vue",
       "apps/qsmds-arco/src/views/workbenches/purchase-payments/payment-voucher-upload.vue"
     ]
   },
@@ -3895,6 +3982,7 @@
       "apps/qsmds-arco/src/views/operations/purchase-orders/create.vue",
       "apps/qsmds-arco/src/views/system/sales-performance/index.vue",
       "apps/qsmds-arco/src/views/workbenches/containers/import/shipment-match-drawer.vue",
+      "apps/qsmds-arco/src/views/workbenches/operating-misc-expenses/create-modal.vue",
       "packages/components/src/pro/tree/index.vue"
     ]
   },
@@ -3908,6 +3996,7 @@
       "apps/qsmds-arco/src/components/business/QsSalesOrderSelectorModal/index.vue",
       "apps/qsmds-arco/src/views/admin/fund-account-management/list/fund-business-source-form-modal.vue",
       "apps/qsmds-arco/src/views/component_library/business/components/SalesOrderSelectorModalShowcase.vue",
+      "apps/qsmds-arco/src/views/operations-report/order-profit-report/components/OrderProfitList.vue",
       "apps/qsmds-arco/src/views/system/basic-data/dictionaries/dictionary-type-list.vue",
       "apps/qsmds-arco/src/views/system/roles/permission-assignment-modal.vue",
       "apps/qsmds-arco/src/views/system/users/role-assignment-modal.vue"
@@ -3980,6 +4069,8 @@
       "apps/qsmds-arco/src/views/admin/product-management/media/product-media-panel.vue",
       "apps/qsmds-arco/src/views/admin/supplier-payment-profiles/index.vue",
       "apps/qsmds-arco/src/views/component_library/business/dictionary-select.vue",
+      "apps/qsmds-arco/src/views/operations-report/order-profit-report/components/OrderProfitQualityBar.vue",
+      "apps/qsmds-arco/src/views/operations-report/order-profit-report/index.vue",
       "apps/qsmds-arco/src/views/operations-report/purchase-report/index.vue",
       "apps/qsmds-arco/src/views/operations-report/sales-report/index.vue",
       "apps/qsmds-arco/src/views/operations-report/shipment-report/index.vue",
@@ -4011,6 +4102,7 @@
       "apps/qsmds-arco/src/views/workbenches/invoices/approval/index.vue",
       "apps/qsmds-arco/src/views/workbenches/invoices/records/index.vue",
       "apps/qsmds-arco/src/views/workbenches/leopard-ad-accounts/index.vue",
+      "apps/qsmds-arco/src/views/workbenches/operating-misc-expenses/detail.vue",
       "apps/qsmds-arco/src/views/workbenches/packaging-payments/index.vue",
       "apps/qsmds-arco/src/views/workbenches/packaging-payments/payment-page.vue",
       "apps/qsmds-arco/src/views/workbenches/proxy-node-renewals/detail.vue",
@@ -4144,6 +4236,7 @@
     "usages": [
       "apps/qsmds-arco/src/views/admin/fund-account-management/list/fund-configuration-drawer.vue",
       "apps/qsmds-arco/src/views/admin/fund-account-management/list/index.vue",
+      "apps/qsmds-arco/src/views/operations-report/order-profit-report/components/OrderProfitFilterBar.vue",
       "apps/qsmds-arco/src/views/operations-report/purchase-report/components/PurchaseReportFilterBar.vue",
       "apps/qsmds-arco/src/views/operations-report/sales-report/components/SalesReportFilterBar.vue",
       "apps/qsmds-arco/src/views/operations-report/shipment-report/components/ShipmentReportFilterBar.vue",
@@ -4364,6 +4457,7 @@
       "apps/qsmds-arco/src/views/system/notifications/events/detail.vue",
       "apps/qsmds-arco/src/views/workbenches/invoices/approval/index.vue",
       "apps/qsmds-arco/src/views/workbenches/invoices/records/create.vue",
+      "apps/qsmds-arco/src/views/workbenches/operating-misc-expenses/create-modal.vue",
       "apps/qsmds-arco/src/views/workbenches/purchase-payments/payment-voucher-upload.vue"
     ]
   },
@@ -4383,6 +4477,7 @@
     "source": "iconify",
     "usages": [
       "apps/qsmds-arco/src/components/business/QsReleaseNotesContent/index.vue",
+      "apps/qsmds-arco/src/views/operations-report/order-profit-report/components/OrderProfitKpiCards.vue",
       "apps/qsmds-arco/src/views/operations/personal-finance/fund-accounts/ledger.logic.ts",
       "apps/qsmds-arco/src/views/operations/sales-orders/index.vue"
     ]
@@ -4430,6 +4525,7 @@
       "apps/qsmds-arco/src/views/workbenches/containers/import/shipment-match-drawer.vue",
       "apps/qsmds-arco/src/views/workbenches/invoices/approval/review-modal.vue",
       "apps/qsmds-arco/src/views/workbenches/invoices/invoice-request-detail-drawer.vue",
+      "apps/qsmds-arco/src/views/workbenches/operating-misc-expenses/detail.vue",
       "apps/qsmds-arco/src/views/workbenches/packaging-payments/payment-page.vue",
       "apps/qsmds-arco/src/views/workbenches/proxy-node-renewals/detail.vue",
       "apps/qsmds-arco/src/views/workbenches/purchase-payments/payment-page.vue",
@@ -4579,9 +4675,11 @@
     "usages": [
       "apps/qsmds-arco/src/views/component_library/business/components/PersonDisplayShowcase.vue",
       "apps/qsmds-arco/src/views/component_library/business/person-display.vue",
+      "apps/qsmds-arco/src/views/operations-report/order-profit-report/components/OrderProfitRow.vue",
       "apps/qsmds-arco/src/views/operations-report/purchase-report/index.vue",
       "apps/qsmds-arco/src/views/operations-report/shipment-report/index.vue",
       "apps/qsmds-arco/src/views/operations/personal-finance/fund-accounts/index.vue",
+      "apps/qsmds-arco/src/views/workbenches/operating-misc-expenses/create-modal.vue",
       "apps/qsmds-arco/src/views/workbenches/sales-receipts/receipt-posting-summary.vue"
     ]
   },
@@ -4600,7 +4698,9 @@
     "category": "通用图标",
     "source": "iconify",
     "usages": [
-      "apps/qsmds-arco/src/views/system/notifications/components/NotificationRecordDetailDrawer.vue"
+      "apps/qsmds-arco/src/views/operations-report/order-profit-report/index.vue",
+      "apps/qsmds-arco/src/views/system/notifications/components/NotificationRecordDetailDrawer.vue",
+      "apps/qsmds-arco/src/views/workbenches/operating-misc-expenses/create-modal.vue"
     ]
   },
   {
@@ -4730,6 +4830,7 @@
       "apps/qsmds-arco/src/components/business/QsPurchaseOrderDrawer/index.vue",
       "apps/qsmds-arco/src/components/business/QsSalesOrderDrawer/index.vue",
       "apps/qsmds-arco/src/views/admin/product-management/media/product-media-upload-queue.vue",
+      "apps/qsmds-arco/src/views/operations-report/order-profit-report/components/OrderProfitList.vue",
       "apps/qsmds-arco/src/views/system/notifications/events/components/editor/MpnewsMessageEditor.vue",
       "apps/qsmds-arco/src/views/system/notifications/events/components/editor/NewsMessageEditor.vue",
       "apps/qsmds-arco/src/views/system/notifications/events/index.vue",
