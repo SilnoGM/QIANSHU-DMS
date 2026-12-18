@@ -5,7 +5,6 @@
     "loadFailed": "Failed to load the order profit report",
     "ordersLoadFailed": "Failed to load the order profit list",
     "retry": "Retry",
-    "footnote": "Basis: revenue = agreed total ÷ settlement rate; costs = purchase cost + packaging fee + ocean freight payable + TWD surcharge + payment fee. Settlement amount is the net cash returned by SLH and is not deducted again. The payment fee is charged once per order; purchase cost uses the current actual purchase-line price. Grouped by order date; only currently completed, non-replacement-part orders are included. Orders with missing purchase cost or settlement rate stay in the list but are excluded from monetary totals. Components and per-order values are rounded to 2 decimals, so totals may differ from the sum of components by ¥0.01.",
     "filter": {
       "title": "Filters",
       "byOrderDate": "By order date · Completed orders",

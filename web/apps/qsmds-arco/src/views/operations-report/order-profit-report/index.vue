@@ -607,13 +607,6 @@ onBeforeUnmount(() => {
         @retry="loadOrders"
         @open-closeout="handleOpenCloseout"
       />
-
-      <div class="px-3 py-2.5 border border-border/50 rounded-xl bg-muted/25 flex gap-2 items-start sm:px-4">
-        <FaIcon name="i-lucide:info" class="text-muted-foreground mt-0.5 shrink-0 size-3.5" aria-hidden="true" />
-        <p class="qs-type-meta leading-4 m-0">
-          {{ t('orderProfitReport.footnote') }}
-        </p>
-      </div>
     </div>
 
     <SalesOrderCloseoutModal
