@@ -15,6 +15,7 @@ import { getApiClientFailureMessage } from '@/api/errors'
 import shipmentReportsApi from '@/api/modules/shipment-reports'
 import QsChart from '@/components/business/QsChart/index.vue'
 import { useAppAuth } from '@/composables/app/auth'
+import { REPORT_CARD_TONE_CLASSES } from '../shared/report-card-theme'
 import ShipmentReportChartCard from './components/ShipmentReportChartCard.vue'
 import ShipmentReportFilterBar from './components/ShipmentReportFilterBar.vue'
 import ShipmentReportKpiCards from './components/ShipmentReportKpiCards.vue'
@@ -562,19 +563,24 @@ onBeforeUnmount(() => {
           class="gap-3 grid grid-cols-1 min-w-0 xl:grid-cols-2"
         >
           <FaCard
-            class="py-0 gap-0 min-w-0 xl:col-span-2"
-            content-class="flex flex-col gap-3 p-4 min-w-0"
+            class="group py-0 border-border/70 gap-0 min-w-0 shadow-sm transition-shadow duration-200 overflow-hidden xl:col-span-2 hover:shadow-md motion-reduce:transition-none"
+            content-class="relative flex flex-col gap-3 p-4 sm:p-5 min-w-0"
           >
-            <div class="flex gap-3 min-w-0 items-start justify-between">
-              <div class="flex gap-2.5 min-w-0 items-start">
-                <span class="text-primary border border-primary/10 rounded-lg bg-primary/8 flex shrink-0 size-8 items-center justify-center dark:bg-primary/15">
+            <span
+              class="rounded-full opacity-60 size-44 pointer-events-none absolute blur-3xl -right-12 -top-20"
+              :class="REPORT_CARD_TONE_CLASSES.primary.glow"
+              aria-hidden="true"
+            />
+            <div class="flex gap-3 min-w-0 items-start justify-between relative">
+              <div class="flex gap-3 min-w-0 items-center">
+                <span class="rounded-xl flex shrink-0 size-9 ring-1 ring-inset items-center justify-center" :class="REPORT_CARD_TONE_CLASSES.primary.icon">
                   <FaIcon name="i-lucide:chart-line" class="size-4" aria-hidden="true" />
                 </span>
                 <header class="min-w-0">
-                  <h2 class="qs-type-component-title m-0">
+                  <h2 class="text-sm text-foreground leading-5 tracking-tight font-semibold m-0 sm:text-base sm:leading-6">
                     {{ t('shipmentReport.charts.trendTitle') }}
                   </h2>
-                  <p class="qs-type-meta m-0 mt-0.5">
+                  <p class="text-xs text-muted-foreground leading-4 m-0 mt-0.5 line-clamp-2" :title="flowTrendDescription">
                     {{ flowTrendDescription }}
                   </p>
                 </header>
@@ -585,19 +591,22 @@ onBeforeUnmount(() => {
                 @update:model-value="setTrendMetric"
               />
             </div>
-            <QsChart
-              :option="flowTrendOption"
-              :loading="loading"
-              :empty="trendEmpty"
-              height="300px"
-              :aria-label="flowTrendAria"
-              :empty-text="t('shipmentReport.charts.empty')"
-              update-mode="replace"
-            />
+            <div class="min-w-0 relative">
+              <QsChart
+                :option="flowTrendOption"
+                :loading="loading"
+                :empty="trendEmpty"
+                height="300px"
+                :aria-label="flowTrendAria"
+                :empty-text="t('shipmentReport.charts.empty')"
+                update-mode="replace"
+              />
+            </div>
           </FaCard>
 
           <ShipmentReportChartCard
             icon="i-lucide:workflow"
+            tone="amber"
             :title="t('shipmentReport.charts.stageTitle')"
             :description="stageDescription"
             :option="stageOption"
@@ -617,6 +626,7 @@ onBeforeUnmount(() => {
 
           <ShipmentReportChartCard
             icon="i-lucide:warehouse"
+            tone="blue"
             :title="t('shipmentReport.charts.warehouseTitle')"
             :description="warehouseDescription"
             :option="warehouseOption"
@@ -636,6 +646,7 @@ onBeforeUnmount(() => {
 
           <ShipmentReportChartCard
             icon="i-lucide:ship"
+            tone="violet"
             :title="t('shipmentReport.charts.channelTitle')"
             :description="channelDescription"
             :option="channelOption"
@@ -656,6 +667,7 @@ onBeforeUnmount(() => {
           <ShipmentReportChartCard
             v-if="showIssuerCard"
             icon="i-lucide:user-round"
+            tone="sky"
             :title="t('shipmentReport.charts.issuerTitle')"
             :description="issuerDescription"
             :option="issuerOption"
@@ -674,19 +686,24 @@ onBeforeUnmount(() => {
           </ShipmentReportChartCard>
 
           <FaCard
-            class="py-0 gap-0 min-w-0 xl:col-span-2"
-            content-class="flex flex-col gap-3 p-4 min-w-0"
+            class="group py-0 border-border/70 gap-0 min-w-0 shadow-sm transition-shadow duration-200 overflow-hidden xl:col-span-2 hover:shadow-md motion-reduce:transition-none"
+            content-class="relative flex flex-col gap-3 p-4 sm:p-5 min-w-0"
           >
-            <div class="flex gap-3 min-w-0 items-start justify-between">
-              <div class="flex gap-2.5 min-w-0 items-start">
-                <span class="text-primary border border-primary/10 rounded-lg bg-primary/8 flex shrink-0 size-8 items-center justify-center dark:bg-primary/15">
+            <span
+              class="rounded-full opacity-60 size-44 pointer-events-none absolute blur-3xl -right-12 -top-20"
+              :class="REPORT_CARD_TONE_CLASSES.primary.glow"
+              aria-hidden="true"
+            />
+            <div class="flex gap-3 min-w-0 items-start justify-between relative">
+              <div class="flex gap-3 min-w-0 items-center">
+                <span class="rounded-xl flex shrink-0 size-9 ring-1 ring-inset items-center justify-center" :class="REPORT_CARD_TONE_CLASSES.primary.icon">
                   <FaIcon name="i-lucide:timer" class="size-4" aria-hidden="true" />
                 </span>
                 <header class="min-w-0">
-                  <h2 class="qs-type-component-title m-0">
+                  <h2 class="text-sm text-foreground leading-5 tracking-tight font-semibold m-0 sm:text-base sm:leading-6">
                     {{ t('shipmentReport.charts.timelinessTitle') }}
                   </h2>
-                  <p class="qs-type-meta m-0 mt-0.5">
+                  <p class="text-xs text-muted-foreground leading-4 m-0 mt-0.5 line-clamp-2" :title="timelinessDescription">
                     {{ timelinessDescription }}
                   </p>
                 </header>
@@ -697,31 +714,38 @@ onBeforeUnmount(() => {
                 @update:model-value="setTimelinessMetric"
               />
             </div>
-            <QsChart
-              :option="timelinessOption"
-              :loading="loading"
-              :empty="timelinessEmpty"
-              height="300px"
-              :aria-label="timelinessAria"
-              :empty-text="t('shipmentReport.charts.empty')"
-              update-mode="replace"
-            />
+            <div class="min-w-0 relative">
+              <QsChart
+                :option="timelinessOption"
+                :loading="loading"
+                :empty="timelinessEmpty"
+                height="300px"
+                :aria-label="timelinessAria"
+                :empty-text="t('shipmentReport.charts.empty')"
+                update-mode="replace"
+              />
+            </div>
           </FaCard>
 
           <FaCard
-            class="py-0 gap-0 min-w-0 xl:col-span-2"
-            content-class="flex flex-col gap-3 p-4 min-w-0"
+            class="group py-0 border-border/70 gap-0 min-w-0 shadow-sm transition-shadow duration-200 overflow-hidden xl:col-span-2 hover:shadow-md motion-reduce:transition-none"
+            content-class="relative flex flex-col gap-3 p-4 sm:p-5 min-w-0"
           >
-            <div class="flex gap-3 min-w-0 items-start justify-between">
-              <div class="flex gap-2.5 min-w-0 items-start">
-                <span class="text-primary border border-primary/10 rounded-lg bg-primary/8 flex shrink-0 size-8 items-center justify-center dark:bg-primary/15">
+            <span
+              class="rounded-full opacity-60 size-44 pointer-events-none absolute blur-3xl -right-12 -top-20"
+              :class="REPORT_CARD_TONE_CLASSES.blue.glow"
+              aria-hidden="true"
+            />
+            <div class="flex gap-3 min-w-0 items-start justify-between relative">
+              <div class="flex gap-3 min-w-0 items-center">
+                <span class="rounded-xl flex shrink-0 size-9 ring-1 ring-inset items-center justify-center" :class="REPORT_CARD_TONE_CLASSES.blue.icon">
                   <FaIcon name="i-lucide:container" class="size-4" aria-hidden="true" />
                 </span>
                 <header class="min-w-0">
-                  <h2 class="qs-type-component-title m-0">
+                  <h2 class="text-sm text-foreground leading-5 tracking-tight font-semibold m-0 sm:text-base sm:leading-6">
                     {{ t('shipmentReport.charts.containerTitle') }}
                   </h2>
-                  <p class="qs-type-meta m-0 mt-0.5">
+                  <p class="text-xs text-muted-foreground leading-4 m-0 mt-0.5 line-clamp-2" :title="containerDescription">
                     {{ containerDescription }}
                   </p>
                 </header>
@@ -732,11 +756,11 @@ onBeforeUnmount(() => {
                 @update:model-value="setContainerMetric"
               />
             </div>
-            <div class="gap-2 grid grid-cols-2 min-w-0 sm:grid-cols-3 xl:grid-cols-5">
+            <div class="gap-2 grid grid-cols-2 min-w-0 relative sm:grid-cols-3 xl:grid-cols-5">
               <div
                 v-for="item in containerSummaryItems"
                 :key="item.key"
-                class="p-2.5 border border-border/50 rounded-lg bg-muted/30 flex flex-col gap-1 min-w-0"
+                class="p-2.5 border border-border/50 rounded-lg bg-muted/25 flex flex-col gap-1 min-w-0"
               >
                 <span class="qs-type-compact-label truncate">{{ item.label }}</span>
                 <strong
@@ -747,19 +771,22 @@ onBeforeUnmount(() => {
                 </strong>
               </div>
             </div>
-            <QsChart
-              :option="containerOption"
-              :loading="loading"
-              :empty="containerEmpty"
-              height="300px"
-              :aria-label="containerAria"
-              :empty-text="t('shipmentReport.charts.empty')"
-              update-mode="replace"
-            />
+            <div class="min-w-0 relative">
+              <QsChart
+                :option="containerOption"
+                :loading="loading"
+                :empty="containerEmpty"
+                height="300px"
+                :aria-label="containerAria"
+                :empty-text="t('shipmentReport.charts.empty')"
+                update-mode="replace"
+              />
+            </div>
           </FaCard>
 
           <ShipmentReportChartCard
             icon="i-lucide:archive"
+            tone="amber"
             :title="t('shipmentReport.charts.storageTitle')"
             :description="storageDescription"
             :option="storageOption"
@@ -779,6 +806,7 @@ onBeforeUnmount(() => {
 
           <ShipmentReportChartCard
             icon="i-lucide:history"
+            tone="violet"
             :title="t('shipmentReport.charts.storageTrendTitle')"
             :description="storageTrendDescription"
             :option="storageTrendOption"

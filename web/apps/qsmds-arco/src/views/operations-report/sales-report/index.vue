@@ -10,6 +10,7 @@ import salesReportsApi from '@/api/modules/sales-reports'
 import QsChart from '@/components/business/QsChart/index.vue'
 import { useAppAuth } from '@/composables/app/auth'
 import { formatTwdFull } from '../personal-home/home.logic'
+import { REPORT_CARD_TONE_CLASSES } from '../shared/report-card-theme'
 import SalesReportChartCard from './components/SalesReportChartCard.vue'
 import SalesReportFilterBar from './components/SalesReportFilterBar.vue'
 import SalesReportKpiCards from './components/SalesReportKpiCards.vue'
@@ -403,19 +404,24 @@ onBeforeUnmount(() => {
           class="gap-3 grid grid-cols-1 min-w-0 xl:grid-cols-2"
         >
           <FaCard
-            class="py-0 gap-0 min-w-0 xl:col-span-2"
-            content-class="flex flex-col gap-3 p-4 min-w-0"
+            class="group py-0 border-border/70 gap-0 min-w-0 shadow-sm transition-shadow duration-200 overflow-hidden xl:col-span-2 hover:shadow-md motion-reduce:transition-none"
+            content-class="relative flex flex-col gap-3 p-4 sm:p-5 min-w-0"
           >
-            <div class="flex gap-3 min-w-0 items-start justify-between">
-              <div class="flex gap-2.5 min-w-0 items-start">
-                <span class="text-primary border border-primary/10 rounded-lg bg-primary/8 flex shrink-0 size-8 items-center justify-center dark:bg-primary/15">
+            <span
+              class="rounded-full opacity-60 size-44 pointer-events-none absolute blur-3xl -right-12 -top-20"
+              :class="REPORT_CARD_TONE_CLASSES.primary.glow"
+              aria-hidden="true"
+            />
+            <div class="flex gap-3 min-w-0 items-start justify-between relative">
+              <div class="flex gap-3 min-w-0 items-center">
+                <span class="rounded-xl flex shrink-0 size-9 ring-1 ring-inset items-center justify-center" :class="REPORT_CARD_TONE_CLASSES.primary.icon">
                   <FaIcon name="i-lucide:chart-line" class="size-4" aria-hidden="true" />
                 </span>
                 <header class="min-w-0">
-                  <h2 class="qs-type-component-title m-0">
+                  <h2 class="text-sm text-foreground leading-5 tracking-tight font-semibold m-0 sm:text-base sm:leading-6">
                     {{ t('salesReport.charts.trendTitle') }}
                   </h2>
-                  <p class="qs-type-meta m-0 mt-0.5">
+                  <p class="text-xs text-muted-foreground leading-4 m-0 mt-0.5 line-clamp-2" :title="trendDescription">
                     {{ trendDescription }}
                   </p>
                 </header>
@@ -423,40 +429,45 @@ onBeforeUnmount(() => {
               <SalesReportMetricToggle v-model="trendMetric" />
             </div>
 
-            <div class="pt-3 border-t border-border/50 flex gap-2 items-center justify-between">
+            <div class="pt-3 border-t border-border/50 flex gap-2 items-center justify-between relative">
               <span class="qs-type-compact-label">
                 {{ t('salesReport.charts.salesTrendCaption') }}
               </span>
             </div>
-            <QsChart
-              :option="salesTrendOption"
-              :loading="loading"
-              :empty="trendEmpty"
-              height="210px"
-              :aria-label="trendSalesAria"
-              :empty-text="t('salesReport.charts.empty')"
-              update-mode="replace"
-            />
+            <div class="min-w-0 relative">
+              <QsChart
+                :option="salesTrendOption"
+                :loading="loading"
+                :empty="trendEmpty"
+                height="210px"
+                :aria-label="trendSalesAria"
+                :empty-text="t('salesReport.charts.empty')"
+                update-mode="replace"
+              />
+            </div>
 
-            <div class="pt-3 border-t border-border/50 flex gap-2 items-center justify-between">
+            <div class="pt-3 border-t border-border/50 flex gap-2 items-center justify-between relative">
               <span class="qs-type-compact-label">
                 {{ t('salesReport.charts.orderCountTrendCaption') }}
               </span>
             </div>
-            <QsChart
-              :option="orderCountTrendOption"
-              :loading="loading"
-              :empty="trendEmpty"
-              height="140px"
-              :aria-label="trendOrderCountAria"
-              :empty-text="t('salesReport.charts.empty')"
-              update-mode="replace"
-            />
+            <div class="min-w-0 relative">
+              <QsChart
+                :option="orderCountTrendOption"
+                :loading="loading"
+                :empty="trendEmpty"
+                height="140px"
+                :aria-label="trendOrderCountAria"
+                :empty-text="t('salesReport.charts.empty')"
+                update-mode="replace"
+              />
+            </div>
           </FaCard>
 
           <SalesReportChartCard
             v-if="showIssuerRanking"
             icon="i-lucide:trophy"
+            tone="amber"
             :title="t('salesReport.charts.issuerRankingTitle')"
             :description="issuerRankingDescription"
             :option="issuerRankingOption"
@@ -473,6 +484,7 @@ onBeforeUnmount(() => {
           <SalesReportChartCard
             :class="{ 'xl:col-span-2': !showIssuerRanking }"
             icon="i-lucide:package"
+            tone="blue"
             :title="t('salesReport.charts.productRankingTitle')"
             :description="productRankingDescription"
             :option="productRankingOption"
@@ -488,6 +500,7 @@ onBeforeUnmount(() => {
 
           <SalesReportChartCard
             icon="i-lucide:map-pin"
+            tone="sky"
             :title="t('salesReport.charts.regionRankingTitle')"
             :description="regionRankingDescription"
             :option="regionRankingOption"
@@ -503,6 +516,7 @@ onBeforeUnmount(() => {
 
           <SalesReportChartCard
             icon="i-lucide:truck"
+            tone="violet"
             :title="t('salesReport.charts.fulfillmentTitle')"
             :description="fulfillmentDescription"
             :option="fulfillmentOption"
@@ -519,6 +533,7 @@ onBeforeUnmount(() => {
           <SalesReportChartCard
             class="xl:col-span-2"
             icon="i-lucide:hand-coins"
+            tone="primary"
             :title="t('salesReport.charts.collectionTitle')"
             :description="collectionDescription"
             :option="collectionOption"
