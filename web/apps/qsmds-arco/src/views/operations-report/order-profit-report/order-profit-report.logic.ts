@@ -95,6 +95,7 @@ export interface OrderProfitOrderListQueryState extends OrderProfitReportQuerySt
   readonly sortBy: OrderProfitListSortBy
   readonly sortOrder: OrderProfitListSortOrder
   readonly filter: OrderProfitListFilterState
+  readonly keyword?: string
 }
 
 export interface RankingOptionItem {
@@ -185,9 +186,11 @@ export function buildOrderProfitOrderListQuery(
   accountingState?: OrderProfitAccountingState
   flag?: OrderProfitListFlag
   packagingPending?: true
+  keyword?: string
 } {
   const base = buildOrderProfitReportQuery(state)
   const { filter } = state
+  const keyword = state.keyword?.trim() ?? ''
   return {
     ...base,
     page: state.page,
@@ -197,6 +200,7 @@ export function buildOrderProfitOrderListQuery(
     ...(filter.flag === 'ALL' ? {} : { flag: filter.flag }),
     ...(filter.accountingState === null ? {} : { accountingState: filter.accountingState }),
     ...(filter.packagingPending ? { packagingPending: true as const } : {}),
+    ...(keyword === '' ? {} : { keyword }),
   }
 }
 
@@ -512,7 +516,6 @@ export function buildOrderProfitCostStructureOption(
       subtext: labels.centerLabel,
       left: 'center',
       top: '34%',
-      textAlign: 'center',
       itemGap: 2,
       textStyle: { fontSize: 16, fontWeight: 700 },
       subtextStyle: { fontSize: 12 },

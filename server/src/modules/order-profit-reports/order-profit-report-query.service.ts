@@ -21,6 +21,7 @@ import {
   buildOrderProfitTrend,
   enumerateOrderProfitBuckets,
   filterOrderProfitRows,
+  filterOrderProfitRowsByKeyword,
   ORDER_PROFIT_MARGIN_BUCKETS,
   ORDER_PROFIT_REPORT_CURRENCY_CODE,
   ORDER_PROFIT_REPORT_GRANULARITY_VALUES,
@@ -64,6 +65,7 @@ export interface OrderProfitReportOrderListInput extends OrderProfitReportOvervi
   readonly accountingState?: OrderProfitAccountingState
   readonly flag?: OrderProfitListFlag
   readonly packagingPending?: boolean
+  readonly keyword?: string
 }
 
 /** 运营筛选下拉选项。 */
@@ -309,10 +311,11 @@ export class OrderProfitReportQueryService {
       flag: input.flag,
       packagingPending: input.packagingPending,
     })
-    const sorted = sortOrderProfitRows(filtered, options.sortBy, options.sortOrder)
+    const searched = filterOrderProfitRowsByKeyword(filtered, input.keyword)
+    const sorted = sortOrderProfitRows(searched, options.sortBy, options.sortOrder)
     return {
       items: paginateOrderProfitRows(sorted, options.page, options.pageSize),
-      total: filtered.length,
+      total: searched.length,
       page: options.page,
       pageSize: options.pageSize,
     }

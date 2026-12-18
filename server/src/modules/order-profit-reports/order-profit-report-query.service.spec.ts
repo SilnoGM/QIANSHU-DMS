@@ -295,6 +295,55 @@ describe('OrderProfitReportQueryService', () => {
     })
   })
 
+  it('searches list by order number and traditional/simplified customer names', async () => {
+    const { service } = createFixture({
+      scope: 'ALL',
+      orders: [
+        order({
+          id: ORDER_A,
+          orderNo: 'SO/20261201-00001',
+          customerName: '安庭傢俱有限公司-林政賢',
+        }),
+        order({
+          id: ORDER_B,
+          orderNo: 'SO/20261202-00002',
+          customerName: '张先生',
+        }),
+      ],
+    })
+
+    const byOrder = await service.orders({ ...baseQuery, keyword: 'so/20261202' }, ACTOR_ID)
+    expect(byOrder.total).toBe(1)
+    expect(byOrder.items[0]?.salesOrderId).toBe(ORDER_B)
+
+    const bySimplified = await service.orders({
+      ...baseQuery,
+      keyword: '安庭家具有限公司',
+    }, ACTOR_ID)
+    expect(bySimplified.total).toBe(1)
+    expect(bySimplified.items[0]?.salesOrderId).toBe(ORDER_A)
+
+    const byTraditional = await service.orders({ ...baseQuery, keyword: '張先生' }, ACTOR_ID)
+    expect(byTraditional.total).toBe(1)
+    expect(byTraditional.items[0]?.salesOrderId).toBe(ORDER_B)
+  })
+
+  it('ignores whitespace keyword and leaves overview unfiltered', async () => {
+    const { service, prisma } = createFixture({ scope: 'ALL' })
+    const all = await service.orders({ ...baseQuery, keyword: '   ' }, ACTOR_ID)
+    expect(all.total).toBe(2)
+    await service.orders({ ...baseQuery, keyword: 'no-such-order' }, ACTOR_ID)
+    expect(await service.orders({ ...baseQuery, keyword: 'no-such-order' }, ACTOR_ID)).toMatchObject({
+      total: 0,
+      items: [],
+    })
+    const call = prisma.salesOrder.findMany.mock.calls[0] as [{ where: Record<string, unknown> }]
+    expect(call[0].where).not.toHaveProperty('OR')
+    await service.overview(baseQuery, ACTOR_ID)
+    const overviewCall = prisma.salesOrder.findMany.mock.calls[3] as [{ where: Record<string, unknown> }]
+    expect(overviewCall[0].where).not.toHaveProperty('OR')
+  })
+
   it('returns issuer options only for full-scope accounts', async () => {
     const selfFixture = createFixture({ scope: 'SELF' })
     await expect(selfFixture.service.issuerOptions(ACTOR_ID)).resolves.toEqual({

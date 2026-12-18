@@ -1,7 +1,8 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 import { Transform } from 'class-transformer'
-import { IsBoolean, IsIn, IsInt, IsOptional, Matches, Max, Min } from 'class-validator'
+import { IsBoolean, IsIn, IsInt, IsOptional, IsString, Matches, Max, Min } from 'class-validator'
 
+import { IsUnicodeCodePointLength } from '../auth/dto/unicode-code-point-length.validator'
 import {
   ORDER_PROFIT_ACCOUNTING_STATES,
   ORDER_PROFIT_MARGIN_BUCKETS,
@@ -128,6 +129,19 @@ export class OrderProfitReportOrderListQueryDto extends OrderProfitReportOvervie
   @Transform(({ value }: { value: unknown }) => optionalBoolean(value))
   @IsBoolean()
   packagingPending?: boolean
+
+  @ApiPropertyOptional({
+    type: 'string',
+    maxLength: 128,
+    description: '关键词：按销售单号或客户名包含匹配，客户名支持简繁体互搜；仅过滤列表，不影响概览指标与图表。',
+    example: 'SO/20261201-0001',
+  })
+  @IsOptional()
+  @Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string' ? value.trim() || undefined : value)
+  @IsString()
+  @IsUnicodeCodePointLength(1, 128)
+  keyword?: string
 }
 
 /** 报表元信息：时间口径、数据范围与排除说明。 */

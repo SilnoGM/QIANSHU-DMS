@@ -95,6 +95,7 @@ const page = ref(1)
 const sortBy = ref<OrderProfitListSortBy>('orderDate')
 const sortOrder = ref<OrderProfitListSortOrder>('desc')
 const listFilter = ref<OrderProfitListFilterState>(DEFAULT_ORDER_PROFIT_LIST_FILTER)
+const listKeyword = ref('')
 
 const closeoutVisible = ref(false)
 const closeoutTarget = shallowRef<{
@@ -324,6 +325,7 @@ async function loadOrders(): Promise<void> {
         sortBy: sortBy.value,
         sortOrder: sortOrder.value,
         filter: listFilter.value,
+        keyword: listKeyword.value,
       }),
       controller.signal,
     )
@@ -420,6 +422,23 @@ function handleIssuerChange(value: unknown): void {
 
 function applyListFilter(filter: OrderProfitListFilterState): void {
   listFilter.value = filter
+  page.value = 1
+  void loadOrders()
+}
+
+function updateListKeyword(value: string): void {
+  listKeyword.value = value
+}
+
+function searchListOrders(value: string): void {
+  listKeyword.value = value
+  page.value = 1
+  void loadOrders()
+}
+
+function resetListFilters(): void {
+  listFilter.value = DEFAULT_ORDER_PROFIT_LIST_FILTER
+  listKeyword.value = ''
   page.value = 1
   void loadOrders()
 }
@@ -598,11 +617,15 @@ onBeforeUnmount(() => {
         :sort-by="sortBy"
         :sort-order="sortOrder"
         :filter="listFilter"
+        :keyword="listKeyword"
         :can-open-closeout="canOpenCloseout"
         :colors="chartColors"
         @update:sort-by="updateSortBy"
         @update:sort-order="updateSortOrder"
         @apply-filter="applyListFilter"
+        @update:keyword="updateListKeyword"
+        @search="searchListOrders"
+        @reset-filters="resetListFilters"
         @update:page="updatePage"
         @retry="loadOrders"
         @open-closeout="handleOpenCloseout"

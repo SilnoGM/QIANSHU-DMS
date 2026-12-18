@@ -110,6 +110,7 @@
     "list": {
       "title": "Order profit details",
       "description": "{total} orders · one row per order with revenue, five costs and gross profit",
+      "searchPlaceholder": "Search customer or order no.",
       "filterAll": "All",
       "filterIssues": "Issues only",
       "filterLoss": "Loss only",

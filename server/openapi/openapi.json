@@ -180308,6 +180308,17 @@
               "example": false,
               "type": "boolean"
             }
+          },
+          {
+            "name": "keyword",
+            "required": false,
+            "in": "query",
+            "description": "关键词：按销售单号或客户名包含匹配，客户名支持简繁体互搜；仅过滤列表，不影响概览指标与图表。",
+            "schema": {
+              "maxLength": 128,
+              "example": "SO/20261201-0001",
+              "type": "string"
+            }
           }
         ],
         "responses": {

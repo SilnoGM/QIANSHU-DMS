@@ -166,6 +166,45 @@ test('订单利润报表查询参数省略哨兵值并携带列表筛选与排�
     sortOrder: 'desc',
     accountingState: 'RATE_MISSING',
   })
+  assert.deepEqual(buildOrderProfitOrderListQuery({
+    dateFrom: '2026-12-01',
+    dateTo: '2026-12-31',
+    granularity: 'day',
+    page: 1,
+    pageSize: 20,
+    sortBy: 'orderDate',
+    sortOrder: 'desc',
+    filter: DEFAULT_ORDER_PROFIT_LIST_FILTER,
+    keyword: '  陳先生  ',
+  }), {
+    dateFrom: '2026-12-01',
+    dateTo: '2026-12-31',
+    granularity: 'day',
+    page: 1,
+    pageSize: 20,
+    sortBy: 'orderDate',
+    sortOrder: 'desc',
+    keyword: '陳先生',
+  })
+  assert.deepEqual(buildOrderProfitOrderListQuery({
+    dateFrom: '2026-12-01',
+    dateTo: '2026-12-31',
+    granularity: 'day',
+    page: 1,
+    pageSize: 20,
+    sortBy: 'orderDate',
+    sortOrder: 'desc',
+    filter: DEFAULT_ORDER_PROFIT_LIST_FILTER,
+    keyword: '   ',
+  }), {
+    dateFrom: '2026-12-01',
+    dateTo: '2026-12-31',
+    granularity: 'day',
+    page: 1,
+    pageSize: 20,
+    sortBy: 'orderDate',
+    sortOrder: 'desc',
+  })
   assert.equal(resolveIssuerFilterValue(ALL_ISSUERS, true), undefined)
   assert.equal(resolveIssuerFilterValue('issuer-1', false), undefined)
   assert.equal(resolveIssuerFilterValue('issuer-1', true), 'issuer-1')
@@ -254,9 +293,11 @@ test('成本结构环形图固定五项顺序并携带中心合计', () => {
     costShareLabel: '占成本',
     revenueShareLabel: '占收入',
   })
-  const title = option.title as { text: string, subtext: string }
+  const title = option.title as { text: string, subtext: string, left: string, textAlign?: string }
   assert.equal(title.text, '¥4,600.00')
   assert.equal(title.subtext, '成本合计')
+  assert.equal(title.left, 'center')
+  assert.equal(title.textAlign, undefined)
   const series = option.series as Array<{
     type: string
     data: Array<{ name: string, value: number, itemStyle: { color: string } }>

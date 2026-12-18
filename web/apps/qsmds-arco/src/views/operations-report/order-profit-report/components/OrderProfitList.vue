@@ -8,6 +8,7 @@ import type {
 import type { OrderProfitReportOrderRowDto } from '@/api/generated/types.gen'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import QsSearchInput from '@/components/business/QsSearchInput/index.vue'
 import {
   DEFAULT_ORDER_PROFIT_LIST_FILTER,
 } from '../order-profit-report.logic'
@@ -25,6 +26,7 @@ const props = withDefaults(defineProps<{
   sortBy: OrderProfitListSortBy
   sortOrder: OrderProfitListSortOrder
   filter: OrderProfitListFilterState
+  keyword: string
   canOpenCloseout: boolean
   colors: OrderProfitColors
 }>(), {
@@ -36,6 +38,9 @@ const emit = defineEmits<{
   'update:sortBy': [value: OrderProfitListSortBy]
   'update:sortOrder': [value: OrderProfitListSortOrder]
   'applyFilter': [filter: OrderProfitListFilterState]
+  'update:keyword': [value: string]
+  'search': [keyword: string]
+  'resetFilters': []
   'update:page': [page: number]
   'retry': []
   'openCloseout': [row: OrderProfitReportOrderRowDto]
@@ -60,6 +65,9 @@ const isDefaultFilter = computed(() =>
   props.filter.flag === 'ALL'
   && props.filter.accountingState === null
   && !props.filter.packagingPending)
+
+const hasActiveFilter = computed(() =>
+  !isDefaultFilter.value || props.keyword.trim() !== '')
 
 const specificFilterLabel = computed(() => {
   if (props.filter.accountingState !== null) {
@@ -105,6 +113,10 @@ function clearFilter(): void {
   applyFilter(DEFAULT_ORDER_PROFIT_LIST_FILTER)
 }
 
+function resetFilters(): void {
+  emit('resetFilters')
+}
+
 function handleSortChange(value: unknown): void {
   if (typeof value !== 'string') {
     return
@@ -125,7 +137,7 @@ function toggleSortOrder(): void {
       class="py-0 border-border/70 gap-0 min-w-0 shadow-sm"
       content-class="flex flex-wrap gap-x-3 gap-y-2 px-3 sm:px-4 py-3 items-center"
     >
-      <div class="flex gap-2.5 min-w-0 items-center">
+      <div class="flex shrink-0 gap-2.5 min-w-0 items-center">
         <span class="text-primary rounded-xl bg-primary/10 flex shrink-0 size-9 ring-1 ring-primary/20 ring-inset items-center justify-center dark:bg-primary/15">
           <FaIcon name="i-lucide:list-filter" class="size-4" aria-hidden="true" />
         </span>
@@ -139,57 +151,76 @@ function toggleSortOrder(): void {
         </div>
       </div>
 
-      <div class="p-0.5 border border-border/50 rounded-lg bg-muted/40 flex flex-wrap gap-0.5 items-center">
-        <FaButton
-          v-for="item in quickFilters"
-          :key="item.key"
-          type="button"
-          size="sm"
-          :variant="item.active ? 'default' : 'ghost'"
-          :aria-pressed="item.active"
-          class="text-xs font-medium px-2.5 rounded-md h-7 min-w-0"
-          @click="applyFilter(item.filter)"
-        >
-          {{ item.label }}
-        </FaButton>
+      <div class="min-w-0 w-full lg:w-72 sm:w-64">
+        <QsSearchInput
+          :model-value="keyword"
+          :disabled="loading"
+          :loading="loading"
+          :show-button="false"
+          :debounce="300"
+          :placeholder="t('orderProfitReport.list.searchPlaceholder')"
+          :aria-label="t('orderProfitReport.list.searchPlaceholder')"
+          class="w-full"
+          @update:model-value="emit('update:keyword', $event)"
+          @search="emit('search', $event)"
+        />
       </div>
 
-      <button
-        v-if="specificFilterLabel !== null"
-        type="button"
-        class="text-xs text-primary leading-4 px-2.5 border border-primary/35 rounded-full bg-primary/8 inline-flex gap-1 h-7 cursor-pointer transition-colors items-center hover:bg-primary/12"
-        :title="t('orderProfitReport.list.clearFilter')"
-        @click="clearFilter"
-      >
-        {{ specificFilterLabel }}
-        <FaIcon name="i-lucide:x" class="size-3" aria-hidden="true" />
-      </button>
-
       <div class="ms-auto flex flex-wrap gap-2 items-center">
-        <span class="qs-type-compact-label shrink-0">{{ t('orderProfitReport.list.sortLabel') }}</span>
-        <FaSelect
-          :model-value="sortBy"
-          :options="sortOptions"
-          :aria-label="t('orderProfitReport.list.sortLabel')"
-          :disabled="loading"
-          class="w-[116px]"
-          @update:model-value="handleSortChange"
-        />
-        <FaButton
-          type="button"
-          size="sm"
-          variant="outline"
-          class="px-2"
-          :aria-label="sortOrder === 'desc' ? t('orderProfitReport.list.sortDesc') : t('orderProfitReport.list.sortAsc')"
-          :title="sortOrder === 'desc' ? t('orderProfitReport.list.sortDesc') : t('orderProfitReport.list.sortAsc')"
-          @click="toggleSortOrder"
-        >
-          <FaIcon
-            :name="sortOrder === 'desc' ? 'i-lucide:arrow-down-wide-narrow' : 'i-lucide:arrow-up-narrow-wide'"
-            class="size-4"
-            aria-hidden="true"
+        <div class="flex flex-wrap gap-2 items-center">
+          <span class="qs-type-compact-label shrink-0">{{ t('orderProfitReport.list.sortLabel') }}</span>
+          <FaSelect
+            :model-value="sortBy"
+            :options="sortOptions"
+            :aria-label="t('orderProfitReport.list.sortLabel')"
+            :disabled="loading"
+            class="w-[116px]"
+            @update:model-value="handleSortChange"
           />
-        </FaButton>
+          <FaButton
+            type="button"
+            size="sm"
+            variant="outline"
+            class="px-2"
+            :aria-label="sortOrder === 'desc' ? t('orderProfitReport.list.sortDesc') : t('orderProfitReport.list.sortAsc')"
+            :title="sortOrder === 'desc' ? t('orderProfitReport.list.sortDesc') : t('orderProfitReport.list.sortAsc')"
+            @click="toggleSortOrder"
+          >
+            <FaIcon
+              :name="sortOrder === 'desc' ? 'i-lucide:arrow-down-wide-narrow' : 'i-lucide:arrow-up-narrow-wide'"
+              class="size-4"
+              aria-hidden="true"
+            />
+          </FaButton>
+        </div>
+
+        <span class="bg-border h-5 w-px hidden md:block" aria-hidden="true" />
+
+        <div class="p-0.5 border border-border/50 rounded-lg bg-muted/40 flex flex-wrap gap-0.5 items-center">
+          <FaButton
+            v-for="item in quickFilters"
+            :key="item.key"
+            type="button"
+            size="sm"
+            :variant="item.active ? 'default' : 'ghost'"
+            :aria-pressed="item.active"
+            class="text-xs font-medium px-2.5 rounded-md h-7 min-w-0"
+            @click="applyFilter(item.filter)"
+          >
+            {{ item.label }}
+          </FaButton>
+        </div>
+
+        <button
+          v-if="specificFilterLabel !== null"
+          type="button"
+          class="text-xs text-primary leading-4 px-2.5 border border-primary/35 rounded-full bg-primary/8 inline-flex gap-1 h-7 cursor-pointer transition-colors items-center hover:bg-primary/12"
+          :title="t('orderProfitReport.list.clearFilter')"
+          @click="clearFilter"
+        >
+          {{ specificFilterLabel }}
+          <FaIcon name="i-lucide:x" class="size-3" aria-hidden="true" />
+        </button>
       </div>
     </FaCard>
 
@@ -231,17 +262,17 @@ function toggleSortOrder(): void {
 
     <FaEmpty
       v-else-if="!loading && error === null && items.length === 0"
-      :icon="isDefaultFilter ? 'i-lucide:receipt' : 'i-lucide:search-x'"
-      :title="isDefaultFilter ? t('orderProfitReport.list.empty') : t('orderProfitReport.list.emptyFiltered')"
-      :description="isDefaultFilter ? t('orderProfitReport.list.emptyHint') : undefined"
+      :icon="hasActiveFilter ? 'i-lucide:search-x' : 'i-lucide:receipt'"
+      :title="hasActiveFilter ? t('orderProfitReport.list.emptyFiltered') : t('orderProfitReport.list.empty')"
+      :description="hasActiveFilter ? undefined : t('orderProfitReport.list.emptyHint')"
       class="py-12 border border-border/70 rounded-xl border-dashed bg-card"
     >
       <FaButton
-        v-if="!isDefaultFilter"
+        v-if="hasActiveFilter"
         type="button"
         variant="outline"
         size="sm"
-        @click="clearFilter"
+        @click="resetFilters"
       >
         {{ t('orderProfitReport.list.clearFilter') }}
       </FaButton>
@@ -263,7 +294,11 @@ function toggleSortOrder(): void {
       </li>
     </ul>
 
-    <div v-if="total > 0" class="pt-0.5 flex justify-end">
+    <FaCard
+      v-if="total > 0"
+      class="py-0 border-border/70 gap-0 min-w-0 shadow-sm"
+      content-class="flex justify-center px-3 sm:px-4 py-3"
+    >
       <FaPagination
         :page="page"
         :size="pageSize"
@@ -272,6 +307,6 @@ function toggleSortOrder(): void {
         :text-templates="{ total: value => t('orderProfitReport.list.pageTotal', { total: value }) }"
         @update:page="emit('update:page', $event)"
       />
-    </div>
+    </FaCard>
   </div>
 </template>

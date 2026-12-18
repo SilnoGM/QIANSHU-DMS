@@ -110,6 +110,7 @@
     "list": {
       "title": "订单利润明细",
       "description": "共 {total} 单 · 每单一行展示收入、五项成本与毛利",
+      "searchPlaceholder": "搜索客户名或销售单号",
       "filterAll": "全部",
       "filterIssues": "仅异常",
       "filterLoss": "仅亏损",

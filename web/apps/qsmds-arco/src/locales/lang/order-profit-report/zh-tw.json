@@ -110,6 +110,7 @@
     "list": {
       "title": "訂單利潤明細",
       "description": "共 {total} 單 · 每單一行展示收入、五項成本與毛利",
+      "searchPlaceholder": "搜尋客戶名或銷售單號",
       "filterAll": "全部",
       "filterIssues": "僅異常",
       "filterLoss": "僅虧損",

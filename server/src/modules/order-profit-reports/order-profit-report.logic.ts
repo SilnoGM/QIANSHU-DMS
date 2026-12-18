@@ -1,4 +1,6 @@
 import { Prisma } from '../../generated/prisma/client'
+import { normalizeKeyword } from '../../infrastructure/search/keyword-search'
+import { toSimplified } from '../../infrastructure/search/search-dictionary'
 import {
   REPORT_GRANULARITY_VALUES,
   REPORT_TIME_ZONE,
@@ -729,6 +731,29 @@ export function filterOrderProfitRows(
       }
     }
     return true
+  })
+}
+
+/**
+ * 列表关键词过滤：按销售单号或客户名包含匹配，支持客户名简繁体互搜。
+ *
+ * 报表在计算前已加载区间内全部已完成订单，因此直接在内存中把查询词与字段
+ * 都规范化为简体后比较，避免数据库变体展开无法覆盖「傢俱→家具」这类短语例外。
+ * 仅过滤列表，不影响概览指标、图表与总单数统计。
+ */
+export function filterOrderProfitRowsByKeyword(
+  rows: readonly OrderProfitReportRow[],
+  keyword: string | undefined,
+): OrderProfitReportRow[] {
+  const normalized = normalizeKeyword(keyword ?? '').toLowerCase()
+  if (normalized === '') {
+    return [...rows]
+  }
+  const simplifiedKeyword = toSimplified(normalized)
+  return rows.filter((row) => {
+    const orderNo = toSimplified(normalizeKeyword(row.orderNo).toLowerCase())
+    const customerName = toSimplified(normalizeKeyword(row.customerName).toLowerCase())
+    return orderNo.includes(simplifiedKeyword) || customerName.includes(simplifiedKeyword)
   })
 }
 
