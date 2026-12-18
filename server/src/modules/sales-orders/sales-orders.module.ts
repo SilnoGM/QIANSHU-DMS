@@ -29,6 +29,7 @@ import { SalesOrderProductImageService } from './products/sales-order-product-im
 import { SalesOrderCloseoutQueryService } from './sales-order-closeout-query.service'
 import { SalesOrderFundChangeQueryService } from './sales-order-fund-change-query.service'
 import { SalesOrderCompletionBackfillService } from './sales-order-completion-backfill.service'
+import { SalesOrderCompletionRepairService } from './sales-order-completion-repair.service'
 import { SalesOrderQueryService } from './sales-order-query.service'
 import { SalesOrdersController } from './sales-orders.controller'
 
@@ -64,6 +65,7 @@ import { SalesOrdersController } from './sales-orders.controller'
     SalesOrderDocumentService,
     SalesOrderProductImageService,
     SalesOrderCompletionBackfillService,
+    SalesOrderCompletionRepairService,
     {
       provide: SalesOrderDocumentMultipartParser,
       useFactory: (): SalesOrderDocumentMultipartParser =>
