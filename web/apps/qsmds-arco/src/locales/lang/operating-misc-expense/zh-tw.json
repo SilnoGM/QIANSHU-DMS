@@ -25,7 +25,7 @@
       "userFull": "用戶全擔"
     },
     "modeHint": {
-      "userCompanyShare": "按每位結算對象資金帳戶的當前分成比例，拆分到個人與公司帳戶。",
+      "userCompanyShare": "按每位結算對象資金帳戶自動拆分到個人與公司帳戶。",
       "companyFull": "整筆金額從公司帳戶扣除，無需選擇結算對象。",
       "userFull": "每位結算對象的金額全部從個人帳戶扣除。"
     },
@@ -53,9 +53,8 @@
       "companyFullHint": "公司全擔：無需選擇結算對象，整筆金額僅從公司帳戶扣除。",
       "selectUsers": "結算對象",
       "selectUsersPlaceholder": "搜尋並勾選結算對象",
-      "userShareRate": "分成比例",
       "noFundAccount": "未開立資金帳戶",
-      "noShareRate": "未設置分成比例",
+      "noShareRate": "資金帳戶配置不完整",
       "voidReason": "作廢原因",
       "voidedAt": "作廢時間",
       "voidedBy": "作廢人",
@@ -118,11 +117,11 @@
       "hint": "必填，單張圖片不超過 10 MiB；提交後不可更換。"
     },
     "hint": {
-      "allocation": "按每位結算對象當前資金帳戶分成比例拆分到個人與公司帳戶；未開戶或未設置比例的結算對象不可選。",
+      "allocation": "金額按結算對象資金帳戶自動拆分到個人與公司帳戶；未開戶或帳戶配置不完整的結算對象不可選。",
       "allocationBalance": "已分配合計：{allocated}，差額：{difference}",
       "allocationBalanced": "已分配合計與結算金額一致",
       "splitFailed": "當前結算金額不足以按人數均攤為正數金額，請調整總額或手動修改",
-      "noCandidates": "沒有可選的結算對象，請先在資金帳戶管理中開戶並設置分成比例",
+      "noCandidates": "沒有可選的結算對象，請先在資金帳戶管理中完成開戶與帳戶配置",
       "companyFullHidden": "公司全擔類別不顯示結算對象與每用戶金額。"
     },
     "toast": {

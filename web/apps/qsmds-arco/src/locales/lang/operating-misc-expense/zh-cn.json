@@ -25,7 +25,7 @@
       "userFull": "用户全担"
     },
     "modeHint": {
-      "userCompanyShare": "按每位结算对象资金账户的当前分成比例，拆分到个人与公司账户。",
+      "userCompanyShare": "按每位结算对象资金账户自动拆分到个人与公司账户。",
       "companyFull": "整笔金额从公司账户扣除，无需选择结算对象。",
       "userFull": "每位结算对象的金额全部从个人账户扣除。"
     },
@@ -53,9 +53,8 @@
       "companyFullHint": "公司全担：无需选择结算对象，整笔金额仅从公司账户扣除。",
       "selectUsers": "结算对象",
       "selectUsersPlaceholder": "搜索并勾选结算对象",
-      "userShareRate": "分成比例",
       "noFundAccount": "未开立资金账户",
-      "noShareRate": "未设置分成比例",
+      "noShareRate": "资金账户配置不完整",
       "voidReason": "作废原因",
       "voidedAt": "作废时间",
       "voidedBy": "作废人",
@@ -118,11 +117,11 @@
       "hint": "必填，单张图片不超过 10 MiB；提交后不可更换。"
     },
     "hint": {
-      "allocation": "按每位结算对象当前资金账户分成比例拆分到个人与公司账户；未开户或未设置比例的结算对象不可选。",
+      "allocation": "金额按结算对象资金账户自动拆分到个人与公司账户；未开户或账户配置不完整的结算对象不可选。",
       "allocationBalance": "已分配合计：{allocated}，差额：{difference}",
       "allocationBalanced": "已分配合计与结算金额一致",
       "splitFailed": "当前结算金额不足以按人数均摊为正数金额，请调整总额或手动修改",
-      "noCandidates": "没有可选的结算对象，请先在资金账户管理中开户并设置分成比例",
+      "noCandidates": "没有可选的结算对象，请先在资金账户管理中完成开户与账户配置",
       "companyFullHidden": "公司全担类别不显示结算对象与每用户金额。"
     },
     "toast": {

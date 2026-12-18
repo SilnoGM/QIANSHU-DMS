@@ -454,17 +454,12 @@ function updateVisible(value: boolean): void {
                   <span class="min-w-0 flex-1 flex flex-col gap-0.5">
                     <span class="flex gap-1.5 items-center min-w-0">
                       <span class="qs-type-body-medium truncate">{{ candidate.displayName }}</span>
-                      <span v-if="candidate.selectable" class="qs-type-meta text-muted-foreground truncate">
+                      <span class="qs-type-meta text-muted-foreground truncate">
                         {{ candidate.username }}
                       </span>
                     </span>
-                    <span class="qs-type-meta" :class="candidate.selectable ? 'text-muted-foreground' : 'text-destructive'">
-                      <template v-if="candidate.selectable">
-                        {{ t('operatingMisc.field.userShareRate') }} {{ candidate.userShareRate }}%
-                      </template>
-                      <template v-else>
-                        {{ unresolvedCandidateReason(candidate) }}
-                      </template>
+                    <span v-if="!candidate.selectable" class="qs-type-meta text-destructive">
+                      {{ unresolvedCandidateReason(candidate) }}
                     </span>
                   </span>
                 </label>
@@ -515,7 +510,7 @@ function updateVisible(value: boolean): void {
                   <div v-for="candidate in selectedCandidates" :key="candidate.id" class="p-2.5 border border-border rounded-lg bg-background grid gap-2 grid-cols-[minmax(0,1fr)_160px_auto] items-center max-sm:grid-cols-[minmax(0,1fr)_125px_auto]">
                     <span class="min-w-0 flex flex-col gap-0.5">
                       <span class="qs-type-body-medium truncate">{{ candidate.displayName }}</span>
-                      <span class="qs-type-meta text-muted-foreground tabular-nums">{{ candidate.username }} · {{ candidate.userShareRate ?? '—' }}%</span>
+                      <span class="qs-type-meta text-muted-foreground truncate">{{ candidate.username }}</span>
                     </span>
                     <FaInput
                       v-model="allocations[candidate.id]"

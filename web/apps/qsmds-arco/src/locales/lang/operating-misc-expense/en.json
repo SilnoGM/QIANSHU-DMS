@@ -20,12 +20,12 @@
       "other": "Other"
     },
     "mode": {
-      "userCompanyShare": "Shared by user share rate",
+      "userCompanyShare": "Shared by user and company",
       "companyFull": "Company full",
       "userFull": "User full"
     },
     "modeHint": {
-      "userCompanyShare": "Split between user and company accounts by each target's current fund account share rate.",
+      "userCompanyShare": "Split automatically between user and company accounts by each target's fund account.",
       "companyFull": "The whole amount is charged to the company account; no settlement targets are needed.",
       "userFull": "Each target's amount is charged entirely to their user account."
     },
@@ -53,9 +53,8 @@
       "companyFullHint": "Company full: no settlement targets; the whole amount is charged to the company account only.",
       "selectUsers": "Settlement targets",
       "selectUsersPlaceholder": "Search and select settlement targets",
-      "userShareRate": "Share rate",
       "noFundAccount": "No fund account",
-      "noShareRate": "No share rate",
+      "noShareRate": "Fund account is incomplete",
       "voidReason": "Void reason",
       "voidedAt": "Voided at",
       "voidedBy": "Voided by",
@@ -118,11 +117,11 @@
       "hint": "Required. One image up to 10 MiB; cannot be replaced after posting."
     },
     "hint": {
-      "allocation": "Amounts are split into user and company accounts by each target's current fund account share rate. Targets without an account or share rate cannot be selected.",
+      "allocation": "Amounts are split automatically between user and company accounts by each target's fund account. Targets without an account or with an incomplete account cannot be selected.",
       "allocationBalance": "Allocated: {allocated}, difference: {difference}",
       "allocationBalanced": "Allocated total matches the expense total",
       "splitFailed": "The total is too small to split into positive amounts for every target; adjust the total or edit manually",
-      "noCandidates": "No selectable settlement targets. Open fund accounts and set share rates first.",
+      "noCandidates": "No selectable settlement targets. Complete fund account setup first.",
       "companyFullHidden": "Company-full categories hide settlement targets and per-user amounts."
     },
     "toast": {
