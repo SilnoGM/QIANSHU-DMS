@@ -11,9 +11,9 @@ import { SalesOrderAutomaticStateService } from './sales-order-automatic-state.s
 /**
  * 存量修复：把「已签收 + 已付清」但停在已确认/待对账的订单重放一次完成判定。
  *
- * 背景：完成判定改为「已签收 + 已付清 + 已被账单覆盖」之前，订单要等覆盖它的批次全部
- * 结束才可能完成；而「入账已核对项」只回填 COD、不推进订单状态，导致钱收齐了订单仍
- * 停在已确认。本次修复按当前事实重算：覆盖的推到已完成，未覆盖的推到待对账。
+ * 当前完成判定：已签收 + 已付清 + 全部归属对账成员行均已核对并入账（ACTIVE 结算且
+ * fund_posted_at 非空或所属批次已完成）。工具按当前事实重算：满足完成条件的推到已完成，
+ * 已确认且已签收付清的推进到待对账，其余保持跳过。
  *
  * 约束：
  * - 默认 dry-run，只有 `--apply` 才写库；每单独立事务，单笔失败不影响其它订单；
@@ -42,6 +42,7 @@ export interface SalesOrderCompletionBackfillItem {
   readonly orderNo: string
   readonly fromStatus: string
   readonly covered: boolean
+  readonly allLinesPosted: boolean
   readonly outcome: SalesOrderCompletionBackfillOutcome
 }
 
@@ -100,10 +101,12 @@ export class SalesOrderCompletionBackfillService {
     const items: SalesOrderCompletionBackfillItem[] = []
     if (!apply) {
       for (const order of candidates) {
-        const covered = coverage.get(order.id)?.covered === true
-        // 预览必须与执行同口径：已待对账且未覆盖的订单不会产生状态变化（执行时是 SKIPPED），
-        // 只有「已确认且未覆盖」才会被推进到待对账。
-        const outcome: SalesOrderCompletionBackfillOutcome = covered
+        const state = coverage.get(order.id)
+        const covered = state?.covered === true
+        const allLinesPosted = state?.allLinesPosted === true
+        // 预览必须与执行同口径：已待对账但尚未全部核对入账的订单不会产生状态变化
+        // （执行时是 SKIPPED），只有「已确认」才会被推进到待对账；全部行核对入账才完成。
+        const outcome: SalesOrderCompletionBackfillOutcome = allLinesPosted
           ? 'COMPLETED'
           : order.orderStatus === 'CONFIRMED' ? 'PENDING_RECONCILIATION' : 'SKIPPED'
         items.push({
@@ -111,6 +114,7 @@ export class SalesOrderCompletionBackfillService {
           orderNo: order.orderNo,
           fromStatus: order.orderStatus,
           covered,
+          allLinesPosted,
           outcome,
         })
       }
@@ -121,25 +125,28 @@ export class SalesOrderCompletionBackfillService {
       requestId: `completion-backfill:${randomUUID()}`,
     }
     for (const order of candidates) {
-      const covered = coverage.get(order.id)?.covered === true
+      const state = coverage.get(order.id)
+      const covered = state?.covered === true
+      const allLinesPosted = state?.allLinesPosted === true
       const outcome = await this.prisma.$transaction(async (tx) => {
         await applyTransactionTimeouts(tx)
         // 与业务写入同序：先锁订单行，再读事务内最新事实。
         await tx.$queryRaw(Prisma.sql`SELECT "id" FROM "sales_orders" WHERE "id" = ${order.id}::uuid FOR UPDATE`)
-        const state = await this.automaticState.advanceWhenEligible(
+        const advanced = await this.automaticState.advanceWhenEligible(
           tx,
           context,
           order.id,
           'COMPLETION_BACKFILL',
           { notify: options.notify === true },
         )
-        return state === 'NONE' ? 'SKIPPED' as const : state
+        return advanced === 'NONE' ? 'SKIPPED' as const : advanced
       }, { timeout: 60_000 })
       items.push({
         salesOrderId: order.id,
         orderNo: order.orderNo,
         fromStatus: order.orderStatus,
         covered,
+        allLinesPosted,
         outcome,
       })
     }

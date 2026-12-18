@@ -189956,7 +189956,7 @@
               "RECONCILIATION_IN_PROGRESS",
               "AWAITING_RECONCILIATION_COVERAGE"
             ],
-            "description": "原因说明。可选值：PAYMENT_INCOMPLETE=付款不完整；RECONCILIATION_IN_PROGRESS=对账入进度；AWAITING_RECONCILIATION_COVERAGE=对账。",
+            "description": "原因说明。可选值：PAYMENT_INCOMPLETE=等待收齐款项；RECONCILIATION_IN_PROGRESS=对账中，尚有明细未核对入账；AWAITING_RECONCILIATION_COVERAGE=等待账单对账。",
             "example": "PAYMENT_INCOMPLETE"
           },
           "pendingBatchCount": {

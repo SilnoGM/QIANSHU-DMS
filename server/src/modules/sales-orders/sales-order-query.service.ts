@@ -1104,7 +1104,7 @@ export class SalesOrderQueryService {
       mapCurrencySummary('TWD', twdOrders, twdStandardSubtotalUnits, twdPayments),
       mapCurrencySummary('MYR', myrOrders, myrStandardSubtotalUnits, myrPayments),
     ].filter(summary => summary !== null)
-    // 停留原因只对待对账订单有意义：一次读取当页全部待对账订单的账单覆盖情况，
+    // 停留原因只对待对账订单有意义：一次读取当页全部待对账订单的对账覆盖与入账进度，
     // 避免逐行查询；其它状态的订单不参与读取。
     const reconciliationStates = await readSalesOrderReconciliationCoverage(
       this.prisma,
@@ -1423,7 +1423,7 @@ export class SalesOrderQueryService {
         '销售订单不存在',
       )
     }
-    // 非待对账订单不读取覆盖情况（读取器对空入参直接返回空 Map）。
+    // 非待对账订单不读取对账进度（读取器对空入参直接返回空 Map）。
     const reconciliationStates = await readSalesOrderReconciliationCoverage(
       this.prisma,
       row.orderStatus === 'PENDING_RECONCILIATION' ? [salesOrderId] : [],

@@ -1474,8 +1474,8 @@ describe('slh reconciliation batches with isolated PostgreSQL', () => {
       expect(payment.amount.toFixed(2)).toBe('129000.00')
       expect(payment.receivedAt.toISOString()).toBe(settlementRow.createdAt.toISOString())
 
-      // 付款状态由回填驱动：收齐即已付清；订单被本批次覆盖且没有其它进行中的批次，
-      // 按口径 R3 一步推进到已完成（「进待对账」与「完成」在同一次重评里完成）。
+      // 付款状态由回填驱动：收齐即已付清；订单只被本批次覆盖且本行已完成批次入账，
+      // 全部归属行均已核对入账，一步推进到已完成（「进待对账」与「完成」在同一次重评里完成）。
       const order = await h.prisma.salesOrder.findUniqueOrThrow({ where: { id: salesOrderId }, select: { paymentStatus: true, orderStatus: true } })
       expect(order).toMatchObject({ paymentStatus: 'PAID', orderStatus: 'COMPLETED' })
       const history = await h.prisma.salesOrderStatusHistory.findFirst({
@@ -1591,7 +1591,7 @@ describe('slh reconciliation batches with isolated PostgreSQL', () => {
       })
     })
 
-    it('多批次覆盖：首个批次回填收齐即完成，后续批次继续对账不影响已完成', async () => {
+    it('多批次覆盖：全部归属行核对入账后才完成，后续批次继续对账不影响已完成', async () => {
       await setSystemRate('5.2000')
       // 一条货件装柜时拆成四个唛头：甲行承载代收货款、乙丙两行不涉及金额、
       // 丁行留到订单完成之后再建批次，验证「已完成订单仍可继续对账」。
@@ -1665,33 +1665,42 @@ describe('slh reconciliation batches with isolated PostgreSQL', () => {
         where: { id: salesOrderId }, select: { paymentStatus: true, orderStatus: true },
       })).toMatchObject({ paymentStatus: 'UNPAID', orderStatus: 'CONFIRMED' })
 
-      // 甲批次先核对并完成：代收回填让订单收齐，覆盖已成立 → 本次完成即把订单推到已完成，
-      // 不再等乙丙两个仍在进行中的批次。
+      // 甲批次先核对并完成：代收回填让订单收齐，但只入账了本批次行，乙丙两行尚未核对入账，
+      // 订单只能推进到待对账（覆盖保证在待对账，不足以完成）。
       await settleFromOrderTotal(firstBatch.id, firstMember.id, '5.2000', {
         codAmountTwd: '129000.00', ntdSurchargeAmountTwd: '6000.00', payableAmountCny: '4555.00',
       })
       await browser.post(`${BASE}/${firstBatch.id}/complete`).set(packagingHeaders).send({}).expect(200)
       expect(await h.prisma.salesOrder.findUniqueOrThrow({
         where: { id: salesOrderId }, select: { paymentStatus: true, orderStatus: true },
+      })).toMatchObject({ paymentStatus: 'PAID', orderStatus: 'PENDING_RECONCILIATION' })
+      expect(await readOrder()).toMatchObject({
+        orderStatus: 'PENDING_RECONCILIATION',
+        completionHold: { reason: 'RECONCILIATION_IN_PROGRESS', pendingBatchCount: 0, unreconciledMemberCount: 0 },
+      })
+      expect((await completedAuditOf(firstBatch.id)).metadata).toMatchObject({ autoCompletedOrderCount: 0 })
+
+      // 乙批次继续对账并完成：还剩丙行未核对入账，订单仍停在待对账。
+      await settlementOfPlainMember(secondBatch.id, secondMember.id)
+      await browser.post(`${BASE}/${secondBatch.id}/complete`).set(packagingHeaders).send({}).expect(200)
+      expect(await readOrder()).toMatchObject({
+        orderStatus: 'PENDING_RECONCILIATION',
+        completionHold: { reason: 'RECONCILIATION_IN_PROGRESS', pendingBatchCount: 0, unreconciledMemberCount: 0 },
+      })
+      expect((await completedAuditOf(secondBatch.id)).metadata).toMatchObject({ autoCompletedOrderCount: 0 })
+
+      // 丙批次核对并完成：全部归属行均已核对入账，本次完成才把订单推到已完成，自动完成计数为 1。
+      await settlementOfPlainMember(thirdBatch.id, thirdMember.id)
+      await browser.post(`${BASE}/${thirdBatch.id}/complete`).set(packagingHeaders).send({}).expect(200)
+      expect(await h.prisma.salesOrder.findUniqueOrThrow({
+        where: { id: salesOrderId }, select: { paymentStatus: true, orderStatus: true },
       })).toMatchObject({ paymentStatus: 'PAID', orderStatus: 'COMPLETED' })
       expect(await readOrder()).toMatchObject({ orderStatus: 'COMPLETED', completionHold: null })
-      // 本次完成把订单从已确认推到已完成，自动完成计数为 1。
-      expect((await completedAuditOf(firstBatch.id)).metadata).toMatchObject({ autoCompletedOrderCount: 1 })
+      expect((await completedAuditOf(thirdBatch.id)).metadata).toMatchObject({ autoCompletedOrderCount: 1 })
       const completedHistory = await h.prisma.salesOrderStatusHistory.findFirst({
         where: { salesOrderId, dimension: 'ORDER', toStatus: 'COMPLETED' }, select: { reason: true },
       })
       expect(completedHistory?.reason).toBe('订单对账已完成，系统自动完成订单')
-
-      // 乙、丙批次继续对账并完成：订单保持已完成，不会被重评回退，自动完成计数为 0。
-      await settlementOfPlainMember(secondBatch.id, secondMember.id)
-      await browser.post(`${BASE}/${secondBatch.id}/complete`).set(packagingHeaders).send({}).expect(200)
-      expect(await readOrder()).toMatchObject({ orderStatus: 'COMPLETED', completionHold: null })
-      expect((await completedAuditOf(secondBatch.id)).metadata).toMatchObject({ autoCompletedOrderCount: 0 })
-
-      await settlementOfPlainMember(thirdBatch.id, thirdMember.id)
-      await browser.post(`${BASE}/${thirdBatch.id}/complete`).set(packagingHeaders).send({}).expect(200)
-      expect(await readOrder()).toMatchObject({ orderStatus: 'COMPLETED', completionHold: null })
-      expect((await completedAuditOf(thirdBatch.id)).metadata).toMatchObject({ autoCompletedOrderCount: 0 })
 
       // 已完成订单之后仍可继续对账：新建批次、核对并完成，订单状态保持已完成、
       // 不会被重评回退，停留原因仍为空，自动完成计数为 0。

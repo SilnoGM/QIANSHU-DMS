@@ -267,10 +267,14 @@ export const SALES_ORDER_COMPLETION_HOLD_REASONS = [
 
 /**
  * 待对账订单停留在「待对账」的原因（完成判定见自动状态服务：已签收 + 已付清 +
- * 已被账单覆盖）。`RECONCILIATION_IN_PROGRESS` 仅为历史契约保留，新口径下不再下发。
+ * 全部归属对账成员行均已核对且已入账）。
+ * - PAYMENT_INCOMPLETE：未签收或未付清；
+ * - AWAITING_RECONCILIATION_COVERAGE：尚未被任何顺联航对账批次成员行覆盖；
+ * - RECONCILIATION_IN_PROGRESS：已被批次覆盖，但仍有归属成员行未核对入账。
+ * `pendingBatchCount` / `unreconciledMemberCount` 为兼容字段，恒为 0。
  */
 export class SalesOrderCompletionHoldDto {
-  @ApiProperty({ enum: SALES_ORDER_COMPLETION_HOLD_REASONS, description: '原因说明。可选值：PAYMENT_INCOMPLETE=付款不完整；RECONCILIATION_IN_PROGRESS=对账入进度；AWAITING_RECONCILIATION_COVERAGE=对账。', example: 'PAYMENT_INCOMPLETE' })
+  @ApiProperty({ enum: SALES_ORDER_COMPLETION_HOLD_REASONS, description: '原因说明。可选值：PAYMENT_INCOMPLETE=等待收齐款项；RECONCILIATION_IN_PROGRESS=对账中，尚有明细未核对入账；AWAITING_RECONCILIATION_COVERAGE=等待账单对账。', example: 'PAYMENT_INCOMPLETE' })
   readonly reason!: typeof SALES_ORDER_COMPLETION_HOLD_REASONS[number]
 
   @ApiProperty({ type: 'integer', minimum: 0, description: '待处理批次数量。', example: 1 })

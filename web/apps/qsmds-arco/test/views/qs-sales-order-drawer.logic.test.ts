@@ -25,7 +25,7 @@ test('状态与金额变更合并后按时间倒序排列，保留不同类型�
   assert.deepEqual(buildSalesOrderTimeline({ statusHistory: [], amountRevisions: [] }), [])
 })
 
-test('停留原因映射到标签与解释文案：无停留返回空，历史原因按等待账单对账兜底', () => {
+test('停留原因映射到标签与解释文案：三种原因各自映射，不展示历史计数字段', () => {
   assert.equal(describeCompletionHold(null), null)
   assert.deepEqual(describeCompletionHold({
     reason: 'PAYMENT_INCOMPLETE',
@@ -36,14 +36,13 @@ test('停留原因映射到标签与解释文案：无停留返回空，历史�
     hintKey: 'salesOrderDrawer.completionHolds.PAYMENT_INCOMPLETE_HINT',
     hintParams: {},
   })
-  // 旧服务端可能仍下发已废弃的历史原因：按「等待账单对账」兜底，不再展示批次计数。
   assert.deepEqual(describeCompletionHold({
     reason: 'RECONCILIATION_IN_PROGRESS',
-    pendingBatchCount: 2,
-    unreconciledMemberCount: 5,
+    pendingBatchCount: 0,
+    unreconciledMemberCount: 0,
   }), {
-    labelKey: 'salesOrderDrawer.completionHolds.AWAITING_RECONCILIATION_COVERAGE',
-    hintKey: 'salesOrderDrawer.completionHolds.AWAITING_RECONCILIATION_COVERAGE_HINT',
+    labelKey: 'salesOrderDrawer.completionHolds.RECONCILIATION_IN_PROGRESS',
+    hintKey: 'salesOrderDrawer.completionHolds.RECONCILIATION_IN_PROGRESS_HINT',
     hintParams: {},
   })
   assert.deepEqual(describeCompletionHold({

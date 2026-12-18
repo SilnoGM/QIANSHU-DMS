@@ -73,9 +73,11 @@
     },
     "completionHolds": {
       "PAYMENT_INCOMPLETE": "等待收齐款项",
-      "PAYMENT_INCOMPLETE_HINT": "订单需已签收且已收齐款项，系统才会自动推进为已完成",
+      "PAYMENT_INCOMPLETE_HINT": "订单需已签收且已收齐款项，系统才会在对账完成后自动推进为已完成",
       "AWAITING_RECONCILIATION_COVERAGE": "等待账单对账",
-      "AWAITING_RECONCILIATION_COVERAGE_HINT": "该订单尚未进入顺联航账单对账，进入账单后系统自动完成"
+      "AWAITING_RECONCILIATION_COVERAGE_HINT": "该订单尚未进入顺联航账单对账，账单核对并入账后系统自动完成",
+      "RECONCILIATION_IN_PROGRESS": "对账中",
+      "RECONCILIATION_IN_PROGRESS_HINT": "该订单已进入顺联航账单对账，全部明细核对并入账后系统自动完成"
     }
   }
 }

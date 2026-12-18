@@ -33,8 +33,8 @@ const visible = computed({ get: () => props.modelValue, set: value => emit('upda
 const currentOrder = computed(() => props.detail ?? props.order)
 const title = computed(() => currentOrder.value?.orderNo ?? t('salesOrderDrawer.title'))
 /**
- * 停留原因与完成判定同源（口径 R3）：标签保持短句，悬停给出完整解释与计数，
- * 只有待对账订单会带该字段，其它状态不渲染。
+ * 停留原因与完成判定同源（已签收 + 已付清 + 全部归属对账行核对入账）：
+ * 标签保持短句，悬停给出完整解释；只有待对账订单会带该字段，其它状态不渲染。
  */
 const holdDescription = computed(() => describeCompletionHold(currentOrder.value?.completionHold ?? null))
 const tabs = computed(() => [

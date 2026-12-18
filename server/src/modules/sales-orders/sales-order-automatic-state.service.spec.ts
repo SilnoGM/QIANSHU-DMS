@@ -8,17 +8,24 @@ import {
 const ACTOR_ID = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
 const SALES_ORDER_ID = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'
 
+const POSTED_AT = new Date('2026-12-14T00:00:00.000Z')
+const BATCH_COMPLETED_AT = new Date('2026-12-14T01:00:00.000Z')
+
 /**
- * 对账成员行的读取替身：覆盖判定只看「有效结算归属」与「当前货件归属」，
- * 不再看批次是否结束。默认造一条结算给本订单的成员行。
+ * 对账成员行的读取替身：完成判定依赖「有效结算归属 / 当前货件归属」与
+ * 「提前入账标记 / 批次完成时间」。默认造一条已结算给本订单但尚未入账的成员行。
  */
 function memberRow(overrides: {
   readonly settledOrderIds?: readonly string[]
   readonly ownerSalesOrderId?: string | null
+  readonly fundPostedAt?: Date | null
+  readonly batchCompletedAt?: Date | null
 } = {}) {
   const settledOrderIds = overrides.settledOrderIds ?? [SALES_ORDER_ID]
   const ownerSalesOrderId = overrides.ownerSalesOrderId === undefined ? null : overrides.ownerSalesOrderId
   return {
+    fundPostedAt: overrides.fundPostedAt ?? null,
+    batch: { completedAt: overrides.batchCompletedAt ?? null },
     settlements: settledOrderIds.map(salesOrderId => ({ salesOrderId })),
     matchedLoadingItem: {
       shipment: ownerSalesOrderId === null
@@ -136,10 +143,46 @@ describe('SalesOrderAutomaticStateService', () => {
     expect(fixture.transaction.salesOrder.update).toHaveBeenCalledTimes(1)
   })
 
-  it('completes a reconciliation order once it is covered by a bill, even if the batch is still open', async () => {
+  it('keeps a covered order in reconciliation until every attributed line is posted', async () => {
     const fixture = setup({
       orderStatus: 'PENDING_RECONCILIATION',
       memberRows: [memberRow()],
+    })
+
+    await expect(fixture.service.advanceWhenEligible(
+      fixture.transactionClient,
+      context,
+      SALES_ORDER_ID,
+      'RECONCILIATION',
+    )).resolves.toBe('NONE')
+
+    expect(fixture.transaction.salesOrder.update).not.toHaveBeenCalled()
+    expect(fixture.transaction.salesOrderStatusHistory.create).not.toHaveBeenCalled()
+    expect(fixture.audit.record).not.toHaveBeenCalled()
+    expect(fixture.notifications.publish).not.toHaveBeenCalled()
+  })
+
+  it('treats an unreconciled member line with current ownership as coverage but not completion', async () => {
+    // 还没核对/结算的成员行：按货件当前归属判定覆盖，但订单只能停在待对账。
+    const fixture = setup({
+      orderStatus: 'PENDING_RECONCILIATION',
+      memberRows: [memberRow({ settledOrderIds: [], ownerSalesOrderId: SALES_ORDER_ID })],
+    })
+
+    await expect(fixture.service.advanceWhenEligible(
+      fixture.transactionClient,
+      context,
+      SALES_ORDER_ID,
+      'RECONCILIATION',
+    )).resolves.toBe('NONE')
+
+    expect(fixture.transaction.salesOrder.update).not.toHaveBeenCalled()
+  })
+
+  it('completes a reconciliation order once its attributed lines are settled and early posted', async () => {
+    const fixture = setup({
+      orderStatus: 'PENDING_RECONCILIATION',
+      memberRows: [memberRow({ fundPostedAt: POSTED_AT })],
     })
 
     await expect(fixture.service.advanceWhenEligible(
@@ -179,11 +222,10 @@ describe('SalesOrderAutomaticStateService', () => {
     expect(fixture.notifications.publish).toHaveBeenCalledTimes(1)
   })
 
-  it('treats an unreconciled member line with current ownership as coverage', async () => {
-    // 还没核对/结算的成员行：按货件当前归属判定覆盖。
+  it('counts batch completion as posted when fund_posted_at was never written', async () => {
     const fixture = setup({
       orderStatus: 'PENDING_RECONCILIATION',
-      memberRows: [memberRow({ settledOrderIds: [], ownerSalesOrderId: SALES_ORDER_ID })],
+      memberRows: [memberRow({ batchCompletedAt: BATCH_COMPLETED_AT })],
     })
 
     await expect(fixture.service.advanceWhenEligible(
@@ -192,11 +234,35 @@ describe('SalesOrderAutomaticStateService', () => {
       SALES_ORDER_ID,
       'RECONCILIATION',
     )).resolves.toBe('COMPLETED')
+
+    expect(fixture.transaction.salesOrder.update).toHaveBeenCalledWith({
+      where: { id: SALES_ORDER_ID },
+      data: { orderStatus: 'COMPLETED', version: { increment: 1 } },
+    })
   })
 
-  it('runs both stages in one call when the reconciliation closes the payment gap', async () => {
-    // 代收货款回填把订单推进到已付清的场景：同一次调用内先入待对账、再完成。
-    const fixture = setup({ memberRows: [memberRow()] })
+  it('requires every attributed line of a multi-line order to be posted', async () => {
+    const fixture = setup({
+      orderStatus: 'PENDING_RECONCILIATION',
+      memberRows: [
+        memberRow({ fundPostedAt: POSTED_AT }),
+        memberRow({ fundPostedAt: null, batchCompletedAt: null }),
+      ],
+    })
+
+    await expect(fixture.service.advanceWhenEligible(
+      fixture.transactionClient,
+      context,
+      SALES_ORDER_ID,
+      'RECONCILIATION',
+    )).resolves.toBe('NONE')
+
+    expect(fixture.transaction.salesOrder.update).not.toHaveBeenCalled()
+  })
+
+  it('runs both stages in one call when the order is already signed, paid and fully posted', async () => {
+    // 订单在已确认态被账单覆盖、随后完成核对入账：同一次调用内先入待对账、再完成。
+    const fixture = setup({ memberRows: [memberRow({ fundPostedAt: POSTED_AT })] })
 
     await expect(fixture.service.advanceWhenEligible(
       fixture.transactionClient,
@@ -216,6 +282,23 @@ describe('SalesOrderAutomaticStateService', () => {
     expect(fixture.transaction.salesOrderStatusHistory.create).toHaveBeenCalledTimes(2)
   })
 
+  it('stops at reconciliation when a covered order is advanced from confirmed but not posted', async () => {
+    const fixture = setup({ memberRows: [memberRow()] })
+
+    await expect(fixture.service.advanceWhenEligible(
+      fixture.transactionClient,
+      context,
+      SALES_ORDER_ID,
+      'RECONCILIATION',
+    )).resolves.toBe('PENDING_RECONCILIATION')
+
+    expect(fixture.transaction.salesOrder.update).toHaveBeenCalledTimes(1)
+    expect(fixture.transaction.salesOrder.update).toHaveBeenCalledWith({
+      where: { id: SALES_ORDER_ID },
+      data: { orderStatus: 'PENDING_RECONCILIATION', version: { increment: 1 } },
+    })
+  })
+
   it('keeps the order in reconciliation without any coverage', async () => {
     const fixture = setup({ orderStatus: 'PENDING_RECONCILIATION' })
 
@@ -232,7 +315,7 @@ describe('SalesOrderAutomaticStateService', () => {
   it('skips the completion notification when notify is false', async () => {
     const fixture = setup({
       orderStatus: 'PENDING_RECONCILIATION',
-      memberRows: [memberRow()],
+      memberRows: [memberRow({ fundPostedAt: POSTED_AT })],
     })
 
     await expect(fixture.service.advanceWhenEligible(
@@ -253,7 +336,10 @@ describe('SalesOrderAutomaticStateService', () => {
     { orderStatus: 'COMPLETED' as const },
     { orderStatus: 'CANCELLED' as const },
   ])('does not write when the order is ineligible: %s', async (overrides) => {
-    const fixture = setup({ ...overrides, memberRows: [memberRow()] })
+    const fixture = setup({
+      ...overrides,
+      memberRows: [memberRow({ fundPostedAt: POSTED_AT })],
+    })
 
     await expect(fixture.service.advanceWhenEligible(
       fixture.transactionClient,
