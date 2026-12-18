@@ -35,11 +35,11 @@ const SUBMITTABLE_PAYMENT_TYPES = [
 ] as const
 
 export class SalesOrderStatusRequestDto {
-  @ApiProperty({ enum: SalesOrderStatus })
+  @ApiProperty({ enum: SalesOrderStatus, description: '至状态。可选值：DRAFT=草稿；CONFIRMED=已确认；PENDING_RECONCILIATION=待处理对账；COMPLETED=已完成；CANCELLED=已取消；TERMINATED=TERMINATED。', example: 'DRAFT' })
   @IsEnum(SalesOrderStatus)
   toStatus!: SalesOrderStatus
 
-  @ApiProperty({ type: 'string', maxLength: 500, nullable: true })
+  @ApiProperty({ type: 'string', maxLength: 500, nullable: true, description: '原因说明。', example: '示例原因' })
   @IsOptional()
   @IsString()
   @IsUnicodeCodePointLength(1, 500)
@@ -47,11 +47,11 @@ export class SalesOrderStatusRequestDto {
 }
 
 export class SalesOrderFulfillmentStatusRequestDto {
-  @ApiProperty({ enum: SalesOrderFulfillmentStatus })
+  @ApiProperty({ enum: SalesOrderFulfillmentStatus, description: '至状态。可选值：PENDING=待处理；PREPARING=PREPARING；LAND_TRANSIT=到港在途；WAREHOUSE_ARRIVED=仓库已到达；SEA_TRANSIT=海运在途；SIGNED=已签收。', example: 'PENDING' })
   @IsEnum(SalesOrderFulfillmentStatus)
   toStatus!: SalesOrderFulfillmentStatus
 
-  @ApiProperty({ type: 'string', maxLength: 500, nullable: true })
+  @ApiProperty({ type: 'string', maxLength: 500, nullable: true, description: '原因说明。', example: '示例原因' })
   @IsOptional()
   @IsString()
   @IsUnicodeCodePointLength(1, 500)
@@ -59,49 +59,49 @@ export class SalesOrderFulfillmentStatusRequestDto {
 }
 
 export class SalesOrderPaymentTermsRequestDto {
-  @ApiProperty({ type: 'string', pattern: AMOUNT_PATTERN.source })
+  @ApiProperty({ type: 'string', pattern: AMOUNT_PATTERN.source, description: '约定合计金额。', example: '3680.00' })
   @Matches(AMOUNT_PATTERN)
   agreedTotalAmount!: string
 
-  @ApiProperty({ type: 'string', pattern: AMOUNT_PATTERN.source })
+  @ApiProperty({ type: 'string', pattern: AMOUNT_PATTERN.source, description: '定金应付金额。', example: '3680.00' })
   @Matches(AMOUNT_PATTERN)
   depositDueAmount!: string
 
-  @ApiProperty({ type: 'string', pattern: AMOUNT_PATTERN.source })
+  @ApiProperty({ type: 'string', pattern: AMOUNT_PATTERN.source, description: '余额应付金额。', example: '3680.00' })
   @Matches(AMOUNT_PATTERN)
   balanceDueAmount!: string
 
-  @ApiProperty({ type: 'string', minLength: 1, maxLength: 500 })
+  @ApiProperty({ type: 'string', minLength: 1, maxLength: 500, description: '原因说明。', example: '示例原因' })
   @IsString()
   @IsUnicodeCodePointLength(1, 500)
   reason!: string
 }
 
 export class SalesOrderPaymentVoucherInputDto {
-  @ApiProperty({ type: 'string', format: 'uuid' })
+  @ApiProperty({ type: 'string', format: 'uuid', description: '媒体资产唯一标识（UUID）。', example: '00000000-0000-4000-8000-000000000001' })
   @IsUUID('4')
   mediaAssetId!: string
 }
 
 export class SalesOrderPaymentRequestDto {
-  @ApiProperty({ enum: SUBMITTABLE_PAYMENT_TYPES })
+  @ApiProperty({ enum: SUBMITTABLE_PAYMENT_TYPES, description: '付款类型。可选值：DEPOSIT=定金；PROGRESS=进度；INVOICE_TAX=开票税；BALANCE=余额；OTHER=其他。', example: 'DEPOSIT' })
   @IsIn(SUBMITTABLE_PAYMENT_TYPES)
   paymentType!: SalesOrderPaymentType
 
-  @ApiProperty({ type: 'string', pattern: AMOUNT_PATTERN.source })
+  @ApiProperty({ type: 'string', pattern: AMOUNT_PATTERN.source, description: '金额。', example: '3680.00' })
   @Matches(AMOUNT_PATTERN)
   amount!: string
 
-  @ApiProperty({ type: 'string', format: 'date-time' })
+  @ApiProperty({ type: 'string', format: 'date-time', description: '已收时间。', example: '2026-12-01T08:00:00.000Z' })
   @IsString()
   receivedAt!: string
 
-  @ApiProperty({ type: 'string', minLength: 1, maxLength: 64 })
+  @ApiProperty({ type: 'string', minLength: 1, maxLength: 64, description: '付款方式。', example: '示例文本' })
   @IsString()
   @IsUnicodeCodePointLength(1, 64)
   paymentMethod!: string
 
-  @ApiProperty({ type: 'string', maxLength: 500, nullable: true })
+  @ApiProperty({ type: 'string', maxLength: 500, nullable: true, description: '业务备注。', example: '示例备注' })
   @IsOptional()
   @IsString()
   @IsUnicodeCodePointLength(1, 500)
@@ -115,12 +115,12 @@ export class SalesOrderPaymentRequestDto {
 }
 
 export class SalesOrderPaymentVoidRequestDto {
-  @ApiProperty({ minimum: 1 })
+  @ApiProperty({ minimum: 1 , description: '期望订单版本。', example: 1 })
   @IsInt()
   @Min(1)
   expectedOrderVersion!: number
 
-  @ApiProperty({ type: 'string', minLength: 1, maxLength: 500 })
+  @ApiProperty({ type: 'string', minLength: 1, maxLength: 500 , description: '原因说明。', example: '示例原因' })
   @IsString()
   @IsUnicodeCodePointLength(1, 500)
   reason!: string

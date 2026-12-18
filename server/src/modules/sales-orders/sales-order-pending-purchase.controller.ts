@@ -18,6 +18,8 @@ export class SalesOrderPendingPurchaseController {
   @RequirePermissions('sales-orders:read', 'purchase-orders:create')
   @ApiContractResponse({ status: HttpStatus.OK, type: SalesOrderPendingPurchaseProductsDto })
   @ApiApplicationContract({
+    summary: '查询销售订单待采购产品',
+    description: '汇总待采购销售订单行的产品与数量需求。',
     operationId: 'sales_orders_pending_purchase_products',
     session: 'required', authorization: true, badRequest: true,
     validation: true, privateNoStore: true, resourceLocator: true,

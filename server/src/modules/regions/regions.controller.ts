@@ -59,6 +59,8 @@ export class RegionsController {
     type: [RegionNavigationNodeDto],
   })
   @ApiApplicationContract({
+    summary: '查询地区导航列表',
+    description: '分页查询地区导航，支持接口声明的筛选、分页与排序条件。',
     operationId: 'regions_navigation_list',
     session: 'required',
     authorization: true,
@@ -81,6 +83,8 @@ export class RegionsController {
     type: RegionPageDto,
   })
   @ApiApplicationContract({
+    summary: '查询地区列表',
+    description: '分页查询地区，支持接口声明的筛选、分页与排序条件。',
     operationId: 'regions_list',
     session: 'required',
     authorization: true,
@@ -111,6 +115,8 @@ export class RegionsController {
     type: RegionDto,
   })
   @ApiApplicationContract({
+    summary: '创建地区',
+    description: '创建地区；请求字段按 DTO 校验，成功后返回创建结果。',
     operationId: 'regions_create',
     session: 'required',
     authorization: true,
@@ -158,6 +164,8 @@ export class RegionsController {
     type: RegionMutationResultDto,
   })
   @ApiApplicationContract({
+    summary: '启用地区',
+    description: '启用地区，按业务规则校验当前状态与关联约束。',
     operationId: 'regions_enable',
     session: 'required',
     authorization: true,
@@ -200,6 +208,8 @@ export class RegionsController {
     type: RegionMutationResultDto,
   })
   @ApiApplicationContract({
+    summary: '停用地区',
+    description: '停用地区，按业务规则校验当前状态与关联约束。',
     operationId: 'regions_disable',
     session: 'required',
     authorization: true,
@@ -241,6 +251,8 @@ export class RegionsController {
     type: RegionDto,
   })
   @ApiApplicationContract({
+    summary: '查询地区标识详情',
+    description: '按请求标识查询地区标识详情；受登录身份、操作权限与数据范围约束。',
     operationId: 'regions_get_by_id',
     session: 'required',
     authorization: true,
@@ -268,6 +280,8 @@ export class RegionsController {
     type: RegionDto,
   })
   @ApiApplicationContract({
+    summary: '更新地区',
+    description: '更新地区；并发写操作按接口要求携带版本号，并返回更新后的数据。',
     operationId: 'regions_update',
     session: 'required',
     authorization: true,

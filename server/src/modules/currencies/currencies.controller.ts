@@ -51,6 +51,8 @@ export class CurrenciesController {
     type: CurrencyPageDto,
   })
   @ApiApplicationContract({
+    summary: '查询币种列表',
+    description: '分页查询币种，支持接口声明的筛选、分页与排序条件。',
     operationId: 'currencies_list',
     session: 'required',
     authorization: true,
@@ -80,6 +82,8 @@ export class CurrenciesController {
     type: CurrencyDto,
   })
   @ApiApplicationContract({
+    summary: '创建币种',
+    description: '创建币种；请求字段按 DTO 校验，成功后返回创建结果。',
     operationId: 'currencies_create',
     session: 'required',
     authorization: true,
@@ -122,6 +126,8 @@ export class CurrenciesController {
     type: CurrencyDto,
   })
   @ApiApplicationContract({
+    summary: '启用币种',
+    description: '启用币种，按业务规则校验当前状态与关联约束。',
     operationId: 'currencies_enable',
     session: 'required',
     authorization: true,
@@ -171,6 +177,8 @@ export class CurrenciesController {
     type: CurrencyDto,
   })
   @ApiApplicationContract({
+    summary: '停用币种',
+    description: '停用币种，按业务规则校验当前状态与关联约束。',
     operationId: 'currencies_disable',
     session: 'required',
     authorization: true,
@@ -219,6 +227,8 @@ export class CurrenciesController {
     type: CurrencyDto,
   })
   @ApiApplicationContract({
+    summary: '查询币种标识详情',
+    description: '按请求标识查询币种标识详情；受登录身份、操作权限与数据范围约束。',
     operationId: 'currencies_get_by_id',
     session: 'required',
     authorization: true,
@@ -252,6 +262,8 @@ export class CurrenciesController {
     type: CurrencyDto,
   })
   @ApiApplicationContract({
+    summary: '更新币种',
+    description: '更新币种；并发写操作按接口要求携带版本号，并返回更新后的数据。',
     operationId: 'currencies_update',
     session: 'required',
     authorization: true,

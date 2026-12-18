@@ -53,6 +53,8 @@ export class FundTransactionsController {
   @RequirePermissions('fund-accounts:read')
   @ApiContractResponse({ status: HttpStatus.OK, type: FundTransactionPageDto })
   @ApiApplicationContract({
+    summary: '查询资金流水列表',
+    description: '分页查询资金流水，支持接口声明的筛选、分页与排序条件。',
     operationId: 'fund_transactions_list',
     session: 'required',
     authorization: true,
@@ -81,6 +83,8 @@ export class FundTransactionsController {
     type: FundSelfTransactionPageDto,
   })
   @ApiApplicationContract({
+    summary: '查询我的资金流水列表',
+    description: '分页查询我的资金流水，支持接口声明的筛选、分页与排序条件。',
     operationId: 'fund_transactions_list_self',
     session: 'required',
     authorization: true,
@@ -109,6 +113,8 @@ export class FundTransactionsController {
     type: FundSelfPostingTypeOptionListDto,
   })
   @ApiApplicationContract({
+    summary: '查询我的资金流水入账类型',
+    description: '返回当前用户可用的资金入账业务类型。',
     operationId: 'fund_transactions_self_posting_types',
     session: 'required',
     authorization: true,
@@ -132,6 +138,8 @@ export class FundTransactionsController {
     type: FundPostingBatchDetailDto,
   })
   @ApiApplicationContract({
+    summary: '查询资金入账批次标识详情',
+    description: '按请求标识查询资金入账批次标识详情；受登录身份、操作权限与数据范围约束。',
     operationId: 'fund_posting_batches_get_by_id',
     session: 'required',
     authorization: true,
@@ -160,6 +168,8 @@ export class FundTransactionsController {
   @ApiFundIdempotencyKey()
   @ApiContractResponse({ status: HttpStatus.OK, type: FundPostingResultDto })
   @ApiApplicationContract({
+    summary: '冲正资金入账批次',
+    description: '冲正资金入账批次，按原业务单据生成反向资金或账务记录。',
     operationId: 'fund_posting_batches_reverse',
     session: 'required',
     authorization: true,

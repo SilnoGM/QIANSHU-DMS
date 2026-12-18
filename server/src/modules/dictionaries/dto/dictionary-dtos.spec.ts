@@ -687,7 +687,11 @@ describe('dictionary DTO OpenAPI contract', () => {
       'missingCodes',
     ])
 
-    const serializedCatalog = JSON.stringify({ catalogItem, catalog, batch })
+    const catalogPropertyNames = [
+      ...Object.keys(catalogItem.properties as object),
+      ...Object.keys(catalog.properties as object),
+      ...Object.keys(batch.properties as object),
+    ]
     for (const forbidden of [
       'dictionaryTypeId',
       'description',
@@ -696,7 +700,7 @@ describe('dictionary DTO OpenAPI contract', () => {
       'updatedAt',
       'itemCount',
     ]) {
-      expect(serializedCatalog).not.toContain(`"${forbidden}"`)
+      expect(catalogPropertyNames).not.toContain(forbidden)
     }
   })
 })

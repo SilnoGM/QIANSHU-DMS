@@ -187,6 +187,9 @@ const supplierResidueAllowlist = Object.freeze([
   // 产品规格与已授权的数据结构必须记录当前供应商字典消费边界；精确文件白名单
   // 只允许 supplierValue stable-value 语义，不恢复旧 Supplier 领域入口。
   'server/openapi/openapi.json',
+  // OpenAPI 标签注册表需复述既有操作 tag 名称 `supplier-payment-profiles` 并补充中文说明，
+  // 仅用于接口文档映射，不新增供应商主数据入口。
+  'server/src/openapi/openapi-tags.ts',
   'server/prisma/migrations/20260812090000_product_list_schema/migration.sql',
   'server/prisma/schema.prisma',
   'server/src/infrastructure/database/product-list-schema.spec.ts',

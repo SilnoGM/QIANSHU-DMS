@@ -8,13 +8,14 @@ function requestIdHeader() {
   }
 }
 
-function jsonResponse(schemaRef, mediaType = 'application/json') {
+function jsonResponse(schemaRef, mediaType = 'application/json', example = {}) {
   return {
-    description: '',
+    description: '响应结果',
     headers: requestIdHeader(),
     content: {
       [mediaType]: {
         schema: { $ref: schemaRef },
+        example,
       },
     },
   }
@@ -26,14 +27,14 @@ function apiErrorResponse(mediaType = 'application/json') {
 
 function noContentResponse() {
   return {
-    description: '',
+    description: '无响应内容',
     headers: requestIdHeader(),
   }
 }
 
 function binaryResponse() {
   return {
-    description: '',
+    description: '文件内容',
     headers: requestIdHeader(),
     content: {
       'application/pdf': {
@@ -72,12 +73,14 @@ export function createValidContractFixture() {
     info: {
       title: 'Qianshu DMS API fixture',
       version: '1.0.0',
-      description: 'do-not-log-openapi-document-body',
+      description: '测试接口契约文档：do-not-log-openapi-document-body',
     },
     paths: {
       '/api/health': {
         get: {
           operationId: 'health_get',
+          summary: '健康检查',
+          description: '返回服务健康状态。',
           'x-qianshu-contract': contractMetadata('health'),
           responses: {
             200: {
@@ -92,6 +95,8 @@ export function createValidContractFixture() {
       '/api/widgets': {
         post: {
           operationId: 'widget_create',
+          summary: '创建控件',
+          description: '创建并返回控件结果。',
           'x-qianshu-contract': contractMetadata('application'),
           requestBody: {
             $ref: '#/components/requestBodies/WidgetCreateRequest',
@@ -113,6 +118,8 @@ export function createValidContractFixture() {
         ],
         put: {
           operationId: 'widget_update',
+          summary: '更新控件',
+          description: '按标识更新控件信息。',
           'x-qianshu-contract': contractMetadata('application', {
             authentication: true,
             authorization: true,
@@ -138,6 +145,8 @@ export function createValidContractFixture() {
         },
         delete: {
           operationId: 'widget_delete',
+          summary: '删除控件',
+          description: '删除指定控件。',
           'x-qianshu-contract': contractMetadata('application'),
           responses: {
             204: noContentResponse(),
@@ -149,6 +158,8 @@ export function createValidContractFixture() {
       '/api/reports': {
         get: {
           operationId: 'report_download',
+          summary: '下载报表',
+          description: '按格式下载二进制报表文件。',
           'x-qianshu-contract': contractMetadata('application'),
           parameters: [
             {
@@ -169,6 +180,8 @@ export function createValidContractFixture() {
           name: 'widgetId',
           in: 'path',
           required: true,
+          description: '控件唯一标识。',
+          example: '00000000-0000-4000-8000-000000000001',
           schema: {
             $ref: '#/components/schemas/Identifier',
           },
@@ -177,6 +190,8 @@ export function createValidContractFixture() {
           name: 'format',
           in: 'query',
           required: false,
+          description: '报表格式。',
+          example: 'pdf',
           schema: { type: 'string' },
         },
       },
@@ -188,6 +203,7 @@ export function createValidContractFixture() {
               schema: {
                 $ref: '#/components/schemas/WidgetInput',
               },
+              example: { name: '示例控件' },
             },
           },
         },
@@ -195,6 +211,8 @@ export function createValidContractFixture() {
       responses: {
         'Health~Success/Response': jsonResponse(
           '#/components/schemas/HealthSuccessResponse',
+          'application/json',
+          { status: 'ok' },
         ),
         TeapotErrorResponse: apiErrorResponse(
           'application/problem+json',
@@ -204,10 +222,11 @@ export function createValidContractFixture() {
         ApiError: {
           type: 'object',
           properties: {
-            code: { type: 'string' },
-            message: { type: 'string' },
+            code: { type: 'string', description: '错误码。', example: 'INTERNAL_ERROR' },
+            message: { type: 'string', description: '公开错误信息。', example: '服务器内部错误' },
             fieldErrors: {
               type: 'object',
+              description: '字段校验错误映射。',
               additionalProperties: {
                 type: 'array',
                 items: { type: 'string' },
@@ -215,20 +234,21 @@ export function createValidContractFixture() {
             },
             issues: {
               type: 'array',
+              description: '结构化问题列表。',
               items: { $ref: '#/components/schemas/ApiErrorIssue' },
             },
-            requestId: { type: 'string' },
+            requestId: { type: 'string', description: '请求 ID。', example: 'req_00000000-0000-4000-8000-000000000001' },
           },
           required: ['code', 'message', 'requestId'],
         },
         ApiErrorIssue: {
           type: 'object',
           properties: {
-            code: { type: 'string' },
-            message: { type: 'string' },
-            field: { type: 'string' },
-            itemIndex: { type: 'number' },
-            channel: { type: 'string' },
+            code: { type: 'string', description: '问题码。', example: 'CHANNEL_CONTENT_INVALID' },
+            message: { type: 'string', description: '问题说明。', example: '渠道内容不合法' },
+            field: { type: 'string', description: '出错字段路径。', example: 'content' },
+            itemIndex: { type: 'number', description: '出错项序号。', example: 0 },
+            channel: { type: 'string', description: '业务渠道标识。', example: 'IN_APP' },
           },
           required: ['code', 'message'],
         },
@@ -241,7 +261,7 @@ export function createValidContractFixture() {
         WidgetInput: {
           type: 'object',
           properties: {
-            name: { type: 'string' },
+            name: { type: 'string', description: '控件名称。', example: '示例控件' },
           },
           required: ['name'],
         },
@@ -260,30 +280,30 @@ export function createValidContractFixture() {
             id: {
               $ref: '#/components/schemas/Identifier',
             },
-            name: { type: 'string' },
+            name: { type: 'string', description: '控件名称。', example: '示例控件' },
           },
           required: ['id', 'name'],
         },
         HealthSuccessResponse: {
           type: 'object',
           properties: {
-            status: { type: 'string', enum: ['ok'] },
+            status: { type: 'string', enum: ['ok'], description: '健康状态：ok 表示正常。', example: 'ok' },
           },
           required: ['status'],
         },
         HealthFailureResponse: {
           type: 'object',
           properties: {
-            status: { type: 'string', enum: ['error'] },
+            status: { type: 'string', enum: ['error'], description: '健康状态：error 表示异常。', example: 'error' },
           },
           required: ['status'],
         },
         ForbiddenEnvelope: {
           type: 'object',
           properties: {
-            code: { type: 'string' },
-            message: { type: 'string' },
-            data: { type: 'object' },
+            code: { type: 'string', description: '错误码。', example: 'FORBIDDEN' },
+            message: { type: 'string', description: '错误信息。', example: '没有权限执行此操作' },
+            data: { type: 'object', description: '附加数据。' },
           },
           required: ['code', 'message', 'data'],
         },
@@ -334,7 +354,7 @@ export function createValidContractFixture() {
         DiamondShared: {
           type: 'object',
           properties: {
-            value: { type: 'string' },
+            value: { type: 'string', description: '共享值。', example: '示例值' },
           },
         },
       },

@@ -54,6 +54,27 @@ function requireSchema(
   return schema as Record<string, unknown>
 }
 
+function stripUnlistedDocumentation(actual: unknown, expected: unknown): unknown {
+  if (Array.isArray(actual) && Array.isArray(expected)) {
+    return actual.map((item, index) => stripUnlistedDocumentation(item, expected[index]))
+  }
+  if (actual !== null && typeof actual === 'object' && expected !== null && typeof expected === 'object') {
+    const actualRecord = actual as Record<string, unknown>
+    const expectedRecord = expected as Record<string, unknown>
+    const result: Record<string, unknown> = {}
+    for (const [key, value] of Object.entries(actualRecord)) {
+      if ((key === 'description' || key === 'example') && !(key in expectedRecord)) continue
+      result[key] = stripUnlistedDocumentation(value, expectedRecord[key])
+    }
+    return result
+  }
+  return actual
+}
+
+function expectSchema(actual: unknown, expected: unknown): void {
+  expect(stripUnlistedDocumentation(actual, expected)).toEqual(expected)
+}
+
 describe('UpdateCurrentUserProfileRequestDto', () => {
   it('accepts any non-empty subset and explicit null for all four writable fields', async () => {
     await expect(validatePlain({ email: 'user@example.com' })).resolves.toEqual(
@@ -137,7 +158,7 @@ describe('CurrentUserProfileDto OpenAPI contract', () => {
   })
 
   it('exposes only the seven self-service response fields', () => {
-    expect(requireSchema(document, CurrentUserProfileDto.name)).toEqual({
+    expectSchema(requireSchema(document, CurrentUserProfileDto.name), {
       type: 'object',
       properties: {
         userId: { type: 'string', format: 'uuid' },
@@ -174,9 +195,7 @@ describe('CurrentUserProfileDto OpenAPI contract', () => {
   })
 
   it('documents exactly four optional nullable update fields', () => {
-    expect(
-      requireSchema(document, UpdateCurrentUserProfileRequestDto.name),
-    ).toEqual({
+    expectSchema(requireSchema(document, UpdateCurrentUserProfileRequestDto.name), {
       type: 'object',
       properties: {
         email: {

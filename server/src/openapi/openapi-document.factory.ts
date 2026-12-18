@@ -31,6 +31,8 @@ import type {
   ApiSessionRequirement,
   QianshuContractMetadata,
 } from './contract-metadata'
+import { materializeOperationExamples } from './openapi-examples'
+import { OPENAPI_TAGS } from './openapi-tags'
 
 const OPENAPI_OPERATION_METHODS = [
   'get',
@@ -162,11 +164,14 @@ export async function createOpenApiDocument(
 
   try {
     application.setGlobalPrefix(API_PREFIX)
-    const configuration = new DocumentBuilder()
+    const builder = new DocumentBuilder()
       .setOpenAPIVersion(OPENAPI_VERSION)
       .setTitle(OPENAPI_TITLE)
+      .setDescription(
+        '千树 DMS 内部管理接口。Web 默认使用 Cookie Session，小程序接口使用 Bearer 会话；' +
+        '错误响应统一为 ApiError 并携带 X-Request-Id。本文档由离线快照生成，不提供在线 Swagger 路由。',
+      )
       .setVersion(readServerPackageVersion())
-      .addTag('health')
       .addCookieAuth(
         PRODUCTION_SESSION_COOKIE_NAME,
         { type: 'apiKey', in: 'cookie' },
@@ -176,7 +181,13 @@ export async function createOpenApiDocument(
         { type: 'http', scheme: 'bearer', bearerFormat: 'opaque' },
         BEARER_SESSION_SECURITY_SCHEME,
       )
-      .build()
+
+    // 固定顺序注册全部业务标签，保证快照稳定并让离线文档按业务域展示中文说明。
+    for (const tag of OPENAPI_TAGS) {
+      builder.addTag(tag.name, tag.description)
+    }
+
+    const configuration = builder.build()
 
     const document = SwaggerModule.createDocument(application, configuration, {
       extraModels: [ApiError],
@@ -184,6 +195,7 @@ export async function createOpenApiDocument(
     })
 
     finalizeApplicationContracts(document)
+    materializeOperationExamples(document)
     return document
   } finally {
     await application.close()

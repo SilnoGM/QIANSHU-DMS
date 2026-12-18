@@ -20,6 +20,7 @@ import {
   createOpenApiDocument,
   type OpenApiApplicationFactory,
 } from './openapi-document.factory'
+import { OPENAPI_TAGS } from './openapi-tags'
 
 @Controller('missing-operation-id')
 class MissingOperationIdController {
@@ -112,10 +113,14 @@ describe('createOpenApiDocument', () => {
     expect(document.openapi).toBe('3.0.3')
     expect(document.info).toMatchObject({
       title: 'Qianshu DMS API',
-      description: '',
+      description:
+        '千树 DMS 内部管理接口。Web 默认使用 Cookie Session，小程序接口使用 Bearer 会话；' +
+        '错误响应统一为 ApiError 并携带 X-Request-Id。本文档由离线快照生成，不提供在线 Swagger 路由。',
       version: readExpectedPackageVersion(),
     })
-    expect(document.tags).toEqual([{ name: 'health', description: '' }])
+    expect(document.tags).toEqual(
+      OPENAPI_TAGS.map(tag => ({ name: tag.name, description: tag.description })),
+    )
     expect(document.components?.securitySchemes).toEqual({
       sessionCookie: {
         type: 'apiKey',
@@ -136,10 +141,11 @@ describe('createOpenApiDocument', () => {
     expect(document.components?.schemas?.ApiError).toEqual({
       type: 'object',
       properties: {
-        code: { type: 'string' },
-        message: { type: 'string' },
+        code: { type: 'string', description: '错误码。', example: 'INTERNAL_ERROR' },
+        message: { type: 'string', description: '公开错误信息。', example: '服务器内部错误' },
         fieldErrors: {
           type: 'object',
+          description: '字段校验错误映射。',
           additionalProperties: {
             type: 'array',
             items: { type: 'string' },
@@ -150,18 +156,18 @@ describe('createOpenApiDocument', () => {
           type: 'array',
           items: { $ref: '#/components/schemas/ApiErrorIssue' },
         },
-        requestId: { type: 'string' },
+        requestId: { type: 'string', description: '服务端生成的请求 ID。', example: 'req_00000000-0000-4000-8000-000000000001' },
       },
       required: ['code', 'message', 'requestId'],
     })
     expect(document.components?.schemas?.ApiErrorIssue).toEqual({
       type: 'object',
       properties: {
-        code: { type: 'string' },
-        message: { type: 'string' },
-        field: { type: 'string', description: '出错字段路径，例如 content 或 cover.mediaAssetId' },
-        itemIndex: { type: 'number', description: '出错项在所属集合中的 0-based 序号' },
-        channel: { type: 'string', description: '业务渠道标识，例如 IN_APP 或 WECOM' },
+        code: { type: 'string', description: '问题码。', example: 'CHANNEL_CONTENT_INVALID' },
+        message: { type: 'string', description: '问题说明。', example: '渠道内容不合法' },
+        field: { type: 'string', description: '出错字段路径，例如 content 或 cover.mediaAssetId', example: 'content' },
+        itemIndex: { type: 'number', description: '出错项在所属集合中的 0-based 序号', example: 0 },
+        channel: { type: 'string', description: '业务渠道标识，例如 IN_APP 或 WECOM', example: 'IN_APP' },
       },
       required: ['code', 'message'],
     })
@@ -289,6 +295,7 @@ describe('createOpenApiDocument', () => {
       }
 
       expect(response.headers?.['X-Request-Id']).toEqual({
+        description: '服务端生成、用于关联请求日志的请求 ID。',
         schema: { type: 'string' },
       })
       expect(response.content?.['application/json']?.schema).toEqual({
@@ -300,7 +307,9 @@ describe('createOpenApiDocument', () => {
       type: 'object',
       additionalProperties: {
         type: 'object',
-        properties: { status: { type: 'string' } },
+        properties: {
+          status: { type: 'string', description: '探针状态。', example: 'up' },
+        },
         required: ['status'],
         additionalProperties: true,
       },
@@ -308,20 +317,20 @@ describe('createOpenApiDocument', () => {
     expect(document.components?.schemas?.HealthSuccessResponseDto).toEqual({
       type: 'object',
       properties: {
-        status: { type: 'string', enum: ['ok'] },
-        info: indicatorMapSchema,
-        error: indicatorMapSchema,
-        details: indicatorMapSchema,
+        status: { type: 'string', enum: ['ok'], description: '健康状态：ok 表示服务正常。', example: 'ok' },
+        info: { ...indicatorMapSchema, description: '各健康探针的详细信息映射。' },
+        error: { ...indicatorMapSchema, description: '各健康探针的错误信息映射。' },
+        details: { ...indicatorMapSchema, description: '各健康探针的附加详情映射。' },
       },
       required: ['status', 'info', 'error', 'details'],
     })
     expect(document.components?.schemas?.HealthFailureResponseDto).toEqual({
       type: 'object',
       properties: {
-        status: { type: 'string', enum: ['error'] },
-        info: indicatorMapSchema,
-        error: indicatorMapSchema,
-        details: indicatorMapSchema,
+        status: { type: 'string', enum: ['error'], description: '健康状态：error 表示服务异常。', example: 'error' },
+        info: { ...indicatorMapSchema, description: '各健康探针的详细信息映射。' },
+        error: { ...indicatorMapSchema, description: '各健康探针的错误信息映射。' },
+        details: { ...indicatorMapSchema, description: '各健康探针的附加详情映射。' },
       },
       required: ['status', 'info', 'error', 'details'],
     })

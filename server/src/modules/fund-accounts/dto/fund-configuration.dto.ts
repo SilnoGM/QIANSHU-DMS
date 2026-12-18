@@ -57,25 +57,27 @@ function transformBooleanQueryValue(value: unknown): unknown {
 }
 
 export class FundPostingTypeIdParamDto {
-  @ApiProperty({ type: 'string', format: 'uuid' })
+  @ApiProperty({ type: 'string', format: 'uuid', description: '入账类型标识。', example: '00000000-0000-4000-8000-000000000001' })
   @IsUUID(undefined, { message: 'postingTypeId 必须是有效的 UUID' })
   postingTypeId!: string
 }
 
 export class FundBusinessSourceIdParamDto {
-  @ApiProperty({ type: 'string', format: 'uuid' })
+  @ApiProperty({ type: 'string', format: 'uuid', description: '业务来源标识。', example: '00000000-0000-4000-8000-000000000001' })
   @IsUUID(undefined, { message: 'businessSourceId 必须是有效的 UUID' })
   businessSourceId!: string
 }
 
 abstract class FundConfigurationPaginationQueryDto {
-  @ApiPropertyOptional({ type: 'integer', minimum: 1, default: 1 })
+  @ApiPropertyOptional({ type: 'integer', minimum: 1, default: 1, description: '页码，从 1 开始。', example: 1 })
   @Type(() => Number)
   @IsInt({ message: 'page 必须是整数' })
   @Min(1, { message: 'page 不能小于 1' })
   page = 1
 
   @ApiPropertyOptional({
+    description: '每页返回条数。',
+    example: 20,
     type: 'integer',
     minimum: 1,
     maximum: 100,
@@ -87,7 +89,7 @@ abstract class FundConfigurationPaginationQueryDto {
   @Max(100, { message: 'pageSize 不能超过 100' })
   pageSize = 20
 
-  @ApiPropertyOptional({ type: 'string', minLength: 1, maxLength: 128 })
+  @ApiPropertyOptional({ type: 'string', minLength: 1, maxLength: 128, description: '搜索关键词。', example: '示例文本' })
   @ValidateIf((_object: FundConfigurationPaginationQueryDto, value: unknown) =>
     value !== undefined,
   )
@@ -101,7 +103,7 @@ abstract class FundConfigurationPaginationQueryDto {
 
 export class FundPostingTypeListQueryDto
   extends FundConfigurationPaginationQueryDto {
-  @ApiPropertyOptional({ type: 'string', enum: FUND_BUSINESS_CATEGORIES })
+  @ApiPropertyOptional({ type: 'string', enum: FUND_BUSINESS_CATEGORIES, description: '业务分类。可选值：REVENUE=收入；COST=费用；NEUTRAL=NEUTRAL；ADJUSTMENT=调整。', example: 'REVENUE' })
   @ValidateIf((_object: FundPostingTypeListQueryDto, value: unknown) =>
     value !== undefined,
   )
@@ -110,7 +112,7 @@ export class FundPostingTypeListQueryDto
   })
   businessCategory?: FundBusinessCategory
 
-  @ApiPropertyOptional({ type: 'boolean' })
+  @ApiPropertyOptional({ type: 'boolean', description: '是否启用。', example: true })
   @Transform(({ value }: { value: unknown }) =>
     transformBooleanQueryValue(value),
   )
@@ -121,6 +123,8 @@ export class FundPostingTypeListQueryDto
   enabled?: boolean
 
   @ApiPropertyOptional({
+    description: '排序人。可选值：sortOrder=sortOrder；code=编码；name=名称；updatedAt=updatedAt。',
+    example: 'sortOrder',
     type: 'string',
     enum: FUND_POSTING_TYPE_SORT_FIELDS,
     default: 'updatedAt',
@@ -128,14 +132,14 @@ export class FundPostingTypeListQueryDto
   @IsIn(FUND_POSTING_TYPE_SORT_FIELDS, { message: 'sortBy 不在白名单内' })
   sortBy: FundPostingTypeSortField = 'updatedAt'
 
-  @ApiPropertyOptional({ type: 'string', enum: ['asc', 'desc'], default: 'desc' })
+  @ApiPropertyOptional({ type: 'string', enum: ['asc', 'desc'], default: 'desc', description: '排序值，用于接口约定的展示顺序。可选值：asc=asc；desc=desc。', example: 'asc' })
   @IsIn(['asc', 'desc'], { message: 'sortOrder 只允许 asc 或 desc' })
   sortOrder: FundConfigurationSortOrder = 'desc'
 }
 
 export class FundBusinessSourceListQueryDto
   extends FundConfigurationPaginationQueryDto {
-  @ApiPropertyOptional({ type: 'boolean' })
+  @ApiPropertyOptional({ type: 'boolean', description: '是否启用。', example: true })
   @Transform(({ value }: { value: unknown }) =>
     transformBooleanQueryValue(value),
   )
@@ -146,6 +150,8 @@ export class FundBusinessSourceListQueryDto
   enabled?: boolean
 
   @ApiPropertyOptional({
+    description: '排序人。可选值：sortOrder=sortOrder；code=编码；name=名称；updatedAt=updatedAt。',
+    example: 'sortOrder',
     type: 'string',
     enum: FUND_BUSINESS_SOURCE_SORT_FIELDS,
     default: 'updatedAt',
@@ -153,35 +159,35 @@ export class FundBusinessSourceListQueryDto
   @IsIn(FUND_BUSINESS_SOURCE_SORT_FIELDS, { message: 'sortBy 不在白名单内' })
   sortBy: FundBusinessSourceSortField = 'updatedAt'
 
-  @ApiPropertyOptional({ type: 'string', enum: ['asc', 'desc'], default: 'desc' })
+  @ApiPropertyOptional({ type: 'string', enum: ['asc', 'desc'], default: 'desc', description: '排序值，用于接口约定的展示顺序。可选值：asc=asc；desc=desc。', example: 'asc' })
   @IsIn(['asc', 'desc'], { message: 'sortOrder 只允许 asc 或 desc' })
   sortOrder: FundConfigurationSortOrder = 'desc'
 }
 
 export class FundPostingRuleLegRequestDto {
-  @ApiProperty({ type: 'integer', minimum: 1, maximum: 8 })
+  @ApiProperty({ type: 'integer', minimum: 1, maximum: 8, description: '位置。', example: 1 })
   @IsInt({ message: 'position 必须是整数' })
   @Min(1, { message: 'position 不能小于 1' })
   @Max(8, { message: 'position 不能超过 8' })
   position!: number
 
-  @ApiProperty({ type: 'string', enum: FUND_ACCOUNT_TARGETS })
+  @ApiProperty({ type: 'string', enum: FUND_ACCOUNT_TARGETS, description: '账户目标。可选值：USER=用户；COMPANY=公司。', example: 'USER' })
   @IsIn(FUND_ACCOUNT_TARGETS, { message: 'accountTarget 不在白名单内' })
   accountTarget!: FundAccountTarget
 
-  @ApiProperty({ type: 'string', enum: FUND_DIRECTION_POLICIES })
+  @ApiProperty({ type: 'string', enum: FUND_DIRECTION_POLICIES, description: '方向策略。可选值：CREDIT=CREDIT；DEBIT=DEBIT；FOLLOW_AMOUNT_SIGN=金额符号。', example: 'CREDIT' })
   @IsIn(FUND_DIRECTION_POLICIES, {
     message: 'directionPolicy 不在白名单内',
   })
   directionPolicy!: FundDirectionPolicy
 
-  @ApiProperty({ type: 'string', enum: FUND_AMOUNT_STRATEGIES })
+  @ApiProperty({ type: 'string', enum: FUND_AMOUNT_STRATEGIES, description: '金额策略。可选值：FULL_AMOUNT=完整金额；USER_SHARE=用户分成；COMPANY_REMAINDER=公司。', example: 'FULL_AMOUNT' })
   @IsIn(FUND_AMOUNT_STRATEGIES, {
     message: 'amountStrategy 不在白名单内',
   })
   amountStrategy!: FundAmountStrategy
 
-  @ApiPropertyOptional({ type: 'string', enum: FUND_ADJUSTMENT_MODES })
+  @ApiPropertyOptional({ type: 'string', enum: FUND_ADJUSTMENT_MODES, description: '调整模式。可选值：USER_ONLY=用户仅；USER_AND_COMPANY_BY_SHARE=用户公司人分成。', example: 'USER_ONLY' })
   @IsOptional()
   @IsIn(FUND_ADJUSTMENT_MODES, {
     message: 'adjustmentMode 不在白名单内',
@@ -190,7 +196,7 @@ export class FundPostingRuleLegRequestDto {
 }
 
 abstract class FundPostingTypeProfileRequestDto {
-  @ApiProperty({ type: 'string', minLength: 1, maxLength: 128 })
+  @ApiProperty({ type: 'string', minLength: 1, maxLength: 128, description: '名称。', example: '示例名称' })
   @IsString({ message: 'name 必须是字符串' })
   @IsUnicodeCodePointLength(1, 128, {
     message: 'name 长度必须为 1 到 128 个字符',
@@ -199,6 +205,8 @@ abstract class FundPostingTypeProfileRequestDto {
   name!: string
 
   @ApiPropertyOptional({
+    description: '业务说明。',
+    example: '示例描述',
     type: 'string',
     maxLength: 500,
     nullable: true,
@@ -215,12 +223,14 @@ abstract class FundPostingTypeProfileRequestDto {
 
 export class CreateFundPostingTypeRequestDto
   extends FundPostingTypeProfileRequestDto {
-  @ApiProperty({ type: 'string', pattern: CODE_PATTERN.source })
+  @ApiProperty({ type: 'string', pattern: CODE_PATTERN.source, description: '业务编码。', example: 'EXAMPLE_CODE' })
   @IsString({ message: 'code 必须是字符串' })
   @Matches(CODE_PATTERN, { message: 'code 格式无效' })
   code!: string
 
   @ApiProperty({
+    description: '业务分类。可选值：REVENUE=收入；COST=费用；NEUTRAL=NEUTRAL。',
+    example: 'REVENUE',
     type: 'string',
     enum: FUND_BUSINESS_CATEGORIES.filter(value => value !== 'ADJUSTMENT'),
   })
@@ -229,17 +239,17 @@ export class CreateFundPostingTypeRequestDto
   })
   businessCategory!: Exclude<FundBusinessCategory, 'ADJUSTMENT'>
 
-  @ApiProperty({ type: 'boolean' })
+  @ApiProperty({ type: 'boolean', description: '需要用户。', example: true })
   @IsBoolean({ message: 'requiresUser 必须是布尔值' })
   requiresUser!: boolean
 
-  @ApiProperty({ type: 'string', enum: FUND_AMOUNT_SIGN_POLICIES })
+  @ApiProperty({ type: 'string', enum: FUND_AMOUNT_SIGN_POLICIES, description: '金额符号策略。可选值：POSITIVE_ONLY=仅；NON_ZERO_SIGNED=非已签收。', example: 'POSITIVE_ONLY' })
   @IsIn(FUND_AMOUNT_SIGN_POLICIES, {
     message: 'amountSignPolicy 不在白名单内',
   })
   amountSignPolicy!: FundAmountSignPolicy
 
-  @ApiProperty({ type: () => [FundPostingRuleLegRequestDto] })
+  @ApiProperty({ type: () => [FundPostingRuleLegRequestDto], description: '段。' })
   @IsArray({ message: 'legs 必须是数组' })
   @ArrayMinSize(1, { message: 'legs 至少包含一项' })
   @ArrayMaxSize(8, { message: 'legs 不能超过八项' })
@@ -250,7 +260,7 @@ export class CreateFundPostingTypeRequestDto
 
 export class UpdateFundPostingTypeRequestDto
   extends FundPostingTypeProfileRequestDto {
-  @ApiProperty({ type: 'integer', minimum: 1, maximum: MAX_INT32 })
+  @ApiProperty({ type: 'integer', minimum: 1, maximum: MAX_INT32, description: '客户端读取到的版本号，用于乐观锁校验。', example: 1 })
   @IsInt({ message: 'expectedVersion 必须是整数' })
   @Min(1, { message: 'expectedVersion 不能小于 1' })
   @Max(MAX_INT32, { message: 'expectedVersion 超出范围' })
@@ -258,13 +268,13 @@ export class UpdateFundPostingTypeRequestDto
 }
 
 export class ReplaceFundDraftRuleRequestDto {
-  @ApiProperty({ type: 'integer', minimum: 1, maximum: MAX_INT32 })
+  @ApiProperty({ type: 'integer', minimum: 1, maximum: MAX_INT32, description: '客户端读取到的版本号，用于乐观锁校验。', example: 1 })
   @IsInt({ message: 'expectedVersion 必须是整数' })
   @Min(1, { message: 'expectedVersion 不能小于 1' })
   @Max(MAX_INT32, { message: 'expectedVersion 超出范围' })
   expectedVersion!: number
 
-  @ApiProperty({ type: () => [FundPostingRuleLegRequestDto] })
+  @ApiProperty({ type: () => [FundPostingRuleLegRequestDto], description: '段。' })
   @IsArray({ message: 'legs 必须是数组' })
   @ArrayMinSize(1, { message: 'legs 至少包含一项' })
   @ArrayMaxSize(8, { message: 'legs 不能超过八项' })
@@ -274,11 +284,11 @@ export class ReplaceFundDraftRuleRequestDto {
 }
 
 export class PublishFundPostingRuleRequestDto {
-  @ApiProperty({ type: 'string', format: 'uuid' })
+  @ApiProperty({ type: 'string', format: 'uuid', description: '草稿规则版本标识。', example: '00000000-0000-4000-8000-000000000001' })
   @IsUUID(undefined, { message: 'draftRuleVersionId 必须是有效的 UUID' })
   draftRuleVersionId!: string
 
-  @ApiProperty({ type: 'integer', minimum: 1, maximum: MAX_INT32 })
+  @ApiProperty({ type: 'integer', minimum: 1, maximum: MAX_INT32, description: '客户端读取到的版本号，用于乐观锁校验。', example: 1 })
   @IsInt({ message: 'expectedVersion 必须是整数' })
   @Min(1, { message: 'expectedVersion 不能小于 1' })
   @Max(MAX_INT32, { message: 'expectedVersion 超出范围' })
@@ -286,7 +296,7 @@ export class PublishFundPostingRuleRequestDto {
 }
 
 export class ChangeFundConfigurationStatusRequestDto {
-  @ApiProperty({ type: 'integer', minimum: 1, maximum: MAX_INT32 })
+  @ApiProperty({ type: 'integer', minimum: 1, maximum: MAX_INT32, description: '客户端读取到的版本号，用于乐观锁校验。', example: 1 })
   @IsInt({ message: 'expectedVersion 必须是整数' })
   @Min(1, { message: 'expectedVersion 不能小于 1' })
   @Max(MAX_INT32, { message: 'expectedVersion 超出范围' })
@@ -294,7 +304,7 @@ export class ChangeFundConfigurationStatusRequestDto {
 }
 
 abstract class FundBusinessSourceProfileRequestDto {
-  @ApiProperty({ type: 'string', minLength: 1, maxLength: 128 })
+  @ApiProperty({ type: 'string', minLength: 1, maxLength: 128, description: '名称。', example: '示例名称' })
   @IsString({ message: 'name 必须是字符串' })
   @IsUnicodeCodePointLength(1, 128, {
     message: 'name 长度必须为 1 到 128 个字符',
@@ -302,7 +312,7 @@ abstract class FundBusinessSourceProfileRequestDto {
   @Matches(/\S/u, { message: 'name 不能为空白文本' })
   name!: string
 
-  @ApiPropertyOptional({ type: 'string', maxLength: 500, nullable: true })
+  @ApiPropertyOptional({ type: 'string', maxLength: 500, nullable: true, description: '业务说明。', example: '示例描述' })
   @ValidateIf((_object: FundBusinessSourceProfileRequestDto, value: unknown) =>
     value !== undefined && value !== null,
   )
@@ -313,6 +323,8 @@ abstract class FundBusinessSourceProfileRequestDto {
   description?: string | null
 
   @ApiProperty({
+    description: '允许入账类型标识列表。',
+    example: ["00000000-0000-4000-8000-000000000001"],
     type: 'array',
     items: { type: 'string', format: 'uuid' },
     uniqueItems: true,
@@ -328,19 +340,19 @@ abstract class FundBusinessSourceProfileRequestDto {
 
 export class CreateFundBusinessSourceRequestDto
   extends FundBusinessSourceProfileRequestDto {
-  @ApiProperty({ type: 'string', pattern: CODE_PATTERN.source })
+  @ApiProperty({ type: 'string', pattern: CODE_PATTERN.source, description: '业务编码。', example: 'EXAMPLE_CODE' })
   @IsString({ message: 'code 必须是字符串' })
   @Matches(CODE_PATTERN, { message: 'code 格式无效' })
   code!: string
 
-  @ApiProperty({ type: 'boolean' })
+  @ApiProperty({ type: 'boolean', description: '是否启用。', example: true })
   @IsBoolean({ message: 'enabled 必须是布尔值' })
   enabled!: boolean
 }
 
 export class UpdateFundBusinessSourceRequestDto
   extends FundBusinessSourceProfileRequestDto {
-  @ApiProperty({ type: 'integer', minimum: 1, maximum: MAX_INT32 })
+  @ApiProperty({ type: 'integer', minimum: 1, maximum: MAX_INT32, description: '客户端读取到的版本号，用于乐观锁校验。', example: 1 })
   @IsInt({ message: 'expectedVersion 必须是整数' })
   @Min(1, { message: 'expectedVersion 不能小于 1' })
   @Max(MAX_INT32, { message: 'expectedVersion 超出范围' })
@@ -348,84 +360,84 @@ export class UpdateFundBusinessSourceRequestDto
 }
 
 export class FundPostingRuleLegDto {
-  @ApiProperty({ type: 'string', format: 'uuid' }) id!: string
-  @ApiProperty({ type: 'integer', minimum: 1 }) position!: number
-  @ApiProperty({ type: 'string', enum: FUND_ACCOUNT_TARGETS }) accountTarget!: FundAccountTarget
-  @ApiProperty({ type: 'string', enum: FUND_DIRECTION_POLICIES }) directionPolicy!: FundDirectionPolicy
-  @ApiProperty({ type: 'string', enum: FUND_AMOUNT_STRATEGIES }) amountStrategy!: FundAmountStrategy
-  @ApiProperty({ type: 'string', enum: FUND_ADJUSTMENT_MODES, nullable: true }) adjustmentMode!: FundAdjustmentMode | null
+  @ApiProperty({ type: 'string', format: 'uuid', description: '记录唯一标识（UUID）。', example: '00000000-0000-4000-8000-000000000001' }) id!: string
+  @ApiProperty({ type: 'integer', minimum: 1, description: '位置。', example: 1 }) position!: number
+  @ApiProperty({ type: 'string', enum: FUND_ACCOUNT_TARGETS, description: '账户目标。可选值：USER=用户；COMPANY=公司。', example: 'USER' }) accountTarget!: FundAccountTarget
+  @ApiProperty({ type: 'string', enum: FUND_DIRECTION_POLICIES, description: '方向策略。可选值：CREDIT=CREDIT；DEBIT=DEBIT；FOLLOW_AMOUNT_SIGN=金额符号。', example: 'CREDIT' }) directionPolicy!: FundDirectionPolicy
+  @ApiProperty({ type: 'string', enum: FUND_AMOUNT_STRATEGIES, description: '金额策略。可选值：FULL_AMOUNT=完整金额；USER_SHARE=用户分成；COMPANY_REMAINDER=公司。', example: 'FULL_AMOUNT' }) amountStrategy!: FundAmountStrategy
+  @ApiProperty({ type: 'string', enum: FUND_ADJUSTMENT_MODES, nullable: true, description: '调整模式。可选值：USER_ONLY=用户仅；USER_AND_COMPANY_BY_SHARE=用户公司人分成。', example: 'USER_ONLY' }) adjustmentMode!: FundAdjustmentMode | null
 }
 
 export class FundPostingRuleVersionDto {
-  @ApiProperty({ type: 'string', format: 'uuid' }) id!: string
-  @ApiProperty({ type: 'integer', minimum: 1 }) revision!: number
-  @ApiProperty({ type: 'string', enum: ['DRAFT', 'ACTIVE', 'RETIRED'] }) status!: FundPostingRuleStatus
-  @ApiProperty({ type: 'string', format: 'uuid', nullable: true }) createdByUserId!: string | null
-  @ApiProperty({ type: 'string', format: 'uuid', nullable: true }) publishedByUserId!: string | null
-  @ApiProperty({ type: 'string', format: 'date-time' }) createdAt!: string
-  @ApiProperty({ type: 'string', format: 'date-time', nullable: true }) publishedAt!: string | null
-  @ApiProperty({ type: () => [FundPostingRuleLegDto] }) legs!: readonly FundPostingRuleLegDto[]
+  @ApiProperty({ type: 'string', format: 'uuid', description: '记录唯一标识（UUID）。', example: '00000000-0000-4000-8000-000000000001' }) id!: string
+  @ApiProperty({ type: 'integer', minimum: 1, description: '修订。', example: 1 }) revision!: number
+  @ApiProperty({ type: 'string', enum: ['DRAFT', 'ACTIVE', 'RETIRED'], description: '当前状态。可选值：DRAFT=草稿；ACTIVE=生效；RETIRED=RETIRED。', example: 'DRAFT' }) status!: FundPostingRuleStatus
+  @ApiProperty({ type: 'string', format: 'uuid', nullable: true, description: '创建人用户标识。', example: '00000000-0000-4000-8000-000000000001' }) createdByUserId!: string | null
+  @ApiProperty({ type: 'string', format: 'uuid', nullable: true, description: '已发布人用户标识。', example: '00000000-0000-4000-8000-000000000001' }) publishedByUserId!: string | null
+  @ApiProperty({ type: 'string', format: 'date-time', description: '创建时间，ISO 8601 格式。', example: '2026-12-01T08:00:00.000Z' }) createdAt!: string
+  @ApiProperty({ type: 'string', format: 'date-time', nullable: true, description: '已发布时间。', example: '2026-12-01T08:00:00.000Z' }) publishedAt!: string | null
+  @ApiProperty({ type: () => [FundPostingRuleLegDto], description: '段。' }) legs!: readonly FundPostingRuleLegDto[]
 }
 
 export class FundPostingTypeDto {
-  @ApiProperty({ type: 'string', format: 'uuid' }) id!: string
-  @ApiProperty({ type: 'string' }) code!: string
-  @ApiProperty({ type: 'string' }) name!: string
-  @ApiProperty({ type: 'string', nullable: true }) description!: string | null
-  @ApiProperty({ type: 'string', enum: FUND_BUSINESS_CATEGORIES }) businessCategory!: FundBusinessCategory
-  @ApiProperty({ type: 'boolean' }) requiresUser!: boolean
-  @ApiProperty({ type: 'string', enum: FUND_AMOUNT_SIGN_POLICIES }) amountSignPolicy!: FundAmountSignPolicy
-  @ApiProperty({ type: 'string', enum: FUND_RULE_INPUT_MODES }) inputMode!: FundRuleInputMode
-  @ApiProperty({ type: 'boolean' }) enabled!: boolean
-  @ApiProperty({ type: 'string', format: 'uuid', nullable: true }) currentRuleVersionId!: string | null
-  @ApiProperty({ type: 'integer', minimum: 1 }) version!: number
-  @ApiProperty({ type: () => FundPostingRuleVersionDto, nullable: true }) activeRule!: FundPostingRuleVersionDto | null
-  @ApiProperty({ type: () => FundPostingRuleVersionDto, nullable: true }) draftRule!: FundPostingRuleVersionDto | null
-  @ApiProperty({ type: 'string', format: 'date-time' }) createdAt!: string
-  @ApiProperty({ type: 'string', format: 'date-time' }) updatedAt!: string
+  @ApiProperty({ type: 'string', format: 'uuid', description: '记录唯一标识（UUID）。', example: '00000000-0000-4000-8000-000000000001' }) id!: string
+  @ApiProperty({ type: 'string', description: '业务编码。', example: 'EXAMPLE' }) code!: string
+  @ApiProperty({ type: 'string', description: '名称。', example: '示例名称' }) name!: string
+  @ApiProperty({ type: 'string', nullable: true, description: '业务说明。', example: '示例描述' }) description!: string | null
+  @ApiProperty({ type: 'string', enum: FUND_BUSINESS_CATEGORIES, description: '业务分类。可选值：REVENUE=收入；COST=费用；NEUTRAL=NEUTRAL；ADJUSTMENT=调整。', example: 'REVENUE' }) businessCategory!: FundBusinessCategory
+  @ApiProperty({ type: 'boolean', description: '需要用户。', example: true }) requiresUser!: boolean
+  @ApiProperty({ type: 'string', enum: FUND_AMOUNT_SIGN_POLICIES, description: '金额符号策略。可选值：POSITIVE_ONLY=仅；NON_ZERO_SIGNED=非已签收。', example: 'POSITIVE_ONLY' }) amountSignPolicy!: FundAmountSignPolicy
+  @ApiProperty({ type: 'string', enum: FUND_RULE_INPUT_MODES, description: '输入模式。可选值：STANDARD=标准；ADMIN_ADJUSTMENT=调整。', example: 'STANDARD' }) inputMode!: FundRuleInputMode
+  @ApiProperty({ type: 'boolean', description: '是否启用。', example: true }) enabled!: boolean
+  @ApiProperty({ type: 'string', format: 'uuid', nullable: true, description: '当前规则版本标识。', example: '00000000-0000-4000-8000-000000000001' }) currentRuleVersionId!: string | null
+  @ApiProperty({ type: 'integer', minimum: 1, description: '乐观锁版本号；写操作按接口要求回传。', example: 1 }) version!: number
+  @ApiProperty({ type: () => FundPostingRuleVersionDto, nullable: true, description: '生效规则。' }) activeRule!: FundPostingRuleVersionDto | null
+  @ApiProperty({ type: () => FundPostingRuleVersionDto, nullable: true, description: '草稿规则。' }) draftRule!: FundPostingRuleVersionDto | null
+  @ApiProperty({ type: 'string', format: 'date-time', description: '创建时间，ISO 8601 格式。', example: '2026-12-01T08:00:00.000Z' }) createdAt!: string
+  @ApiProperty({ type: 'string', format: 'date-time', description: '更新时间，ISO 8601 格式。', example: '2026-12-01T08:00:00.000Z' }) updatedAt!: string
 }
 
 export class FundPostingTypePageDto {
-  @ApiProperty({ type: () => [FundPostingTypeDto] }) items!: readonly FundPostingTypeDto[]
-  @ApiProperty({ type: 'integer', minimum: 1 }) page!: number
-  @ApiProperty({ type: 'integer', minimum: 1, maximum: 100 }) pageSize!: number
-  @ApiProperty({ type: 'integer', minimum: 0 }) total!: number
+  @ApiProperty({ type: () => [FundPostingTypeDto], description: '当前页数据列表。' }) items!: readonly FundPostingTypeDto[]
+  @ApiProperty({ type: 'integer', minimum: 1, description: '页码，从 1 开始。', example: 1 }) page!: number
+  @ApiProperty({ type: 'integer', minimum: 1, maximum: 100, description: '每页返回条数。', example: 1 }) pageSize!: number
+  @ApiProperty({ type: 'integer', minimum: 0, description: '符合条件的总记录数。', example: 1 }) total!: number
 }
 
 export class FundPostingTypeMutationResultDto {
-  @ApiProperty({ type: 'boolean' }) changed!: boolean
+  @ApiProperty({ type: 'boolean', description: '已变更。', example: true }) changed!: boolean
   @ApiProperty({ type: () => FundPostingTypeDto }) postingType!: FundPostingTypeDto
 }
 
 export class FundBusinessSourceAllowedPostingTypeDto {
-  @ApiProperty({ type: 'string', format: 'uuid' }) id!: string
-  @ApiProperty({ type: 'string' }) code!: string
-  @ApiProperty({ type: 'string' }) name!: string
-  @ApiProperty({ type: 'string', enum: FUND_BUSINESS_CATEGORIES }) businessCategory!: FundBusinessCategory
-  @ApiProperty({ type: 'boolean' }) enabled!: boolean
-  @ApiProperty({ type: 'string', format: 'date-time' }) allowedAt!: string
+  @ApiProperty({ type: 'string', format: 'uuid', description: '记录唯一标识（UUID）。', example: '00000000-0000-4000-8000-000000000001' }) id!: string
+  @ApiProperty({ type: 'string', description: '业务编码。', example: 'EXAMPLE' }) code!: string
+  @ApiProperty({ type: 'string', description: '名称。', example: '示例名称' }) name!: string
+  @ApiProperty({ type: 'string', enum: FUND_BUSINESS_CATEGORIES, description: '业务分类。可选值：REVENUE=收入；COST=费用；NEUTRAL=NEUTRAL；ADJUSTMENT=调整。', example: 'REVENUE' }) businessCategory!: FundBusinessCategory
+  @ApiProperty({ type: 'boolean', description: '是否启用。', example: true }) enabled!: boolean
+  @ApiProperty({ type: 'string', format: 'date-time', description: '允许时间。', example: '2026-12-01T08:00:00.000Z' }) allowedAt!: string
 }
 
 export class FundBusinessSourceDto {
-  @ApiProperty({ type: 'string', format: 'uuid' }) id!: string
-  @ApiProperty({ type: 'string' }) code!: string
-  @ApiProperty({ type: 'string' }) name!: string
-  @ApiProperty({ type: 'string', nullable: true }) description!: string | null
-  @ApiProperty({ type: 'boolean' }) enabled!: boolean
-  @ApiProperty({ type: 'integer', minimum: 1 }) version!: number
-  @ApiProperty({ type: () => [FundBusinessSourceAllowedPostingTypeDto] }) allowedPostingTypes!: readonly FundBusinessSourceAllowedPostingTypeDto[]
-  @ApiProperty({ type: 'string', format: 'date-time' }) createdAt!: string
-  @ApiProperty({ type: 'string', format: 'date-time' }) updatedAt!: string
+  @ApiProperty({ type: 'string', format: 'uuid', description: '记录唯一标识（UUID）。', example: '00000000-0000-4000-8000-000000000001' }) id!: string
+  @ApiProperty({ type: 'string', description: '业务编码。', example: 'EXAMPLE' }) code!: string
+  @ApiProperty({ type: 'string', description: '名称。', example: '示例名称' }) name!: string
+  @ApiProperty({ type: 'string', nullable: true, description: '业务说明。', example: '示例描述' }) description!: string | null
+  @ApiProperty({ type: 'boolean', description: '是否启用。', example: true }) enabled!: boolean
+  @ApiProperty({ type: 'integer', minimum: 1, description: '乐观锁版本号；写操作按接口要求回传。', example: 1 }) version!: number
+  @ApiProperty({ type: () => [FundBusinessSourceAllowedPostingTypeDto], description: '允许入账类型列表。' }) allowedPostingTypes!: readonly FundBusinessSourceAllowedPostingTypeDto[]
+  @ApiProperty({ type: 'string', format: 'date-time', description: '创建时间，ISO 8601 格式。', example: '2026-12-01T08:00:00.000Z' }) createdAt!: string
+  @ApiProperty({ type: 'string', format: 'date-time', description: '更新时间，ISO 8601 格式。', example: '2026-12-01T08:00:00.000Z' }) updatedAt!: string
 }
 
 export class FundBusinessSourcePageDto {
-  @ApiProperty({ type: () => [FundBusinessSourceDto] }) items!: readonly FundBusinessSourceDto[]
-  @ApiProperty({ type: 'integer', minimum: 1 }) page!: number
-  @ApiProperty({ type: 'integer', minimum: 1, maximum: 100 }) pageSize!: number
-  @ApiProperty({ type: 'integer', minimum: 0 }) total!: number
+  @ApiProperty({ type: () => [FundBusinessSourceDto], description: '当前页数据列表。' }) items!: readonly FundBusinessSourceDto[]
+  @ApiProperty({ type: 'integer', minimum: 1, description: '页码，从 1 开始。', example: 1 }) page!: number
+  @ApiProperty({ type: 'integer', minimum: 1, maximum: 100, description: '每页返回条数。', example: 1 }) pageSize!: number
+  @ApiProperty({ type: 'integer', minimum: 0, description: '符合条件的总记录数。', example: 1 }) total!: number
 }
 
 export class FundBusinessSourceMutationResultDto {
-  @ApiProperty({ type: 'boolean' }) changed!: boolean
+  @ApiProperty({ type: 'boolean', description: '已变更。', example: true }) changed!: boolean
   @ApiProperty({ type: () => FundBusinessSourceDto }) businessSource!: FundBusinessSourceDto
 }

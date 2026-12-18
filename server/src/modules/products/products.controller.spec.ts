@@ -341,6 +341,7 @@ describe('ProductsController OpenAPI contract', () => {
       name: 'keyword',
       required: false,
       schema: {
+        example: '示例文本',
         maxLength: 128,
         minLength: 1,
         type: 'string',
@@ -355,6 +356,7 @@ describe('ProductsController OpenAPI contract', () => {
       required: false,
       schema: {
         enum: ['ACTIVE', 'INACTIVE'],
+        example: 'ACTIVE',
         type: 'string',
       },
     })
@@ -390,18 +392,21 @@ describe('ProductsController OpenAPI contract', () => {
       {
         in: 'header',
         name: 'Idempotency-Key',
+        description: '幂等请求标识（UUID）；相同重试复用同一值。',
         required: true,
         schema: {
           format: 'uuid',
           pattern: '^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$',
+          example: '00000000-0000-4000-8000-000000000001',
           type: 'string',
         },
       },
       {
         in: 'header',
         name: 'X-Qianshu-CSRF',
+        description: 'CSRF 防护标记，固定为 1。',
         required: true,
-        schema: { type: 'string', enum: ['1'] },
+        schema: { type: 'string', enum: ['1'], example: '1' },
       },
     ]))
     expect(createOperation?.['x-qianshu-contract']).toEqual({
@@ -442,7 +447,7 @@ describe('ProductsController OpenAPI contract', () => {
     expect(createOperation?.requestBody).toBeDefined()
     expect(createOperation?.responses?.[String(HttpStatus.CREATED)])
       .toBeDefined()
-    expect(createOperation?.requestBody).toEqual({
+    expect(createOperation?.requestBody).toMatchObject({
       required: true,
       content: {
         'application/json': {
@@ -525,7 +530,7 @@ describe('ProductsController OpenAPI contract', () => {
         { status: 422, codes: ['VALIDATION_FAILED'] },
       ],
     })
-    expect(batchOperation?.requestBody).toEqual({
+    expect(batchOperation?.requestBody).toMatchObject({
       required: true,
       content: {
         'application/json': {
@@ -578,8 +583,13 @@ describe('ProductsController OpenAPI contract', () => {
     expect(detailOperation?.parameters).toContainEqual({
       in: 'path',
       name: 'productId',
+      description: '产品唯一标识（UUID）。',
       required: true,
-      schema: { type: 'string', format: 'uuid' },
+      schema: {
+        type: 'string',
+        format: 'uuid',
+        example: '00000000-0000-4000-8000-000000000001',
+      },
     })
     expect(Reflect.get(
       detailOperation ?? {},
@@ -643,7 +653,7 @@ describe('ProductsController OpenAPI contract', () => {
         },
       ],
     })
-    expect(updateOperation?.requestBody).toEqual({
+    expect(updateOperation?.requestBody).toMatchObject({
       required: true,
       content: {
         'application/json': {
@@ -702,7 +712,7 @@ describe('ProductsController OpenAPI contract', () => {
         },
       ],
     })
-    expect(statusOperation?.requestBody).toEqual({
+    expect(statusOperation?.requestBody).toMatchObject({
       required: true,
       content: {
         'application/json': {

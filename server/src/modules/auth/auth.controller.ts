@@ -96,6 +96,8 @@ export class AuthController {
   @HttpCode(HttpStatus.OK)
   @ApiContractResponse({ status: HttpStatus.OK, type: AuthContextDto })
   @ApiApplicationContract({
+    summary: '登录',
+    description: '校验登录凭证并建立会话。',
     operationId: 'auth_login',
     session: 'none',
     csrf: true,
@@ -142,6 +144,8 @@ export class AuthController {
   @AllowPasswordChangeRequired()
   @ApiContractResponse({ status: HttpStatus.OK, type: AuthContextDto })
   @ApiApplicationContract({
+    summary: '查询当前登录用户',
+    description: '返回当前会话对应的用户、权限与角色信息。',
     operationId: 'auth_me',
     session: 'required',
     privateNoStore: true,
@@ -158,6 +162,8 @@ export class AuthController {
   @HttpCode(HttpStatus.OK)
   @ApiContractResponse({ status: HttpStatus.OK, type: AuthContextDto })
   @ApiApplicationContract({
+    summary: '修改当前用户密码',
+    description: '校验原密码与新密码策略，成功后更新凭证并要求重新登录。',
     operationId: 'auth_password_change',
     session: 'required',
     csrf: true,
@@ -207,6 +213,8 @@ export class AuthController {
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiContractResponse({ status: HttpStatus.NO_CONTENT })
   @ApiApplicationContract({
+    summary: '退出登录',
+    description: '注销当前会话并清理登录状态。',
     operationId: 'auth_logout',
     session: 'optional',
     csrf: true,
@@ -234,6 +242,8 @@ export class AuthController {
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiContractResponse({ status: HttpStatus.NO_CONTENT })
   @ApiApplicationContract({
+    summary: '退出登录',
+    description: '注销当前会话并清理登录状态。',
     operationId: 'auth_logout_all',
     session: 'required',
     csrf: true,

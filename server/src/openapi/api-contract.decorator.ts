@@ -205,7 +205,13 @@ export function ApiApplicationContract(
   }
 
   const decorators: MethodDecorator[] = [
-    ApiOperation({ operationId: options.operationId }),
+    // summary 和 description 属于标准 OpenAPI Operation 字段，不能写入 x-qianshu-contract，
+    // 否则会扩大机器契约扩展并触发既有 metadata 白名单校验失败。
+    ApiOperation({
+      operationId: options.operationId,
+      summary: options.summary,
+      description: options.description,
+    }),
     ApiContract(metadata),
   ]
 
@@ -215,8 +221,9 @@ export function ApiApplicationContract(
     decorators.push(
       ApiHeader({
         name: CSRF_HEADER_NAME,
+        description: 'CSRF 防护标记，固定为 1。',
         required: true,
-        schema: { type: 'string', enum: ['1'] },
+        schema: { type: 'string', enum: ['1'], example: '1' },
       }),
     )
   }

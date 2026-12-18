@@ -58,6 +58,8 @@ export class FundAccountsController {
   @RequirePermissions('fund-accounts:read')
   @ApiContractResponse({ status: HttpStatus.OK, type: FundAccountPageDto })
   @ApiApplicationContract({
+    summary: '查询资金账户列表',
+    description: '分页查询资金账户，支持接口声明的筛选、分页与排序条件。',
     operationId: 'fund_accounts_list',
     session: 'required',
     authorization: true,
@@ -86,6 +88,8 @@ export class FundAccountsController {
     type: FundSelfAccountResponseDto,
   })
   @ApiApplicationContract({
+    summary: '查询我的资金账户详情',
+    description: '按请求标识查询我的资金账户详情；受登录身份、操作权限与数据范围约束。',
     operationId: 'fund_accounts_get_self',
     session: 'required',
     authorization: true,
@@ -106,6 +110,8 @@ export class FundAccountsController {
   @RequirePermissions('fund-accounts:read')
   @ApiContractResponse({ status: HttpStatus.OK, type: FundAccountOwnerCandidateListDto })
   @ApiApplicationContract({
+    summary: '查询资金账户归属人候选',
+    description: '查询资金账户归属人可选候选对象。',
     operationId: 'fund_accounts_owner_candidates',
     session: 'required',
     authorization: true,
@@ -127,6 +133,8 @@ export class FundAccountsController {
   @HttpCode(HttpStatus.CREATED)
   @ApiContractResponse({ status: HttpStatus.CREATED, type: FundAccountDto })
   @ApiApplicationContract({
+    summary: '创建资金账户',
+    description: '创建资金账户；请求字段按 DTO 校验，成功后返回创建结果。',
     operationId: 'fund_accounts_create',
     session: 'required',
     authorization: true,
@@ -167,6 +175,8 @@ export class FundAccountsController {
     type: FundAccountMutationResultDto,
   })
   @ApiApplicationContract({
+    summary: '更新资金账户分成比例',
+    description: '更新资金账户分成比例；并发写操作按接口要求携带版本号，并返回更新后的数据。',
     operationId: 'fund_accounts_update_share_rate',
     session: 'required',
     authorization: true,
@@ -211,6 +221,8 @@ export class FundAccountsController {
   @ApiFundIdempotencyKey()
   @ApiContractResponse({ status: HttpStatus.OK, type: FundPostingResultDto })
   @ApiApplicationContract({
+    summary: '手动调整资金账户',
+    description: '手动调整资金账户，校验金额或数量边界后写入变更。',
     operationId: 'fund_accounts_manual_adjust',
     session: 'required',
     authorization: true,

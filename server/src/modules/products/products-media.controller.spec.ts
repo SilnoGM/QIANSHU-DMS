@@ -180,7 +180,7 @@ describe('ProductsController media OpenAPI contract', () => {
         file: { description: '必须在 kind 和 expectedVersion part 之后发送' },
       },
     })
-    expect(layout?.requestBody).toEqual({
+    expect(layout?.requestBody).toMatchObject({
       required: true,
       content: {
         'application/json': {
@@ -188,7 +188,7 @@ describe('ProductsController media OpenAPI contract', () => {
         },
       },
     })
-    expect(detach?.requestBody).toEqual({
+    expect(detach?.requestBody).toMatchObject({
       required: true,
       content: {
         'application/json': {
@@ -211,8 +211,9 @@ describe('ProductsController media OpenAPI contract', () => {
       expect(operation?.parameters).toContainEqual({
         in: 'header',
         name: 'X-Qianshu-CSRF',
+        description: 'CSRF 防护标记，固定为 1。',
         required: true,
-        schema: { type: 'string', enum: ['1'] },
+        schema: { type: 'string', enum: ['1'], example: '1' },
       })
       expect(operation?.['x-qianshu-contract']).toMatchObject({
         kind: 'application',
@@ -262,6 +263,7 @@ describe('ProductsController media OpenAPI contract', () => {
       type: 'string',
       enum: ['IMAGE', 'VIDEO'],
       description: '必须在 file part 之前发送',
+      example: 'IMAGE',
     })
   })
 })

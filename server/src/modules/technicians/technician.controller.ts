@@ -14,7 +14,7 @@ import {
   Res,
   StreamableFile,
 } from '@nestjs/common'
-import { ApiBody, ApiConsumes, ApiTags } from '@nestjs/swagger'
+import { ApiOperation, ApiBody, ApiConsumes, ApiTags } from '@nestjs/swagger'
 
 import { getRequestId } from '../../infrastructure/http/request-id.middleware'
 import { ApiApplicationContract } from '../../openapi/api-contract.decorator'
@@ -98,6 +98,8 @@ export class TechnicianController {
   @RequireAuthenticatedSession()
   @ApiContractResponse({ status: HttpStatus.OK, type: TechnicianListDto })
   @ApiApplicationContract({
+    summary: '查询师傅列表',
+    description: '分页查询师傅，支持接口声明的筛选、分页与排序条件。',
     operationId: 'technicians_list',
     session: 'required',
     authorization: false,
@@ -126,13 +128,15 @@ export class TechnicianController {
       required: ['mediaType', 'file'],
       additionalProperties: false,
       properties: {
-        mediaType: { type: 'string', enum: ['IMAGE'] },
-        file: { type: 'string', format: 'binary' },
+        mediaType: { type: 'string', enum: ['IMAGE'], description: '上传媒体类型。', example: 'IMAGE' },
+        file: { type: 'string', format: 'binary', description: '上传文件内容。' },
       },
     },
   })
   @ApiContractResponse({ status: HttpStatus.CREATED, type: TechnicianImageUploadDto })
   @ApiApplicationContract({
+    summary: '上传师傅图片',
+    description: '上传师傅图片文件；服务端校验文件类型与大小后返回媒体资产信息。',
     operationId: 'technicians_upload_image',
     session: 'required',
     authorization: true,
@@ -160,6 +164,8 @@ export class TechnicianController {
   @RequireAuthenticatedSession()
   @ApiContractResponse({ status: HttpStatus.OK, content: IMAGE_CONTENT })
   @ApiApplicationContract({
+    summary: '读取师傅图片内容',
+    description: '读取师傅图片的二进制内容，响应使用实际媒体类型而非 JSON 包装。',
     operationId: 'technicians_image_content',
     session: 'required',
     authorization: false,
@@ -182,8 +188,10 @@ export class TechnicianController {
 
   @Head(':id/image-content')
   @RequireAuthenticatedSession()
-  @ApiContractResponse({ status: HttpStatus.OK, description: 'Technician image headers.' })
+  @ApiContractResponse({ status: HttpStatus.OK, description: '师傅图片响应头信息，不返回响应体。' })
   @ApiApplicationContract({
+    summary: '读取师傅图片响应头',
+    description: '读取师傅图片的响应头信息，不返回响应体。',
     operationId: 'technicians_head_image_content',
     session: 'required',
     authorization: false,
@@ -204,6 +212,10 @@ export class TechnicianController {
     deliverImage(await this.images.content(params.id, 'HEAD'), response)
   }
 
+  @ApiOperation({
+    summary: '创建师傅',
+    description: '创建师傅；请求字段按 DTO 校验，成功后返回创建结果。',
+  })
   @Post()
   @RequirePermissions(TECHNICIAN_MANAGE_OWN_PERMISSION)
   @ApiContractResponse({ status: HttpStatus.CREATED, type: TechnicianDto })
@@ -215,6 +227,10 @@ export class TechnicianController {
     return this.technicians.create(context(request), body)
   }
 
+  @ApiOperation({
+    summary: '更新师傅',
+    description: '更新师傅；并发写操作按接口要求携带版本号，并返回更新后的数据。',
+  })
   @Patch(':id')
   @RequirePermissions(TECHNICIAN_MANAGE_OWN_PERMISSION)
   @ApiContractResponse({ status: HttpStatus.OK, type: TechnicianDto })
@@ -229,6 +245,10 @@ export class TechnicianController {
     return this.technicians.update(context(request), params.id, body)
   }
 
+  @ApiOperation({
+    summary: '删除师傅',
+    description: '删除师傅指定记录；存在进行中或受保护关联时按业务规则拒绝。',
+  })
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
   @RequirePermissions(TECHNICIAN_MANAGE_OWN_PERMISSION)

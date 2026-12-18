@@ -202,8 +202,9 @@ describe('ProfileController API contract', () => {
     expect(operation.parameters).toContainEqual({
       name: 'X-Qianshu-CSRF',
       in: 'header',
+      description: 'CSRF 防护标记，固定为 1。',
       required: true,
-      schema: { type: 'string', enum: ['1'] },
+      schema: { type: 'string', enum: ['1'], example: '1' },
     })
     expect(Object.keys(operation.responses).sort()).toEqual([
       '200',

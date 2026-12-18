@@ -45,6 +45,10 @@ export interface QianshuContractMetadata {
 
 export interface ApiApplicationContractOptions {
   operationId: string
+  /** 面向调用方的简短中文操作摘要；新增操作必须提供。 */
+  summary?: string
+  /** 面向调用方的中文业务说明；不写入 x-qianshu-contract 扩展。 */
+  description?: string
   badRequest?: boolean
   authentication?: boolean
   authorization?: boolean

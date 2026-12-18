@@ -11,7 +11,7 @@ import {
   StreamableFile,
   applyDecorators,
 } from '@nestjs/common'
-import { ApiBody, ApiConsumes, ApiTags } from '@nestjs/swagger'
+import { ApiOperation, ApiBody, ApiConsumes, ApiTags } from '@nestjs/swagger'
 
 import { getRequestId } from '../../infrastructure/http/request-id.middleware'
 import { ApiApplicationContract } from '../../openapi/api-contract.decorator'
@@ -75,7 +75,7 @@ function contentContract(operationId: string, head = false) {
     ApiContractResponse({
       status: 200,
       ...(head
-        ? { description: 'Private notification content image headers.' }
+        ? { description: '通知内容图片响应头信息，不返回响应体。' }
         : {
             content: Object.fromEntries(
               ['image/jpeg', 'image/png', 'image/webp'].map(mime => [
@@ -85,7 +85,7 @@ function contentContract(operationId: string, head = false) {
             ),
           }),
     }),
-    ApiContractResponse({ status: 304, description: 'Image ETag matched.' }),
+    ApiContractResponse({ status: 304, description: '图片 ETag 匹配，内容未修改。' }),
   )
 }
 
@@ -98,6 +98,10 @@ function contentContract(operationId: string, head = false) {
 export class NotificationContentMediaController {
   constructor(private readonly media: NotificationContentMediaService) {}
 
+  @ApiOperation({
+    summary: '上传通知媒体',
+    description: '上传通知媒体文件；服务端校验文件类型与大小后返回媒体资产信息。',
+  })
   @Post()
   @HttpCode(201)
   @RequirePermissions('notification-policy:update')
@@ -107,7 +111,7 @@ export class NotificationContentMediaController {
       type: 'object',
       required: ['file'],
       additionalProperties: false,
-      properties: { file: { type: 'string', format: 'binary' } },
+      properties: { file: { type: 'string', format: 'binary', description: '上传文件内容。' } },
     },
   })
   @ApiContractResponse({ status: 201, type: NotificationContentMediaUploadDto })
@@ -126,6 +130,10 @@ export class NotificationContentMediaController {
     return this.media.upload(context(request), request)
   }
 
+  @ApiOperation({
+    summary: '上传通知文件',
+    description: '上传通知文件文件；服务端校验文件类型与大小后返回媒体资产信息。',
+  })
   @Post('files')
   @HttpCode(201)
   @RequirePermissions('notification-policy:update')
@@ -135,7 +143,7 @@ export class NotificationContentMediaController {
       type: 'object',
       required: ['file'],
       additionalProperties: false,
-      properties: { file: { type: 'string', format: 'binary' } },
+      properties: { file: { type: 'string', format: 'binary', description: '上传文件内容。' } },
     },
   })
   @ApiContractResponse({ status: 201, type: NotificationContentFileUploadDto })
@@ -154,6 +162,10 @@ export class NotificationContentMediaController {
     return this.media.uploadFile(context(request), request)
   }
 
+  @ApiOperation({
+    summary: '读取通知媒体内容',
+    description: '读取通知媒体的二进制内容，响应使用实际媒体类型而非 JSON 包装。',
+  })
   @Get(':assetId/content')
   @RequirePermissions('notification-policy:read')
   @contentContract('notifications_content_media_get')
@@ -165,6 +177,10 @@ export class NotificationContentMediaController {
     return deliver(await this.media.content(params.assetId, tag, 'GET'), response)
   }
 
+  @ApiOperation({
+    summary: '读取通知媒体响应头',
+    description: '读取通知媒体的响应头信息，不返回响应体。',
+  })
   @Head(':assetId/content')
   @RequirePermissions('notification-policy:read')
   @contentContract('notifications_content_media_head', true)

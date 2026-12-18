@@ -12,7 +12,7 @@ import {
   Query,
   Req,
 } from '@nestjs/common'
-import { ApiTags } from '@nestjs/swagger'
+import { ApiParam, ApiOperation, ApiTags } from '@nestjs/swagger'
 
 import { getRequestId } from '../../infrastructure/http/request-id.middleware'
 import { ApiApplicationContract } from '../../openapi/api-contract.decorator'
@@ -75,6 +75,10 @@ export class ProxyNodeController {
     private readonly commands: ProxyNodeCommandService,
   ) {}
 
+  @ApiOperation({
+    summary: '查询我的代理节点列表',
+    description: '分页查询我的代理节点，支持接口声明的筛选、分页与排序条件。',
+  })
   @Get('mine')
   @RequirePermissions('proxy-nodes:read')
   @ApiContractResponse({ status: HttpStatus.OK, type: ProxyNodeListDto })
@@ -85,6 +89,10 @@ export class ProxyNodeController {
     return this.queries.listMine(getRequestAuthContext(request).userId)
   }
 
+  @ApiOperation({
+    summary: '查询我的代理节点到期汇总',
+    description: '汇总我的代理节点到期关键指标与状态数量。',
+  })
   @Get('mine/expiry-summary')
   @RequirePermissions('proxy-nodes:read')
   @ApiContractResponse({ status: HttpStatus.OK, type: ProxyNodeExpirySummaryDto })
@@ -93,6 +101,10 @@ export class ProxyNodeController {
     return this.queries.expirySummaryMine(getRequestAuthContext(request).userId)
   }
 
+  @ApiOperation({
+    summary: '查询代理节点列表',
+    description: '分页查询代理节点，支持接口声明的筛选、分页与排序条件。',
+  })
   @Get()
   @RequirePermissions('proxy-nodes:manage')
   @ApiContractResponse({ status: HttpStatus.OK, type: ProxyNodeListDto })
@@ -103,6 +115,10 @@ export class ProxyNodeController {
     return this.queries.listAll()
   }
 
+  @ApiOperation({
+    summary: '查询代理节点到期汇总',
+    description: '汇总代理节点到期关键指标与状态数量。',
+  })
   @Get('expiry-summary')
   @RequirePermissions('proxy-nodes:manage')
   @ApiContractResponse({ status: HttpStatus.OK, type: ProxyNodeExpirySummaryDto })
@@ -111,6 +127,10 @@ export class ProxyNodeController {
     return this.queries.expirySummaryAll()
   }
 
+  @ApiOperation({
+    summary: '查询代理节点可分配用户列表',
+    description: '分页查询代理节点可分配用户，支持接口声明的筛选、分页与排序条件。',
+  })
   @Get('assignable-users')
   @RequirePermissions('proxy-nodes:manage')
   @ApiContractResponse({ status: HttpStatus.OK, type: [AssignableUserDto] })
@@ -121,6 +141,10 @@ export class ProxyNodeController {
     return this.queries.assignableUsers(query.keyword)
   }
 
+  @ApiOperation({
+    summary: '同步代理节点',
+    description: '同步代理节点，按上游或配置数据刷新本地结果。',
+  })
   @Post('sync')
   @HttpCode(HttpStatus.OK)
   @RequirePermissions('proxy-nodes:manage')
@@ -146,6 +170,10 @@ export class ProxyNodeController {
     })
   }
 
+  @ApiOperation({
+    summary: '手动创建代理节点',
+    description: '手动创建代理节点；请求字段按 DTO 校验，成功后返回创建结果。',
+  })
   @Post('manual')
   @HttpCode(HttpStatus.CREATED)
   @RequirePermissions('proxy-nodes:manage')
@@ -165,6 +193,11 @@ export class ProxyNodeController {
     })
   }
 
+  @ApiParam({ name: 'id', type: 'string', description: '记录唯一标识（UUID）。', example: '00000000-0000-4000-8000-000000000001' })
+  @ApiOperation({
+    summary: '手动更新代理节点',
+    description: '手动更新代理节点；并发写操作按接口要求携带版本号，并返回更新后的数据。',
+  })
   @Patch(':id/manual')
   @RequirePermissions('proxy-nodes:manage')
   @ApiContractResponse({ status: HttpStatus.OK, type: ProxyNodeMutationResultDto })
@@ -192,6 +225,11 @@ export class ProxyNodeController {
     })
   }
 
+  @ApiParam({ name: 'id', type: 'string', description: '记录唯一标识（UUID）。', example: '00000000-0000-4000-8000-000000000001' })
+  @ApiOperation({
+    summary: '手动删除代理节点',
+    description: '手动删除代理节点指定记录；存在进行中或受保护关联时按业务规则拒绝。',
+  })
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
   @RequirePermissions('proxy-nodes:manage')
@@ -218,6 +256,11 @@ export class ProxyNodeController {
     })
   }
 
+  @ApiParam({ name: 'id', type: 'string', description: '记录唯一标识（UUID）。', example: '00000000-0000-4000-8000-000000000001' })
+  @ApiOperation({
+    summary: '分配代理节点',
+    description: '分配代理节点，校验候选范围与归属关系。',
+  })
   @Post(':id/assign')
   @HttpCode(HttpStatus.OK)
   @RequirePermissions('proxy-nodes:manage')
@@ -246,6 +289,11 @@ export class ProxyNodeController {
     })
   }
 
+  @ApiParam({ name: 'id', type: 'string', description: '记录唯一标识（UUID）。', example: '00000000-0000-4000-8000-000000000001' })
+  @ApiOperation({
+    summary: '放行代理节点',
+    description: '放行代理节点，按业务规则校验并更新后续流转状态。',
+  })
   @Post(':id/release')
   @HttpCode(HttpStatus.OK)
   @RequirePermissions('proxy-nodes:manage')

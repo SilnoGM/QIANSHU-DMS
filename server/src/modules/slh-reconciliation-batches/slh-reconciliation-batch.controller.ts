@@ -1,5 +1,5 @@
 import { Body, Controller, Get, Headers, HttpCode, Param, Post, Query, Req } from '@nestjs/common'
-import { ApiHeader, ApiTags } from '@nestjs/swagger'
+import { ApiParam, ApiOperation, ApiHeader, ApiTags } from '@nestjs/swagger'
 import { getRequestId } from '../../infrastructure/http/request-id.middleware'
 import { ApiApplicationContract } from '../../openapi/api-contract.decorator'
 import type { ApiContractErrorOptions } from '../../openapi/contract-metadata'
@@ -101,38 +101,70 @@ export class SlhReconciliationBatchController {
     private readonly auto: SlhReconciliationAutoService,
   ) {}
 
+  @ApiOperation({
+    summary: '查询顺联航对账批次列表',
+    description: '分页查询顺联航对账批次，支持接口声明的筛选、分页与排序条件。',
+  })
   @Get() @RequirePermissions('slh-bills:reconcile') @ApiContractResponse({ status: 200, type: SlhReconciliationBatchPageDto }) @contract('slh_reconciliation_batches_list')
   list(@Query() query: SlhReconciliationBatchListQueryDto) { return this.queries.list(query) }
 
   // 必须排在 `:id` 之前，否则会被当成批次主键。
+  @ApiOperation({
+    summary: '查询顺联航对账批次候选',
+    description: '查询顺联航对账批次可选候选对象。',
+  })
   @Get('candidates') @RequirePermissions('slh-bills:reconcile') @ApiContractResponse({ status: 200, type: SlhBillPageDto }) @contract('slh_reconciliation_batch_candidates')
   candidates(@Query() query: SlhReconciliationBatchCandidateQueryDto) { return this.queries.candidates(query) }
 
+  @ApiOperation({
+    summary: '查询顺联航对账账单选项',
+    description: '查询顺联航对账账单可选项，供表单与筛选器使用。',
+  })
   @Get('selectable-bills') @RequirePermissions('slh-bills:reconcile') @ApiContractResponse({ status: 200, type: SlhReconciliationBillOptionPageDto }) @contract('slh_reconciliation_bill_options')
   selectableBills(@Query() query: SlhReconciliationBillOptionQueryDto) { return this.queries.selectableBills(query) }
 
   // 批量算「当前可核对」是纯读，但用 POST 传账单标识：不进 URL，也就不进日志与历史记录。
+  @ApiOperation({
+    summary: '查询顺联航对账可对账状态统计',
+    description: '按状态统计顺联航对账可对账数量，返回各状态计数。',
+  })
   @Post('reconcilable-counts') @HttpCode(200) @RequirePermissions('slh-bills:reconcile')
   @ApiContractResponse({ status: 200, type: SlhReconciliationReconcilableCountsDto }) @contract('slh_reconciliation_reconcilable_counts', true)
   reconcilableCounts(@Body() input: SlhReconciliationReconcilableCountsRequestDto) { return this.queries.reconcilableCounts(input) }
 
-  @Post() @HttpCode(201) @RequirePermissions('slh-bills:reconcile') @ApiHeader({ name: 'Idempotency-Key', required: true, schema: { type: 'string', format: 'uuid' } })
+  @ApiOperation({
+    summary: '创建顺联航对账批次',
+    description: '创建顺联航对账批次；请求字段按 DTO 校验，成功后返回创建结果。',
+  })
+  @Post() @HttpCode(201) @RequirePermissions('slh-bills:reconcile') @ApiHeader({ name: 'Idempotency-Key', required: true, schema: { type: 'string', format: 'uuid', example: '00000000-0000-4000-8000-000000000001' }, description: '幂等请求标识（UUID）；相同重试复用同一值。', example: '00000000-0000-4000-8000-000000000001' })
   @ApiContractResponse({ status: 201, type: SlhReconciliationBatchDetailDto }) @contract('slh_reconciliation_batches_create', true, [notFound, ...writeErrors, ...createErrors])
   create(@Body() input: SlhReconciliationBatchCreateDto, @Headers('idempotency-key') key: unknown, @Req() request: object) {
     return this.commands.create(context(request), input, key)
   }
 
+  @ApiOperation({
+    summary: '查询顺联航对账批次详情',
+    description: '按请求标识查询顺联航对账批次详情；受登录身份、操作权限与数据范围约束。',
+  })
   @Get(':id') @RequirePermissions('slh-bills:reconcile') @ApiContractResponse({ status: 200, type: SlhReconciliationBatchDetailDto }) @contract('slh_reconciliation_batches_get', false, [notFound])
   detail(@Param() params: SlhReconciliationBatchIdDto) { return this.queries.detail(params.id) }
 
+  @ApiOperation({
+    summary: '完成顺联航对账批次',
+    description: '完成顺联航对账批次，按业务规则校验并推进终态流转。',
+  })
   @Post(':id/complete') @HttpCode(200) @RequirePermissions('slh-bills:reconcile')
   @ApiContractResponse({ status: 200, type: SlhReconciliationBatchDetailDto }) @contract('slh_reconciliation_batch_complete', true, [notFound, ...writeErrors, ...completeErrors])
   complete(@Param() params: SlhReconciliationBatchIdDto, @Body() input: SlhReconciliationBatchCompleteDto, @Req() request: object) {
     return this.commands.complete(context(request), params.id, input)
   }
 
+  @ApiOperation({
+    summary: '创建顺联航对账结算',
+    description: '创建顺联航对账结算；请求字段按 DTO 校验，成功后返回创建结果。',
+  })
   @Post(':id/settlements') @HttpCode(201) @RequirePermissions('slh-bills:reconcile')
-  @ApiHeader({ name: 'Idempotency-Key', required: true, schema: { type: 'string', format: 'uuid' } })
+  @ApiHeader({ name: 'Idempotency-Key', required: true, schema: { type: 'string', format: 'uuid', example: '00000000-0000-4000-8000-000000000001' }, description: '幂等请求标识（UUID）；相同重试复用同一值。', example: '00000000-0000-4000-8000-000000000001' })
   @ApiContractResponse({ status: 201, type: SlhReconciliationSettlementDto }) @contract('slh_reconciliation_settlement_create', true, [notFound, ...settlementErrors])
   settle(
     @Param() params: SlhReconciliationBatchIdDto,
@@ -144,6 +176,10 @@ export class SlhReconciliationBatchController {
   }
 
   // 自动对账：dryRun 预检不落库；执行按当前销售归属订单整组写结算，只核对不完成批次。
+  @ApiOperation({
+    summary: '对账顺联航对账自动',
+    description: '对账顺联航对账自动，核对业务数据与结算口径并返回结果。',
+  })
   @Post(':id/auto-reconcile') @HttpCode(200) @RequirePermissions('slh-bills:reconcile')
   @ApiContractResponse({ status: 200, type: SlhReconciliationAutoReconcileResultDto }) @contract('slh_reconciliation_auto_reconcile', true, [notFound, ...settlementErrors])
   autoReconcile(
@@ -155,6 +191,10 @@ export class SlhReconciliationBatchController {
   }
 
   // 入账已核对项：按订单组提前入账并回填 COD；全入账时同事务自动完成批次。
+  @ApiOperation({
+    summary: '顺联航对账标记已对账',
+    description: '将批次中已核对项写入入账状态并推进对账流转。',
+  })
   @Post(':id/post-reconciled') @HttpCode(200) @RequirePermissions('slh-bills:reconcile')
   @ApiContractResponse({ status: 200, type: SlhReconciliationPostReconciledResultDto }) @contract('slh_reconciliation_post_reconciled', true, [notFound, ...settlementErrors, ...completeErrors])
   postReconciled(
@@ -165,18 +205,34 @@ export class SlhReconciliationBatchController {
     return this.commands.postReconciled(context(request), params.id, input)
   }
 
+  @ApiOperation({
+    summary: '查询顺联航对账结算列表',
+    description: '分页查询顺联航对账结算，支持接口声明的筛选、分页与排序条件。',
+  })
   @Get(':id/settlements') @RequirePermissions('slh-bills:reconcile')
   @ApiContractResponse({ status: 200, type: SlhReconciliationSettlementListDto }) @contract('slh_reconciliation_settlements_list', false, [notFound])
   settlements(@Param() params: SlhReconciliationBatchIdDto, @Query() query: SlhReconciliationSettlementListQueryDto) {
     return this.queries.settlements(params.id, query)
   }
 
+  @ApiParam({ name: 'batchLineId', type: 'string', description: '对账批次成员行唯一标识（UUID）。', example: '00000000-0000-4000-8000-000000000001' })
+  @ApiParam({ name: 'id', type: 'string', description: '记录唯一标识（UUID）。', example: '00000000-0000-4000-8000-000000000001' })
+  @ApiOperation({
+    summary: '回退顺联航对账行',
+    description: '回退顺联航对账行，按状态机与关联约束处理。',
+  })
   @Post(':id/lines/:batchLineId/revert') @HttpCode(200) @RequirePermissions('slh-bills:reconcile')
   @ApiContractResponse({ status: 200, type: SlhReconciliationRevertResultDto }) @contract('slh_reconciliation_line_revert', true, [notFound, ...exceptionErrors])
   revertLine(@Param('id') id: string, @Param('batchLineId') batchLineId: string, @Req() request: object) {
     return this.issues.revert(context(request), id, batchLineId)
   }
 
+  @ApiParam({ name: 'batchLineId', type: 'string', description: '对账批次成员行唯一标识（UUID）。', example: '00000000-0000-4000-8000-000000000001' })
+  @ApiParam({ name: 'id', type: 'string', description: '记录唯一标识（UUID）。', example: '00000000-0000-4000-8000-000000000001' })
+  @ApiOperation({
+    summary: '修正顺联航对账行装柜明细',
+    description: '修正顺联航对账行装柜明细数据，按补丁规则校验并留痕。',
+  })
   @Post(':id/lines/:batchLineId/fix-loading-item') @HttpCode(200) @RequirePermissions('slh-bills:reconcile')
   @ApiContractResponse({ status: 200, type: SlhReconciliationLoadingItemFixResultDto }) @contract('slh_reconciliation_line_fix_loading_item', true, [notFound, ...exceptionErrors])
   fixLoadingItem(
@@ -188,6 +244,12 @@ export class SlhReconciliationBatchController {
     return this.exceptions.fixLoadingItem(context(request), id, batchLineId, input)
   }
 
+  @ApiParam({ name: 'batchLineId', type: 'string', description: '对账批次成员行唯一标识（UUID）。', example: '00000000-0000-4000-8000-000000000001' })
+  @ApiParam({ name: 'id', type: 'string', description: '记录唯一标识（UUID）。', example: '00000000-0000-4000-8000-000000000001' })
+  @ApiOperation({
+    summary: '调整顺联航对账行销售金额',
+    description: '调整顺联航对账行销售金额，校验金额或数量边界后写入变更。',
+  })
   @Post(':id/lines/:batchLineId/adjust-sales-amount') @HttpCode(200) @RequirePermissions('slh-bills:reconcile')
   @ApiContractResponse({ status: 200, type: SlhReconciliationSalesAmountResultDto }) @contract('slh_reconciliation_line_adjust_sales_amount', true, [notFound, ...exceptionErrors])
   adjustSalesAmount(
@@ -199,8 +261,14 @@ export class SlhReconciliationBatchController {
     return this.exceptions.adjustSalesAmount(context(request), id, batchLineId, input)
   }
 
+  @ApiParam({ name: 'batchLineId', type: 'string', description: '对账批次成员行唯一标识（UUID）。', example: '00000000-0000-4000-8000-000000000001' })
+  @ApiParam({ name: 'id', type: 'string', description: '记录唯一标识（UUID）。', example: '00000000-0000-4000-8000-000000000001' })
+  @ApiOperation({
+    summary: '挂起顺联航对账行问题',
+    description: '挂起顺联航对账行问题，记录原因并暂停后续处理。',
+  })
   @Post(':id/lines/:batchLineId/issues') @HttpCode(201) @RequirePermissions('slh-bills:reconcile')
-  @ApiHeader({ name: 'Idempotency-Key', required: true, schema: { type: 'string', format: 'uuid' } })
+  @ApiHeader({ name: 'Idempotency-Key', required: true, schema: { type: 'string', format: 'uuid', example: '00000000-0000-4000-8000-000000000001' }, description: '幂等请求标识（UUID）；相同重试复用同一值。', example: '00000000-0000-4000-8000-000000000001' })
   @ApiContractResponse({ status: 201, type: SlhReconciliationIssueSummaryDto }) @contract('slh_reconciliation_line_hold_issue', true, [notFound, ...exceptionErrors])
   holdIssue(
     @Param('id') id: string,
@@ -212,6 +280,13 @@ export class SlhReconciliationBatchController {
     return this.issues.hold(context(request), id, batchLineId, input, key)
   }
 
+  @ApiParam({ name: 'issueId', type: 'string', description: '对账事项唯一标识（UUID）。', example: '00000000-0000-4000-8000-000000000001' })
+  @ApiParam({ name: 'batchLineId', type: 'string', description: '对账批次成员行唯一标识（UUID）。', example: '00000000-0000-4000-8000-000000000001' })
+  @ApiParam({ name: 'id', type: 'string', description: '记录唯一标识（UUID）。', example: '00000000-0000-4000-8000-000000000001' })
+  @ApiOperation({
+    summary: '取消顺联航对账行问题',
+    description: '取消顺联航对账行问题，按业务规则校验允许取消的状态。',
+  })
   @Post(':id/lines/:batchLineId/issues/:issueId/cancel') @HttpCode(200) @RequirePermissions('slh-bills:reconcile')
   @ApiContractResponse({ status: 200, type: SlhReconciliationIssueSummaryDto }) @contract('slh_reconciliation_line_cancel_issue', true, [notFound, ...exceptionErrors])
   cancelIssue(

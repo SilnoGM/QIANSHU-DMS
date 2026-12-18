@@ -884,6 +884,8 @@ describe('PurchaseOrdersController OpenAPI', () => {
       $ref: '#/components/schemas/PurchaseOrderActorDto',
     })
     expect(listItemSchema.properties?.shippingMarkText).toEqual({
+      description: '唛头文字。',
+      example: 'EXAMPLE-001',
       nullable: true,
       type: 'string',
     })

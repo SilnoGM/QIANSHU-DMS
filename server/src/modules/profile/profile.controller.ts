@@ -50,6 +50,8 @@ export class ProfileController {
   @Get()
   @ApiContractResponse({ status: HttpStatus.OK, type: CurrentUserProfileDto })
   @ApiApplicationContract({
+    summary: '查询资料详情',
+    description: '按请求标识查询资料详情；受登录身份、操作权限与数据范围约束。',
     operationId: 'profile_get',
     session: 'required',
     authorization: false,
@@ -65,6 +67,8 @@ export class ProfileController {
   @Patch()
   @ApiContractResponse({ status: HttpStatus.OK, type: CurrentUserProfileDto })
   @ApiApplicationContract({
+    summary: '更新资料',
+    description: '更新资料；并发写操作按接口要求携带版本号，并返回更新后的数据。',
     operationId: 'profile_update',
     session: 'required',
     authorization: false,
@@ -104,13 +108,15 @@ export class ProfileController {
       required: ['mediaType', 'file'],
       additionalProperties: false,
       properties: {
-        mediaType: { type: 'string', enum: ['IMAGE'] },
-        file: { type: 'string', format: 'binary' },
+        mediaType: { type: 'string', enum: ['IMAGE'], description: '上传媒体类型。', example: 'IMAGE' },
+        file: { type: 'string', format: 'binary', description: '上传文件内容。' },
       },
     },
   })
   @ApiContractResponse({ status: HttpStatus.CREATED, type: ProfileAvatarUploadDto })
   @ApiApplicationContract({
+    summary: '上传资料头像',
+    description: '上传资料头像文件；服务端校验文件类型与大小后返回媒体资产信息。',
     operationId: 'profile_avatar_upload',
     session: 'required',
     authorization: false,
@@ -156,9 +162,11 @@ export class ProfileController {
   })
   @ApiContractResponse({
     status: HttpStatus.NOT_MODIFIED,
-    description: 'Avatar ETag matched.',
+    description: '头像 ETag 匹配，内容未修改。',
   })
   @ApiApplicationContract({
+    summary: '读取资料头像内容',
+    description: '读取资料头像的二进制内容，响应使用实际媒体类型而非 JSON 包装。',
     operationId: 'profile_avatar_content',
     session: 'required',
     authorization: false,
@@ -191,6 +199,8 @@ export class ProfileController {
 
   @Head('avatars/:id/content')
   @ApiApplicationContract({
+    summary: '读取资料头像响应头',
+    description: '读取资料头像的响应头信息，不返回响应体。',
     operationId: 'profile_avatar_head_content',
     session: 'required',
     authorization: false,

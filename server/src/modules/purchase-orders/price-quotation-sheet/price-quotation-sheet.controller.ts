@@ -24,10 +24,12 @@ export class PriceQuotationSheetController {
   @RequirePermissions('purchase-orders:create')
   @ApiContractResponse({
     status: HttpStatus.OK,
-    description: 'Private generated price quotation sheet PNG for supplier confirmation.',
+    description: '供供应商确认的私有报价单图片内容。',
     content: { 'image/png': { schema: { type: 'string', format: 'binary' } } },
   })
   @ApiApplicationContract({
+    summary: '生成采购订单价格报价工作表',
+    description: '生成采购订单价格报价工作表，按当前配置返回生成结果。',
     operationId: 'purchase_orders_generate_price_quotation_sheet',
     session: 'required', authorization: true, csrf: true, badRequest: true, validation: true, privateNoStore: true,
     errors: [

@@ -5,6 +5,8 @@ import { IsUnicodeCodePointLength } from '../../auth/dto/unicode-code-point-leng
 
 export class UpdateCurrentUserProfileRequestDto {
   @ApiPropertyOptional({
+    description: '邮箱地址。',
+    example: 'example@example.com',
     type: 'string',
     minLength: 1,
     maxLength: 254,
@@ -22,6 +24,8 @@ export class UpdateCurrentUserProfileRequestDto {
   email?: string | null
 
   @ApiPropertyOptional({
+    description: '手机E.164。',
+    example: '13800000000',
     type: 'string',
     minLength: 1,
     maxLength: 16,
@@ -35,6 +39,8 @@ export class UpdateCurrentUserProfileRequestDto {
   mobileE164?: string | null
 
   @ApiPropertyOptional({
+    description: '头像访问地址。',
+    example: '/api/example/avatar',
     type: 'string',
     minLength: 1,
     maxLength: 2048,
@@ -48,6 +54,7 @@ export class UpdateCurrentUserProfileRequestDto {
   avatarUrl?: string | null
 
   @ApiPropertyOptional({
+    example: '示例文本',
     type: 'string',
     minLength: 1,
     maxLength: 3,

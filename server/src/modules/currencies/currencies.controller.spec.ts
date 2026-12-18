@@ -298,10 +298,12 @@ describe('CurrenciesController OpenAPI contract', () => {
     expect(detail.parameters).toContainEqual({
       in: 'path',
       name: 'currencyId',
+      description: '币种标识。',
       required: true,
       schema: {
         type: 'string',
         format: 'uuid',
+        example: '00000000-0000-4000-8000-000000000001',
       },
     })
   })

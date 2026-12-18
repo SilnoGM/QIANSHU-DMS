@@ -1,5 +1,5 @@
 import { Body, Controller, Get, Param, Put, Req } from '@nestjs/common'
-import { ApiTags } from '@nestjs/swagger'
+import { ApiOperation, ApiTags } from '@nestjs/swagger'
 
 import { ApiApplicationContract } from '../../openapi/api-contract.decorator'
 import type { ApiContractErrorOptions } from '../../openapi/contract-metadata'
@@ -49,6 +49,10 @@ const updateErrors: ApiContractErrorOptions[] = [
 export class NotificationPreferenceController {
   constructor(private readonly preferences: NotificationPreferenceService) {}
 
+  @ApiOperation({
+    summary: '查询通知偏好列表',
+    description: '分页查询通知偏好，支持接口声明的筛选、分页与排序条件。',
+  })
   @Get()
   @ApiContractResponse({ status: 200, type: NotificationPreferenceListDto })
   @contract('notification_preferences_list')
@@ -56,6 +60,10 @@ export class NotificationPreferenceController {
     return this.preferences.list(userId(request))
   }
 
+  @ApiOperation({
+    summary: '更新通知偏好',
+    description: '更新通知偏好；并发写操作按接口要求携带版本号，并返回更新后的数据。',
+  })
   @Put(':eventType/:channel')
   @ApiContractResponse({ status: 200, type: NotificationPreferenceUpdateResultDto })
   @contract('notification_preference_update', true, updateErrors)

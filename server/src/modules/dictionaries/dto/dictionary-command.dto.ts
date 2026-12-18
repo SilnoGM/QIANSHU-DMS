@@ -94,6 +94,8 @@ function IsNormalizableDictionaryDescription(): PropertyDecorator {
 
 abstract class DictionaryExpectedVersionRequestDto {
   @ApiProperty({
+    description: '客户端读取到的版本号，用于乐观锁校验。',
+    example: 1,
     type: 'integer',
     minimum: 1,
     maximum: MAX_INT32,
@@ -106,6 +108,7 @@ abstract class DictionaryExpectedVersionRequestDto {
 
 export class CreateDictionaryTypeRequestDto {
   @ApiProperty({
+    example: 'EXAMPLE',
     type: 'string',
     description: '接受可规范化的大小写和首尾 Unicode 空白；规范化后长度 3..64',
   })
@@ -113,12 +116,13 @@ export class CreateDictionaryTypeRequestDto {
   @IsNormalizableDictionaryTypeCode()
   code!: string
 
-  @ApiProperty({ type: 'string', description: '规范化后长度 1..128' })
+  @ApiProperty({ type: 'string', description: '规范化后长度 1..128', example: '示例名称' })
   @IsString({ message: '必须是字符串' })
   @IsNormalizableDictionaryName()
   name!: string
 
   @ApiPropertyOptional({
+    example: '示例描述',
     type: 'string',
     nullable: true,
     description: 'null 或规范化为空白表示不设置说明；非空规范化后最长 500',
@@ -130,7 +134,7 @@ export class CreateDictionaryTypeRequestDto {
   @IsNormalizableDictionaryDescription()
   description?: string | null
 
-  @ApiProperty({ type: 'integer', minimum: 0, maximum: MAX_INT32 })
+  @ApiProperty({ type: 'integer', minimum: 0, maximum: MAX_INT32, description: '排序值，用于接口约定的展示顺序。', example: 1 })
   @IsInt({ message: '必须是整数' })
   @Min(0, { message: '不能小于 0' })
   @Max(MAX_INT32, { message: '不能超过 2147483647' })
@@ -140,6 +144,7 @@ export class CreateDictionaryTypeRequestDto {
 /** `expectedVersion` 不是可变字段；三个业务字段都缺失时借 name 产生空 Patch 错误。 */
 export class UpdateDictionaryTypeRequestDto {
   @ApiPropertyOptional({
+    example: '示例名称',
     type: 'string',
     description: '规范化后长度 1..128',
   })
@@ -155,6 +160,7 @@ export class UpdateDictionaryTypeRequestDto {
   name?: string
 
   @ApiPropertyOptional({
+    example: '示例描述',
     type: 'string',
     nullable: true,
     description: 'null 或规范化为空白表示清空说明；非空规范化后最长 500',
@@ -166,7 +172,7 @@ export class UpdateDictionaryTypeRequestDto {
   @IsNormalizableDictionaryDescription()
   description?: string | null
 
-  @ApiPropertyOptional({ type: 'integer', minimum: 0, maximum: MAX_INT32 })
+  @ApiPropertyOptional({ type: 'integer', minimum: 0, maximum: MAX_INT32, description: '排序值，用于接口约定的展示顺序。', example: 1 })
   @ValidateIf((_object: UpdateDictionaryTypeRequestDto, value: unknown) =>
     value !== undefined,
   )
@@ -176,6 +182,8 @@ export class UpdateDictionaryTypeRequestDto {
   sortOrder?: number
 
   @ApiProperty({
+    description: '客户端读取到的版本号，用于乐观锁校验。',
+    example: 1,
     type: 'integer',
     minimum: 1,
     maximum: MAX_INT32,
@@ -188,6 +196,7 @@ export class UpdateDictionaryTypeRequestDto {
 
 export class CreateDictionaryItemRequestDto {
   @ApiProperty({
+    example: '示例文本',
     type: 'string',
     description: '接受可规范化的大小写和首尾 Unicode 空白；规范化后长度 1..64',
   })
@@ -195,12 +204,13 @@ export class CreateDictionaryItemRequestDto {
   @IsNormalizableDictionaryItemValue()
   value!: string
 
-  @ApiProperty({ type: 'string', description: '规范化后长度 1..128' })
+  @ApiProperty({ type: 'string', description: '规范化后长度 1..128', example: '示例文本' })
   @IsString({ message: '必须是字符串' })
   @IsNormalizableDictionaryLabel()
   label!: string
 
   @ApiPropertyOptional({
+    example: '示例描述',
     type: 'string',
     nullable: true,
     description: 'null 或规范化为空白表示不设置说明；非空规范化后最长 500',
@@ -213,6 +223,8 @@ export class CreateDictionaryItemRequestDto {
   description?: string | null
 
   @ApiPropertyOptional({
+    description: '色调。可选值：DEFAULT=默认；PRIMARY=主要；SUCCESS=SUCCESS；WARNING=WARNING；DANGER=DANGER；INFO=信息。',
+    example: 'DEFAULT',
     type: 'string',
     enum: DictionaryTone,
     default: DictionaryTone.DEFAULT,
@@ -223,7 +235,7 @@ export class CreateDictionaryItemRequestDto {
   @IsEnum(DictionaryTone, { message: '必须是有效的字典 Tone' })
   tone?: DictionaryToneValue
 
-  @ApiProperty({ type: 'integer', minimum: 0, maximum: MAX_INT32 })
+  @ApiProperty({ type: 'integer', minimum: 0, maximum: MAX_INT32, description: '排序值，用于接口约定的展示顺序。', example: 1 })
   @IsInt({ message: '必须是整数' })
   @Min(0, { message: '不能小于 0' })
   @Max(MAX_INT32, { message: '不能超过 2147483647' })
@@ -233,6 +245,7 @@ export class CreateDictionaryItemRequestDto {
 /** `expectedVersion` 不是可变字段；四个业务字段都缺失时借 label 产生空 Patch 错误。 */
 export class UpdateDictionaryItemRequestDto {
   @ApiPropertyOptional({
+    example: '示例文本',
     type: 'string',
     description: '规范化后长度 1..128',
   })
@@ -249,6 +262,7 @@ export class UpdateDictionaryItemRequestDto {
   label?: string
 
   @ApiPropertyOptional({
+    example: '示例描述',
     type: 'string',
     nullable: true,
     description: 'null 或规范化为空白表示清空说明；非空规范化后最长 500',
@@ -260,14 +274,14 @@ export class UpdateDictionaryItemRequestDto {
   @IsNormalizableDictionaryDescription()
   description?: string | null
 
-  @ApiPropertyOptional({ type: 'string', enum: DictionaryTone })
+  @ApiPropertyOptional({ type: 'string', enum: DictionaryTone , description: '色调。可选值：DEFAULT=默认；PRIMARY=主要；SUCCESS=SUCCESS；WARNING=WARNING；DANGER=DANGER；INFO=信息。', example: 'DEFAULT' })
   @ValidateIf((_object: UpdateDictionaryItemRequestDto, value: unknown) =>
     value !== undefined,
   )
   @IsEnum(DictionaryTone, { message: '必须是有效的字典 Tone' })
   tone?: DictionaryToneValue
 
-  @ApiPropertyOptional({ type: 'integer', minimum: 0, maximum: MAX_INT32 })
+  @ApiPropertyOptional({ type: 'integer', minimum: 0, maximum: MAX_INT32 , description: '排序值，用于接口约定的展示顺序。', example: 1 })
   @ValidateIf((_object: UpdateDictionaryItemRequestDto, value: unknown) =>
     value !== undefined,
   )
@@ -277,6 +291,8 @@ export class UpdateDictionaryItemRequestDto {
   sortOrder?: number
 
   @ApiProperty({
+    description: '客户端读取到的版本号，用于乐观锁校验。',
+    example: 1,
     type: 'integer',
     minimum: 1,
     maximum: MAX_INT32,

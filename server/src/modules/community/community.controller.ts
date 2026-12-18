@@ -15,7 +15,7 @@ import {
   Res,
   StreamableFile,
 } from '@nestjs/common'
-import { ApiBody, ApiConsumes, ApiTags } from '@nestjs/swagger'
+import { ApiOperation, ApiBody, ApiConsumes, ApiTags } from '@nestjs/swagger'
 
 import { getRequestId } from '../../infrastructure/http/request-id.middleware'
 import { ApiApplicationContract } from '../../openapi/api-contract.decorator'
@@ -127,6 +127,10 @@ export class CommunityPostController {
     private readonly images: CommunityPostImageService,
   ) {}
 
+  @ApiOperation({
+    summary: '查询社区帖子列表',
+    description: '分页查询社区帖子，支持接口声明的筛选、分页与排序条件。',
+  })
   @Get('posts')
   @RequireAuthenticatedSession()
   @ApiContractResponse({ status: HttpStatus.OK, type: CommunityPostPageDto })
@@ -138,6 +142,10 @@ export class CommunityPostController {
     return this.posts.list(userId, query)
   }
 
+  @ApiOperation({
+    summary: '查询社区帖子详情',
+    description: '按请求标识查询社区帖子详情；受登录身份、操作权限与数据范围约束。',
+  })
   @Get('posts/:id')
   @RequireAuthenticatedSession()
   @ApiContractResponse({ status: HttpStatus.OK, type: CommunityPostDto })
@@ -151,6 +159,10 @@ export class CommunityPostController {
     return this.posts.getPublished(userId, params.id)
   }
 
+  @ApiOperation({
+    summary: '更新社区帖子',
+    description: '更新社区帖子；并发写操作按接口要求携带版本号，并返回更新后的数据。',
+  })
   @Patch('posts/:id')
   @RequireAuthenticatedSession()
   @ApiContractResponse({ status: HttpStatus.OK, type: CommunityPostDto })
@@ -166,6 +178,10 @@ export class CommunityPostController {
     return this.posts.update(context(request), params.id, body)
   }
 
+  @ApiOperation({
+    summary: '查询社区帖子管理端详情',
+    description: '按请求标识查询社区帖子管理端详情；受登录身份、操作权限与数据范围约束。',
+  })
   @Get('manage/posts/:id')
   @RequirePermissions(COMMUNITY_MANAGE_PERMISSION)
   @ApiContractResponse({ status: HttpStatus.OK, type: CommunityAdminPostDto })
@@ -179,6 +195,10 @@ export class CommunityPostController {
     return this.posts.getForManage(userId, params.id)
   }
 
+  @ApiOperation({
+    summary: '点赞社区帖子',
+    description: '为社区帖子点赞，重复操作按幂等规则处理。',
+  })
   @Put('posts/:id/like')
   @RequireAuthenticatedSession()
   @ApiContractResponse({ status: HttpStatus.OK, type: CommunityLikeResultDto })
@@ -192,6 +212,10 @@ export class CommunityPostController {
     return this.posts.setLike(userId, params.id, true)
   }
 
+  @ApiOperation({
+    summary: '取消点赞社区帖子',
+    description: '取消对社区帖子的点赞。',
+  })
   @Delete('posts/:id/like')
   @RequireAuthenticatedSession()
   @ApiContractResponse({ status: HttpStatus.OK, type: CommunityLikeResultDto })
@@ -205,6 +229,10 @@ export class CommunityPostController {
     return this.posts.setLike(userId, params.id, false)
   }
 
+  @ApiOperation({
+    summary: '浏览社区帖子',
+    description: '记录社区帖子浏览行为并返回相关数据。',
+  })
   @Post('posts/:id/views')
   @RequireAuthenticatedSession()
   @ApiContractResponse({ status: HttpStatus.OK, type: CommunityViewResultDto })
@@ -218,6 +246,10 @@ export class CommunityPostController {
     return this.posts.recordView(userId, params.id)
   }
 
+  @ApiOperation({
+    summary: '查询社区帖子相关内容',
+    description: '返回与当前帖子相关的推荐内容。',
+  })
   @Get('posts/:id/related')
   @RequireAuthenticatedSession()
   @ApiContractResponse({ status: HttpStatus.OK, type: CommunityRelatedPostListDto })
@@ -231,6 +263,10 @@ export class CommunityPostController {
     return this.posts.related(userId, params.id)
   }
 
+  @ApiOperation({
+    summary: '查询相邻社区帖子',
+    description: '返回当前帖子相邻的上一篇与下一篇。',
+  })
   @Get('posts/:id/neighbors')
   @RequireAuthenticatedSession()
   @ApiContractResponse({ status: HttpStatus.OK, type: CommunityPostNeighborsDto })
@@ -245,6 +281,10 @@ export class CommunityPostController {
     return this.posts.neighbors(userId, params.id, query.category)
   }
 
+  @ApiOperation({
+    summary: '查询社区评论列表',
+    description: '分页查询社区评论，支持接口声明的筛选、分页与排序条件。',
+  })
   @Get('posts/:id/comments')
   @RequireAuthenticatedSession()
   @ApiContractResponse({ status: HttpStatus.OK, type: CommunityCommentPageDto })
@@ -259,6 +299,10 @@ export class CommunityPostController {
     return this.posts.listComments(userId, params.id, query)
   }
 
+  @ApiOperation({
+    summary: '创建社区评论',
+    description: '创建社区评论；请求字段按 DTO 校验，成功后返回创建结果。',
+  })
   @Post('posts/:id/comments')
   @RequireAuthenticatedSession()
   @ApiContractResponse({ status: HttpStatus.CREATED, type: CommunityCommentDto })
@@ -273,6 +317,10 @@ export class CommunityPostController {
     return this.posts.createComment(context(request), params.id, body)
   }
 
+  @ApiOperation({
+    summary: '删除本人的社区评论',
+    description: '删除本人的社区评论指定记录；存在进行中或受保护关联时按业务规则拒绝。',
+  })
   @Delete('comments/:id')
   @HttpCode(HttpStatus.NO_CONTENT)
   @RequireAuthenticatedSession()
@@ -287,6 +335,10 @@ export class CommunityPostController {
     await this.posts.deleteComment(context(request), params.id, false)
   }
 
+  @ApiOperation({
+    summary: '删除社区评论管理',
+    description: '删除社区评论管理指定记录；存在进行中或受保护关联时按业务规则拒绝。',
+  })
   @Delete('manage/comments/:id')
   @HttpCode(HttpStatus.NO_CONTENT)
   @RequirePermissions(COMMUNITY_MANAGE_PERMISSION)
@@ -301,6 +353,10 @@ export class CommunityPostController {
     await this.posts.deleteComment(context(request), params.id, true)
   }
 
+  @ApiOperation({
+    summary: '上传社区帖子图片',
+    description: '上传社区帖子图片文件；服务端校验文件类型与大小后返回媒体资产信息。',
+  })
   @Post('post-images')
   @HttpCode(HttpStatus.CREATED)
   @RequireAuthenticatedSession()
@@ -311,8 +367,8 @@ export class CommunityPostController {
       required: ['mediaType', 'file'],
       additionalProperties: false,
       properties: {
-        mediaType: { type: 'string', enum: ['IMAGE'] },
-        file: { type: 'string', format: 'binary' },
+        mediaType: { type: 'string', enum: ['IMAGE'], description: '上传媒体类型。', example: 'IMAGE' },
+        file: { type: 'string', format: 'binary', description: '上传文件内容。' },
       },
     },
   })
@@ -331,6 +387,10 @@ export class CommunityPostController {
     return this.images.upload(getRequestAuthContext(request).userId, request)
   }
 
+  @ApiOperation({
+    summary: '读取社区帖子图片内容',
+    description: '读取社区帖子图片的二进制内容，响应使用实际媒体类型而非 JSON 包装。',
+  })
   @Get('post-images/:assetId/content')
   @RequireAuthenticatedSession()
   @ApiContractResponse({ status: HttpStatus.OK, content: IMAGE_CONTENT })
@@ -346,6 +406,10 @@ export class CommunityPostController {
     return deliverImage(await this.images.content(userId, params.assetId, 'GET'), response)
   }
 
+  @ApiOperation({
+    summary: '读取社区帖子图片响应头',
+    description: '读取社区帖子图片的响应头信息，不返回响应体。',
+  })
   @Head('post-images/:assetId/content')
   @RequireAuthenticatedSession()
   @ApiContractResponse({ status: HttpStatus.OK, description: '社群正文图片响应头。' })
@@ -361,6 +425,10 @@ export class CommunityPostController {
     deliverImage(await this.images.content(userId, params.assetId, 'HEAD'), response)
   }
 
+  @ApiOperation({
+    summary: '创建社区帖子',
+    description: '创建社区帖子；请求字段按 DTO 校验，成功后返回创建结果。',
+  })
   @Post('posts')
   @RequireAuthenticatedSession()
   @ApiContractResponse({ status: HttpStatus.CREATED, type: CommunityPostDto })
@@ -372,6 +440,10 @@ export class CommunityPostController {
     return this.posts.create(context(request), body)
   }
 
+  @ApiOperation({
+    summary: '删除本人的社区帖子',
+    description: '删除本人的社区帖子指定记录；存在进行中或受保护关联时按业务规则拒绝。',
+  })
   @Delete('posts/:id')
   @HttpCode(HttpStatus.NO_CONTENT)
   @RequireAuthenticatedSession()
@@ -386,6 +458,10 @@ export class CommunityPostController {
     await this.posts.deleteOwn(context(request), params.id)
   }
 
+  @ApiOperation({
+    summary: '查询社区帖子管理端列表',
+    description: '分页查询社区帖子管理端，支持接口声明的筛选、分页与排序条件。',
+  })
   @Get('manage/posts')
   @RequirePermissions(COMMUNITY_MANAGE_PERMISSION)
   @ApiContractResponse({ status: HttpStatus.OK, type: CommunityAdminPostPageDto })
@@ -397,6 +473,10 @@ export class CommunityPostController {
     return this.posts.adminList(userId, query)
   }
 
+  @ApiOperation({
+    summary: '更新社区帖子状态',
+    description: '更新社区帖子状态；并发写操作按接口要求携带版本号，并返回更新后的数据。',
+  })
   @Patch('posts/:id/status')
   @HttpCode(HttpStatus.NO_CONTENT)
   @RequirePermissions(COMMUNITY_MANAGE_PERMISSION)
@@ -413,6 +493,10 @@ export class CommunityPostController {
     await this.posts.updateStatus(context(request), params.id, body)
   }
 
+  @ApiOperation({
+    summary: '更新社区帖子精选',
+    description: '更新社区帖子精选；并发写操作按接口要求携带版本号，并返回更新后的数据。',
+  })
   @Patch('manage/posts/:id/featured')
   @HttpCode(HttpStatus.NO_CONTENT)
   @RequirePermissions(COMMUNITY_MANAGE_PERMISSION)

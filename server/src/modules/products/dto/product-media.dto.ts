@@ -21,11 +21,11 @@ import {
 const EXPECTED_VERSION_PATTERN = '^[1-9]\\d*$'
 
 export class ProductMediaIdParamDto {
-  @ApiProperty({ type: 'string', format: 'uuid' })
+  @ApiProperty({ type: 'string', format: 'uuid', description: '产品唯一标识（UUID）。', example: '00000000-0000-4000-8000-000000000001' })
   @IsUUID('4', { message: 'productId 必须是 UUID v4' })
   readonly productId!: string
 
-  @ApiProperty({ type: 'string', format: 'uuid' })
+  @ApiProperty({ type: 'string', format: 'uuid', description: '产品媒体标识。', example: '00000000-0000-4000-8000-000000000001' })
   @IsUUID('4', { message: 'productMediaId 必须是 UUID v4' })
   readonly productMediaId!: string
 }
@@ -36,6 +36,7 @@ export class ProductMediaIdParamDto {
  */
 export class ProductMediaUploadRequestDto {
   @ApiProperty({
+    example: 'IMAGE',
     enum: [ProductMediaKind.IMAGE, ProductMediaKind.VIDEO],
     description: '必须在 file part 之前发送',
   })
@@ -46,6 +47,7 @@ export class ProductMediaUploadRequestDto {
   readonly kind!: ProductMediaKind
 
   @ApiProperty({
+    example: '1',
     type: 'string',
     pattern: EXPECTED_VERSION_PATTERN,
     description: '必须在 file part 之前发送',
@@ -65,33 +67,33 @@ export class ProductMediaUploadRequestDto {
 }
 
 export class ProductMediaLayoutRequestDto {
-  @ApiProperty({ type: 'integer', minimum: 1 })
+  @ApiProperty({ type: 'integer', minimum: 1, description: '客户端读取到的版本号，用于乐观锁校验。', example: 1 })
   @IsInt({ message: 'expectedVersion 必须是整数' })
   @Min(1, { message: 'expectedVersion 不能小于 1' })
   readonly expectedVersion!: number
 
-  @ApiProperty({ type: [String], format: 'uuid', maxItems: 20 })
+  @ApiProperty({ type: [String], format: 'uuid', maxItems: 20, description: '图片标识列表。', example: ["00000000-0000-4000-8000-000000000001"] })
   @IsArray({ message: 'imageIds 必须是数组' })
   @ArrayMaxSize(20, { message: 'imageIds 不能超过 20 项' })
   @ArrayUnique({ message: 'imageIds 不能重复' })
   @IsUUID('4', { each: true, message: 'imageIds 必须是 UUID v4' })
   readonly imageIds!: readonly string[]
 
-  @ApiProperty({ type: [String], format: 'uuid', maxItems: 5 })
+  @ApiProperty({ type: [String], format: 'uuid', maxItems: 5, description: '视频标识列表。', example: ["00000000-0000-4000-8000-000000000001"] })
   @IsArray({ message: 'videoIds 必须是数组' })
   @ArrayMaxSize(5, { message: 'videoIds 不能超过 5 项' })
   @ArrayUnique({ message: 'videoIds 不能重复' })
   @IsUUID('4', { each: true, message: 'videoIds 必须是 UUID v4' })
   readonly videoIds!: readonly string[]
 
-  @ApiProperty({ type: 'string', format: 'uuid', nullable: true })
+  @ApiProperty({ type: 'string', format: 'uuid', nullable: true, description: '主要图片标识。', example: '00000000-0000-4000-8000-000000000001' })
   @ValidateIf((_object, value: unknown) => value !== null)
   @IsUUID('4', { message: 'primaryImageId 必须是 UUID v4 或 null' })
   readonly primaryImageId!: string | null
 }
 
 export class ProductMediaDetachRequestDto {
-  @ApiProperty({ type: 'integer', minimum: 1 })
+  @ApiProperty({ type: 'integer', minimum: 1, description: '客户端读取到的版本号，用于乐观锁校验。', example: 1 })
   @IsInt({ message: 'expectedVersion 必须是整数' })
   @Min(1, { message: 'expectedVersion 不能小于 1' })
   readonly expectedVersion!: number

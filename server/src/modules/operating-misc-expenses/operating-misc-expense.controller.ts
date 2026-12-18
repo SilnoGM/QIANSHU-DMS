@@ -1,5 +1,5 @@
 import { Body, Controller, Get, Head, Headers, HttpCode, Param, Post, Query, Req, Res, StreamableFile } from '@nestjs/common'
-import { ApiBody, ApiConsumes, ApiHeader, ApiTags } from '@nestjs/swagger'
+import { ApiOperation, ApiBody, ApiConsumes, ApiHeader, ApiTags } from '@nestjs/swagger'
 
 import { getRequestId } from '../../infrastructure/http/request-id.middleware'
 import { ApiApplicationContract } from '../../openapi/api-contract.decorator'
@@ -90,6 +90,10 @@ export class OperatingMiscExpenseController {
   ) {}
 
   /** 新建表单所需的类别映射、可选结算方式与结算对象候选用户。 */
+  @ApiOperation({
+    summary: '查询运营杂项费用选项',
+    description: '查询运营杂项费用可选项，供表单与筛选器使用。',
+  })
   @Get('options')
   @RequirePermissions(OPERATING_MISC_EXPENSE_PERMISSION_CREATE)
   @ApiContractResponse({ status: 200, type: OperatingMiscExpenseOptionsDto })
@@ -98,6 +102,10 @@ export class OperatingMiscExpenseController {
     return this.queries.options()
   }
 
+  @ApiOperation({
+    summary: '查询运营杂项费用列表',
+    description: '分页查询运营杂项费用，支持接口声明的筛选、分页与排序条件。',
+  })
   @Get()
   @RequirePermissions(OPERATING_MISC_EXPENSE_PERMISSION_READ)
   @ApiContractResponse({ status: 200, type: OperatingMiscExpensePageDto })
@@ -106,6 +114,10 @@ export class OperatingMiscExpenseController {
     return this.queries.list(query)
   }
 
+  @ApiOperation({
+    summary: '查询运营杂项费用详情',
+    description: '按请求标识查询运营杂项费用详情；受登录身份、操作权限与数据范围约束。',
+  })
   @Get(':id')
   @RequirePermissions(OPERATING_MISC_EXPENSE_PERMISSION_READ)
   @ApiContractResponse({ status: 200, type: OperatingMiscExpenseDto })
@@ -114,39 +126,55 @@ export class OperatingMiscExpenseController {
     return this.queries.get(params.id)
   }
 
+  @ApiOperation({
+    summary: '查询运营杂项费用付款凭证详情',
+    description: '按请求标识查询运营杂项费用付款凭证详情；受登录身份、操作权限与数据范围约束。',
+  })
   @Get(':id/payment-proof-content')
   @RequirePermissions(OPERATING_MISC_EXPENSE_PERMISSION_READ)
   @contract('operating_misc_expenses_get_payment_proof', false, [proofNotFound, { status: 503, codes: ['MEDIA_STORAGE_UNAVAILABLE'] }])
-  @ApiContractResponse({ status: 200, description: 'Private payment proof bytes.', content: IMAGE_CONTENT })
+  @ApiContractResponse({ status: 200, description: '私有付款凭证图片内容。', content: IMAGE_CONTENT })
   async getProof(@Param() params: OperatingMiscExpenseIdDto, @Res({ passthrough: true }) response: ContentResponse) {
     const asset = await this.queries.proofAsset(params.id)
     return deliver(await this.documents.content(asset, 'GET'), response)
   }
 
+  @ApiOperation({
+    summary: '读取运营杂项费用付款凭证响应头',
+    description: '读取运营杂项费用付款凭证的响应头信息，不返回响应体。',
+  })
   @Head(':id/payment-proof-content')
   @RequirePermissions(OPERATING_MISC_EXPENSE_PERMISSION_READ)
   @contract('operating_misc_expenses_head_payment_proof', false, [proofNotFound, { status: 503, codes: ['MEDIA_STORAGE_UNAVAILABLE'] }])
-  @ApiContractResponse({ status: 200, description: 'Private payment proof headers.' })
+  @ApiContractResponse({ status: 200, description: '付款凭证响应头信息，不返回响应体。' })
   async headProof(@Param() params: OperatingMiscExpenseIdDto, @Res({ passthrough: true }) response: ContentResponse) {
     const asset = await this.queries.proofAsset(params.id)
     return deliver(await this.documents.content(asset, 'HEAD'), response)
   }
 
+  @ApiOperation({
+    summary: '上传运营杂项费用付款凭证',
+    description: '上传运营杂项费用付款凭证文件；服务端校验文件类型与大小后返回媒体资产信息。',
+  })
   @Post('payment-proof-uploads')
   @HttpCode(201)
   @RequirePermissions(OPERATING_MISC_EXPENSE_PERMISSION_CREATE)
   @ApiConsumes('multipart/form-data')
-  @ApiBody({ schema: { type: 'object', required: ['mediaType', 'file'], additionalProperties: false, properties: { mediaType: { type: 'string', enum: ['IMAGE'] }, file: { type: 'string', format: 'binary' } } } })
+  @ApiBody({ schema: { type: 'object', required: ['mediaType', 'file'], additionalProperties: false, properties: { mediaType: { type: 'string', enum: ['IMAGE'], description: '上传媒体类型。', example: 'IMAGE' }, file: { type: 'string', format: 'binary', description: '上传文件内容。' } } } })
   @ApiContractResponse({ status: 201, type: OperatingMiscExpenseMediaUploadDto })
   @contract('operating_misc_expenses_upload_payment_proof', true, proofErrors)
   uploadPaymentProof(@Req() request: SalesOrderDocumentMultipartRequest) {
     return this.documents.stageProof(actorUserId(request), request)
   }
 
+  @ApiOperation({
+    summary: '创建运营杂项费用',
+    description: '创建运营杂项费用；请求字段按 DTO 校验，成功后返回创建结果。',
+  })
   @Post()
   @HttpCode(201)
   @RequirePermissions(OPERATING_MISC_EXPENSE_PERMISSION_CREATE)
-  @ApiHeader({ name: 'Idempotency-Key', required: true, schema: { type: 'string', format: 'uuid' } })
+  @ApiHeader({ name: 'Idempotency-Key', required: true, schema: { type: 'string', format: 'uuid', example: '00000000-0000-4000-8000-000000000001' }, description: '幂等请求标识（UUID）；相同重试复用同一值。', example: '00000000-0000-4000-8000-000000000001' })
   @ApiContractResponse({ status: 201, type: OperatingMiscExpenseDto })
   @contract('operating_misc_expenses_create', true, [
     {
@@ -167,6 +195,10 @@ export class OperatingMiscExpenseController {
     return this.commands.create(context(request), body, key)
   }
 
+  @ApiOperation({
+    summary: '作废运营杂项费用',
+    description: '作废运营杂项费用，按业务规则校验并保留操作留痕。',
+  })
   @Post(':id/voids')
   @HttpCode(200)
   @RequirePermissions(OPERATING_MISC_EXPENSE_PERMISSION_VOID)

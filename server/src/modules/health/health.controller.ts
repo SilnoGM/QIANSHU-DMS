@@ -26,7 +26,11 @@ export class HealthController {
   @Public()
   // 禁用会覆盖专用 DTO 的 inline Swagger schema，同时显式保留 Terminus 的 no-cache 运行时 Header。
   @HealthCheck({ noCache: true, swaggerDocumentation: false })
-  @ApiOperation({ operationId: 'health_get' })
+  @ApiOperation({
+    operationId: 'health_get',
+    summary: '健康检查',
+    description: '检查数据库探针与依赖状态；供部署探针和监控使用，不返回敏感配置。',
+  })
   @ApiContract({
     kind: 'health',
     authentication: false,
@@ -35,8 +39,8 @@ export class HealthController {
     conflict: false,
     validation: false,
   })
-  @ApiContractResponse({ status: 200, type: HealthSuccessResponseDto })
-  @ApiContractResponse({ status: 503, type: HealthFailureResponseDto })
+  @ApiContractResponse({ status: 200, type: HealthSuccessResponseDto, description: '服务健康检查通过' })
+  @ApiContractResponse({ status: 503, type: HealthFailureResponseDto, description: '健康检查失败：数据库探针不可用' })
   check() {
     return this.health.check([
       () => this.database.isHealthy('database'),

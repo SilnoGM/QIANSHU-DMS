@@ -68,6 +68,8 @@ export class MpAuthController {
   @HttpCode(HttpStatus.OK)
   @ApiContractResponse({ status: HttpStatus.OK, type: MpLoginResponseDto })
   @ApiApplicationContract({
+    summary: '登录',
+    description: '校验登录凭证并建立会话。',
     operationId: 'mp_auth_login',
     session: 'none',
     csrf: false,
@@ -100,6 +102,8 @@ export class MpAuthController {
   @HttpCode(HttpStatus.OK)
   @ApiContractResponse({ status: HttpStatus.OK, type: MpBindResponseDto })
   @ApiApplicationContract({
+    summary: '绑定小程序认证',
+    description: '绑定小程序认证，校验对象存在性与归属关系。',
     operationId: 'mp_auth_bind',
     session: 'none',
     csrf: false,
@@ -147,6 +151,8 @@ export class MpAuthController {
   @AllowPasswordChangeRequired()
   @ApiContractResponse({ status: HttpStatus.OK, type: MpMeDto })
   @ApiApplicationContract({
+    summary: '查询小程序当前用户',
+    description: '返回小程序 Bearer 会话对应的用户与绑定信息。',
     operationId: 'mp_auth_me',
     session: 'required',
     auth: 'bearer',
@@ -166,6 +172,8 @@ export class MpAuthController {
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiContractResponse({ status: HttpStatus.NO_CONTENT })
   @ApiApplicationContract({
+    summary: '退出登录',
+    description: '注销当前会话并清理登录状态。',
     operationId: 'mp_auth_logout',
     session: 'required',
     auth: 'bearer',
@@ -193,6 +201,8 @@ export class MpAuthController {
   @AllowPasswordChangeRequired()
   @ApiContractResponse({ status: HttpStatus.OK, type: MpBindingsResponseDto })
   @ApiApplicationContract({
+    summary: '查询小程序认证绑定列表',
+    description: '分页查询小程序认证绑定，支持接口声明的筛选、分页与排序条件。',
     operationId: 'mp_auth_bindings_list',
     session: 'required',
     auth: 'bearer',
@@ -213,6 +223,8 @@ export class MpAuthController {
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiContractResponse({ status: HttpStatus.NO_CONTENT })
   @ApiApplicationContract({
+    summary: '删除小程序认证绑定',
+    description: '删除小程序认证绑定指定记录；存在进行中或受保护关联时按业务规则拒绝。',
     operationId: 'mp_auth_bindings_delete',
     session: 'required',
     auth: 'bearer',

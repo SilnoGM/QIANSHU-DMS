@@ -56,6 +56,8 @@ export class ExchangeRatesController {
     type: ExchangeRatePageDto,
   })
   @ApiApplicationContract({
+    summary: '查询汇率列表',
+    description: '分页查询汇率，支持接口声明的筛选、分页与排序条件。',
     operationId: 'exchange_rates_list',
     session: 'required',
     authorization: true,
@@ -84,6 +86,8 @@ export class ExchangeRatesController {
     type: ExchangeRateDto,
   })
   @ApiApplicationContract({
+    summary: '创建汇率',
+    description: '创建汇率；请求字段按 DTO 校验，成功后返回创建结果。',
     operationId: 'exchange_rates_create',
     session: 'required',
     authorization: true,
@@ -132,6 +136,8 @@ export class ExchangeRatesController {
     type: ExchangeRateDto,
   })
   @ApiApplicationContract({
+    summary: '查询汇率详情',
+    description: '按请求标识查询汇率详情；受登录身份、操作权限与数据范围约束。',
     operationId: 'exchange_rates_get_by_id',
     session: 'required',
     authorization: true,
@@ -161,6 +167,8 @@ export class ExchangeRatesController {
     type: ExchangeRateDto,
   })
   @ApiApplicationContract({
+    summary: '更新汇率',
+    description: '更新汇率；并发写操作按接口要求携带版本号，并返回更新后的数据。',
     operationId: 'exchange_rates_update',
     session: 'required',
     authorization: true,

@@ -74,6 +74,27 @@ function requireSchema(
   return schema as Record<string, unknown>
 }
 
+function stripUnlistedDocumentation(actual: unknown, expected: unknown): unknown {
+  if (Array.isArray(actual) && Array.isArray(expected)) {
+    return actual.map((item, index) => stripUnlistedDocumentation(item, expected[index]))
+  }
+  if (actual !== null && typeof actual === 'object' && expected !== null && typeof expected === 'object') {
+    const actualRecord = actual as Record<string, unknown>
+    const expectedRecord = expected as Record<string, unknown>
+    const result: Record<string, unknown> = {}
+    for (const [key, value] of Object.entries(actualRecord)) {
+      if ((key === 'description' || key === 'example') && !(key in expectedRecord)) continue
+      result[key] = stripUnlistedDocumentation(value, expectedRecord[key])
+    }
+    return result
+  }
+  return actual
+}
+
+function expectSchema(actual: unknown, expected: unknown): void {
+  expect(stripUnlistedDocumentation(actual, expected)).toEqual(expected)
+}
+
 describe('User request DTO validation', () => {
   it('分页默认 1/20、最大 100，并把 query string 转成整数', async () => {
     const defaults = await validatePlain(UserListQueryDto, {})
@@ -306,7 +327,7 @@ describe('User DTO OpenAPI contract', () => {
   })
 
   it('响应仅暴露设计字段，不包含密码、authVersion 或禁用内部字段', () => {
-    expect(requireSchema(document, UserDto.name)).toEqual({
+    expectSchema(requireSchema(document, UserDto.name), {
       type: 'object',
       properties: {
         id: { type: 'string', format: 'uuid' },
@@ -344,7 +365,7 @@ describe('User DTO OpenAPI contract', () => {
   })
 
   it('管理员 Profile 响应包含备注但不暴露 emailNormalized', () => {
-    expect(requireSchema(document, AdminUserProfileDto.name)).toEqual({
+    expectSchema(requireSchema(document, AdminUserProfileDto.name), {
       type: 'object',
       properties: {
         email: { type: 'string', maxLength: 254, nullable: true },
@@ -368,7 +389,7 @@ describe('User DTO OpenAPI contract', () => {
   })
 
   it('管理员 PATCH 文档保持六个扁平可选字段', () => {
-    expect(requireSchema(document, UpdateUserRequestDto.name)).toEqual({
+    expectSchema(requireSchema(document, UpdateUserRequestDto.name), {
       type: 'object',
       properties: {
         displayName: {
@@ -412,7 +433,7 @@ describe('User DTO OpenAPI contract', () => {
   })
 
   it('分页响应固定包含 items、page、pageSize、total', () => {
-    expect(requireSchema(document, UserPageDto.name)).toEqual({
+    expectSchema(requireSchema(document, UserPageDto.name), {
       type: 'object',
       properties: {
         items: {

@@ -31,6 +31,8 @@ export class ShipmentReportController {
   @RequireAnyPermissions(...SHIPMENT_REPORT_ANY_PERMISSIONS)
   @ApiContractResponse({ status: HttpStatus.OK, type: ShipmentReportOverviewDto })
   @ApiApplicationContract({
+    summary: '查询货件报表概览',
+    description: '返回货件报表概览指标与汇总信息。',
     operationId: 'shipment_reports_overview',
     session: 'required',
     authorization: true,
@@ -53,6 +55,8 @@ export class ShipmentReportController {
   @RequireAnyPermissions(...SHIPMENT_REPORT_ANY_PERMISSIONS)
   @ApiContractResponse({ status: HttpStatus.OK, type: ShipmentReportIssuerOptionsDto })
   @ApiApplicationContract({
+    summary: '查询货件报表出单人选项',
+    description: '查询货件报表出单人可选项，供表单与筛选器使用。',
     operationId: 'shipment_reports_issuer_options',
     session: 'required',
     authorization: true,

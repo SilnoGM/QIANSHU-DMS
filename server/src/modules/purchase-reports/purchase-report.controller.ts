@@ -31,6 +31,8 @@ export class PurchaseReportController {
   @RequireAnyPermissions(...PURCHASE_REPORT_ANY_PERMISSIONS)
   @ApiContractResponse({ status: HttpStatus.OK, type: PurchaseReportOverviewDto })
   @ApiApplicationContract({
+    summary: '查询采购报表概览',
+    description: '返回采购报表概览指标与汇总信息。',
     operationId: 'purchase_reports_overview',
     session: 'required',
     authorization: true,
@@ -53,6 +55,8 @@ export class PurchaseReportController {
   @RequireAnyPermissions(...PURCHASE_REPORT_ANY_PERMISSIONS)
   @ApiContractResponse({ status: HttpStatus.OK, type: PurchaseReportBuyerOptionsDto })
   @ApiApplicationContract({
+    summary: '查询采购报表采购经办人选项',
+    description: '查询采购报表采购经办人可选项，供表单与筛选器使用。',
     operationId: 'purchase_reports_buyer_options',
     session: 'required',
     authorization: true,

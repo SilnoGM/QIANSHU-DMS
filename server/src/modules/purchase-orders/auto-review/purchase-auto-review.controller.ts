@@ -6,7 +6,7 @@ import {
   Put,
   Req,
 } from '@nestjs/common'
-import { ApiTags } from '@nestjs/swagger'
+import { ApiOperation, ApiTags } from '@nestjs/swagger'
 
 import { getRequestId } from '../../../infrastructure/http/request-id.middleware'
 import { ApiApplicationContract } from '../../../openapi/api-contract.decorator'
@@ -63,6 +63,10 @@ function context(request: object): PurchaseAutoReviewContext {
 export class PurchaseAutoReviewController {
   constructor(private readonly autoReview: PurchaseAutoReviewService) {}
 
+  @ApiOperation({
+    summary: '读取采购订单自动审核设置',
+    description: '读取采购订单自动审核设置，按权限与数据范围返回结果。',
+  })
   @Get('auto-review-setting')
   @RequirePermissions('purchase-orders:review')
   @ApiContractResponse({ status: HttpStatus.OK, type: PurchaseAutoReviewSettingDto })
@@ -71,6 +75,10 @@ export class PurchaseAutoReviewController {
     return this.autoReview.read()
   }
 
+  @ApiOperation({
+    summary: '更新采购订单自动审核设置',
+    description: '更新采购订单自动审核设置；并发写操作按接口要求携带版本号，并返回更新后的数据。',
+  })
   @Put('auto-review-setting')
   @RequirePermissions('purchase-orders:auto-review')
   @ApiContractResponse({ status: HttpStatus.OK, type: PurchaseAutoReviewSettingDto })

@@ -33,19 +33,21 @@ export const FUND_DECIMAL_OUTPUT_PATTERN =
   '^-?(?:0|[1-9]\\d*)\\.\\d{2}$'
 
 export class FundAccountIdParamDto {
-  @ApiProperty({ type: 'string', format: 'uuid' })
+  @ApiProperty({ type: 'string', format: 'uuid', description: '账户标识。', example: '00000000-0000-4000-8000-000000000001' })
   @IsUUID(undefined, { message: 'accountId 必须是有效的 UUID' })
   accountId!: string
 }
 
 export class FundAccountListQueryDto {
-  @ApiPropertyOptional({ type: 'integer', minimum: 1, default: 1 })
+  @ApiPropertyOptional({ type: 'integer', minimum: 1, default: 1, description: '页码，从 1 开始。', example: 1 })
   @Type(() => Number)
   @IsInt({ message: 'page 必须是整数' })
   @Min(1, { message: 'page 不能小于 1' })
   page = 1
 
   @ApiPropertyOptional({
+    description: '每页返回条数。',
+    example: 20,
     type: 'integer',
     minimum: 1,
     maximum: 100,
@@ -57,7 +59,7 @@ export class FundAccountListQueryDto {
   @Max(100, { message: 'pageSize 不能超过 100' })
   pageSize = 20
 
-  @ApiPropertyOptional({ type: 'string', minLength: 1, maxLength: 128 })
+  @ApiPropertyOptional({ type: 'string', minLength: 1, maxLength: 128, description: '搜索关键词。', example: '示例文本' })
   @ValidateIf((_object: FundAccountListQueryDto, value: unknown) =>
     value !== undefined,
   )
@@ -68,7 +70,7 @@ export class FundAccountListQueryDto {
   @Matches(/\S/u, { message: 'search 不能为空白文本' })
   search?: string
 
-  @ApiPropertyOptional({ type: 'string', enum: FUND_ACCOUNT_OWNER_TYPES })
+  @ApiPropertyOptional({ type: 'string', enum: FUND_ACCOUNT_OWNER_TYPES, description: '归属人类型。可选值：USER=用户；COMPANY=公司。', example: 'USER' })
   @ValidateIf((_object: FundAccountListQueryDto, value: unknown) =>
     value !== undefined,
   )
@@ -76,6 +78,8 @@ export class FundAccountListQueryDto {
   ownerType?: FundAccountOwnerType
 
   @ApiPropertyOptional({
+    description: '排序人。可选值：sortOrder=sortOrder；code=编码；name=名称；updatedAt=updatedAt。',
+    example: 'sortOrder',
     type: 'string',
     enum: FUND_ACCOUNT_SORT_FIELDS,
     default: 'updatedAt',
@@ -84,6 +88,8 @@ export class FundAccountListQueryDto {
   sortBy: FundAccountSortField = 'updatedAt'
 
   @ApiPropertyOptional({
+    description: '排序值，用于接口约定的展示顺序。可选值：asc=asc；desc=desc。',
+    example: 'asc',
     type: 'string',
     enum: ['asc', 'desc'],
     default: 'desc',
@@ -93,11 +99,12 @@ export class FundAccountListQueryDto {
 }
 
 export class CreateFundAccountRequestDto {
-  @ApiProperty({ type: 'string', format: 'uuid' })
+  @ApiProperty({ type: 'string', format: 'uuid', description: '用户唯一标识（UUID）。', example: '00000000-0000-4000-8000-000000000001' })
   @IsUUID(undefined, { message: 'userId 必须是有效的 UUID' })
   userId!: string
 
   @ApiProperty({
+    description: '用户分成比例。',
     type: 'string',
     pattern: FUND_SHARE_RATE_INPUT_PATTERN,
     example: '30.00',
@@ -111,6 +118,7 @@ export class CreateFundAccountRequestDto {
 
 export class UpdateFundShareRateRequestDto {
   @ApiProperty({
+    description: '用户分成比例。',
     type: 'string',
     pattern: FUND_SHARE_RATE_INPUT_PATTERN,
     example: '30.00',
@@ -121,13 +129,13 @@ export class UpdateFundShareRateRequestDto {
   })
   userShareRate!: string
 
-  @ApiProperty({ type: 'integer', minimum: 1, maximum: 2_147_483_647 })
+  @ApiProperty({ type: 'integer', minimum: 1, maximum: 2_147_483_647, description: '客户端读取到的版本号，用于乐观锁校验。', example: 1 })
   @IsInt({ message: 'expectedVersion 必须是整数' })
   @Min(1, { message: 'expectedVersion 不能小于 1' })
   @Max(2_147_483_647, { message: 'expectedVersion 超出范围' })
   expectedVersion!: number
 
-  @ApiProperty({ type: 'string', minLength: 1, maxLength: 500 })
+  @ApiProperty({ type: 'string', minLength: 1, maxLength: 500, description: '原因说明。', example: '示例原因' })
   @IsString({ message: 'reason 必须是字符串' })
   @IsUnicodeCodePointLength(1, 500, {
     message: 'reason 长度必须为 1 到 500 个字符',
@@ -138,6 +146,7 @@ export class UpdateFundShareRateRequestDto {
 
 export class CreateFundManualAdjustmentRequestDto {
   @ApiProperty({
+    description: '金额。',
     type: 'string',
     pattern: FUND_NON_ZERO_AMOUNT_INPUT_PATTERN,
     example: '-100.00',
@@ -148,11 +157,11 @@ export class CreateFundManualAdjustmentRequestDto {
   })
   amount!: string
 
-  @ApiProperty({ type: 'string', enum: FUND_ADJUSTMENT_MODES })
+  @ApiProperty({ type: 'string', enum: FUND_ADJUSTMENT_MODES, description: '调整模式。可选值：USER_ONLY=用户仅；USER_AND_COMPANY_BY_SHARE=用户公司人分成。', example: 'USER_ONLY' })
   @IsIn(FUND_ADJUSTMENT_MODES, { message: 'adjustmentMode 不在白名单内' })
   adjustmentMode!: FundAdjustmentMode
 
-  @ApiProperty({ type: 'string', minLength: 1, maxLength: 500 })
+  @ApiProperty({ type: 'string', minLength: 1, maxLength: 500, description: '原因说明。', example: '示例原因' })
   @IsString({ message: 'reason 必须是字符串' })
   @IsUnicodeCodePointLength(1, 500, {
     message: 'reason 长度必须为 1 到 500 个字符',
@@ -161,6 +170,7 @@ export class CreateFundManualAdjustmentRequestDto {
   reason!: string
 
   @ApiPropertyOptional({
+    description: '元数据。',
     type: 'object',
     additionalProperties: {
       oneOf: [
@@ -177,39 +187,41 @@ export class CreateFundManualAdjustmentRequestDto {
 }
 
 export class FundAccountUserDto {
-  @ApiProperty({ type: 'string', format: 'uuid' })
+  @ApiProperty({ type: 'string', format: 'uuid', description: '记录唯一标识（UUID）。', example: '00000000-0000-4000-8000-000000000001' })
   id!: string
 
-  @ApiProperty({ type: 'string' })
+  @ApiProperty({ type: 'string', description: '登录用户名。', example: 'example_user' })
   username!: string
 
-  @ApiProperty({ type: 'string' })
+  @ApiProperty({ type: 'string', description: '展示名称。', example: '示例名称' })
   displayName!: string
 
-  @ApiProperty({ type: 'string', nullable: true })
+  @ApiProperty({ type: 'string', nullable: true, description: '头像访问地址。', example: '/api/example/avatar' })
   avatarUrl!: string | null
 
-  @ApiProperty({ type: 'string', enum: ['ACTIVE', 'DISABLED'] })
+  @ApiProperty({ type: 'string', enum: ['ACTIVE', 'DISABLED'], description: '当前状态。可选值：ACTIVE=生效；DISABLED=已停用。', example: 'ACTIVE' })
   status!: 'ACTIVE' | 'DISABLED'
 }
 
 export class FundAccountDto {
-  @ApiProperty({ type: 'string', format: 'uuid' })
+  @ApiProperty({ type: 'string', format: 'uuid', description: '记录唯一标识（UUID）。', example: '00000000-0000-4000-8000-000000000001' })
   id!: string
 
-  @ApiProperty({ type: 'string', enum: FUND_ACCOUNT_OWNER_TYPES })
+  @ApiProperty({ type: 'string', enum: FUND_ACCOUNT_OWNER_TYPES, description: '归属人类型。可选值：USER=用户；COMPANY=公司。', example: 'USER' })
   ownerType!: FundAccountOwnerType
 
-  @ApiProperty({ type: () => FundAccountUserDto, nullable: true })
+  @ApiProperty({ type: () => FundAccountUserDto, nullable: true, description: '用户。' })
   user!: FundAccountUserDto | null
 
-  @ApiProperty({ type: 'string', enum: ['CNY'] })
+  @ApiProperty({ type: 'string', enum: ['CNY'], description: '币种编码。可选值：CNY=人民币。', example: 'CNY' })
   currency!: 'CNY'
 
-  @ApiProperty({ type: 'string', pattern: FUND_DECIMAL_OUTPUT_PATTERN })
+  @ApiProperty({ type: 'string', pattern: FUND_DECIMAL_OUTPUT_PATTERN, description: '余额。', example: '100.00' })
   balance!: string
 
   @ApiProperty({
+    description: '用户分成比例。',
+    example: '100.00',
     type: 'string',
     pattern: FUND_DECIMAL_OUTPUT_PATTERN,
     nullable: true,
@@ -217,47 +229,49 @@ export class FundAccountDto {
   userShareRate!: string | null
 
   @ApiProperty({
+    description: '公司分成比例。',
+    example: '100.00',
     type: 'string',
     pattern: FUND_DECIMAL_OUTPUT_PATTERN,
     nullable: true,
   })
   companyShareRate!: string | null
 
-  @ApiProperty({ type: 'integer', minimum: 1 })
+  @ApiProperty({ type: 'integer', minimum: 1, description: '乐观锁版本号；写操作按接口要求回传。', example: 1 })
   version!: number
 
-  @ApiProperty({ type: 'string', format: 'date-time', nullable: true })
+  @ApiProperty({ type: 'string', format: 'date-time', nullable: true, description: '分成比例更新时间。', example: '2026-12-01T08:00:00.000Z' })
   shareRateUpdatedAt!: string | null
 
-  @ApiProperty({ type: 'string', format: 'date-time' })
+  @ApiProperty({ type: 'string', format: 'date-time', description: '创建时间，ISO 8601 格式。', example: '2026-12-01T08:00:00.000Z' })
   createdAt!: string
 
-  @ApiProperty({ type: 'string', format: 'date-time' })
+  @ApiProperty({ type: 'string', format: 'date-time', description: '更新时间，ISO 8601 格式。', example: '2026-12-01T08:00:00.000Z' })
   updatedAt!: string
 }
 
 export class FundAccountPageDto {
-  @ApiProperty({ type: () => [FundAccountDto] })
+  @ApiProperty({ type: () => [FundAccountDto], description: '当前页数据列表。' })
   items!: readonly FundAccountDto[]
 
-  @ApiProperty({ type: 'integer', minimum: 1 })
+  @ApiProperty({ type: 'integer', minimum: 1, description: '页码，从 1 开始。', example: 1 })
   page!: number
 
-  @ApiProperty({ type: 'integer', minimum: 1, maximum: 100 })
+  @ApiProperty({ type: 'integer', minimum: 1, maximum: 100, description: '每页返回条数。', example: 1 })
   pageSize!: number
 
-  @ApiProperty({ type: 'integer', minimum: 0 })
+  @ApiProperty({ type: 'integer', minimum: 0, description: '符合条件的总记录数。', example: 1 })
   total!: number
 }
 
 /** 新建账户下拉的候选归属人；只暴露选择所需的四个字段。 */
 export class FundAccountOwnerCandidateListDto {
-  @ApiProperty({ type: () => [FundAccountUserDto] })
+  @ApiProperty({ type: () => [FundAccountUserDto], description: '当前页数据列表。' })
   items!: readonly FundAccountUserDto[]
 }
 
 export class FundAccountMutationResultDto {
-  @ApiProperty({ type: 'boolean' })
+  @ApiProperty({ type: 'boolean', description: '已变更。', example: true })
   changed!: boolean
 
   @ApiProperty({ type: () => FundAccountDto })
@@ -270,29 +284,29 @@ export class FundAccountMutationResultDto {
  * 公司分成比例即使可由 userShareRate 推导，也不在响应中明文出现。
  */
 export class FundSelfAccountDto {
-  @ApiProperty({ type: 'string', format: 'uuid' })
+  @ApiProperty({ type: 'string', format: 'uuid', description: '记录唯一标识（UUID）。', example: '00000000-0000-4000-8000-000000000001' })
   id!: string
 
-  @ApiProperty({ type: 'string', enum: ['CNY'] })
+  @ApiProperty({ type: 'string', enum: ['CNY'], description: '币种编码。可选值：CNY=人民币。', example: 'CNY' })
   currency!: 'CNY'
 
-  @ApiProperty({ type: 'string', pattern: FUND_DECIMAL_OUTPUT_PATTERN })
+  @ApiProperty({ type: 'string', pattern: FUND_DECIMAL_OUTPUT_PATTERN, description: '余额。', example: '100.00' })
   balance!: string
 
-  @ApiProperty({ type: 'string', pattern: FUND_DECIMAL_OUTPUT_PATTERN })
+  @ApiProperty({ type: 'string', pattern: FUND_DECIMAL_OUTPUT_PATTERN, description: '用户分成比例。', example: '100.00' })
   userShareRate!: string
 
-  @ApiProperty({ type: 'string', format: 'date-time' })
+  @ApiProperty({ type: 'string', format: 'date-time', description: '分成比例更新时间。', example: '2026-12-01T08:00:00.000Z' })
   shareRateUpdatedAt!: string
 
-  @ApiProperty({ type: 'string', format: 'date-time' })
+  @ApiProperty({ type: 'string', format: 'date-time', description: '创建时间，ISO 8601 格式。', example: '2026-12-01T08:00:00.000Z' })
   createdAt!: string
 
-  @ApiProperty({ type: 'string', format: 'date-time' })
+  @ApiProperty({ type: 'string', format: 'date-time', description: '更新时间，ISO 8601 格式。', example: '2026-12-01T08:00:00.000Z' })
   updatedAt!: string
 }
 
 export class FundSelfAccountResponseDto {
-  @ApiProperty({ type: () => FundSelfAccountDto, nullable: true })
+  @ApiProperty({ type: () => FundSelfAccountDto, nullable: true , description: '账户。' })
   account!: FundSelfAccountDto | null
 }

@@ -195,13 +195,19 @@ describe('ProductsController private media content OpenAPI', () => {
       expect(operation?.parameters).toEqual(expect.arrayContaining([{
         in: 'header',
         name: 'If-None-Match',
+        description: '条件请求 ETag；匹配时返回 304。',
         required: false,
-        schema: { type: 'string' },
+        schema: { type: 'string', example: 'W/"example-etag"' },
       }, {
         in: 'header',
         name: 'Range',
+        description: '单区间字节范围请求。',
         required: false,
-        schema: { type: 'string', pattern: '^bytes=' },
+        schema: {
+          type: 'string',
+          pattern: '^bytes=',
+          example: 'bytes=0-1023',
+        },
       }]))
       expect(operation?.parameters).not.toContainEqual(
         expect.objectContaining({ name: 'X-Qianshu-CSRF' }),

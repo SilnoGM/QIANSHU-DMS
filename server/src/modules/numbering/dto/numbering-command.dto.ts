@@ -36,6 +36,8 @@ function IsNormalizableNumberingRuleCode(): PropertyDecorator {
 
 abstract class NumberingExpectedVersionRequestDto {
   @ApiProperty({
+    description: '客户端读取到的版本号，用于乐观锁校验。',
+    example: 1,
     type: 'integer',
     minimum: 1,
     maximum: MAX_INT32,
@@ -48,11 +50,11 @@ abstract class NumberingExpectedVersionRequestDto {
 
 export class CreateNumberingRuleRequestDto
   extends NumberingRuleConfigInputDto {
-  @ApiProperty({ type: 'string', enum: NumberingRulePurpose })
+  @ApiProperty({ type: 'string', enum: NumberingRulePurpose, description: '用途。可选值：BUSINESS=业务；SHIPPING_MARK=发运唛头。', example: 'BUSINESS' })
   @IsIn(Object.values(NumberingRulePurpose), { message: '请选择有效的编码用途' })
   purpose!: NumberingRulePurpose
 
-  @ApiProperty({ type: 'string', minLength: 1, maxLength: 64 })
+  @ApiProperty({ type: 'string', minLength: 1, maxLength: 64, description: '规则编码。', example: 'EXAMPLE' })
   @IsString({ message: '规则编码必须是字符串' })
   @IsUnicodeCodePointLength(1, 64, {
     message: '规则编码输入长度必须为 1 到 64 个字符',
@@ -60,7 +62,7 @@ export class CreateNumberingRuleRequestDto
   @IsNormalizableNumberingRuleCode()
   ruleCode!: string
 
-  @ApiProperty({ type: 'string', minLength: 1, maxLength: 128 })
+  @ApiProperty({ type: 'string', minLength: 1, maxLength: 128, description: '名称。', example: '示例名称' })
   @IsString({ message: '名称必须是字符串' })
   @IsUnicodeCodePointLength(1, 128, {
     message: '名称长度必须为 1 到 128 个字符',
@@ -69,6 +71,7 @@ export class CreateNumberingRuleRequestDto
   name!: string
 
   @ApiPropertyOptional({
+    example: '示例描述',
     type: 'string',
     minLength: 0,
     maxLength: 500,
@@ -87,7 +90,7 @@ export class CreateNumberingRuleRequestDto
 
 export class UpdateNumberingRuleRequestDto
   extends PartialType(NumberingRuleConfigInputDto) {
-  @ApiPropertyOptional({ type: 'string', minLength: 1, maxLength: 128 })
+  @ApiPropertyOptional({ type: 'string', minLength: 1, maxLength: 128, description: '名称。', example: '示例名称' })
   @ValidateIf((object: UpdateNumberingRuleRequestDto, value: unknown) =>
     value !== undefined
     || (
@@ -104,6 +107,7 @@ export class UpdateNumberingRuleRequestDto
   name?: string
 
   @ApiPropertyOptional({
+    example: '示例描述',
     type: 'string',
     minLength: 0,
     maxLength: 500,
@@ -120,6 +124,8 @@ export class UpdateNumberingRuleRequestDto
   description?: string | null
 
   @ApiProperty({
+    description: '客户端读取到的版本号，用于乐观锁校验。',
+    example: 1,
     type: 'integer',
     minimum: 1,
     maximum: MAX_INT32,
@@ -133,7 +139,7 @@ export class UpdateNumberingRuleRequestDto
 
 export class PreviewNumberingRuleRequestDto
   extends NumberingRuleConfigInputDto {
-  @ApiPropertyOptional({ type: 'string', format: 'uuid' })
+  @ApiPropertyOptional({ type: 'string', format: 'uuid', description: '规则标识。', example: '00000000-0000-4000-8000-000000000001' })
   @ValidateIf((_object: PreviewNumberingRuleRequestDto, value: unknown) =>
     value !== undefined,
   )
@@ -144,6 +150,8 @@ export class PreviewNumberingRuleRequestDto
 export class PublishNumberingRuleRequestDto
   extends NumberingExpectedVersionRequestDto {
   @ApiProperty({
+    description: '草稿修订。',
+    example: 1,
     type: 'integer',
     minimum: 1,
     maximum: MAX_INT32,
@@ -159,7 +167,7 @@ export class ChangeNumberingRuleStatusRequestDto
 
 export class CloneNumberingRuleRequestDto
   extends NumberingExpectedVersionRequestDto {
-  @ApiProperty({ type: 'string', minLength: 1, maxLength: 64 })
+  @ApiProperty({ type: 'string', minLength: 1, maxLength: 64 , description: '规则编码。', example: 'EXAMPLE' })
   @IsString({ message: '规则编码必须是字符串' })
   @IsUnicodeCodePointLength(1, 64, {
     message: '规则编码输入长度必须为 1 到 64 个字符',
@@ -167,7 +175,7 @@ export class CloneNumberingRuleRequestDto
   @IsNormalizableNumberingRuleCode()
   ruleCode!: string
 
-  @ApiProperty({ type: 'string', minLength: 1, maxLength: 128 })
+  @ApiProperty({ type: 'string', minLength: 1, maxLength: 128 , description: '名称。', example: '示例名称' })
   @IsString({ message: '名称必须是字符串' })
   @IsUnicodeCodePointLength(1, 128, {
     message: '名称长度必须为 1 到 128 个字符',
@@ -176,6 +184,8 @@ export class CloneNumberingRuleRequestDto
   name!: string
 
   @ApiPropertyOptional({
+    description: '业务说明。',
+    example: '示例描述',
     type: 'string',
     minLength: 0,
     maxLength: 500,

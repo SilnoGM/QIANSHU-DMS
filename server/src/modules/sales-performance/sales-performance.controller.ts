@@ -10,7 +10,7 @@ import {
   Query,
   Req,
 } from '@nestjs/common'
-import { ApiTags } from '@nestjs/swagger'
+import { ApiOperation, ApiTags } from '@nestjs/swagger'
 
 import { getRequestId } from '../../infrastructure/http/request-id.middleware'
 import { ApiApplicationContract } from '../../openapi/api-contract.decorator'
@@ -73,6 +73,10 @@ export class SalesPerformanceController {
     private readonly commands: SalesPerformanceCommandService,
   ) {}
 
+  @ApiOperation({
+    summary: '查询当前销售业绩目标',
+    description: '查询当前生效的销售业绩目标数据。',
+  })
   @Get('targets/current')
   @RequirePermissions(SALES_PERFORMANCE_READ_PERMISSION)
   @ApiContractResponse({ status: HttpStatus.OK, type: SalesPerformanceCurrentTargetsDto })
@@ -81,6 +85,10 @@ export class SalesPerformanceController {
     return this.queries.currentTargets(userId)
   }
 
+  @ApiOperation({
+    summary: '更新我的销售业绩目标',
+    description: '更新我的销售业绩目标；并发写操作按接口要求携带版本号，并返回更新后的数据。',
+  })
   @Put('targets/self')
   @RequirePermissions(SALES_PERFORMANCE_READ_PERMISSION)
   @ApiContractResponse({ status: HttpStatus.OK, type: SalesPerformanceCurrentTargetsDto })
@@ -97,6 +105,10 @@ export class SalesPerformanceController {
     return this.queries.currentTargets(userId)
   }
 
+  @ApiOperation({
+    summary: '查询销售业绩目标通知',
+    description: '返回销售业绩目标相关通知信息。',
+  })
   @Get('targets/notice')
   @RequirePermissions(SALES_PERFORMANCE_READ_PERMISSION)
   @ApiContractResponse({ status: HttpStatus.OK, type: SalesPerformanceTargetNoticeResponseDto })
@@ -105,6 +117,10 @@ export class SalesPerformanceController {
     return this.queries.targetNotice(userId)
   }
 
+  @ApiOperation({
+    summary: '确认销售业绩目标通知',
+    description: '确认销售业绩目标通知告警或通知，更新已读/已确认状态。',
+  })
   @Post('targets/notice/acknowledge')
   @HttpCode(HttpStatus.NO_CONTENT)
   @RequirePermissions(SALES_PERFORMANCE_READ_PERMISSION)
@@ -119,6 +135,10 @@ export class SalesPerformanceController {
     await this.commands.acknowledgeNotice(context(request), body.version)
   }
 
+  @ApiOperation({
+    summary: '查询销售业绩目标管理端列表',
+    description: '分页查询销售业绩目标管理端，支持接口声明的筛选、分页与排序条件。',
+  })
   @Get('targets')
   @RequirePermissions(SALES_PERFORMANCE_MANAGE_PERMISSION)
   @ApiContractResponse({ status: HttpStatus.OK, type: SalesPerformanceAdminTargetListDto })
@@ -127,6 +147,10 @@ export class SalesPerformanceController {
     return this.queries.adminTargets(query)
   }
 
+  @ApiOperation({
+    summary: '更新销售业绩目标管理端',
+    description: '更新销售业绩目标管理端；并发写操作按接口要求携带版本号，并返回更新后的数据。',
+  })
   @Put('targets/:userId')
   @HttpCode(HttpStatus.NO_CONTENT)
   @RequirePermissions(SALES_PERFORMANCE_MANAGE_PERMISSION)
@@ -142,6 +166,10 @@ export class SalesPerformanceController {
     await this.commands.updateForUser(context(request), params.userId, body)
   }
 
+  @ApiOperation({
+    summary: '查询销售业绩排行榜',
+    description: '按业务口径返回销售业绩排行榜。',
+  })
   @Get('leaderboard')
   @RequirePermissions(SALES_PERFORMANCE_READ_PERMISSION)
   @ApiContractResponse({ status: HttpStatus.OK, type: SalesPerformanceLeaderboardDto })

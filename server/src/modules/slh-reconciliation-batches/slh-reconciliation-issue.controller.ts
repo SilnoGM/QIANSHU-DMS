@@ -21,6 +21,8 @@ export class SlhReconciliationIssueController {
   @RequirePermissions('slh-bills:reconcile')
   @ApiContractResponse({ status: 200, type: SlhReconciliationIssuePageDto })
   @ApiApplicationContract({
+    summary: '查询顺联航对账问题列表',
+    description: '分页查询顺联航对账问题，支持接口声明的筛选、分页与排序条件。',
     operationId: 'slh_reconciliation_issues_list', session: 'required', authorization: true,
     badRequest: true, validation: true, privateNoStore: true,
     errors: [{ status: 403, codes: ['FORBIDDEN', 'PASSWORD_CHANGE_REQUIRED'] }, { status: 422, codes: ['VALIDATION_FAILED'] }],

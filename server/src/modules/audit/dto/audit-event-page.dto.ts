@@ -15,49 +15,50 @@ export type AuditMetadataScalar = string | number | boolean | null
 export type AuditPublicMetadata = Record<string, AuditMetadataScalar>
 
 export class AuditEventDto {
-  @ApiProperty({ type: 'string', format: 'uuid' })
+  @ApiProperty({ type: 'string', format: 'uuid', description: '记录唯一标识（UUID）。', example: '00000000-0000-4000-8000-000000000001' })
   id!: string
 
-  @ApiProperty({ enum: AuditEventType })
+  @ApiProperty({ enum: AuditEventType, description: '事件类型。可选值：CONTAINER_BATCH_UPDATED=柜次批次更新；CONTAINER_LOADING_ITEM_UPDATED=柜次装柜明细更新；CONTAINER_LOADING_ITEM_CREATED=柜次装柜明细创建；CONTAINER_BATCH_CREATED=柜次批次创建；SLH_BILL_IMPORTED=顺联航账单已导入；SLH_RECONCILIATION_BATCH_CREATED=顺联航对账批次创建；SLH_RECONCILIATION_BATCH_COMPLETED=顺联航对账批次已完成；SLH_BILL_LINES_RECONCILED=顺联航账单明细行已对账；PACKAGING_COST_SUBMITTED=包装费用已提交；PACKAGING_COST_PAID=包装费用已付；PACKAGING_COST_AMOUNT_UPDATED=包装费用金额更新；AUTH_LOGIN_SUCCEEDED=登录；AUTH_LOGIN_FAILED=登录失败；AUTH_LOGOUT=AUTH_LOGOUT；AUTH_LOGOUT_ALL=全部；MP_IDENTITY_BOUND=已绑定；MP_IDENTITY_UNBOUND=MP_IDENTITY_UNBOUND；USER_CREATED=用户创建；USER_UPDATED=用户更新；USER_ENABLED=用户是否启用；USER_DISABLED=用户已停用；USER_PASSWORD_CHANGED=用户密码已变更；USER_PASSWORD_RESET=用户密码重置；USER_ROLES_CHANGED=用户已变更；ROLE_CREATED=角色创建；ROLE_UPDATED=角色更新；ROLE_PERMISSIONS_CHANGED=角色权限已变更；REGION_CREATED=地区创建；REGION_UPDATED=地区更新；REGION_ENABLED=地区是否启用；REGION_DISABLED=地区已停用；CURRENCY_CREATED=币种创建；CURRENCY_UPDATED=币种更新；CURRENCY_ENABLED=币种是否启用；CURRENCY_DISABLED=币种已停用；EXCHANGE_RATE_CREATED=汇率比例创建；EXCHANGE_RATE_UPDATED=汇率比例更新；NUMBERING_RULE_CREATED=编号规则创建；NUMBERING_RULE_UPDATED=编号规则更新；NUMBERING_RULE_VERSION_PUBLISHED=编号规则版本已发布；NUMBERING_RULE_ENABLED=编号规则是否启用；NUMBERING_RULE_DISABLED=编号规则已停用；SHIPPING_MARK_BINDING_CREATED=发运唛头绑定创建；SHIPPING_MARK_BINDING_UPDATED=发运唛头绑定更新；PACKAGING_PAYMENT_PROFILE_SAVED=包装付款资料；供应商付款资料；DICTIONARY_TYPE_CREATED=字典类型创建；DICTIONARY_TYPE_UPDATED=字典类型更新；DICTIONARY_TYPE_ENABLED=字典类型是否启用；DICTIONARY_TYPE_DISABLED=字典类型已停用；DICTIONARY_ITEM_CREATED=字典明细创建；DICTIONARY_ITEM_UPDATED=字典明细更新；DICTIONARY_ITEM_ENABLED=字典明细是否启用；DICTIONARY_ITEM_DISABLED=字典明细已停用；SYSTEM_BOOTSTRAP=系统；SYSTEM_ADMIN_RECOVERED=系统；AUTH_RETENTION_PURGED=AUTH_RETENTION_PURGED；PRODUCT_CREATED=产品创建；PRODUCT_UPDATED=产品更新；PRODUCT_ALIAS_UPDATED=产品别名更新；PRODUCT_ALIAS_CLEARED=产品别名；PRODUCT_DEFAULT_ALIAS_UPDATED=产品默认别名更新；PRODUCT_DEFAULT_ALIAS_CLEARED=产品默认别名；PRODUCT_CATEGORY_CREATED=产品分类创建；PRODUCT_CATEGORY_RENAMED=产品分类；PRODUCT_CATEGORY_DELETED=产品分类已删除；PRODUCT_HEAD_CREATED=产品头部创建；PRODUCT_HEAD_RENAMED=产品头部；PRODUCT_HEAD_DELETED=产品头部已删除；PRODUCT_CATEGORY_REORDERED=产品分类；PRODUCT_HEAD_REORDERED=产品头部；PRODUCT_REORDERED=产品；FUND_ACCOUNT_CREATED=资金账户创建；FUND_ACCOUNT_SHARE_RATE_UPDATED=资金账户分成比例更新；FUND_POSTING_TYPE_CREATED=资金入账类型创建；FUND_POSTING_TYPE_UPDATED=资金入账类型更新；FUND_POSTING_TYPE_ENABLED=资金入账类型是否启用；FUND_POSTING_TYPE_DISABLED=资金入账类型已停用；FUND_POSTING_RULE_PUBLISHED=资金入账规则已发布；FUND_BUSINESS_SOURCE_CREATED=资金业务来源创建；FUND_BUSINESS_SOURCE_UPDATED=资金业务来源更新；FUND_BUSINESS_SOURCE_ENABLED=资金业务来源是否启用；FUND_BUSINESS_SOURCE_DISABLED=资金业务来源已停用；FUND_MANUAL_ADJUSTMENT_POSTED=资金手动调整已入账；FUND_BUSINESS_POSTED=资金业务已入账；FUND_POSTING_REVERSED=资金入账已冲正；FUND_WITHDRAWAL_SUBMITTED=资金提现已提交；FUND_WITHDRAWAL_APPROVED=资金提现已通过；FUND_WITHDRAWAL_REJECTED=资金提现已驳回；SALES_ORDER_CREATED=销售订单创建；SALES_ORDER_ORDER_STATUS_CHANGED=销售订单订单状态已变更；SALES_ORDER_TERMINATED=销售订单；SALES_ORDER_FULFILLMENT_STATUS_CHANGED=销售订单履约状态已变更；SALES_ORDER_PAYMENT_TERMS_UPDATED=销售订单付款更新；SALES_ORDER_PAYMENT_RECORDED=销售订单付款已记录；SALES_RECEIPT_SUBMITTED=销售收款已提交；SALES_RECEIPT_APPROVED=销售收款已通过；SALES_RECEIPT_REJECTED=销售收款已驳回；SALES_ORDER_PAYMENT_VOIDED=销售订单付款已作废；SALES_ORDER_DOCUMENT_ATTACHED=销售订单单据；SALES_ORDER_DOCUMENT_DETACHED=销售订单单据已解除；SALES_ORDER_PRODUCT_APPENDED=销售订单产品；SALES_ORDER_PRODUCTS_CHANGED=销售订单产品已变更；SALES_ORDER_CUSTOMER_UPDATED=销售订单客户更新；SALES_ORDER_SALES_INFO_UPDATED=销售订单销售信息更新；PURCHASE_ORDER_CREATED=采购订单创建；PURCHASE_SHIPMENT_NUMBER_ASSIGNED=采购货件编号已分配；PURCHASE_SHIPMENT_WAREHOUSE_RECEIVED=采购货件仓库已收；PURCHASE_SHIPMENT_CONTAINER_LOADED=采购货件柜次已装柜；PURCHASE_SHIPMENT_CONTAINER_UNLOADED=采购货件柜次；PURCHASE_SHIPMENT_DELIVERED=采购货件已签收；SHIPMENT_OWNERSHIP_RELEASED=货件已放行；SHIPMENT_STORAGE_RECORDED=货件寄仓已记录；SHIPMENT_STORAGE_LOCATION_CHANGED=货件寄仓位置已变更；SHIPMENT_STORAGE_CLAIM_REQUESTED=货件寄仓认领请求；SHIPMENT_STORAGE_CLAIM_REQUEST_WITHDRAWN=货件寄仓认领申请已撤回；SHIPMENT_STORAGE_CLAIM_REQUEST_REJECTED=货件寄仓认领申请已驳回；SHIPMENT_STORAGE_CLAIMED=货件寄仓已认领；SHIPMENT_COST_TRANSFERRED=货件费用；PURCHASE_ORDER_REVIEW_MARKS_PREPARED=采购订单审核唛头；PURCHASE_ORDER_IMAGE_GENERATED=采购订单图片已生成；PURCHASE_AUTO_REVIEW_SETTING_UPDATED=采购自动审核更新；PURCHASE_ORDER_AUTO_REVIEW_FAILED=采购订单自动审核失败；PURCHASE_ORDER_ORDER_STATUS_CHANGED=采购订单订单状态已变更；PURCHASE_ORDER_FULFILLMENT_STATUS_CHANGED=采购订单履约状态已变更；PURCHASE_ORDER_PAYMENT_RECORDED=采购订单付款已记录；PURCHASE_ORDER_PAYMENT_VOIDED=采购订单付款已作废；PURCHASE_ORDER_DOCUMENT_ATTACHED=采购订单单据；PURCHASE_ORDER_DOCUMENT_DETACHED=采购订单单据已解除；SLH_RECONCILIATION_BATCH_COMPLETION_REJECTED=顺联航对账批次完成已驳回；INVOICE_REQUEST_CREATED=开票申请创建；INVOICE_REQUEST_RESUBMITTED=开票申请已重新提交；INVOICE_REQUEST_RETURNED=开票申请已退回；INVOICE_REQUEST_NOTIFIED=开票申请已通知；INVOICE_REQUEST_DOCUMENT_UPLOADED=开票申请单据已上传；INVOICE_REQUEST_SETTLED=开票申请已结算；INVOICE_REQUEST_CANCELLED=开票申请已取消；PURCHASE_ORDER_REJECTED=采购订单已驳回；PURCHASE_ORDER_AMOUNT_REVISED=采购订单金额；ADVERTISING_RECHARGE_SUBMITTED=充值已提交；ADVERTISING_RECHARGE_PAID=充值已付；ADVERTISING_RECHARGE_REJECTED=充值已驳回；ADVERTISING_RECHARGE_WITHDRAWN=充值已撤回；ADVERTISING_RECHARGE_VOIDED=充值已作废；PROXY_NODE_SYNCED=代理节点已同步；PROXY_NODE_ASSIGNED=代理节点已分配；PROXY_NODE_RELEASED=代理节点已放行；PROXY_NODE_CREATED=代理节点创建；PROXY_NODE_UPDATED=代理节点更新；PROXY_NODE_DELETED=代理节点已删除；PURCHASE_SHIPMENT_LOAD_GROUP_CREATED=采购货件装载分组创建；PURCHASE_SHIPMENT_LOAD_GROUP_RELEASED=采购货件装载分组已放行；MACHINE_VIEWING_APPOINTMENT_CREATED=看机预约创建；NOTIFICATION_TEMPLATE_UPDATED=通知模板更新；NOTIFICATION_POLICY_UPDATED=通知策略更新；NOTIFICATION_CANCELLED=通知已取消；ASSISTANT_CHANNEL_UPDATED=渠道更新；ASSISTANT_CHANNEL_ENABLED=渠道是否启用；ASSISTANT_CHANNEL_DISABLED=渠道已停用；ASSISTANT_ACCOUNT_LOGIN_STARTED=账户登录已开始；ASSISTANT_ACCOUNT_LOGGED_IN=账户入；ASSISTANT_ACCOUNT_LOGGED_OUT=账户；ASSISTANT_ACCOUNT_RECONNECTED=账户；ASSISTANT_BINDING_CREATED=绑定创建；ASSISTANT_BINDING_VERIFIED=绑定已验证；ASSISTANT_BINDING_REVOKED=绑定；ASSISTANT_BINDING_INVALIDATED=绑定；ASSISTANT_DELIVERY_RESENT=交付；ASSISTANT_TARGET_MESSAGE_SENT=目标消息已发送；PURCHASE_ORDER_CORRECTION_APPLIED=采购订单纠正已应用；PACKAGING_COST_CANCELLED=包装费用已取消；SALES_RECEIPT_VOUCHER_SENT=销售收款凭证已发送；SALES_RECEIPT_CONFIRMED=销售收款已确认；MACHINE_VIEWING_APPOINTMENT_UPDATED=看机预约更新；MACHINE_VIEWING_APPOINTMENT_STATUS_CHANGED=看机预约状态已变更；MACHINE_VIEWING_APPOINTMENT_RESCHEDULED=看机预约；AD_ACCOUNT_SYNCED=广告账户已同步；AD_ACCOUNT_ASSIGNED=广告账户已分配；AD_ACCOUNT_RELEASED=广告账户已放行；ADVERTISING_RECHARGE_PAYMENT_CODE_SUPPLEMENTED=充值付款编码；WECOM_CHANNEL_UPDATED=企业微信渠道更新；WECOM_APP_CREATED=企业微信应用创建；WECOM_APP_UPDATED=企业微信应用更新；WECOM_APP_DISABLED=企业微信应用已停用；WECOM_APP_SECRET_UPDATED=企业微信应用密钥更新；WECOM_EVENT_ROUTE_UPDATED=企业微信事件更新；WECOM_MEMBERSHIP_UPDATED=企业微信更新；WECOM_MEMBERSHIP_VERIFIED=企业微信已验证；WECOM_TARGET_CREATED=企业微信目标创建；WECOM_TARGET_UPDATED=企业微信目标更新；WECOM_TARGET_TESTED=企业微信目标已测试；SALES_PERFORMANCE_TARGET_UPDATED=销售性能目标更新；ANNOUNCEMENT_CREATED=创建；ANNOUNCEMENT_UPDATED=更新；ANNOUNCEMENT_DELETED=已删除；COMMUNITY_POST_CREATED=帖子创建；COMMUNITY_POST_DELETED=帖子已删除；COMMUNITY_POST_HIDDEN=帖子隐藏；COMMUNITY_POST_RESTORED=帖子；COMMUNITY_POST_UPDATED=帖子更新；COMMUNITY_POST_FEATURED=帖子精选；COMMUNITY_POST_UNFEATURED=帖子；COMMUNITY_COMMENT_CREATED=评论创建；COMMUNITY_COMMENT_DELETED=评论已删除；SEA_EXPRESS_DISPATCHED=海运快运已发出；SEA_EXPRESS_VOIDED=海运快运已作废；SEA_EXPRESS_BILL_IMPORTED=海运快运账单已导入；SEA_EXPRESS_ROW_UPDATED=海运快运行更新；SEA_EXPRESS_ROW_LINKED=海运快运行；SEA_EXPRESS_SETTLED=海运快运已结算；SEA_EXPRESS_SETTLEMENT_REVERSED=海运快运结算已冲正；PURCHASE_SHIPMENT_WAREHOUSE_MOVED=采购货件仓库；SLH_RECONCILIATION_SETTLEMENT_REVERTED=顺联航对账结算；SLH_RECONCILIATION_LOADING_ITEM_FIXED=顺联航对账装柜明细；SLH_RECONCILIATION_SALES_AMOUNT_ADJUSTED=顺联航对账销售金额已调整；SLH_RECONCILIATION_ISSUE_HELD=顺联航对账问题已挂起；SLH_RECONCILIATION_ISSUE_RESOLVED=顺联航对账问题已解决；SALES_ORDER_TERMINATION_REVERSED=销售订单已冲正；SHIPMENT_STORAGE_VOIDED=货件寄仓已作废；SALES_RECEIPT_VOUCHER_SKIPPED=销售收款凭证已跳过；SALES_RECEIPT_VOUCHER_REOPENED=销售收款凭证；EXTERNAL_LINK_CREATED=关联创建；EXTERNAL_LINK_UPDATED=关联更新；EXTERNAL_LINK_DELETED=关联已删除；TECHNICIAN_CREATED=创建；TECHNICIAN_UPDATED=更新；TECHNICIAN_DELETED=已删除；SALES_RECEIPT_CANCELLED=销售收款已取消；PROXY_NODE_RENEWAL_SUBMITTED=代理节点续费已提交；PROXY_NODE_RENEWAL_PAYMENT_CODE_SUPPLEMENTED=代理节点续费付款编码；PROXY_NODE_RENEWAL_COMPLETED=代理节点续费已完成；PROXY_NODE_RENEWAL_REJECTED=代理节点续费已驳回；PROXY_NODE_RENEWAL_WITHDRAWN=代理节点续费已撤回；PROXY_NODE_RENEWAL_VOIDED=代理节点续费已作废；OPERATING_MISC_EXPENSE_POSTED=费用已入账；OPERATING_MISC_EXPENSE_VOIDED=费用已作废。', example: 'CONTAINER_BATCH_UPDATED' })
   eventType!: AuditEventTypeValue
 
-  @ApiProperty({ enum: AuditOutcome })
+  @ApiProperty({ enum: AuditOutcome, description: '结果。可选值：SUCCESS=SUCCESS；FAILURE=失败。', example: 'SUCCESS' })
   outcome!: AuditOutcomeValue
 
-  @ApiProperty({ enum: AuthChannel })
+  @ApiProperty({ enum: AuthChannel, description: '客户端渠道。可选值：WEB=WEB；MP=MP。', example: 'WEB' })
   clientChannel!: AuthChannelValue
 
-  @ApiProperty({ type: 'string', format: 'date-time' })
+  @ApiProperty({ type: 'string', format: 'date-time', description: '发生时间，ISO 8601 格式。', example: '2026-12-01T08:00:00.000Z' })
   occurredAt!: string
 
-  @ApiProperty({ enum: AuditActorType })
+  @ApiProperty({ enum: AuditActorType, description: '操作人类型。可选值：ANONYMOUS=ANONYMOUS；USER=用户；SYSTEM=系统。', example: 'ANONYMOUS' })
   actorType!: AuditActorTypeValue
 
-  @ApiProperty({ type: 'string', format: 'uuid', nullable: true })
+  @ApiProperty({ type: 'string', format: 'uuid', nullable: true, description: '操作人用户标识。', example: '00000000-0000-4000-8000-000000000001' })
   actorUserId!: string | null
 
-  @ApiProperty({ type: 'string', maxLength: 128, nullable: true })
+  @ApiProperty({ type: 'string', maxLength: 128, nullable: true, description: '操作人显示名称。', example: '示例名称' })
   actorDisplayName!: string | null
 
-  @ApiProperty({ type: 'string', nullable: true })
+  @ApiProperty({ type: 'string', nullable: true, description: '操作人头像地址。', example: '/api/example/content' })
   actorAvatarUrl!: string | null
 
-  @ApiProperty({ type: 'string', maxLength: 128, nullable: true })
+  @ApiProperty({ type: 'string', maxLength: 128, nullable: true, description: '目标类型。', example: '示例文本' })
   targetType!: string | null
 
-  @ApiProperty({ type: 'string', maxLength: 128, nullable: true })
+  @ApiProperty({ type: 'string', maxLength: 128, nullable: true, description: '目标标识。', example: '示例文本' })
   targetId!: string | null
 
-  @ApiProperty({ type: 'string', maxLength: 64 })
+  @ApiProperty({ type: 'string', maxLength: 64, description: '申请标识。', example: '示例文本' })
   requestId!: string
 
-  @ApiProperty({ type: 'string', maxLength: 128, nullable: true })
+  @ApiProperty({ type: 'string', maxLength: 128, nullable: true, description: '关联标识。', example: '示例文本' })
   correlationId!: string | null
 
-  @ApiProperty({ type: 'string', maxLength: 128, nullable: true })
+  @ApiProperty({ type: 'string', maxLength: 128, nullable: true, description: '原因编码。', example: '示例原因' })
   reasonCode!: string | null
 
   @ApiProperty({
+    description: '元数据。',
     type: 'object',
     additionalProperties: {
       oneOf: [
@@ -72,15 +73,15 @@ export class AuditEventDto {
 }
 
 export class AuditEventPageDto {
-  @ApiProperty({ type: [AuditEventDto] })
+  @ApiProperty({ type: [AuditEventDto], description: '当前页数据列表。' })
   items!: AuditEventDto[]
 
-  @ApiProperty({ type: 'integer', minimum: 1 })
+  @ApiProperty({ type: 'integer', minimum: 1 , description: '页码，从 1 开始。', example: 1 })
   page!: number
 
-  @ApiProperty({ type: 'integer', minimum: 1, maximum: 100 })
+  @ApiProperty({ type: 'integer', minimum: 1, maximum: 100 , description: '每页返回条数。', example: 1 })
   pageSize!: number
 
-  @ApiProperty({ type: 'integer', minimum: 0 })
+  @ApiProperty({ type: 'integer', minimum: 0 , description: '符合条件的总记录数。', example: 1 })
   total!: number
 }

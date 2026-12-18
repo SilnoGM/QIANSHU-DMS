@@ -4,7 +4,7 @@ import { IsString, Matches, ValidateIf } from 'class-validator'
 import { IsUnicodeCodePointLength } from '../../auth/dto/unicode-code-point-length.validator'
 
 export class UpdateUserRequestDto {
-  @ApiPropertyOptional({ type: 'string', minLength: 1, maxLength: 128 })
+  @ApiPropertyOptional({ type: 'string', minLength: 1, maxLength: 128 , description: '展示名称。', example: '示例名称' })
   @ValidateIf((object: UpdateUserRequestDto, value: unknown) =>
     value !== undefined
       || (
@@ -20,6 +20,8 @@ export class UpdateUserRequestDto {
   displayName?: string
 
   @ApiPropertyOptional({
+    description: '邮箱地址。',
+    example: 'example@example.com',
     type: 'string',
     minLength: 1,
     maxLength: 254,
@@ -33,6 +35,8 @@ export class UpdateUserRequestDto {
   email?: string | null
 
   @ApiPropertyOptional({
+    description: '手机E.164。',
+    example: '13800000000',
     type: 'string',
     minLength: 1,
     maxLength: 16,
@@ -46,6 +50,8 @@ export class UpdateUserRequestDto {
   mobileE164?: string | null
 
   @ApiPropertyOptional({
+    description: '头像访问地址。',
+    example: '/api/example/avatar',
     type: 'string',
     minLength: 1,
     maxLength: 2048,
@@ -59,6 +65,7 @@ export class UpdateUserRequestDto {
   avatarUrl?: string | null
 
   @ApiPropertyOptional({
+    example: '示例文本',
     type: 'string',
     minLength: 1,
     maxLength: 3,
@@ -74,6 +81,8 @@ export class UpdateUserRequestDto {
   issuerPrefix?: string | null
 
   @ApiPropertyOptional({
+    description: '业务备注。',
+    example: '示例备注',
     type: 'string',
     minLength: 1,
     maxLength: 2000,

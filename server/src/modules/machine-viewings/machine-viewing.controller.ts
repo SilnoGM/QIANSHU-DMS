@@ -1,5 +1,5 @@
 import { Body, Controller, Get, Headers, HttpCode, HttpStatus, Param, Patch, Post, Query, Req } from '@nestjs/common'
-import { ApiHeader, ApiTags } from '@nestjs/swagger'
+import { ApiOperation, ApiHeader, ApiTags } from '@nestjs/swagger'
 
 import { getRequestId } from '../../infrastructure/http/request-id.middleware'
 import { ApiApplicationContract } from '../../openapi/api-contract.decorator'
@@ -66,6 +66,10 @@ export class MachineViewingController {
     private readonly service: MachineViewingService,
   ) {}
 
+  @ApiOperation({
+    summary: '查询看机预约列表',
+    description: '分页查询看机预约，支持接口声明的筛选、分页与排序条件。',
+  })
   @Get()
   @RequirePermissions(MACHINE_VIEWING_PERMISSION_READ)
   @ApiContractResponse({ status: HttpStatus.OK, type: MachineViewingPageDto })
@@ -77,6 +81,10 @@ export class MachineViewingController {
     return this.queries.listForActor(actorUserId, query)
   }
 
+  @ApiOperation({
+    summary: '查询看机预约状态统计',
+    description: '按状态统计看机预约数量，返回各状态计数。',
+  })
   @Get('status-counts')
   @RequirePermissions(MACHINE_VIEWING_PERMISSION_READ)
   @ApiContractResponse({ status: HttpStatus.OK, type: MachineViewingStatusCountsDto })
@@ -88,10 +96,14 @@ export class MachineViewingController {
     return this.queries.statusCounts(actorUserId, query)
   }
 
+  @ApiOperation({
+    summary: '创建看机预约',
+    description: '创建看机预约；请求字段按 DTO 校验，成功后返回创建结果。',
+  })
   @Post()
   @HttpCode(HttpStatus.CREATED)
   @RequirePermissions(MACHINE_VIEWING_PERMISSION_CREATE)
-  @ApiHeader({ name: 'Idempotency-Key', required: true, schema: { type: 'string', format: 'uuid' } })
+  @ApiHeader({ name: 'Idempotency-Key', required: true, schema: { type: 'string', format: 'uuid', example: '00000000-0000-4000-8000-000000000001' }, description: '幂等请求标识（UUID）；相同重试复用同一值。', example: '00000000-0000-4000-8000-000000000001' })
   @ApiContractResponse({ status: HttpStatus.CREATED, type: MachineViewingDto })
   @contract('machine_viewings_create', true, [
     {
@@ -107,6 +119,10 @@ export class MachineViewingController {
     return this.service.create(context(request), input, idempotencyKey)
   }
 
+  @ApiOperation({
+    summary: '更新看机预约',
+    description: '更新看机预约；并发写操作按接口要求携带版本号，并返回更新后的数据。',
+  })
   @Patch(':id')
   @RequirePermissions(MACHINE_VIEWING_PERMISSION_UPDATE)
   @ApiContractResponse({ status: HttpStatus.OK, type: MachineViewingDto })
@@ -119,6 +135,10 @@ export class MachineViewingController {
     return this.service.update(context(request), params.id, input)
   }
 
+  @ApiOperation({
+    summary: '流转看机预约状态',
+    description: '推进看机预约状态状态流转，校验起止状态与操作权限。',
+  })
   @Post(':id/status-transitions')
   @HttpCode(HttpStatus.OK)
   @RequirePermissions(MACHINE_VIEWING_PERMISSION_UPDATE)
@@ -132,6 +152,10 @@ export class MachineViewingController {
     return this.service.transition(context(request), params.id, input)
   }
 
+  @ApiOperation({
+    summary: '查询看机预约手动通知文本',
+    description: '返回手动通知师傅时使用的文案内容。',
+  })
   @Get(':id/manual-notification-text')
   @RequirePermissions(MACHINE_VIEWING_PERMISSION_UPDATE)
   @ApiContractResponse({ status: HttpStatus.OK, type: MachineViewingManualNotificationTextDto })
@@ -147,6 +171,10 @@ export class MachineViewingController {
     return this.service.manualNotificationText(actorUserId, params.id)
   }
 
+  @ApiOperation({
+    summary: '标记看机预约已手动通知',
+    description: '记录已手动通知师傅及通知时间。',
+  })
   @Post(':id/manual-notifications')
   @HttpCode(HttpStatus.OK)
   @RequirePermissions(MACHINE_VIEWING_PERMISSION_UPDATE)

@@ -38,6 +38,8 @@ export class DictionaryCatalogController {
     type: DictionaryCatalogDto,
   })
   @ApiApplicationContract({
+    summary: '查询字典目录编码详情',
+    description: '按请求标识查询字典目录编码详情；受登录身份、操作权限与数据范围约束。',
     operationId: 'dictionary_catalog_get_by_code',
     session: 'required',
     authorization: false,
@@ -63,6 +65,8 @@ export class DictionaryCatalogController {
     type: DictionaryCatalogBatchDto,
   })
   @ApiApplicationContract({
+    summary: '查询字典目录批次列表',
+    description: '分页查询字典目录批次，支持接口声明的筛选、分页与排序条件。',
     operationId: 'dictionary_catalog_batch_list',
     session: 'required',
     authorization: false,

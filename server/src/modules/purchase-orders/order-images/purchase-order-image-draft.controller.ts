@@ -32,6 +32,8 @@ export class PurchaseOrderImageDraftController {
   @RequirePermissions('purchase-orders:review')
   @ApiContractResponse({ status: HttpStatus.OK, type: PurchaseOrderImageDraftResponseDto })
   @ApiApplicationContract({
+    summary: '查询采购订单图片草稿详情',
+    description: '按请求标识查询采购订单图片草稿详情；受登录身份、操作权限与数据范围约束。',
     operationId: 'purchase_orders_get_image_draft', session: 'required', authorization: true,
     badRequest: true, resourceLocator: true, validation: true, privateNoStore: true,
     errors: [{ status: 403, codes: FORBIDDEN_CODES }, { status: 404, codes: ['PURCHASE_ORDER_NOT_FOUND'] }, { status: 422, codes: ['VALIDATION_FAILED'] }],
@@ -48,6 +50,8 @@ export class PurchaseOrderImageDraftController {
   @RequirePermissions('purchase-orders:review')
   @ApiContractResponse({ status: HttpStatus.OK, type: PurchaseOrderImageDraftDto })
   @ApiApplicationContract({
+    summary: '生成采购订单图片草稿',
+    description: '生成采购订单图片草稿，按当前配置返回生成结果。',
     operationId: 'purchase_orders_generate_image_draft', session: 'required', authorization: true, csrf: true,
     badRequest: true, resourceLocator: true, conflict: true, validation: true, privateNoStore: true,
     errors: [
@@ -64,9 +68,11 @@ export class PurchaseOrderImageDraftController {
 
   @Head(':purchaseOrderId/order-image-drafts/:draftId/content')
   @RequirePermissions('purchase-orders:review')
-  @ApiContractResponse({ status: HttpStatus.OK, description: 'Private generated purchase order PNG metadata.' })
-  @ApiContractResponse({ status: HttpStatus.NOT_MODIFIED, description: 'Image ETag matched.' })
+  @ApiContractResponse({ status: HttpStatus.OK, description: '私有采购单图片响应头信息，不返回响应体。' })
+  @ApiContractResponse({ status: HttpStatus.NOT_MODIFIED, description: '图片 ETag 匹配，内容未修改。' })
   @ApiApplicationContract({
+    summary: '读取采购订单图片草稿响应头',
+    description: '读取采购订单图片草稿的响应头信息，不返回响应体。',
     operationId: 'purchase_orders_head_image_draft_content', session: 'required', authorization: true,
     badRequest: true, resourceLocator: true, validation: true, privateNoStore: true, errors: CONTENT_ERRORS,
   })
@@ -78,9 +84,11 @@ export class PurchaseOrderImageDraftController {
 
   @Get(':purchaseOrderId/order-image-drafts/:draftId/content')
   @RequirePermissions('purchase-orders:review')
-  @ApiContractResponse({ status: HttpStatus.OK, description: 'Private generated purchase order PNG.', content: { 'image/png': { schema: { type: 'string', format: 'binary' } } } })
-  @ApiContractResponse({ status: HttpStatus.NOT_MODIFIED, description: 'Image ETag matched.' })
+  @ApiContractResponse({ status: HttpStatus.OK, description: '私有采购单图片内容。', content: { 'image/png': { schema: { type: 'string', format: 'binary' } } } })
+  @ApiContractResponse({ status: HttpStatus.NOT_MODIFIED, description: '图片 ETag 匹配，内容未修改。' })
   @ApiApplicationContract({
+    summary: '读取采购订单图片草稿内容',
+    description: '读取采购订单图片草稿的二进制内容，响应使用实际媒体类型而非 JSON 包装。',
     operationId: 'purchase_orders_get_image_draft_content', session: 'required', authorization: true,
     badRequest: true, resourceLocator: true, validation: true, privateNoStore: true, errors: CONTENT_ERRORS,
   })

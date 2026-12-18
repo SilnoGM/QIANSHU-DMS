@@ -73,6 +73,27 @@ function requireSchema(
   return schema as Record<string, unknown>
 }
 
+function stripUnlistedDocumentation(actual: unknown, expected: unknown): unknown {
+  if (Array.isArray(actual) && Array.isArray(expected)) {
+    return actual.map((item, index) => stripUnlistedDocumentation(item, expected[index]))
+  }
+  if (actual !== null && typeof actual === 'object' && expected !== null && typeof expected === 'object') {
+    const actualRecord = actual as Record<string, unknown>
+    const expectedRecord = expected as Record<string, unknown>
+    const result: Record<string, unknown> = {}
+    for (const [key, value] of Object.entries(actualRecord)) {
+      if ((key === 'description' || key === 'example') && !(key in expectedRecord)) continue
+      result[key] = stripUnlistedDocumentation(value, expectedRecord[key])
+    }
+    return result
+  }
+  return actual
+}
+
+function expectSchema(actual: unknown, expected: unknown): void {
+  expect(stripUnlistedDocumentation(actual, expected)).toEqual(expected)
+}
+
 describe('Auth request DTO validation', () => {
   it('按 Unicode code point 校验 username 的 1..128 边界', async () => {
     const valid = await validatePlain(LoginRequestDto, {
@@ -196,7 +217,7 @@ describe('Auth DTO OpenAPI contract', () => {
   })
 
   it('明确请求字段的必填关系、密码格式和 Unicode code-point 长度', () => {
-    expect(requireSchema(document, LoginRequestDto.name)).toEqual({
+    expectSchema(requireSchema(document, LoginRequestDto.name), {
       type: 'object',
       properties: {
         username: { type: 'string', minLength: 1, maxLength: 128 },
@@ -210,7 +231,7 @@ describe('Auth DTO OpenAPI contract', () => {
       },
       required: ['username', 'password'],
     })
-    expect(requireSchema(document, ChangePasswordRequestDto.name)).toEqual({
+    expectSchema(requireSchema(document, ChangePasswordRequestDto.name), {
       type: 'object',
       properties: {
         currentPassword: {
@@ -230,14 +251,14 @@ describe('Auth DTO OpenAPI contract', () => {
       },
       required: ['newPassword'],
     })
-    expect(requireSchema(document, EmptyRequestDto.name)).toEqual({
+    expectSchema(requireSchema(document, EmptyRequestDto.name), {
       type: 'object',
       properties: {},
     })
   })
 
   it('AuthContext 只暴露 user、permissions 与四个 Session 时间', () => {
-    expect(requireSchema(document, AuthContextDto.name)).toEqual({
+    expectSchema(requireSchema(document, AuthContextDto.name), {
       type: 'object',
       properties: {
         user: { $ref: `#/components/schemas/${AuthUserDto.name}` },
@@ -250,7 +271,7 @@ describe('Auth DTO OpenAPI contract', () => {
       },
       required: ['user', 'permissions', 'session'],
     })
-    expect(requireSchema(document, AuthUserDto.name)).toEqual({
+    expectSchema(requireSchema(document, AuthUserDto.name), {
       type: 'object',
       properties: {
         id: { type: 'string', format: 'uuid' },
@@ -260,7 +281,7 @@ describe('Auth DTO OpenAPI contract', () => {
       },
       required: ['id', 'username', 'displayName', 'mustChangePassword'],
     })
-    expect(requireSchema(document, AuthSessionDto.name)).toEqual({
+    expectSchema(requireSchema(document, AuthSessionDto.name), {
       type: 'object',
       properties: {
         createdAt: { type: 'string', format: 'date-time' },

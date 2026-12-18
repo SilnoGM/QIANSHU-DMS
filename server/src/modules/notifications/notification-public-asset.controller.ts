@@ -6,7 +6,7 @@ import {
   StreamableFile,
   applyDecorators,
 } from '@nestjs/common'
-import { ApiTags } from '@nestjs/swagger'
+import { ApiParam, ApiTags } from '@nestjs/swagger'
 
 import { ApiApplicationContract } from '../../openapi/api-contract.decorator'
 import { ApiContractResponse } from '../../openapi/contract-response.decorator'
@@ -41,11 +41,14 @@ export class NotificationPublicAssetController {
     private readonly media: NotificationContentMediaService,
   ) {}
 
+  @ApiParam({ name: 'token', type: 'string', description: '服务端签发的短期访问令牌。', example: 'example-token' })
   @Get(':token')
   @Public()
   @applyDecorators(
     ApiApplicationContract({
       operationId: 'notifications_public_asset_get',
+      summary: '查询通知公开资源详情',
+      description: '按请求标识查询通知公开资源详情；受登录身份、操作权限与数据范围约束。',
       session: 'none',
       privateNoStore: true,
       errors: [

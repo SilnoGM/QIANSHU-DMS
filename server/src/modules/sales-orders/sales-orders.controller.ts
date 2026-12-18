@@ -176,6 +176,8 @@ export class SalesOrdersController {
   @RequirePermissions('sales-orders:read')
   @ApiContractResponse({ status: HttpStatus.OK, type: SalesOrderPageDto })
   @ApiApplicationContract({
+    summary: '查询销售订单列表',
+    description: '分页查询销售订单，支持接口声明的筛选、分页与排序条件。',
     operationId: 'sales_orders_list',
     session: 'required',
     authorization: true,
@@ -198,6 +200,8 @@ export class SalesOrdersController {
   @RequirePermissions('sales-orders:read')
   @ApiContractResponse({ status: HttpStatus.OK, type: SalesOrderStatusCountsDto })
   @ApiApplicationContract({
+    summary: '查询销售订单状态统计',
+    description: '按状态统计销售订单数量，返回各状态计数。',
     operationId: 'sales_orders_status_counts',
     session: 'required',
     authorization: true,
@@ -220,6 +224,8 @@ export class SalesOrdersController {
   @RequirePermissions('sales-orders:read')
   @ApiContractResponse({ status: HttpStatus.OK, type: SalesOrderIssuerOptionsDto })
   @ApiApplicationContract({
+    summary: '查询销售订单出单人选项',
+    description: '查询销售订单出单人可选项，供表单与筛选器使用。',
     operationId: 'sales_orders_issuer_options',
     session: 'required',
     authorization: true,
@@ -235,6 +241,8 @@ export class SalesOrdersController {
   @RequirePermissions('sales-orders:read')
   @ApiContractResponse({ status: HttpStatus.OK, type: SalesOrderCalendarDto })
   @ApiApplicationContract({
+    summary: '查询销售订单日历',
+    description: '按日期汇总销售订单数据，供日历视图展示。',
     operationId: 'sales_orders_calendar',
     session: 'required',
     authorization: true,
@@ -260,6 +268,8 @@ export class SalesOrdersController {
     type: SalesOrderProductOptionsDto,
   })
   @ApiApplicationContract({
+    summary: '查询销售订单产品选项',
+    description: '查询销售订单产品可选项，供表单与筛选器使用。',
     operationId: 'sales_orders_product_options',
     session: 'required',
     authorization: true,
@@ -282,6 +292,8 @@ export class SalesOrdersController {
   @RequirePermissions('sales-orders:update')
   @ApiContractResponse({ status: HttpStatus.OK, type: SalesOrderProductEditContextDto })
   @ApiApplicationContract({
+    summary: '查询销售订单产品编辑上下文详情',
+    description: '按请求标识查询销售订单产品编辑上下文详情；受登录身份、操作权限与数据范围约束。',
     operationId: 'sales_orders_get_product_edit_context',
     session: 'required', authorization: true, badRequest: true,
     resourceLocator: true, validation: true, privateNoStore: true,
@@ -312,6 +324,8 @@ export class SalesOrdersController {
   @RequirePermissions('sales-orders:update')
   @ApiContractResponse({ status: HttpStatus.OK, type: SalesOrderProductsUpdateResultDto })
   @ApiApplicationContract({
+    summary: '更新销售订单产品',
+    description: '更新销售订单产品；并发写操作按接口要求携带版本号，并返回更新后的数据。',
     operationId: 'sales_orders_update_products',
     session: 'required', authorization: true, csrf: true, badRequest: true,
     resourceLocator: true, conflict: true, validation: true, privateNoStore: true,
@@ -353,6 +367,8 @@ export class SalesOrdersController {
   @RequirePermissions('sales-orders:update')
   @ApiContractResponse({ status: HttpStatus.OK, type: SalesOrderEditContextDto })
   @ApiApplicationContract({
+    summary: '查询销售订单编辑上下文详情',
+    description: '按请求标识查询销售订单编辑上下文详情；受登录身份、操作权限与数据范围约束。',
     operationId: 'sales_orders_get_edit_context',
     session: 'required', authorization: true, badRequest: true,
     resourceLocator: true, validation: true, privateNoStore: true,
@@ -380,6 +396,8 @@ export class SalesOrdersController {
   @RequirePermissions('sales-orders:update')
   @ApiContractResponse({ status: HttpStatus.OK, type: SalesOrderEditContextDto })
   @ApiApplicationContract({
+    summary: '更新销售订单信息',
+    description: '更新销售订单信息；并发写操作按接口要求携带版本号，并返回更新后的数据。',
     operationId: 'sales_orders_update_info',
     session: 'required', authorization: true, csrf: true, badRequest: true,
     resourceLocator: true, conflict: true, validation: true, privateNoStore: true,
@@ -414,6 +432,8 @@ export class SalesOrdersController {
   @RequirePermissions('sales-orders:update')
   @ApiContractResponse({ status: HttpStatus.OK, type: SalesOrderProductOptionsDto })
   @ApiApplicationContract({
+    summary: '查询销售订单产品编辑选项详情',
+    description: '按请求标识查询销售订单产品编辑选项详情；受登录身份、操作权限与数据范围约束。',
     operationId: 'sales_orders_get_product_edit_options',
     session: 'required', authorization: true, badRequest: true,
     resourceLocator: true, conflict: true, validation: true, privateNoStore: true,
@@ -450,8 +470,10 @@ export class SalesOrdersController {
   @RequirePermissions('sales-orders:update')
   @ApiProductMediaContentContract('HEAD', {
     operationId: 'sales_orders_head_product_edit_option_main_image',
+        summary: '读取销售订单产品编辑选项主图片响应头',
+        operationDescription: '读取销售订单产品编辑选项主图片的响应头信息，不返回响应体。',
     notFoundCode: 'SALES_ORDER_PRODUCT_IMAGE_NOT_FOUND',
-    description: 'Authorized sales-order product-edit option main image.',
+    description: '授权访问的销售订单产品编辑选项主图。',
   })
   async headProductEditOptionMainImage(
     @Param() params: SalesOrderProductEditImageParamDto,
@@ -479,8 +501,10 @@ export class SalesOrdersController {
   @RequirePermissions('sales-orders:update')
   @ApiProductMediaContentContract('GET', {
     operationId: 'sales_orders_get_product_edit_option_main_image',
+        summary: '查询销售订单产品编辑选项主图片详情',
+        operationDescription: '按请求标识查询销售订单产品编辑选项主图片详情；受登录身份、操作权限与数据范围约束。',
     notFoundCode: 'SALES_ORDER_PRODUCT_IMAGE_NOT_FOUND',
-    description: 'Authorized sales-order product-edit option main image.',
+    description: '授权访问的销售订单产品编辑选项主图。',
   })
   async getProductEditOptionMainImage(
     @Param() params: SalesOrderProductEditImageParamDto,
@@ -511,8 +535,10 @@ export class SalesOrdersController {
   @RequirePermissions('sales-orders:create')
   @ApiProductMediaContentContract('HEAD', {
     operationId: 'sales_orders_head_product_option_main_image',
+        summary: '读取销售订单产品选项主图片响应头',
+        operationDescription: '读取销售订单产品选项主图片的响应头信息，不返回响应体。',
     notFoundCode: 'SALES_ORDER_PRODUCT_IMAGE_NOT_FOUND',
-    description: 'Authorized sales-order product option main image.',
+    description: '授权访问的销售订单产品选项主图。',
   })
   async headProductOptionMainImage(
     @Param() params: SalesOrderProductImageParamDto,
@@ -538,8 +564,10 @@ export class SalesOrdersController {
   @RequirePermissions('sales-orders:create')
   @ApiProductMediaContentContract('GET', {
     operationId: 'sales_orders_get_product_option_main_image',
+        summary: '查询销售订单产品选项主图片详情',
+        operationDescription: '按请求标识查询销售订单产品选项主图片详情；受登录身份、操作权限与数据范围约束。',
     notFoundCode: 'SALES_ORDER_PRODUCT_IMAGE_NOT_FOUND',
-    description: 'Authorized sales-order product option main image.',
+    description: '授权访问的销售订单产品选项主图。',
   })
   async getProductOptionMainImage(
     @Param() params: SalesOrderProductImageParamDto,
@@ -568,8 +596,10 @@ export class SalesOrdersController {
   @RequirePermissions('sales-orders:read')
   @ApiProductMediaContentContract('HEAD', {
     operationId: 'sales_orders_head_product_preview_main_image',
+        summary: '读取销售订单产品预览主图片响应头',
+        operationDescription: '读取销售订单产品预览主图片的响应头信息，不返回响应体。',
     notFoundCode: 'SALES_ORDER_PRODUCT_IMAGE_NOT_FOUND',
-    description: 'Authorized sales-order list product preview image.',
+    description: '授权访问的销售订单列表产品预览图。',
   })
   async headProductPreviewMainImage(
     @Param() params: SalesOrderLineProductImageParamDto,
@@ -597,8 +627,10 @@ export class SalesOrdersController {
   @RequirePermissions('sales-orders:read')
   @ApiProductMediaContentContract('GET', {
     operationId: 'sales_orders_get_product_preview_main_image',
+        summary: '查询销售订单产品预览主图片详情',
+        operationDescription: '按请求标识查询销售订单产品预览主图片详情；受登录身份、操作权限与数据范围约束。',
     notFoundCode: 'SALES_ORDER_PRODUCT_IMAGE_NOT_FOUND',
-    description: 'Authorized sales-order list product preview image.',
+    description: '授权访问的销售订单列表产品预览图。',
   })
   async getProductPreviewMainImage(
     @Param() params: SalesOrderLineProductImageParamDto,
@@ -634,6 +666,8 @@ export class SalesOrdersController {
     type: SalesOrderTemporaryDocumentDto,
   })
   @ApiApplicationContract({
+    summary: '上传销售订单临时单据',
+    description: '上传销售订单临时单据文件；服务端校验文件类型与大小后返回媒体资产信息。',
     operationId: 'sales_orders_upload_temporary_document',
     session: 'required', authorization: true, csrf: true, badRequest: true,
     validation: true, privateNoStore: true,
@@ -658,16 +692,20 @@ export class SalesOrdersController {
   @RequirePermissions('sales-orders:create', 'sales-orders:document')
   @HttpCode(HttpStatus.CREATED)
   @ApiHeader({
+    description: '幂等请求标识（UUID）；相同重试复用同一值。',
+    example: '00000000-0000-4000-8000-000000000001',
     name: 'Idempotency-Key',
     required: true,
     schema: {
       type: 'string',
       format: 'uuid',
-      pattern: '^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$',
+      pattern: '^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$', example: '00000000-0000-4000-8000-000000000001'
     },
   })
   @ApiContractResponse({ status: HttpStatus.CREATED, type: SalesOrderDetailDto })
   @ApiApplicationContract({
+    summary: '创建销售订单',
+    description: '创建销售订单；请求字段按 DTO 校验，成功后返回创建结果。',
     operationId: 'sales_orders_create',
     session: 'required',
     authorization: true,
@@ -716,6 +754,8 @@ export class SalesOrdersController {
   @RequirePermissions('sales-orders:update')
   @ApiContractResponse({ status: HttpStatus.OK, type: SalesOrderTerminationContextDto })
   @ApiApplicationContract({
+    summary: '查询销售订单终止上下文',
+    description: '返回销售订单终止操作所需的上下文与可选项。',
     operationId: 'sales_order_termination_context',
     session: 'required',
     authorization: true,
@@ -739,6 +779,8 @@ export class SalesOrdersController {
   @RequirePermissions('sales-orders:update', 'shipment-storage:release')
   @ApiContractResponse({ status: HttpStatus.OK, type: SalesOrderDetailDto })
   @ApiApplicationContract({
+    summary: '终止销售订单',
+    description: '终止销售订单，按状态机校验并关闭后续业务流转。',
     operationId: 'sales_order_terminate',
     session: 'required',
     authorization: true,
@@ -767,6 +809,8 @@ export class SalesOrdersController {
   @RequirePermissions('sales-orders:reverse-termination')
   @ApiContractResponse({ status: HttpStatus.OK, type: SalesOrderTerminationReversalContextDto })
   @ApiApplicationContract({
+    summary: '查询销售订单终止冲正上下文',
+    description: '返回销售订单终止冲正操作所需的上下文与可选项。',
     operationId: 'sales_order_termination_reversal_context',
     session: 'required',
     authorization: true,
@@ -790,6 +834,8 @@ export class SalesOrdersController {
   @RequirePermissions('sales-orders:reverse-termination')
   @ApiContractResponse({ status: HttpStatus.OK, type: SalesOrderTerminationReversalResultDto })
   @ApiApplicationContract({
+    summary: '冲正销售订单终止',
+    description: '冲正销售订单终止，按原业务单据生成反向资金或账务记录。',
     operationId: 'sales_order_termination_reverse',
     session: 'required',
     authorization: true,
@@ -854,6 +900,8 @@ export class SalesOrdersController {
   @RequirePermissions('sales-orders:read')
   @ApiContractResponse({ status: HttpStatus.OK, type: SalesOrderDetailDto })
   @ApiApplicationContract({
+    summary: '查询销售订单标识详情',
+    description: '按请求标识查询销售订单标识详情；受登录身份、操作权限与数据范围约束。',
     operationId: 'sales_orders_get_by_id',
     session: 'required',
     authorization: true,
@@ -878,6 +926,8 @@ export class SalesOrdersController {
   @RequirePermissions('sales-orders:read')
   @ApiContractResponse({ status: HttpStatus.OK, type: SalesOrderCloseoutDto })
   @ApiApplicationContract({
+    summary: '查询销售订单结单核算详情',
+    description: '按请求标识查询销售订单结单核算详情；受登录身份、操作权限与数据范围约束。',
     operationId: 'sales_orders_get_closeout',
     session: 'required',
     authorization: true,
@@ -909,6 +959,8 @@ export class SalesOrdersController {
   @RequirePermissions('sales-orders:read')
   @ApiContractResponse({ status: HttpStatus.OK, type: SalesOrderFundChangePageDto })
   @ApiApplicationContract({
+    summary: '查询销售订单资金变更详情',
+    description: '按请求标识查询销售订单资金变更详情；受登录身份、操作权限与数据范围约束。',
     operationId: 'sales_orders_get_fund_changes',
     session: 'required',
     authorization: true,
@@ -941,6 +993,8 @@ export class SalesOrdersController {
   @RequirePermissions('sales-orders:update')
   @ApiContractResponse({ status: HttpStatus.OK, type: SalesOrderDetailDto })
   @ApiApplicationContract({
+    summary: '更新销售订单状态',
+    description: '更新销售订单状态；并发写操作按接口要求携带版本号，并返回更新后的数据。',
     operationId: 'sales_orders_update_order_status',
     session: 'required', authorization: true, csrf: true, badRequest: true,
     resourceLocator: true, conflict: true, validation: true, privateNoStore: true,
@@ -976,6 +1030,8 @@ export class SalesOrdersController {
   @RequirePermissions('sales-orders:update')
   @ApiContractResponse({ status: HttpStatus.OK, type: SalesOrderDetailDto })
   @ApiApplicationContract({
+    summary: '更新销售订单履约状态',
+    description: '更新销售订单履约状态；并发写操作按接口要求携带版本号，并返回更新后的数据。',
     operationId: 'sales_orders_update_fulfillment_status',
     session: 'required', authorization: true, csrf: true, badRequest: true,
     resourceLocator: true, conflict: true, validation: true, privateNoStore: true,
@@ -1009,6 +1065,8 @@ export class SalesOrdersController {
   @RequirePermissions('sales-orders:update')
   @ApiContractResponse({ status: HttpStatus.OK, type: SalesOrderDetailDto })
   @ApiApplicationContract({
+    summary: '更新销售订单付款条款',
+    description: '更新销售订单付款条款；并发写操作按接口要求携带版本号，并返回更新后的数据。',
     operationId: 'sales_orders_update_payment_terms',
     session: 'required', authorization: true, csrf: true, badRequest: true,
     resourceLocator: true, conflict: true, validation: true, privateNoStore: true,
@@ -1043,6 +1101,8 @@ export class SalesOrdersController {
   @HttpCode(HttpStatus.CREATED)
   @ApiContractResponse({ status: HttpStatus.CREATED, type: SalesOrderDetailDto })
   @ApiApplicationContract({
+    summary: '记录销售订单付款',
+    description: '登记销售订单收款并推进付款状态与金额统计。',
     operationId: 'sales_orders_record_payment',
     session: 'required', authorization: true, csrf: true, badRequest: true,
     resourceLocator: true, conflict: true, validation: true, privateNoStore: true,
@@ -1078,6 +1138,8 @@ export class SalesOrdersController {
   @HttpCode(HttpStatus.OK)
   @ApiContractResponse({ status: HttpStatus.OK, type: SalesOrderDetailDto })
   @ApiApplicationContract({
+    summary: '作废销售订单付款',
+    description: '作废销售订单付款，按业务规则校验并保留操作留痕。',
     operationId: 'sales_orders_void_payment',
     session: 'required', authorization: true, csrf: true, badRequest: true,
     resourceLocator: true, conflict: true, validation: true, privateNoStore: true,
@@ -1117,6 +1179,8 @@ export class SalesOrdersController {
   @HttpCode(HttpStatus.CREATED)
   @ApiContractResponse({ status: HttpStatus.CREATED, type: SalesOrderDetailDto })
   @ApiApplicationContract({
+    summary: '提交销售订单签收收款',
+    description: '提交销售订单签收收款，校验必填信息并推进至待审核或待处理状态。',
     operationId: 'sales_orders_submit_delivery_receipt',
     session: 'required', authorization: true, csrf: true, badRequest: true,
     resourceLocator: true, conflict: true, validation: true, privateNoStore: true,
@@ -1151,6 +1215,8 @@ export class SalesOrdersController {
   @RequirePermissions('sales-orders:document')
   @ApiContractResponse({ status: HttpStatus.OK, type: SalesOrderDetailDto })
   @ApiApplicationContract({
+    summary: '解除销售订单单据',
+    description: '解除销售订单单据关联，按业务约束清理引用。',
     operationId: 'sales_orders_detach_document',
     session: 'required', authorization: true, csrf: true, badRequest: true,
     resourceLocator: true, conflict: true, validation: true, privateNoStore: true,
@@ -1180,9 +1246,11 @@ export class SalesOrdersController {
 
   @Head(':salesOrderId/documents/:documentId/content')
   @RequirePermissions('sales-orders:read')
-  @ApiContractResponse({ status: HttpStatus.OK, description: 'Private sales order document.' })
-  @ApiContractResponse({ status: HttpStatus.NOT_MODIFIED, description: 'Document ETag matched.' })
+  @ApiContractResponse({ status: HttpStatus.OK, description: '私有销售单单据内容。' })
+  @ApiContractResponse({ status: HttpStatus.NOT_MODIFIED, description: '单据 ETag 匹配，内容未修改。' })
   @ApiApplicationContract({
+    summary: '读取销售订单单据响应头',
+    description: '读取销售订单单据的响应头信息，不返回响应体。',
     operationId: 'sales_orders_head_document_content',
     session: 'required', authorization: true, badRequest: true,
     resourceLocator: true, validation: true, privateNoStore: true,
@@ -1213,7 +1281,7 @@ export class SalesOrdersController {
   @RequirePermissions('sales-orders:read')
   @ApiContractResponse({
     status: HttpStatus.OK,
-    description: 'Private sales order document.',
+    description: '私有销售单单据内容。',
     content: {
       'image/jpeg': { schema: { type: 'string', format: 'binary' } },
       'image/png': { schema: { type: 'string', format: 'binary' } },
@@ -1227,8 +1295,10 @@ export class SalesOrdersController {
       },
     },
   })
-  @ApiContractResponse({ status: HttpStatus.NOT_MODIFIED, description: 'Document ETag matched.' })
+  @ApiContractResponse({ status: HttpStatus.NOT_MODIFIED, description: '单据 ETag 匹配，内容未修改。' })
   @ApiApplicationContract({
+    summary: '读取销售订单单据内容',
+    description: '读取销售订单单据的二进制内容，响应使用实际媒体类型而非 JSON 包装。',
     operationId: 'sales_orders_get_document_content',
     session: 'required', authorization: true, badRequest: true,
     resourceLocator: true, validation: true, privateNoStore: true,

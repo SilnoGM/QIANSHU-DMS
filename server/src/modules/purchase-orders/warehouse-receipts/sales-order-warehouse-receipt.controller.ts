@@ -47,6 +47,8 @@ export class SalesOrderWarehouseReceiptController {
     type: SalesOrderWarehouseReceiptContextDto,
   })
   @ApiApplicationContract({
+    summary: '查询销售订单仓库收款上下文',
+    description: '返回销售订单仓库收款操作所需的上下文与可选项。',
     operationId: 'sales_orders_warehouse_receipt_context',
     session: 'required',
     authorization: true,
@@ -75,6 +77,8 @@ export class SalesOrderWarehouseReceiptController {
     type: SalesOrderWarehouseReceiptResultDto,
   })
   @ApiApplicationContract({
+    summary: '销售订单仓库收货',
+    description: '登记寄仓或仓库收货事实并更新货件状态。',
     operationId: 'sales_orders_warehouse_receipt',
     session: 'required',
     authorization: true,

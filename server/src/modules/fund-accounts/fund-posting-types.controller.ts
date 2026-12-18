@@ -73,6 +73,8 @@ export class FundPostingTypesController {
   @RequirePermissions('fund-posting-types:manage')
   @ApiContractResponse({ status: HttpStatus.OK, type: FundPostingTypePageDto })
   @ApiApplicationContract({
+    summary: '查询资金入账类型列表',
+    description: '分页查询资金入账类型，支持接口声明的筛选、分页与排序条件。',
     operationId: 'fund_posting_types_list',
     session: 'required',
     authorization: true,
@@ -94,6 +96,8 @@ export class FundPostingTypesController {
   @HttpCode(HttpStatus.CREATED)
   @ApiContractResponse({ status: HttpStatus.CREATED, type: FundPostingTypeDto })
   @ApiApplicationContract({
+    summary: '创建资金入账类型',
+    description: '创建资金入账类型；请求字段按 DTO 校验，成功后返回创建结果。',
     operationId: 'fund_posting_types_create',
     session: 'required',
     authorization: true,
@@ -132,6 +136,8 @@ export class FundPostingTypesController {
     type: FundPostingTypeMutationResultDto,
   })
   @ApiApplicationContract({
+    summary: '更新资金入账类型',
+    description: '更新资金入账类型；并发写操作按接口要求携带版本号，并返回更新后的数据。',
     operationId: 'fund_posting_types_update',
     session: 'required',
     authorization: true,
@@ -167,6 +173,8 @@ export class FundPostingTypesController {
     type: FundPostingTypeMutationResultDto,
   })
   @ApiApplicationContract({
+    summary: '替换资金入账类型草稿规则',
+    description: '替换资金入账类型草稿规则，校验新对象后更新关联。',
     operationId: 'fund_posting_types_replace_draft_rule',
     session: 'required',
     authorization: true,
@@ -207,6 +215,8 @@ export class FundPostingTypesController {
     type: FundPostingTypeMutationResultDto,
   })
   @ApiApplicationContract({
+    summary: '发布资金入账类型',
+    description: '发布资金入账类型，校验内容后对外生效。',
     operationId: 'fund_posting_types_publish',
     session: 'required',
     authorization: true,
@@ -243,6 +253,8 @@ export class FundPostingTypesController {
     type: FundPostingTypeMutationResultDto,
   })
   @ApiApplicationContract({
+    summary: '启用资金入账类型',
+    description: '启用资金入账类型，按业务规则校验当前状态与关联约束。',
     operationId: 'fund_posting_types_enable',
     session: 'required',
     authorization: true,
@@ -276,6 +288,8 @@ export class FundPostingTypesController {
     type: FundPostingTypeMutationResultDto,
   })
   @ApiApplicationContract({
+    summary: '停用资金入账类型',
+    description: '停用资金入账类型，按业务规则校验当前状态与关联约束。',
     operationId: 'fund_posting_types_disable',
     session: 'required',
     authorization: true,

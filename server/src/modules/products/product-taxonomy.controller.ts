@@ -58,6 +58,8 @@ export class ProductTaxonomyController {
     type: ProductTaxonomyCategoryListDto,
   })
   @ApiApplicationContract({
+    summary: '查询产品分类列表',
+    description: '分页查询产品分类，支持接口声明的筛选、分页与排序条件。',
     operationId: 'product_categories_list',
     session: 'required',
     authorization: true,
@@ -83,6 +85,8 @@ export class ProductTaxonomyController {
     type: ProductTaxonomyCategoryListItemDto,
   })
   @ApiApplicationContract({
+    summary: '创建产品分类',
+    description: '创建产品分类；请求字段按 DTO 校验，成功后返回创建结果。',
     operationId: 'product_categories_create',
     session: 'required',
     authorization: true,
@@ -117,6 +121,8 @@ export class ProductTaxonomyController {
     type: ProductTaxonomyCategoryListItemDto,
   })
   @ApiApplicationContract({
+    summary: '重命名产品分类',
+    description: '重命名产品分类，校验名称唯一性与长度约束。',
     operationId: 'product_categories_rename',
     session: 'required',
     authorization: true,
@@ -150,6 +156,8 @@ export class ProductTaxonomyController {
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiContractResponse({ status: HttpStatus.NO_CONTENT })
   @ApiApplicationContract({
+    summary: '删除产品分类',
+    description: '删除产品分类指定记录；存在进行中或受保护关联时按业务规则拒绝。',
     operationId: 'product_categories_delete',
     session: 'required',
     authorization: true,
@@ -178,6 +186,8 @@ export class ProductTaxonomyController {
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiContractResponse({ status: HttpStatus.NO_CONTENT })
   @ApiApplicationContract({
+    summary: '移动产品分类',
+    description: '移动产品分类，校验来源与目标归属后更新位置。',
     operationId: 'product_categories_move',
     session: 'required',
     authorization: true,
@@ -214,6 +224,8 @@ export class ProductTaxonomyController {
     type: ProductTaxonomyHeadListItemDto,
   })
   @ApiApplicationContract({
+    summary: '创建产品头',
+    description: '创建产品头；请求字段按 DTO 校验，成功后返回创建结果。',
     operationId: 'product_heads_create',
     session: 'required',
     authorization: true,
@@ -243,6 +255,8 @@ export class ProductTaxonomyController {
     type: ProductTaxonomyHeadListItemDto,
   })
   @ApiApplicationContract({
+    summary: '重命名产品头',
+    description: '重命名产品头，校验名称唯一性与长度约束。',
     operationId: 'product_heads_rename',
     session: 'required',
     authorization: true,
@@ -276,6 +290,8 @@ export class ProductTaxonomyController {
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiContractResponse({ status: HttpStatus.NO_CONTENT })
   @ApiApplicationContract({
+    summary: '删除产品头',
+    description: '删除产品头指定记录；存在进行中或受保护关联时按业务规则拒绝。',
     operationId: 'product_heads_delete',
     session: 'required',
     authorization: true,
@@ -304,6 +320,8 @@ export class ProductTaxonomyController {
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiContractResponse({ status: HttpStatus.NO_CONTENT })
   @ApiApplicationContract({
+    summary: '移动产品头',
+    description: '移动产品头，校验来源与目标归属后更新位置。',
     operationId: 'product_heads_move',
     session: 'required',
     authorization: true,
