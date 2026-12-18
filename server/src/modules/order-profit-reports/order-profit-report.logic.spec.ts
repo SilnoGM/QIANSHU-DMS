@@ -7,11 +7,13 @@ import {
   buildOrderProfitTrend,
   enumerateOrderProfitBuckets,
   filterOrderProfitRows,
+  matchesOrderSupplierFilter,
   ORDER_PROFIT_COST_KEYS,
   ORDER_PROFIT_MARGIN_BUCKETS,
   paginateOrderProfitRows,
   resolveOrderProfitDateRange,
   resolveOrderProfitMarginBucket,
+  resolveOrderSupplierValues,
   sortOrderProfitRows,
   type OrderProfitOrderFact,
   type OrderProfitReportRow,
@@ -444,6 +446,22 @@ describe('order profit aggregate builders', () => {
       orderCount: 1,
       grossMarginPercent: '54.00',
     })
+  })
+})
+
+describe('order profit supplier filter matching', () => {
+  it('deduplicates supplier values and ignores custom/blank lines', () => {
+    expect(resolveOrderSupplierValues(['SUP_A', 'SUP_A', null, undefined, '  ', ' SUP_B ']))
+      .toEqual(['SUP_A', 'SUP_B'])
+    expect(resolveOrderSupplierValues([null, undefined])).toEqual([])
+  })
+
+  it('supports any-supplier inclusion and exclusive no-supplier matching', () => {
+    expect(matchesOrderSupplierFilter(['SUP_A', 'SUP_B'], undefined)).toBe(true)
+    expect(matchesOrderSupplierFilter(['SUP_A', 'SUP_B'], 'SUP_A')).toBe(true)
+    expect(matchesOrderSupplierFilter(['SUP_A', 'SUP_B'], 'SUP_C')).toBe(false)
+    expect(matchesOrderSupplierFilter([], '__NO_SUPPLIER__')).toBe(true)
+    expect(matchesOrderSupplierFilter(['SUP_A'], '__NO_SUPPLIER__')).toBe(false)
   })
 })
 

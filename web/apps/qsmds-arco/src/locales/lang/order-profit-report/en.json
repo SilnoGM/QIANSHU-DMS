@@ -13,6 +13,7 @@
       "dateRangePlaceholder": "Select date range",
       "dimensionLabel": "Granularity",
       "granularityLabel": "Time granularity",
+      "supplierLabel": "Supplier",
       "issuerLabel": "Operator",
       "presets": {
         "thisMonth": "This month",

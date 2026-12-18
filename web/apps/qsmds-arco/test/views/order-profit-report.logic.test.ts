@@ -10,6 +10,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
   ALL_ISSUERS,
+  ALL_SUPPLIERS,
   buildIssuerSelectOptions,
   buildOrderProfitCostBarModel,
   buildOrderProfitCostRateTrendOption,
@@ -18,6 +19,7 @@ import {
   buildOrderProfitMarginDistributionOption,
   buildOrderProfitOrderListQuery,
   buildOrderProfitReportQuery,
+  buildOrderProfitSupplierSelectOptions,
   buildOrderProfitTrendOption,
   DEFAULT_ORDER_PROFIT_LIST_FILTER,
   formatOrderProfitAmount,
@@ -26,10 +28,12 @@ import {
   formatOrderProfitOriginalAmount,
   formatOrderProfitPercent,
   isOrderProfitLoss,
+  NO_SUPPLIER,
   orderProfitCostColor,
   resolveIssuerFilterValue,
   resolveOrderProfitAmountTone,
   resolveOrderProfitColors,
+  resolveSupplierFilterValue,
   sortOrderProfitIssuerRanking,
 } from '../../src/views/operations-report/order-profit-report/order-profit-report.logic'
 
@@ -208,6 +212,51 @@ test('订单利润报表查询参数省略哨兵值并携带列表筛选与排�
   assert.equal(resolveIssuerFilterValue(ALL_ISSUERS, true), undefined)
   assert.equal(resolveIssuerFilterValue('issuer-1', false), undefined)
   assert.equal(resolveIssuerFilterValue('issuer-1', true), 'issuer-1')
+  assert.deepEqual(buildOrderProfitReportQuery({
+    dateFrom: '2026-12-01',
+    dateTo: '2026-12-31',
+    granularity: 'month',
+    supplierSelectValue: 'FENGQIWANGONGCHANG',
+  }), {
+    dateFrom: '2026-12-01',
+    dateTo: '2026-12-31',
+    granularity: 'month',
+    supplierValue: 'FENGQIWANGONGCHANG',
+  })
+  assert.deepEqual(buildOrderProfitOrderListQuery({
+    dateFrom: '2026-12-01',
+    dateTo: '2026-12-31',
+    granularity: 'day',
+    supplierSelectValue: NO_SUPPLIER,
+    page: 1,
+    pageSize: 20,
+    sortBy: 'orderDate',
+    sortOrder: 'desc',
+    filter: DEFAULT_ORDER_PROFIT_LIST_FILTER,
+  }), {
+    dateFrom: '2026-12-01',
+    dateTo: '2026-12-31',
+    granularity: 'day',
+    supplierValue: NO_SUPPLIER,
+    page: 1,
+    pageSize: 20,
+    sortBy: 'orderDate',
+    sortOrder: 'desc',
+  })
+  assert.deepEqual(buildOrderProfitReportQuery({
+    dateFrom: '2026-12-01',
+    dateTo: '2026-12-31',
+    granularity: 'month',
+    supplierSelectValue: ALL_SUPPLIERS,
+  }), {
+    dateFrom: '2026-12-01',
+    dateTo: '2026-12-31',
+    granularity: 'month',
+  })
+  assert.equal(resolveSupplierFilterValue(ALL_SUPPLIERS), undefined)
+  assert.equal(resolveSupplierFilterValue(''), undefined)
+  assert.equal(resolveSupplierFilterValue(NO_SUPPLIER), NO_SUPPLIER)
+  assert.equal(resolveSupplierFilterValue('SUP_A'), 'SUP_A')
 })
 
 test('运营下拉选项与格式化函数遵循报表约定', () => {
@@ -218,6 +267,15 @@ test('运营下拉选项与格式化函数遵循报表约定', () => {
     { label: '全部运营', value: ALL_ISSUERS },
     { label: '运营甲', value: 'u1' },
     { label: '运营乙（已禁用）', value: 'u2' },
+  ])
+  assert.deepEqual(buildOrderProfitSupplierSelectOptions([
+    { value: 'SUP_A', label: '供应商甲', effectiveEnabled: true },
+    { value: 'SUP_B', label: '供应商乙', effectiveEnabled: false },
+  ]), [
+    { label: '全部供应商', value: ALL_SUPPLIERS },
+    { label: '无供应商', value: NO_SUPPLIER },
+    { label: '供应商甲', value: 'SUP_A' },
+    { label: '供应商乙（已停用）', value: 'SUP_B' },
   ])
   assert.equal(formatOrderProfitAmount('2978000.00'), '¥297.80万')
   assert.equal(formatOrderProfitAmount('162200100.00'), '¥1.62亿')

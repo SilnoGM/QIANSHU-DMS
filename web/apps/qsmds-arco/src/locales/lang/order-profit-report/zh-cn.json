@@ -13,6 +13,7 @@
       "dateRangePlaceholder": "选择日期范围",
       "dimensionLabel": "统计维度",
       "granularityLabel": "时间粒度",
+      "supplierLabel": "供应商",
       "issuerLabel": "运营",
       "presets": {
         "thisMonth": "本月",

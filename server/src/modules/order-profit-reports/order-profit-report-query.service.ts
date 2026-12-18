@@ -22,6 +22,7 @@ import {
   enumerateOrderProfitBuckets,
   filterOrderProfitRows,
   filterOrderProfitRowsByKeyword,
+  matchesOrderSupplierFilter,
   ORDER_PROFIT_MARGIN_BUCKETS,
   ORDER_PROFIT_REPORT_CURRENCY_CODE,
   ORDER_PROFIT_REPORT_GRANULARITY_VALUES,
@@ -32,6 +33,7 @@ import {
   OrderProfitReportValidationError,
   paginateOrderProfitRows,
   resolveOrderProfitDateRange,
+  resolveOrderSupplierValues,
   sortOrderProfitRows,
   type OrderProfitAccountingState,
   type OrderProfitReportCostStructureItem,
@@ -54,6 +56,7 @@ export interface OrderProfitReportOverviewInput {
   readonly dateTo: string
   readonly granularity?: OrderProfitReportGranularity
   readonly issuerUserId?: string
+  readonly supplierValue?: string
 }
 
 /** 列表接口的筛选、排序与分页入参。 */
@@ -124,6 +127,10 @@ const ORDER_SELECT = {
   issuerUserId: true,
   isReplacementParts: true,
   issuer: { select: PERSON_REFERENCE_SELECT },
+  lines: {
+    where: { removedAt: null },
+    select: { product: { select: { supplierValue: true } } },
+  },
   statusHistory: {
     where: { dimension: 'ORDER' as const, toStatus: 'COMPLETED' },
     orderBy: [{ changedAt: 'desc' as const }, { id: 'desc' as const }],
@@ -263,7 +270,7 @@ export class OrderProfitReportQueryService {
     actorUserId: string,
   ): Promise<OrderProfitReportOverview> {
     const filters = await this.resolveFilters(input, actorUserId)
-    const loaded = await this.loadRows(filters, actorUserId)
+    const loaded = await this.loadRows(filters, actorUserId, input.supplierValue)
     const { dateRange, granularity, scope, effectiveIssuerUserId, selectedIssuer } = filters
     const buckets = enumerateOrderProfitBuckets(input.dateFrom, input.dateTo, granularity)
     const selectedIssuerName = await this.resolveSelectedIssuerName(
@@ -305,7 +312,7 @@ export class OrderProfitReportQueryService {
   ): Promise<OrderProfitReportOrderPage> {
     const filters = await this.resolveFilters(input, actorUserId)
     const options = resolveListOptions(input)
-    const loaded = await this.loadRows(filters, actorUserId)
+    const loaded = await this.loadRows(filters, actorUserId, input.supplierValue)
     const filtered = filterOrderProfitRows(loaded.rows, {
       accountingState: input.accountingState,
       flag: input.flag,
@@ -383,6 +390,7 @@ export class OrderProfitReportQueryService {
   private async loadRows(
     filters: ResolvedReportFilters,
     actorUserId: string,
+    supplierValue?: string,
   ): Promise<LoadedReportRows> {
     const { dateRange, scope, effectiveIssuerUserId } = filters
     const scopeWhere = scope === 'SELF'
@@ -399,9 +407,13 @@ export class OrderProfitReportQueryService {
       orderBy: [{ orderDate: 'desc' }, { id: 'desc' }],
       select: ORDER_SELECT,
     })
+    const supplierOrders = orderRows.filter(order => matchesOrderSupplierFilter(
+      resolveOrderSupplierValues(order.lines.map(line => line.product?.supplierValue)),
+      supplierValue,
+    ))
 
-    const includedOrders = orderRows.filter(order => !order.isReplacementParts)
-    const excludedReplacementOrderCount = orderRows.length - includedOrders.length
+    const includedOrders = supplierOrders.filter(order => !order.isReplacementParts)
+    const excludedReplacementOrderCount = supplierOrders.length - includedOrders.length
     if (includedOrders.length === 0) {
       return { rows: [], excludedReplacementOrderCount }
     }

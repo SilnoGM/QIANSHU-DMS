@@ -51,6 +51,9 @@ export const ORDER_PROFIT_LIST_FLAGS = ['ALL', 'ISSUES', 'LOSS'] as const
 /** 列表快捷筛选视图：全部、仅异常、仅亏损。 */
 export type OrderProfitListFlag = (typeof ORDER_PROFIT_LIST_FLAGS)[number]
 
+/** 供应商筛选中表示「订单不含任何带供应商的产品行」的哨兵值。 */
+export const ORDER_PROFIT_SUPPLIER_NONE = '__NO_SUPPLIER__'
+
 export const ORDER_PROFIT_SORT_FIELDS = [
   'orderDate',
   'completedAt',
@@ -732,6 +735,41 @@ export function filterOrderProfitRows(
     }
     return true
   })
+}
+
+/**
+ * 汇总订单有效销售行上的供应商集合；自定义产品行没有产品归属，不产生供应商值。
+ * 空值、纯空白均忽略，保证「无供应商」判断不会被异常空串误判。
+ */
+export function resolveOrderSupplierValues(
+  supplierValues: readonly (string | null | undefined)[],
+): string[] {
+  const values = new Set<string>()
+  for (const value of supplierValues) {
+    const normalized = typeof value === 'string' ? value.trim() : ''
+    if (normalized !== '') {
+      values.add(normalized)
+    }
+  }
+  return [...values]
+}
+
+/**
+ * 订单级供应商筛选：含任一匹配供应商产品的订单整单计入；
+ * `__NO_SUPPLIER__` 只匹配完全不含供应商产品的订单，避免混单重复归入无供应商。
+ */
+export function matchesOrderSupplierFilter(
+  supplierValues: readonly string[],
+  supplierFilter: string | undefined,
+): boolean {
+  const filter = supplierFilter?.trim() ?? ''
+  if (filter === '') {
+    return true
+  }
+  if (filter === ORDER_PROFIT_SUPPLIER_NONE) {
+    return supplierValues.length === 0
+  }
+  return supplierValues.includes(filter)
 }
 
 /**

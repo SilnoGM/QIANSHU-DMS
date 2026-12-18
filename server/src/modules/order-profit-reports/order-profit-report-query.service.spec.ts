@@ -25,6 +25,7 @@ function order(overrides: Record<string, unknown> = {}) {
     agreedTotalAmount: D('52000.00'),
     issuerUserId: ISSUER_ID,
     isReplacementParts: false,
+    lines: [{ product: { supplierValue: 'FENGQIWANGONGCHANG' } }],
     issuer: {
       id: ISSUER_ID,
       displayName: '运营甲',
@@ -326,6 +327,73 @@ describe('OrderProfitReportQueryService', () => {
     const byTraditional = await service.orders({ ...baseQuery, keyword: '張先生' }, ACTOR_ID)
     expect(byTraditional.total).toBe(1)
     expect(byTraditional.items[0]?.salesOrderId).toBe(ORDER_B)
+  })
+
+  it('filters orders by supplier including multi-supplier and no-supplier scopes', async () => {
+    const ORDER_C = '88888888-8888-4888-8888-888888888888'
+    const { service } = createFixture({
+      scope: 'ALL',
+      orders: [
+        order({
+          id: ORDER_A,
+          orderNo: 'SO/20261201-00001',
+          lines: [{ product: { supplierValue: 'SUP_A' } }],
+        }),
+        order({
+          id: ORDER_B,
+          orderNo: 'SO/20261202-00002',
+          lines: [
+            { product: { supplierValue: 'SUP_A' } },
+            { product: { supplierValue: 'SUP_B' } },
+          ],
+        }),
+        order({
+          id: ORDER_C,
+          orderNo: 'SO/20261203-00003',
+          lines: [{ product: null }],
+        }),
+      ],
+    })
+
+    const supplierA = await service.orders({ ...baseQuery, supplierValue: 'SUP_A' }, ACTOR_ID)
+    expect(supplierA.total).toBe(2)
+    expect(supplierA.items.map(item => item.salesOrderId).sort()).toEqual([ORDER_A, ORDER_B].sort())
+
+    const supplierB = await service.orders({ ...baseQuery, supplierValue: 'SUP_B' }, ACTOR_ID)
+    expect(supplierB.total).toBe(1)
+    expect(supplierB.items[0]?.salesOrderId).toBe(ORDER_B)
+
+    const noSupplier = await service.orders({
+      ...baseQuery,
+      supplierValue: '__NO_SUPPLIER__',
+    }, ACTOR_ID)
+    expect(noSupplier.total).toBe(1)
+    expect(noSupplier.items[0]?.salesOrderId).toBe(ORDER_C)
+
+    const unknown = await service.orders({ ...baseQuery, supplierValue: 'UNKNOWN' }, ACTOR_ID)
+    expect(unknown.total).toBe(0)
+  })
+
+  it('applies supplier filter to overview metrics as well', async () => {
+    const { service } = createFixture({
+      scope: 'ALL',
+      orders: [
+        order({
+          id: ORDER_A,
+          orderNo: 'SO/20261201-00001',
+          lines: [{ product: { supplierValue: 'SUP_A' } }],
+        }),
+        order({
+          id: ORDER_B,
+          orderNo: 'SO/20261202-00002',
+          lines: [{ product: { supplierValue: 'SUP_B' } }],
+        }),
+      ],
+    })
+    const overview = await service.overview({ ...baseQuery, supplierValue: 'SUP_A' }, ACTOR_ID)
+    expect(overview.kpis.totalCompletedOrderCount).toBe(1)
+    expect(overview.kpis.orderCount).toBe(1)
+    expect(overview.issuerRanking).toHaveLength(1)
   })
 
   it('ignores whitespace keyword and leaves overview unfiltered', async () => {

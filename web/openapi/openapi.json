@@ -180360,6 +180360,17 @@
               "example": "00000000-0000-4000-8000-000000000001",
               "type": "string"
             }
+          },
+          {
+            "name": "supplierValue",
+            "required": false,
+            "in": "query",
+            "description": "供应商筛选：传供应商字典值（service_provider.supplier）时，按销售行产品归属统计包含该供应商产品的订单；传 __NO_SUPPLIER__ 时只统计不含任何供应商产品的订单。",
+            "schema": {
+              "maxLength": 64,
+              "example": "FENGQIWANGONGCHANG",
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -180707,6 +180718,17 @@
             "schema": {
               "format": "uuid",
               "example": "00000000-0000-4000-8000-000000000001",
+              "type": "string"
+            }
+          },
+          {
+            "name": "supplierValue",
+            "required": false,
+            "in": "query",
+            "description": "供应商筛选：传供应商字典值（service_provider.supplier）时，按销售行产品归属统计包含该供应商产品的订单；传 __NO_SUPPLIER__ 时只统计不含任何供应商产品的订单。",
+            "schema": {
+              "maxLength": 64,
+              "example": "FENGQIWANGONGCHANG",
               "type": "string"
             }
           },

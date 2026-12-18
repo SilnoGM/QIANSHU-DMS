@@ -11,6 +11,7 @@ import {
   ORDER_PROFIT_REPORT_TIME_ZONE,
   ORDER_PROFIT_RATE_NOTES,
   ORDER_PROFIT_SORT_FIELDS,
+  ORDER_PROFIT_SUPPLIER_NONE,
   ORDER_PROFIT_SORT_ORDERS,
   type OrderProfitAccountingState,
   type OrderProfitMarginBucket,
@@ -62,6 +63,19 @@ export class OrderProfitReportOverviewQueryDto {
   @IsOptional()
   @Matches(UUID_PATTERN)
   issuerUserId?: string
+
+  @ApiPropertyOptional({
+    type: 'string',
+    maxLength: 64,
+    example: 'FENGQIWANGONGCHANG',
+    description: `供应商筛选：传供应商字典值（service_provider.supplier）时，按销售行产品归属统计包含该供应商产品的订单；传 ${ORDER_PROFIT_SUPPLIER_NONE} 时只统计不含任何供应商产品的订单。`,
+  })
+  @IsOptional()
+  @Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string' ? value.trim() || undefined : value)
+  @IsString()
+  @IsUnicodeCodePointLength(1, 64)
+  supplierValue?: string
 }
 
 /** 列表接口查询参数：在概览筛选上追加分页、排序与筛选条件。 */

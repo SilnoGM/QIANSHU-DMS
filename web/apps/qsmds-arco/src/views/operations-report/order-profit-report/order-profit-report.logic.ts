@@ -27,6 +27,9 @@ export type OrderProfitListSortOrder = 'asc' | 'desc'
 export type OrderProfitRankingMetric = 'grossProfitCny' | 'revenueCny' | 'grossMarginPercent'
 
 export const ALL_ISSUERS = '__ALL__'
+export const ALL_SUPPLIERS = '__ALL__'
+/** 供应商筛选中表示「订单不含任何带供应商的产品行」的哨兵值，需与后端保持一致。 */
+export const NO_SUPPLIER = '__NO_SUPPLIER__'
 export const ORDER_PROFIT_LIST_PAGE_SIZE = 20
 export const ORDER_PROFIT_RANKING_METRICS: readonly OrderProfitRankingMetric[] = [
   'grossProfitCny',
@@ -87,6 +90,7 @@ export interface OrderProfitReportQueryState {
   readonly granularity: OrderProfitReportGranularity
   readonly issuerSelectValue?: string
   readonly canSelectIssuer?: boolean
+  readonly supplierSelectValue?: string
 }
 
 export interface OrderProfitOrderListQueryState extends OrderProfitReportQueryState {
@@ -158,16 +162,19 @@ export function buildOrderProfitReportQuery(
   dateTo: string
   granularity: OrderProfitReportGranularity
   issuerUserId?: string
+  supplierValue?: string
 } {
   const issuerUserId = resolveIssuerFilterValue(
     state.issuerSelectValue ?? ALL_ISSUERS,
     state.canSelectIssuer ?? false,
   )
+  const supplierValue = resolveSupplierFilterValue(state.supplierSelectValue ?? ALL_SUPPLIERS)
   return {
     dateFrom: state.dateFrom,
     dateTo: state.dateTo,
     granularity: state.granularity,
     ...(issuerUserId === undefined ? {} : { issuerUserId }),
+    ...(supplierValue === undefined ? {} : { supplierValue }),
   }
 }
 
@@ -179,6 +186,7 @@ export function buildOrderProfitOrderListQuery(
   dateTo: string
   granularity: OrderProfitReportGranularity
   issuerUserId?: string
+  supplierValue?: string
   page: number
   pageSize: number
   sortBy: OrderProfitListSortBy
@@ -213,6 +221,28 @@ export function resolveIssuerFilterValue(
     return undefined
   }
   return selectedValue
+}
+
+/** 解析供应商筛选值：「全部供应商」不传参数，字典值与「无供应商」哨兵原样传递。 */
+export function resolveSupplierFilterValue(selectedValue: string): string | undefined {
+  if (selectedValue === '' || selectedValue === ALL_SUPPLIERS) {
+    return undefined
+  }
+  return selectedValue
+}
+
+/** 构造供应商下拉：全部、无供应商、字典供应商；停用字典项附带状态提示。 */
+export function buildOrderProfitSupplierSelectOptions(
+  items: readonly { value: string, label: string, effectiveEnabled: boolean }[],
+): OrderProfitSelectOption[] {
+  return [
+    { label: '全部供应商', value: ALL_SUPPLIERS },
+    { label: '无供应商', value: NO_SUPPLIER },
+    ...items.map(item => ({
+      label: item.effectiveEnabled ? item.label : `${item.label}（已停用）`,
+      value: item.value,
+    })),
+  ]
 }
 
 /** 构造运营下拉选项，禁用账号附带状态提示。 */

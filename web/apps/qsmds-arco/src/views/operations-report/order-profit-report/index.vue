@@ -27,6 +27,7 @@ import orderProfitReportsApi from '@/api/modules/order-profit-reports'
 import { CHART_SERIES_COLORS } from '@/components/business/QsChart/chart-theme'
 import { useAppAuth } from '@/composables/app/auth'
 import { useCurrencyCatalog } from '@/currency-catalog/use-currency-catalog'
+import { useDictionaryCatalog } from '@/dictionary-catalog/use-dictionary-catalog'
 import SalesOrderCloseoutModal from '@/views/operations/sales-orders/sales-order-closeout-modal.vue'
 import OrderProfitChartCard from './components/OrderProfitChartCard.vue'
 import OrderProfitFilterBar from './components/OrderProfitFilterBar.vue'
@@ -36,6 +37,7 @@ import OrderProfitMetricToggle from './components/OrderProfitMetricToggle.vue'
 import OrderProfitQualityBar from './components/OrderProfitQualityBar.vue'
 import {
   ALL_ISSUERS,
+  ALL_SUPPLIERS,
   buildIssuerSelectOptions,
   buildOrderProfitCostRateTrendOption,
   buildOrderProfitCostStructureOption,
@@ -43,6 +45,7 @@ import {
   buildOrderProfitMarginDistributionOption,
   buildOrderProfitOrderListQuery,
   buildOrderProfitReportQuery,
+  buildOrderProfitSupplierSelectOptions,
   buildOrderProfitTrendOption,
   DEFAULT_ORDER_PROFIT_LIST_FILTER,
   defaultGranularityForPreset,
@@ -65,6 +68,7 @@ const canRead = computed(() => auth('sales-orders:read'))
 const canOpenCloseout = computed(() => auth('purchase-orders:read'))
 const appSettingsStore = useAppSettingsStore()
 const currencyCatalog = useCurrencyCatalog()
+const supplierCatalog = useDictionaryCatalog('service_provider.supplier')
 
 const chartColors = computed(() => resolveOrderProfitColors(
   CHART_SERIES_COLORS[appSettingsStore.currentColorScheme === 'dark' ? 'dark' : 'light'],
@@ -85,6 +89,7 @@ const dateRange = shallowRef<CalendarDateRangeValue>({
 const granularity = ref<OrderProfitReportGranularity>(defaultGranularityForPreset('thisYear'))
 const issuerSelectValue = ref<string>(ALL_ISSUERS)
 const issuerOptions = ref<OrderProfitReportIssuerOptionsDto | null>(null)
+const supplierSelectValue = ref<string>(ALL_SUPPLIERS)
 const overview = ref<OrderProfitReportOverviewDto | null>(null)
 const overviewLoading = ref(false)
 const overviewError = ref<string | null>(null)
@@ -118,6 +123,8 @@ const canSelectIssuer = computed(() => (
 ))
 const issuerSelectOptions = computed(() =>
   buildIssuerSelectOptions(issuerOptions.value?.items ?? []))
+const supplierSelectOptions = computed(() =>
+  buildOrderProfitSupplierSelectOptions(supplierCatalog.catalog.value?.items ?? []))
 
 const overviewGranularity = computed<OrderProfitReportGranularity>(() =>
   overview.value?.meta.granularity ?? granularity.value)
@@ -281,6 +288,7 @@ async function loadOverview(): Promise<void> {
         granularity: granularity.value,
         issuerSelectValue: issuerSelectValue.value,
         canSelectIssuer: canSelectIssuer.value,
+        supplierSelectValue: supplierSelectValue.value,
       }),
       controller.signal,
     )
@@ -321,6 +329,7 @@ async function loadOrders(): Promise<void> {
         granularity: granularity.value,
         issuerSelectValue: issuerSelectValue.value,
         canSelectIssuer: canSelectIssuer.value,
+        supplierSelectValue: supplierSelectValue.value,
         page: page.value,
         pageSize: ORDER_PROFIT_LIST_PAGE_SIZE,
         sortBy: sortBy.value,
@@ -421,6 +430,15 @@ function handleIssuerChange(value: unknown): void {
   reloadAll()
 }
 
+function handleSupplierChange(value: unknown): void {
+  const next = typeof value === 'string' && value !== '' ? value : ALL_SUPPLIERS
+  if (next === supplierSelectValue.value) {
+    return
+  }
+  supplierSelectValue.value = next
+  reloadAll()
+}
+
 function applyListFilter(filter: OrderProfitListFilterState): void {
   listFilter.value = filter
   page.value = 1
@@ -496,11 +514,15 @@ onBeforeUnmount(() => {
         :can-select-issuer="canSelectIssuer"
         :issuer-select-value="issuerSelectValue"
         :issuer-options="issuerSelectOptions"
+        :supplier-select-value="supplierSelectValue"
+        :supplier-options="supplierSelectOptions"
+        :supplier-loading="supplierCatalog.loading.value"
         :max-date="maxDate"
         :loading="overviewLoading || ordersLoading"
         @update:date-range="dateRange = $event"
         @update:granularity="setGranularity"
         @update:issuer-select-value="handleIssuerChange"
+        @update:supplier-select-value="handleSupplierChange"
         @complete="handleDateRangeComplete"
         @clear="clearDateRange"
         @select-preset="applyPreset"

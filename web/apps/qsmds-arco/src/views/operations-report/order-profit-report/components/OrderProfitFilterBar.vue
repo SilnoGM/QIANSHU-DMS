@@ -22,16 +22,21 @@ const props = withDefaults(defineProps<{
   canSelectIssuer: boolean
   issuerSelectValue: string
   issuerOptions: readonly OrderProfitSelectOption[]
+  supplierSelectValue: string
+  supplierOptions: readonly OrderProfitSelectOption[]
+  supplierLoading?: boolean
   maxDate: DateValue
   loading?: boolean
 }>(), {
   loading: false,
+  supplierLoading: false,
 })
 
 const emit = defineEmits<{
   'update:dateRange': [value: CalendarDateRangeValue]
   'update:granularity': [granularity: OrderProfitReportGranularity]
   'update:issuerSelectValue': [value: string]
+  'update:supplierSelectValue': [value: string]
   'complete': [value: CalendarDateRangeCompleteValue]
   'clear': []
   'selectPreset': [preset: OrderProfitReportPresetKey]
@@ -60,6 +65,7 @@ const dateRangeProxy = computed({
   set: (value: CalendarDateRangeValue) => emit('update:dateRange', value),
 })
 const issuerOptionsForControl = computed(() => [...props.issuerOptions])
+const supplierOptionsForControl = computed(() => [...props.supplierOptions])
 
 function selectGranularity(value: OrderProfitReportGranularity): void {
   if (value !== props.granularity) {
@@ -79,6 +85,10 @@ function handlePresetSelect(value: unknown): void {
 
 function handleIssuerChange(value: unknown): void {
   emit('update:issuerSelectValue', typeof value === 'string' ? value : '')
+}
+
+function handleSupplierChange(value: unknown): void {
+  emit('update:supplierSelectValue', typeof value === 'string' ? value : '')
 }
 </script>
 
@@ -152,16 +162,30 @@ function handleIssuerChange(value: unknown): void {
         </div>
       </div>
 
-      <div v-if="canSelectIssuer" class="ms-auto flex gap-2 items-center">
-        <span class="qs-type-compact-label shrink-0">{{ t('orderProfitReport.filter.issuerLabel') }}</span>
-        <FaSelect
-          :model-value="issuerSelectValue"
-          :options="issuerOptionsForControl"
-          :aria-label="t('orderProfitReport.filter.issuerLabel')"
-          :disabled="loading"
-          class="w-[124px]"
-          @update:model-value="handleIssuerChange"
-        />
+      <div class="ms-auto flex flex-wrap gap-2 items-center">
+        <div class="flex gap-2 items-center">
+          <span class="qs-type-compact-label shrink-0">{{ t('orderProfitReport.filter.supplierLabel') }}</span>
+          <FaSelect
+            :model-value="supplierSelectValue"
+            :options="supplierOptionsForControl"
+            :aria-label="t('orderProfitReport.filter.supplierLabel')"
+            :disabled="loading || supplierLoading"
+            class="w-[132px]"
+            @update:model-value="handleSupplierChange"
+          />
+        </div>
+
+        <div v-if="canSelectIssuer" class="flex gap-2 items-center">
+          <span class="qs-type-compact-label shrink-0">{{ t('orderProfitReport.filter.issuerLabel') }}</span>
+          <FaSelect
+            :model-value="issuerSelectValue"
+            :options="issuerOptionsForControl"
+            :aria-label="t('orderProfitReport.filter.issuerLabel')"
+            :disabled="loading"
+            class="w-[124px]"
+            @update:model-value="handleIssuerChange"
+          />
+        </div>
       </div>
     </div>
   </FaCard>
