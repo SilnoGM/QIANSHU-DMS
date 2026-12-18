@@ -25,7 +25,6 @@ import { useI18n } from 'vue-i18n'
 import { getApiClientFailureMessage } from '@/api/errors'
 import orderProfitReportsApi from '@/api/modules/order-profit-reports'
 import { CHART_SERIES_COLORS } from '@/components/business/QsChart/chart-theme'
-import QsChart from '@/components/business/QsChart/index.vue'
 import { useAppAuth } from '@/composables/app/auth'
 import { useCurrencyCatalog } from '@/currency-catalog/use-currency-catalog'
 import SalesOrderCloseoutModal from '@/views/operations/sales-orders/sales-order-closeout-modal.vue'
@@ -469,7 +468,7 @@ onBeforeUnmount(() => {
       <FaEmpty icon="i-lucide:shield-alert" :title="t('orderProfitReport.noPermission')" class="py-12" />
     </div>
 
-    <div v-else class="flex flex-col gap-3 min-w-0">
+    <div v-else class="flex flex-col gap-4 min-w-0">
       <OrderProfitFilterBar
         :preset="preset"
         :date-range="dateRange"
@@ -514,40 +513,25 @@ onBeforeUnmount(() => {
 
       <div
         v-if="overview !== null || overviewLoading"
-        class="gap-3 grid grid-cols-1 min-w-0 xl:grid-cols-2"
+        class="gap-4 grid grid-cols-1 min-w-0 xl:grid-cols-2"
       >
-        <FaCard
-          class="py-0 gap-0 min-w-0 xl:col-span-2"
-          content-class="flex flex-col gap-3 p-4 min-w-0"
-        >
-          <div class="flex gap-3 min-w-0 items-start justify-between">
-            <div class="flex gap-2.5 min-w-0 items-start">
-              <span class="text-primary border border-primary/10 rounded-lg bg-primary/8 flex shrink-0 size-8 items-center justify-center dark:bg-primary/15">
-                <FaIcon name="i-lucide:chart-line" class="size-4" aria-hidden="true" />
-              </span>
-              <header class="min-w-0">
-                <h2 class="qs-type-component-title m-0">
-                  {{ t('orderProfitReport.charts.trendTitle') }}
-                </h2>
-                <p class="qs-type-meta m-0 mt-0.5">
-                  {{ trendDescription }}
-                </p>
-              </header>
-            </div>
-          </div>
-          <QsChart
-            :option="trendOption"
-            :loading="overviewLoading"
-            :empty="trendEmpty"
-            height="300px"
-            :aria-label="trendAria"
-            :empty-text="t('orderProfitReport.charts.empty')"
-            update-mode="replace"
-          />
-        </FaCard>
+        <OrderProfitChartCard
+          class="xl:col-span-2"
+          icon="i-lucide:chart-line"
+          tone="primary"
+          :title="t('orderProfitReport.charts.trendTitle')"
+          :description="trendDescription"
+          :option="trendOption"
+          :loading="overviewLoading"
+          :empty="trendEmpty"
+          :aria-label="trendAria"
+          :empty-text="t('orderProfitReport.charts.empty')"
+          height="320px"
+        />
 
         <OrderProfitChartCard
           icon="i-lucide:chart-pie"
+          tone="amber"
           :title="t('orderProfitReport.charts.costStructureTitle')"
           :description="costStructureDescription"
           :option="costStructureOption"
@@ -559,6 +543,7 @@ onBeforeUnmount(() => {
 
         <OrderProfitChartCard
           icon="i-lucide:chart-column-stacked"
+          tone="violet"
           :title="t('orderProfitReport.charts.costRateTitle')"
           :description="costRateDescription"
           :option="costRateOption"
@@ -570,6 +555,7 @@ onBeforeUnmount(() => {
 
         <OrderProfitChartCard
           icon="i-lucide:chart-bar"
+          tone="blue"
           :title="t('orderProfitReport.charts.marginTitle')"
           :description="marginDescription"
           :option="marginDistributionOption"
@@ -583,6 +569,7 @@ onBeforeUnmount(() => {
         <OrderProfitChartCard
           v-if="showIssuerCard"
           icon="i-lucide:users"
+          tone="sky"
           :title="t('orderProfitReport.charts.issuerTitle')"
           :description="issuerDescription"
           :option="issuerRankingOption"
@@ -621,9 +608,12 @@ onBeforeUnmount(() => {
         @open-closeout="handleOpenCloseout"
       />
 
-      <p class="qs-type-meta m-0 px-1">
-        {{ t('orderProfitReport.footnote') }}
-      </p>
+      <div class="px-3 py-2.5 border border-border/50 rounded-xl bg-muted/25 flex gap-2 items-start sm:px-4">
+        <FaIcon name="i-lucide:info" class="text-muted-foreground mt-0.5 shrink-0 size-3.5" aria-hidden="true" />
+        <p class="qs-type-meta leading-4 m-0">
+          {{ t('orderProfitReport.footnote') }}
+        </p>
+      </div>
     </div>
 
     <SalesOrderCloseoutModal

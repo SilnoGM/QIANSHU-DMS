@@ -71,6 +71,32 @@ const specificFilterLabel = computed(() => {
   return null
 })
 
+const quickFilters = computed<readonly {
+  key: string
+  label: string
+  active: boolean
+  filter: OrderProfitListFilterState
+}[]>(() => [
+  {
+    key: 'all',
+    label: t('orderProfitReport.list.filterAll'),
+    active: isDefaultFilter.value,
+    filter: DEFAULT_ORDER_PROFIT_LIST_FILTER,
+  },
+  {
+    key: 'issues',
+    label: t('orderProfitReport.list.filterIssues'),
+    active: props.filter.flag === 'ISSUES',
+    filter: { ...DEFAULT_ORDER_PROFIT_LIST_FILTER, flag: 'ISSUES' },
+  },
+  {
+    key: 'loss',
+    label: t('orderProfitReport.list.filterLoss'),
+    active: props.filter.flag === 'LOSS',
+    filter: { ...DEFAULT_ORDER_PROFIT_LIST_FILTER, flag: 'LOSS' },
+  },
+])
+
 function applyFilter(filter: OrderProfitListFilterState): void {
   emit('applyFilter', filter)
 }
@@ -94,64 +120,50 @@ function toggleSortOrder(): void {
 </script>
 
 <template>
-  <FaCard class="py-0 gap-0 min-w-0" content-class="flex flex-col gap-0 min-w-0">
-    <div class="p-3 border-b border-border/50 flex flex-wrap gap-2 items-center sm:px-4">
-      <div class="flex gap-2 min-w-0 items-center">
-        <span class="text-primary border border-primary/10 rounded-lg bg-primary/8 flex shrink-0 size-7 items-center justify-center dark:bg-primary/15">
+  <div class="flex flex-col gap-3 min-w-0">
+    <FaCard
+      class="py-0 border-border/70 gap-0 min-w-0 shadow-sm"
+      content-class="flex flex-wrap gap-x-3 gap-y-2 px-3 sm:px-4 py-3 items-center"
+    >
+      <div class="flex gap-2.5 min-w-0 items-center">
+        <span class="text-primary rounded-xl bg-primary/10 flex shrink-0 size-9 ring-1 ring-primary/20 ring-inset items-center justify-center dark:bg-primary/15">
           <FaIcon name="i-lucide:list-filter" class="size-4" aria-hidden="true" />
         </span>
         <div class="min-w-0">
-          <h2 class="qs-type-component-title m-0">
+          <h2 class="text-sm text-foreground leading-5 tracking-tight font-semibold m-0 sm:text-base sm:leading-6">
             {{ t('orderProfitReport.list.title') }}
           </h2>
-          <p class="qs-type-meta m-0 mt-0.5">
+          <p class="qs-type-meta m-0 mt-0.5 truncate">
             {{ t('orderProfitReport.list.description', { total }) }}
           </p>
         </div>
       </div>
 
-      <div class="flex flex-wrap gap-1.5 items-center">
+      <div class="p-0.5 border border-border/50 rounded-lg bg-muted/40 flex flex-wrap gap-0.5 items-center">
         <FaButton
+          v-for="item in quickFilters"
+          :key="item.key"
           type="button"
           size="sm"
-          :variant="isDefaultFilter ? 'default' : 'ghost'"
-          :aria-pressed="isDefaultFilter"
-          class="text-xs px-2 h-7"
-          @click="clearFilter"
+          :variant="item.active ? 'default' : 'ghost'"
+          :aria-pressed="item.active"
+          class="text-xs font-medium px-2.5 rounded-md h-7 min-w-0"
+          @click="applyFilter(item.filter)"
         >
-          {{ t('orderProfitReport.list.filterAll') }}
+          {{ item.label }}
         </FaButton>
-        <FaButton
-          type="button"
-          size="sm"
-          :variant="filter.flag === 'ISSUES' ? 'default' : 'ghost'"
-          :aria-pressed="filter.flag === 'ISSUES'"
-          class="text-xs px-2 h-7"
-          @click="applyFilter({ ...DEFAULT_ORDER_PROFIT_LIST_FILTER, flag: 'ISSUES' })"
-        >
-          {{ t('orderProfitReport.list.filterIssues') }}
-        </FaButton>
-        <FaButton
-          type="button"
-          size="sm"
-          :variant="filter.flag === 'LOSS' ? 'default' : 'ghost'"
-          :aria-pressed="filter.flag === 'LOSS'"
-          class="text-xs px-2 h-7"
-          @click="applyFilter({ ...DEFAULT_ORDER_PROFIT_LIST_FILTER, flag: 'LOSS' })"
-        >
-          {{ t('orderProfitReport.list.filterLoss') }}
-        </FaButton>
-        <button
-          v-if="specificFilterLabel !== null"
-          type="button"
-          class="text-xs text-primary leading-4 px-2 border border-primary/35 rounded-full bg-primary/8 inline-flex gap-1 h-7 cursor-pointer items-center"
-          :title="t('orderProfitReport.list.clearFilter')"
-          @click="clearFilter"
-        >
-          {{ specificFilterLabel }}
-          <FaIcon name="i-lucide:x" class="size-3" aria-hidden="true" />
-        </button>
       </div>
+
+      <button
+        v-if="specificFilterLabel !== null"
+        type="button"
+        class="text-xs text-primary leading-4 px-2.5 border border-primary/35 rounded-full bg-primary/8 inline-flex gap-1 h-7 cursor-pointer transition-colors items-center hover:bg-primary/12"
+        :title="t('orderProfitReport.list.clearFilter')"
+        @click="clearFilter"
+      >
+        {{ specificFilterLabel }}
+        <FaIcon name="i-lucide:x" class="size-3" aria-hidden="true" />
+      </button>
 
       <div class="ms-auto flex flex-wrap gap-2 items-center">
         <span class="qs-type-compact-label shrink-0">{{ t('orderProfitReport.list.sortLabel') }}</span>
@@ -179,75 +191,80 @@ function toggleSortOrder(): void {
           />
         </FaButton>
       </div>
-    </div>
+    </FaCard>
 
-    <div class="p-3 flex flex-col gap-3 min-w-0 sm:p-4">
-      <FaAlert
-        v-if="error !== null"
-        variant="destructive"
-        icon="i-lucide:circle-alert"
+    <FaAlert
+      v-if="error !== null"
+      variant="destructive"
+      icon="i-lucide:circle-alert"
+    >
+      <div class="flex flex-wrap gap-3 items-center justify-between">
+        <span>{{ error }}</span>
+        <FaButton type="button" size="sm" variant="outline" @click="emit('retry')">
+          {{ t('orderProfitReport.retry') }}
+        </FaButton>
+      </div>
+    </FaAlert>
+
+    <div v-if="loading && items.length === 0" class="flex flex-col gap-2.5" aria-hidden="true">
+      <div
+        v-for="index in 3"
+        :key="index"
+        class="p-4 border border-border/60 rounded-xl bg-card flex flex-col gap-3.5 animate-pulse motion-reduce:animate-none"
       >
-        <div class="flex flex-wrap gap-3 items-center justify-between">
-          <span>{{ error }}</span>
-          <FaButton type="button" size="sm" variant="outline" @click="emit('retry')">
-            {{ t('orderProfitReport.retry') }}
-          </FaButton>
-        </div>
-      </FaAlert>
-
-      <div v-if="loading && items.length === 0" class="flex flex-col gap-2" aria-hidden="true">
-        <div
-          v-for="index in 3"
-          :key="index"
-          class="p-4 border border-border/50 rounded-xl flex flex-col gap-3 animate-pulse motion-reduce:animate-none"
-        >
-          <div class="flex items-center justify-between">
+        <div class="flex gap-3 items-start justify-between">
+          <div class="flex flex-col gap-2">
             <span class="rounded bg-muted h-4 w-40" />
-            <span class="rounded bg-muted h-6 w-24" />
+            <span class="rounded bg-muted h-3 w-56" />
           </div>
-          <span class="rounded bg-muted h-2.5 w-full" />
-          <div class="gap-2 grid grid-cols-2 sm:grid-cols-5">
-            <span v-for="cell in 5" :key="cell" class="rounded bg-muted h-3 w-full" />
+          <div class="flex gap-2 items-center">
+            <span class="rounded bg-muted h-7 w-28" />
+            <span class="rounded-full bg-muted size-8" />
           </div>
+        </div>
+        <span class="rounded-full bg-muted h-4 w-full" />
+        <div class="gap-2 grid grid-cols-2 sm:grid-cols-5">
+          <span v-for="cell in 5" :key="cell" class="rounded-lg bg-muted h-12 w-full" />
         </div>
       </div>
+    </div>
 
-      <FaEmpty
-        v-else-if="!loading && error === null && items.length === 0"
-        :icon="isDefaultFilter ? 'i-lucide:receipt' : 'i-lucide:search-x'"
-        :title="isDefaultFilter ? t('orderProfitReport.list.empty') : t('orderProfitReport.list.emptyFiltered')"
-        :description="isDefaultFilter ? t('orderProfitReport.list.emptyHint') : undefined"
-        class="py-10"
+    <FaEmpty
+      v-else-if="!loading && error === null && items.length === 0"
+      :icon="isDefaultFilter ? 'i-lucide:receipt' : 'i-lucide:search-x'"
+      :title="isDefaultFilter ? t('orderProfitReport.list.empty') : t('orderProfitReport.list.emptyFiltered')"
+      :description="isDefaultFilter ? t('orderProfitReport.list.emptyHint') : undefined"
+      class="py-12 border border-border/70 rounded-xl border-dashed bg-card"
+    >
+      <FaButton
+        v-if="!isDefaultFilter"
+        type="button"
+        variant="outline"
+        size="sm"
+        @click="clearFilter"
       >
-        <FaButton
-          v-if="!isDefaultFilter"
-          type="button"
-          variant="outline"
-          size="sm"
-          @click="clearFilter"
-        >
-          {{ t('orderProfitReport.list.clearFilter') }}
-        </FaButton>
-      </FaEmpty>
+        {{ t('orderProfitReport.list.clearFilter') }}
+      </FaButton>
+    </FaEmpty>
 
-      <ul
-        v-if="items.length > 0"
-        class="m-0 p-0 list-none flex flex-col gap-2"
-        :aria-busy="loading"
-        :class="loading ? 'opacity-60' : ''"
-      >
-        <li v-for="row in items" :key="row.salesOrderId">
-          <OrderProfitRow
-            :row="row"
-            :colors="colors"
-            :can-open-closeout="canOpenCloseout"
-            @open-closeout="emit('openCloseout', $event)"
-          />
-        </li>
-      </ul>
+    <ul
+      v-if="items.length > 0"
+      class="m-0 p-0 list-none flex flex-col gap-2.5"
+      :aria-busy="loading"
+      :class="loading ? 'opacity-60' : ''"
+    >
+      <li v-for="row in items" :key="row.salesOrderId">
+        <OrderProfitRow
+          :row="row"
+          :colors="colors"
+          :can-open-closeout="canOpenCloseout"
+          @open-closeout="emit('openCloseout', $event)"
+        />
+      </li>
+    </ul>
 
+    <div v-if="total > 0" class="pt-0.5 flex justify-end">
       <FaPagination
-        v-if="total > 0"
         :page="page"
         :size="pageSize"
         :total="total"
@@ -256,5 +273,5 @@ function toggleSortOrder(): void {
         @update:page="emit('update:page', $event)"
       />
     </div>
-  </FaCard>
+  </div>
 </template>
