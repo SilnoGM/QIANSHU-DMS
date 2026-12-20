@@ -1,0 +1,8 @@
+#include "Shared.xcconfig"
+
+// 生产 App Store：只有该 Bundle ID 与名称会公开展示。
+PRODUCT_BUNDLE_IDENTIFIER = com.liguangda.qsdms
+APP_DISPLAY_NAME = 千树DMS
+APP_ENVIRONMENT = release
+// 生产环境地址在 App Store 发布前由受控配置补齐，禁止在仓库写入生产地址或密钥。
+API_BASE_URL =

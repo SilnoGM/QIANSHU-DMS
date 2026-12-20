@@ -1,0 +1,8 @@
+#include "Shared.xcconfig"
+
+// 本地开发：独立 Bundle ID 与显示名，可与 TestFlight/生产同时安装。
+PRODUCT_BUNDLE_IDENTIFIER = com.liguangda.qsdms.dev
+APP_DISPLAY_NAME = 千树DMS开发版
+APP_ENVIRONMENT = debug
+// xcconfig 会把 // 当作注释，使用 $() 拆开 URL 的双斜杠。
+API_BASE_URL = http:/$()/127.0.0.1:3000

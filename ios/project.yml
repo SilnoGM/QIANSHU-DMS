@@ -1,0 +1,70 @@
+name: QianshuDMS
+options:
+  minimumXcodeGenVersion: "2.46.0"
+  deploymentTarget:
+    iOS: "26.0"
+  xcodeVersion: "26.6"
+  createIntermediateGroups: true
+  groupSortPosition: top
+
+configs:
+  Debug: debug
+  Staging: release
+  Release: release
+
+configFiles:
+  Debug: Config/Debug.xcconfig
+  Staging: Config/Staging.xcconfig
+  Release: Config/Release.xcconfig
+
+packages:
+  CoreKit:
+    path: Packages/CoreKit
+  DesignSystem:
+    path: Packages/DesignSystem
+
+targets:
+  QianshuDMS:
+    type: application
+    platform: iOS
+    sources:
+      - path: App
+    settings:
+      base:
+        PRODUCT_NAME: QianshuDMS
+        INFOPLIST_FILE: Config/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        SWIFT_VERSION: "6.0"
+        TARGETED_DEVICE_FAMILY: "1"
+        CODE_SIGN_STYLE: Automatic
+    dependencies:
+      - package: CoreKit
+      - package: DesignSystem
+
+  QianshuDMSTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: Tests/QianshuDMSTests
+    dependencies:
+      - target: QianshuDMS
+      - package: CoreKit
+    settings:
+      base:
+        PRODUCT_NAME: QianshuDMSTests
+        PRODUCT_MODULE_NAME: QianshuDMSTests
+        PRODUCT_BUNDLE_IDENTIFIER: com.liguangda.qsdms.tests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/QianshuDMS.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/QianshuDMS"
+        BUNDLE_LOADER: "$(TEST_HOST)"
+
+schemes:
+  QianshuDMS:
+    build:
+      targets:
+        QianshuDMS: all
+        QianshuDMSTests: [test]
+    test:
+      config: Debug
+      targets:
+        - QianshuDMSTests

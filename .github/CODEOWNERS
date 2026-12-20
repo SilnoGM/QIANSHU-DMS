@@ -1,0 +1,5 @@
+# 代码所有权：iOS 与契约路径需要对应负责人评审。
+/ios/ @SilnoGM
+/server/openapi/ @SilnoGM
+/web/openapi/ @SilnoGM
+/.github/workflows/ios*.yml @SilnoGM

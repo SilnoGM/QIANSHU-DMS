@@ -15,3 +15,15 @@ web/apps/qsmds-arco/src/api/generated/
 .mimosa/
 # 运维调账脚本、逐笔 payload 与核对 SQL 只留在本机执行，不进入版本库
 deploy/ops/slh-rate-adjustment/
+# iOS：生成工程、构建产物与签名材料不入库
+ios/**/*.xcodeproj
+ios/**/*.xcworkspace
+ios/**/DerivedData/
+ios/**/.build/
+ios/**/.swiftpm/
+ios/**/*.xcuserstate
+ios/**/xcuserdata/
+ios/**/*.mobileprovision
+ios/**/*.p12
+ios/**/*.p8
+ios/**/Config/Secrets.xcconfig
