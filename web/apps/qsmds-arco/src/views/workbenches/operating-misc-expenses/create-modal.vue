@@ -7,6 +7,7 @@ import type {
 } from '@/api/generated/types.gen'
 import operatingMiscExpensesApi from '@/api/modules/operating-misc-expenses'
 import QsGenericModal from '@/components/business/QsGenericModal/index.vue'
+import QsPersonDisplay from '@/components/business/QsPersonDisplay/index.vue'
 import ExpenseImageUpload from './expense-image-upload.vue'
 import {
   filterOperatingMiscUserCandidates,
@@ -453,7 +454,7 @@ function updateVisible(value: boolean): void {
                   />
                   <span class="min-w-0 flex-1 flex flex-col gap-0.5">
                     <span class="flex gap-1.5 items-center min-w-0">
-                      <span class="qs-type-body-medium truncate">{{ candidate.displayName }}</span>
+                      <QsPersonDisplay :display-name="candidate.displayName" :avatar-url="candidate.avatarUrl" size="sm" />
                       <span class="qs-type-meta text-muted-foreground truncate">
                         {{ candidate.username }}
                       </span>
@@ -509,7 +510,7 @@ function updateVisible(value: boolean): void {
                 <div class="max-h-72 gap-2 grid overflow-y-auto grid-cols-1 content-start">
                   <div v-for="candidate in selectedCandidates" :key="candidate.id" class="p-2.5 border border-border rounded-lg bg-background grid gap-2 grid-cols-[minmax(0,1fr)_160px_auto] items-center max-sm:grid-cols-[minmax(0,1fr)_125px_auto]">
                     <span class="min-w-0 flex flex-col gap-0.5">
-                      <span class="qs-type-body-medium truncate">{{ candidate.displayName }}</span>
+                      <QsPersonDisplay :display-name="candidate.displayName" :avatar-url="candidate.avatarUrl" size="sm" />
                       <span class="qs-type-meta text-muted-foreground truncate">{{ candidate.username }}</span>
                     </span>
                     <FaInput

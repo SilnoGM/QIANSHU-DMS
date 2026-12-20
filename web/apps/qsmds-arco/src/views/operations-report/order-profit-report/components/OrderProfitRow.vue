@@ -4,6 +4,7 @@ import type { OrderProfitReportOrderRowDto } from '@/api/generated/types.gen'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import DateTimeDisplay from '@/components/base/DateTimeDisplay/index.vue'
+import QsPersonDisplay from '@/components/business/QsPersonDisplay/index.vue'
 import {
   formatOrderProfitFull,
   formatOrderProfitOriginalAmount,
@@ -189,8 +190,9 @@ function isZeroCost(value: string | null): boolean {
               <FaIcon name="i-lucide:user-round" class="size-3.5" aria-hidden="true" />
               {{ row.customerName }}
             </span>
-            <span>
-              {{ t('orderProfitReport.list.row.labels.issuer') }} {{ row.issuer.displayName }}
+            <span class="inline-flex gap-1 items-center">
+              {{ t('orderProfitReport.list.row.labels.issuer') }}
+              <QsPersonDisplay :display-name="row.issuer.displayName" :avatar-url="row.issuer.avatarUrl" size="sm" />
             </span>
             <span>
               {{ t('orderProfitReport.list.row.labels.orderDate') }} {{ row.orderDate }}
