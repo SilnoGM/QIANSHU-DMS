@@ -53,7 +53,7 @@
   - `ios-gate`：始终运行的汇总 Job，作为单独的 Required Check `iOS gate`。
 - 现有 `ci.yml` 的 `ci-gate` 维持 9 个验证 Job，不因 iOS 改动；`iOS gate` 单独配置为 `main` 必需检查。
 - 现有 `contract` Job 在 iOS 契约固定后增加与 `ios/Contract/openapi.json` 的兼容性检查；未固定前不添加空检查。
-- 发布 Workflow `ios-release.yml` 在 `ios-v*` Tag 触发，负责 archive、导出、TestFlight 上传与 dSYM 归档；不进入 Web/Server 六附件。
+- 发布 Workflow `ios-release.yml` 在 `ios-v*` Tag 触发，负责 archive、导出、TestFlight 上传与 dSYM 归档；上传前按第 9 节校验 `ios/release-notes/ios-vX.Y.Z.md`，不进入 Web/Server 六附件。
 - macOS runner 仅在 iOS 路径变化时运行；私有仓库按平台计费规则消耗更多额度。
 
 ## 5. 环境配置
@@ -82,6 +82,7 @@
 - `ios-v0.0.1` 范围：登录与鉴权（用户名密码登录、获取当前用户与权限、令牌刷新/登出、Keychain 存储、401 处理、`mustChangePassword` 处理），不含业务页面。
 - 移动 Bearer 鉴权评审通过前不得开始真实登录实现。
 - 测试环境地址与测试账号由测试环境提供；不得连接生产数据。
+- 每次上传 TestFlight 前，按第 9 节准备 `ios/release-notes/ios-v0.0.N.md` 的测试说明。
 
 ### 6.2 正式期（1.x）
 
@@ -95,6 +96,7 @@
 - 提交审核前准备：隐私政策 URL、支持 URL、App Privacy 标签、`PrivacyInfo.xcprivacy`、iPhone 竖屏截图、审核演示账号、年龄分级、出口合规声明。
 - 当前无 App 内注册；是否需要账号删除入口按 Apple 审核要求确认。
 - 审核演示账号、隐私政策、支持 URL 由项目负责人（SilnoGM 本人）负责；演示账号使用最小权限并确保不暴露敏感数据。
+- 提交 TestFlight 与 App Store 审核前，按第 9 节准备 `ios/release-notes/ios-vX.Y.Z.md` 的测试说明与更新说明。
 
 ## 7. 兼容与回滚
 
@@ -116,7 +118,67 @@
 - 破坏性契约变更必须等 iOS 最低支持版本提高后再移除旧字段。
 - iOS 版本与 server 版本独立；发布记录中记录当前 App 构建基于的 server 契约版本。
 
-## 9. 当前待办与门禁
+## 9. 发布文案与更新提示规则
+
+iOS 发布文案与 Web/Server 的 `release/notes/vX.Y.Z.md` 分开维护；两端版本线、页面范围和更新动作不同，不得互相照搬。
+
+### 9.1 与 Web 文案的边界
+
+| 项目 | Web / Server | iOS |
+| --- | --- | --- |
+| 版本线与标签 | `vX.Y.Z` | `ios-vX.Y.Z`（开发期为 `ios-v0.0.N`） |
+| 用户文案文件 | `release/notes/vX.Y.Z.md` | `ios/release-notes/ios-vX.Y.Z.md` |
+| 结构要求 | `本版影响角色：` 头行、四个固定分类、每条 `【角色】` 标签，由 `release:check` 强校验 | 按 TestFlight 测试说明、App Store 更新说明分节，不使用角色头行与四分类强校验 |
+| 承载位置 | GitHub Release 正文、Web 更新弹窗、版本更新日志页、`release.json` / `release-notes.json` | TestFlight 测试说明、App Store 更新说明；App 内展示时使用 iOS 自己的文案来源 |
+| 更新动作 | 旧页面轮询同源清单后刷新页面 | 通过 TestFlight 或 App Store 更新，后续由 `/api/mobile/app-config` 支持强制/软更新 |
+
+- iOS 文案不写入 `release/notes/`，不进入 GitHub Release 正文，不进入六附件，也不受 `release:check` 的四分类与角色校验约束。
+- iOS 不读取、不复用 Web 构建产物 `release.json`、`release-notes.json` 或版本更新日志页面的文案。
+- Web 与 iOS 版本号不要求一一对应，同一功能在两端的上线时间可以不同。
+- 两端只共享撰写原则和业务变更事实：使用用户能理解的语言、不写技术词汇与内部实现；具体措辞按各端入口和界面分别撰写，不要求逐字一致。
+
+### 9.2 iOS 文案文件结构
+
+每个 iOS 版本一个文件 `ios/release-notes/ios-vX.Y.Z.md`（开发期为 `ios-v0.0.N.md`），首个 iOS 版本文案落地时创建目录，按渠道分节：
+
+```markdown
+# ios-vX.Y.Z
+
+- 对应服务端契约：vA.B.C（契约未固定时写“未固定”，无变化时写“无变化”）
+- 构建号：<CURRENT_PROJECT_VERSION>
+
+## 测试说明（TestFlight）
+测试范围、重点验证项与已知问题；开发期 0.0.x 必填，1.x 每次 TestFlight 分发同样填写。
+
+## App Store 更新说明
+面向终端用户的更新说明：本版在 iOS 上新增或优化了什么、修复了什么问题；1.0.0 起提交 App Store 时必填，0.0.x 不适用时可省略。
+
+## 维护者记录
+契约适配、功能开关、已知限制等仅供内部追溯的说明；可选。
+```
+
+- `测试说明（TestFlight）` 面向内部测试人员，可写测试范围、重点路径、已知问题与规避方式，供测试人员判断要验证什么；不得写入真实账号密码、令牌、内部地址或敏感业务数据。
+- `App Store 更新说明` 面向终端用户与审核人员：只写 iOS App 内可感知的变化，使用日常业务语言，不写技术词汇、内部实现或 Web 管理端专属能力；篇幅符合 App Store Connect 字段限制。
+- iOS 不使用 Web 的 `本版影响角色：` 头行、四个固定分类与 `【角色】` 标签强结构；测试说明按分节组织，App Store 更新说明写成简短条目或段落。
+- 审核演示账号、隐私政策与支持 URL 在 App Store Connect 中维护，真实账号与密码不写入 `ios/release-notes/`。
+- 若后续 App 内增加版本更新日志或软更新弹窗，其用户可见内容以 iOS 自己的文案来源为准，复用本节规则，不读取 Web 静态清单。
+
+### 9.3 内容取舍
+
+- 只写本版本 iOS App 实际提供且用户能感知的变化；不写规划中、本版本尚未提供或仅 Web 端可用的能力；Web 管理端的批量导入、权限矩阵、字典/编号维护、审计检索等重管理能力不写入 iOS 文案。
+- iOS 原生问题（登录、性能、交互等）不写入 Web `release/notes/`；Web 专属改动也不写入 iOS 文案。
+- 服务端共享业务规则变化同时影响两端时，分别按两端入口和表现改写；只影响一端时只写该端。
+- 纯内部改动（重构、依赖升级、日志与配置调整）不写入面向用户的部分，必要时放 `维护者记录`。
+- 已知问题写现象、影响范围与临时规避办法；不写未验证的承诺。
+
+### 9.4 更新提示与发布门禁
+
+- Web 的更新方式为页面轮询同源 `release.json` 后刷新页面，提示文案使用“立即刷新/稍后提醒”；iOS 更新只能通过 TestFlight 或 App Store 完成，App 内提示必须使用 iOS 动作语义（如“前往 App Store 更新”“请更新后继续使用”“稍后提醒”），不得复用 Web 的“立即刷新”。
+- iOS 的更新检查与强制/软更新由后续 `/api/mobile/app-config` 提供最低支持版本、最新版本、功能开关与维护状态；强制更新通过 `minSupportedVersion` 控制，提示文案需区分强制更新与可选更新；该接口在移动鉴权评审后定义，当前尚未实现。
+- 打 `ios-v*` Tag 前应提交 `ios/release-notes/ios-vX.Y.Z.md`；`ios-release.yml` 落地时，应在上传 TestFlight / 提交 App Store 前校验对应文件存在、非空并包含当前渠道必需的小节（0.0.x 的测试说明，1.0.0 起的测试说明与 App Store 更新说明）；校验失败时停止上传并保持安全失败。
+- 现有 `release:check` 的用户文案校验只检查 `release/notes/vX.Y.Z.md`，不检查 `ios/release-notes/`；不要把 iOS 文案并入 Web 文案，也不要为 iOS 复用 Web 的四分类校验。
+
+## 10. 当前待办与门禁
 
 1. 移动 Bearer 鉴权评审（实施门禁）。
 2. `ios/` 工程骨架、XcodeGen 配置与 `ios.yml` 落地。

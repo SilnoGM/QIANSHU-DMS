@@ -8,6 +8,7 @@
 - 不提交 `.xcodeproj`、`.xcworkspace`、`DerivedData/`、`.build/`、`.swiftpm/`、证书、`.p8`、`.mobileprovision`、`.p12` 或生成客户端。
 - 只通过 HTTP 与 `ios/Contract/openapi.json` 契约协作；契约未固定时不得实现真实登录/业务请求。
 - 移动 Bearer 鉴权评审通过前是实施门禁：不实现真实登录接口、不访问生产数据。
+- iOS 发布文案独立维护在 `ios/release-notes/ios-vX.Y.Z.md`，与 Web `release/notes/` 分开；不读取或复用 Web 的 `release.json` / `release-notes.json`。
 
 ## 工程与代码
 

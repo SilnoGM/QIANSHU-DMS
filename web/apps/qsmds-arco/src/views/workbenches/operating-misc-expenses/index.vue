@@ -1,22 +1,16 @@
 <script setup lang="ts">
 import type { OperatingMiscExpenseCategory, OperatingMiscExpenseStatus } from './logic'
-import type {
-  CreateOperatingMiscExpenseDto,
-  OperatingMiscExpenseDto,
-  OperatingMiscExpenseOptionsDto,
-} from '@/api/generated/types.gen'
+import type { OperatingMiscExpenseDto } from '@/api/generated/types.gen'
 import type { QsGenericTableColumn } from '@/components/business/QsGenericTable/logic'
 import { getApiClientFailureMessage } from '@/api/errors'
 import operatingMiscExpensesApi from '@/api/modules/operating-misc-expenses'
 import AmountDisplay from '@/components/base/AmountDisplay/index.vue'
 import DateTimeDisplay from '@/components/base/DateTimeDisplay/index.vue'
 import ImageGroup from '@/components/base/ImageGroup/index.vue'
-import { useQsToast } from '@/components/base/QsToast/useQsToast'
 import QsGenericTable from '@/components/business/QsGenericTable/index.vue'
 import QsPersonDisplay from '@/components/business/QsPersonDisplay/index.vue'
 import QsStatusSwitchToolbar from '@/components/business/QsStatusSwitchToolbar/index.vue'
 import { useCurrencyCatalog } from '@/currency-catalog/use-currency-catalog'
-import CreateModal from './create-modal.vue'
 import {
   OPERATING_MISC_EXPENSE_CATEGORY_LABEL_KEYS,
   OPERATING_MISC_EXPENSE_STATUS_FILTER_OPTIONS,
@@ -35,7 +29,6 @@ const account = useAppAccountStore()
 const router = useRouter()
 const route = useRoute()
 const currencyCatalog = useCurrencyCatalog()
-const toast = useQsToast()
 const canRead = computed(() => auth('operating-misc-expenses:read'))
 const canCreate = computed(() => auth('operating-misc-expenses:create'))
 const active = ref(false)
@@ -49,15 +42,7 @@ const items = ref<OperatingMiscExpenseDto[]>([])
 const counts = ref<Record<string, number>>({})
 const loading = ref(false)
 const loadError = ref('')
-const createOpen = ref(false)
-const createKey = ref('')
-const creating = ref(false)
-const createError = ref('')
-const options = ref<OperatingMiscExpenseOptionsDto | null>(null)
-const optionsLoading = ref(false)
-const optionsError = ref('')
 let controller: AbortController | null = null
-let optionsController: AbortController | null = null
 
 const enabled = computed(() => active.value && canRead.value)
 const categoryValues = Object.keys(OPERATING_MISC_EXPENSE_CATEGORY_LABEL_KEYS) as OperatingMiscExpenseCategory[]
@@ -144,61 +129,11 @@ function search(value: string): void {
   void load()
 }
 
-async function loadOptions(): Promise<void> {
-  optionsController?.abort()
-  const request = new AbortController()
-  optionsController = request
-  optionsLoading.value = true
-  optionsError.value = ''
-  try {
-    const response = await operatingMiscExpensesApi.options(request.signal)
-    if (!request.signal.aborted && optionsController === request) {
-      options.value = response.data
-    }
-  }
-  catch (failure) {
-    if (!request.signal.aborted && optionsController === request) {
-      optionsError.value = getApiClientFailureMessage(failure, t('operatingMisc.error.loadOptions'))
-    }
-  }
-  finally {
-    if (optionsController === request) {
-      optionsLoading.value = false
-      optionsController = null
-    }
-  }
-}
-
 function openCreate(): void {
   if (!canCreate.value) {
     return
   }
-  createKey.value = crypto.randomUUID()
-  creating.value = false
-  createError.value = ''
-  createOpen.value = true
-  void loadOptions()
-}
-
-async function submitCreate(payload: CreateOperatingMiscExpenseDto): Promise<void> {
-  if (creating.value) {
-    return
-  }
-  creating.value = true
-  createError.value = ''
-  try {
-    await operatingMiscExpensesApi.create(payload, createKey.value)
-    createOpen.value = false
-    toast.success(t('operatingMisc.toast.created'))
-    page.value = 1
-    void load()
-  }
-  catch (failure) {
-    createError.value = getApiClientFailureMessage(failure, t('operatingMisc.error.create'))
-  }
-  finally {
-    creating.value = false
-  }
+  void router.push({ name: 'qsFinanceRealtimeOperatingMiscExpenseCreate' })
 }
 
 function openDetail(row: OperatingMiscExpenseDto): void {
@@ -232,16 +167,12 @@ onDeactivated(() => {
   active.value = false
   controller?.abort()
   controller = null
-  optionsController?.abort()
-  optionsController = null
   loading.value = false
 })
 onBeforeUnmount(() => {
   active.value = false
   controller?.abort()
   controller = null
-  optionsController?.abort()
-  optionsController = null
 })
 </script>
 
@@ -355,17 +286,5 @@ onBeforeUnmount(() => {
         </template>
       </QsGenericTable>
     </FaPageMain>
-
-    <CreateModal
-      v-model="createOpen"
-      :enabled="canCreate"
-      :error="createError || null"
-      :options="options"
-      :options-loading="optionsLoading"
-      :options-error="optionsError || null"
-      :submitting="creating"
-      @retry-options="loadOptions"
-      @submit="submitCreate"
-    />
   </div>
 </template>
