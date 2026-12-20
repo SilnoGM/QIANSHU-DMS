@@ -15,6 +15,14 @@ const notificationMigration = readFileSync(
   resolve(serverRoot, 'prisma/migrations/20261217112000_operating_misc_expense_notification/migration.sql'),
   'utf8',
 )
+const dmsMaintenanceEnumsMigration = readFileSync(
+  resolve(serverRoot, 'prisma/migrations/20261220100000_operating_misc_expense_dms_maintenance_enums/migration.sql'),
+  'utf8',
+)
+const dmsMaintenanceSchemaMigration = readFileSync(
+  resolve(serverRoot, 'prisma/migrations/20261220101000_operating_misc_expense_dms_maintenance_schema/migration.sql'),
+  'utf8',
+)
 
 const PERMISSION_CODES = [
   'operating-misc-expenses:read',
@@ -33,6 +41,7 @@ const CATEGORIES = [
   'PUBLIC_VPN',
   'TAIWAN_ACCOUNT_TRANSFER',
   'MACHINE_VIEWING_SHARED',
+  'DMS_DEVELOPMENT_MAINTENANCE',
   'OTHER',
 ] as const
 
@@ -153,6 +162,19 @@ describe('operating misc expense database contract', () => {
     expect(schemaMigration).toContain('role."code" = \'finance_staff\'')
     expect(schemaMigration).toContain('\'OPERATING_MISC_EXPENSE_PAYMENT_PROOF\'')
     expect(schemaMigration).toContain('CREATE CONSTRAINT TRIGGER "operating_misc_expenses_proof_reference_trigger"')
+  })
+
+  it('adds the DMS development & maintenance category as company-full only', () => {
+    expect(dmsMaintenanceEnumsMigration).toContain(
+      'ALTER TYPE "operating_misc_expense_category" ADD VALUE IF NOT EXISTS \'DMS_DEVELOPMENT_MAINTENANCE\'',
+    )
+    expect(dmsMaintenanceSchemaMigration).toContain(
+      'DROP CONSTRAINT "operating_misc_expenses_category_mode_shape_check"',
+    )
+    expect(dmsMaintenanceSchemaMigration).toMatch(
+      /"category" IN \([\s\S]*?'DMS_DEVELOPMENT_MAINTENANCE'[\s\S]*?\)\s+AND "settlement_mode" = 'COMPANY_FULL'/u,
+    )
+    expect(dmsMaintenanceSchemaMigration).not.toMatch(/INSERT INTO "operating_misc_expenses"/u)
   })
 
   it('pre-creates two notification events disabled with a self check', () => {

@@ -178101,9 +178101,9 @@
             "name": "category",
             "required": false,
             "in": "query",
-            "description": "分类。可选值：ALL=全部；RECEIPT=收款；PURCHASE=采购；PACKAGING=包装；STORAGE=寄仓；SLH_SETTLEMENT=顺联航结算；SEA_EXPRESS=海运快运；OTHER=其他。",
+            "description": "按杂费类别筛选。可选值：AD_ACCOUNT_OPENING=广告开户；ACCOUNT_PAGE_BM_LINE=个号/主页/BM/LINE；UNBAN_CERTIFICATION=解封解限认证；REPAIR=维修费；RENT_PROPERTY=房租物业；UTILITY_AIRCON_HEAT=水电空调暖气；OFFICE_DRINKING_WATER=办公室饮用水；PUBLIC_VPN=公共VPN；TAIWAN_ACCOUNT_TRANSFER=台湾账户转账；MACHINE_VIEWING_SHARED=展机看机均摊；DMS_DEVELOPMENT_MAINTENANCE=千树DMS开发维护；OTHER=其他。",
             "schema": {
-              "example": "ALL",
+              "example": "AD_ACCOUNT_OPENING",
               "type": "string",
               "enum": [
                 "AD_ACCOUNT_OPENING",
@@ -178116,6 +178116,7 @@
                 "PUBLIC_VPN",
                 "TAIWAN_ACCOUNT_TRANSFER",
                 "MACHINE_VIEWING_SHARED",
+                "DMS_DEVELOPMENT_MAINTENANCE",
                 "OTHER"
               ]
             }
@@ -227549,9 +227550,10 @@
               "PUBLIC_VPN",
               "TAIWAN_ACCOUNT_TRANSFER",
               "MACHINE_VIEWING_SHARED",
+              "DMS_DEVELOPMENT_MAINTENANCE",
               "OTHER"
             ],
-            "description": "字段值。可选值：AD_ACCOUNT_OPENING=广告账户；ACCOUNT_PAGE_BM_LINE=账户页码行；UNBAN_CERTIFICATION=UNBAN_CERTIFICATION；REPAIR=REPAIR；RENT_PROPERTY=RENT_PROPERTY；UTILITY_AIRCON_HEAT=UTILITY_AIRCON_HEAT；OFFICE_DRINKING_WATER=OFFICE_DRINKING_WATER；PUBLIC_VPN=公开；TAIWAN_ACCOUNT_TRANSFER=账户调拨；MACHINE_VIEWING_SHARED=看机共享；OTHER=其他。",
+            "description": "字段值。可选值：AD_ACCOUNT_OPENING=广告开户；ACCOUNT_PAGE_BM_LINE=个号/主页/BM/LINE；UNBAN_CERTIFICATION=解封解限认证；REPAIR=维修费；RENT_PROPERTY=房租物业；UTILITY_AIRCON_HEAT=水电空调暖气；OFFICE_DRINKING_WATER=办公室饮用水；PUBLIC_VPN=公共VPN；TAIWAN_ACCOUNT_TRANSFER=台湾账户转账；MACHINE_VIEWING_SHARED=展机看机均摊；DMS_DEVELOPMENT_MAINTENANCE=千树DMS开发维护；OTHER=其他。",
             "example": "AD_ACCOUNT_OPENING"
           },
           "settlementMode": {
@@ -227851,9 +227853,10 @@
               "PUBLIC_VPN",
               "TAIWAN_ACCOUNT_TRANSFER",
               "MACHINE_VIEWING_SHARED",
+              "DMS_DEVELOPMENT_MAINTENANCE",
               "OTHER"
             ],
-            "description": "分类。可选值：AD_ACCOUNT_OPENING=广告账户；ACCOUNT_PAGE_BM_LINE=账户页码行；UNBAN_CERTIFICATION=UNBAN_CERTIFICATION；REPAIR=REPAIR；RENT_PROPERTY=RENT_PROPERTY；UTILITY_AIRCON_HEAT=UTILITY_AIRCON_HEAT；OFFICE_DRINKING_WATER=OFFICE_DRINKING_WATER；PUBLIC_VPN=公开；TAIWAN_ACCOUNT_TRANSFER=账户调拨；MACHINE_VIEWING_SHARED=看机共享；OTHER=其他。",
+            "description": "分类。可选值：AD_ACCOUNT_OPENING=广告开户；ACCOUNT_PAGE_BM_LINE=个号/主页/BM/LINE；UNBAN_CERTIFICATION=解封解限认证；REPAIR=维修费；RENT_PROPERTY=房租物业；UTILITY_AIRCON_HEAT=水电空调暖气；OFFICE_DRINKING_WATER=办公室饮用水；PUBLIC_VPN=公共VPN；TAIWAN_ACCOUNT_TRANSFER=台湾账户转账；MACHINE_VIEWING_SHARED=展机看机均摊；DMS_DEVELOPMENT_MAINTENANCE=千树DMS开发维护；OTHER=其他。",
             "example": "AD_ACCOUNT_OPENING"
           },
           "settlementMode": {
@@ -228052,6 +228055,7 @@
               "PUBLIC_VPN",
               "TAIWAN_ACCOUNT_TRANSFER",
               "MACHINE_VIEWING_SHARED",
+              "DMS_DEVELOPMENT_MAINTENANCE",
               "OTHER"
             ],
             "description": "杂费类别；除「其他」外结算方式由服务端派生。",

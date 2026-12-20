@@ -171,7 +171,7 @@ describe('operating misc expenses against isolated PostgreSQL', () => {
 
   it('returns categories, mode mapping and selectable user candidates', async () => {
     const options = await queries.options()
-    expect(options.categories).toHaveLength(11)
+    expect(options.categories).toHaveLength(12)
     expect(options.categories.find(item => item.value === 'RENT_PROPERTY')).toEqual({
       value: 'RENT_PROPERTY',
       settlementMode: 'COMPANY_FULL',
@@ -179,6 +179,10 @@ describe('operating misc expenses against isolated PostgreSQL', () => {
     expect(options.categories.find(item => item.value === 'REPAIR')).toEqual({
       value: 'REPAIR',
       settlementMode: 'USER_COMPANY_SHARE',
+    })
+    expect(options.categories.find(item => item.value === 'DMS_DEVELOPMENT_MAINTENANCE')).toEqual({
+      value: 'DMS_DEVELOPMENT_MAINTENANCE',
+      settlementMode: 'COMPANY_FULL',
     })
     expect(options.categories.find(item => item.value === 'OTHER')).toEqual({
       value: 'OTHER',

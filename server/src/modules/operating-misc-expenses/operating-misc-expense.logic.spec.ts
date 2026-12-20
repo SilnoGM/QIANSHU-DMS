@@ -16,7 +16,7 @@ const USER_B = '22222222-2222-4222-8222-222222222222'
 const MEDIA_ID = '33333333-3333-4333-8333-333333333333'
 
 describe('operating misc expense contract and logic', () => {
-  it('declares all eleven categories and derives settlement mode except for OTHER', () => {
+  it('declares all twelve categories and derives settlement mode except for OTHER', () => {
     expect(OPERATING_MISC_EXPENSE_CATEGORY_VALUES).toEqual([
       'AD_ACCOUNT_OPENING',
       'ACCOUNT_PAGE_BM_LINE',
@@ -28,6 +28,7 @@ describe('operating misc expense contract and logic', () => {
       'PUBLIC_VPN',
       'TAIWAN_ACCOUNT_TRANSFER',
       'MACHINE_VIEWING_SHARED',
+      'DMS_DEVELOPMENT_MAINTENANCE',
       'OTHER',
     ])
     expect(OPERATING_MISC_EXPENSE_SETTLEMENT_MODE_VALUES).toEqual([
@@ -50,6 +51,7 @@ describe('operating misc expense contract and logic', () => {
       'RENT_PROPERTY',
       'UTILITY_AIRCON_HEAT',
       'OFFICE_DRINKING_WATER',
+      'DMS_DEVELOPMENT_MAINTENANCE',
     ] as const) {
       expect(resolveOperatingMiscSettlementMode(category, undefined)).toBe('COMPANY_FULL')
     }
@@ -60,6 +62,8 @@ describe('operating misc expense contract and logic', () => {
     expect(() => resolveOperatingMiscSettlementMode('OTHER', 'UNKNOWN')).toThrow(RangeError)
     expect(() => resolveOperatingMiscSettlementMode('REPAIR', 'USER_COMPANY_SHARE')).toThrow(RangeError)
     expect(() => resolveOperatingMiscSettlementMode('RENT_PROPERTY', 'COMPANY_FULL')).toThrow(RangeError)
+    expect(() => resolveOperatingMiscSettlementMode('DMS_DEVELOPMENT_MAINTENANCE', 'COMPANY_FULL')).toThrow(RangeError)
+    expect(() => resolveOperatingMiscSettlementMode('DMS_DEVELOPMENT_MAINTENANCE', undefined)).not.toThrow()
   })
 
   it('normalizes split drafts and requires exact item sum', () => {
@@ -137,6 +141,24 @@ describe('operating misc expense contract and logic', () => {
       totalAmountCny: '250.50',
       paymentProofMediaAssetId: MEDIA_ID,
     })).not.toThrow()
+    const dmsMaintenance = normalizeOperatingMiscExpenseDraft({
+      category: 'DMS_DEVELOPMENT_MAINTENANCE',
+      totalAmountCny: '1200',
+      paymentProofMediaAssetId: MEDIA_ID,
+      items: [],
+    })
+    expect(dmsMaintenance).toMatchObject({
+      category: 'DMS_DEVELOPMENT_MAINTENANCE',
+      settlementMode: 'COMPANY_FULL',
+      totalAmountCny: '1200.00',
+      items: [],
+    })
+    expect(() => normalizeOperatingMiscExpenseDraft({
+      category: 'DMS_DEVELOPMENT_MAINTENANCE',
+      totalAmountCny: '1200.00',
+      paymentProofMediaAssetId: MEDIA_ID,
+      items: [{ userId: USER_A, amount: '1200.00' }],
+    })).toThrow(RangeError)
     const userFull = normalizeOperatingMiscExpenseDraft({
       category: 'OTHER',
       settlementMode: 'USER_FULL',

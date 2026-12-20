@@ -42,6 +42,7 @@ export const OPERATING_MISC_EXPENSE_CATEGORY_LABEL_KEYS: Record<OperatingMiscExp
   PUBLIC_VPN: 'operatingMisc.category.publicVpn',
   TAIWAN_ACCOUNT_TRANSFER: 'operatingMisc.category.taiwanAccountTransfer',
   MACHINE_VIEWING_SHARED: 'operatingMisc.category.machineViewingShared',
+  DMS_DEVELOPMENT_MAINTENANCE: 'operatingMisc.category.dmsDevelopmentMaintenance',
   OTHER: 'operatingMisc.category.other',
 }
 

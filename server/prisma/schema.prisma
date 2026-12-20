@@ -901,6 +901,7 @@ enum OperatingMiscExpenseCategory {
   PUBLIC_VPN
   TAIWAN_ACCOUNT_TRANSFER
   MACHINE_VIEWING_SHARED
+  DMS_DEVELOPMENT_MAINTENANCE
   OTHER
 
   @@map("operating_misc_expense_category")

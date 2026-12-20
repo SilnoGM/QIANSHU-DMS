@@ -93,7 +93,7 @@ export class OperatingMiscExpenseListQueryDto {
   @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(100) pageSize?: number
   @ApiPropertyOptional({ enum: OPERATING_MISC_EXPENSE_STATUS_FILTER_VALUES, default: 'ALL', description: '当前状态。可选值：ACTIVE=生效；DISABLED=已停用。', example: 'ACTIVE' })
   @IsOptional() @IsIn(OPERATING_MISC_EXPENSE_STATUS_FILTER_VALUES) status?: OperatingMiscExpenseStatusFilterValue
-  @ApiPropertyOptional({ enum: OPERATING_MISC_EXPENSE_CATEGORY_VALUES, description: '分类。可选值：ALL=全部；RECEIPT=收款；PURCHASE=采购；PACKAGING=包装；STORAGE=寄仓；SLH_SETTLEMENT=顺联航结算；SEA_EXPRESS=海运快运；OTHER=其他。', example: 'ALL' })
+  @ApiPropertyOptional({ enum: OPERATING_MISC_EXPENSE_CATEGORY_VALUES, description: '按杂费类别筛选。可选值：AD_ACCOUNT_OPENING=广告开户；ACCOUNT_PAGE_BM_LINE=个号/主页/BM/LINE；UNBAN_CERTIFICATION=解封解限认证；REPAIR=维修费；RENT_PROPERTY=房租物业；UTILITY_AIRCON_HEAT=水电空调暖气；OFFICE_DRINKING_WATER=办公室饮用水；PUBLIC_VPN=公共VPN；TAIWAN_ACCOUNT_TRANSFER=台湾账户转账；MACHINE_VIEWING_SHARED=展机看机均摊；DMS_DEVELOPMENT_MAINTENANCE=千树DMS开发维护；OTHER=其他。', example: 'AD_ACCOUNT_OPENING' })
   @IsOptional() @IsIn(OPERATING_MISC_EXPENSE_CATEGORY_VALUES) category?: OperatingMiscExpenseCategoryValue
   @ApiPropertyOptional({ maxLength: 128, description: '按单号、备注、录入人或结算对象姓名查询。', example: '示例文本' })
   @IsOptional() @IsString() @MaxLength(128) keyword?: string
@@ -137,7 +137,7 @@ export class OperatingMiscExpenseDto {
   @ApiProperty({ type: 'integer', description: '乐观锁版本号；所有写操作必须回传。', example: 1 }) version!: number
   @ApiProperty({ description: '费用编号。', example: 'EXAMPLE-001' }) expenseNo!: string
   @ApiProperty({ enum: OPERATING_MISC_EXPENSE_STATUS_VALUES, description: '当前状态。可选值：POSTED=已入账；VOIDED=已作废。', example: 'POSTED' }) status!: OperatingMiscExpenseStatusValue
-  @ApiProperty({ enum: OPERATING_MISC_EXPENSE_CATEGORY_VALUES, description: '分类。可选值：AD_ACCOUNT_OPENING=广告账户；ACCOUNT_PAGE_BM_LINE=账户页码行；UNBAN_CERTIFICATION=UNBAN_CERTIFICATION；REPAIR=REPAIR；RENT_PROPERTY=RENT_PROPERTY；UTILITY_AIRCON_HEAT=UTILITY_AIRCON_HEAT；OFFICE_DRINKING_WATER=OFFICE_DRINKING_WATER；PUBLIC_VPN=公开；TAIWAN_ACCOUNT_TRANSFER=账户调拨；MACHINE_VIEWING_SHARED=看机共享；OTHER=其他。', example: 'AD_ACCOUNT_OPENING' }) category!: OperatingMiscExpenseCategoryValue
+  @ApiProperty({ enum: OPERATING_MISC_EXPENSE_CATEGORY_VALUES, description: '分类。可选值：AD_ACCOUNT_OPENING=广告开户；ACCOUNT_PAGE_BM_LINE=个号/主页/BM/LINE；UNBAN_CERTIFICATION=解封解限认证；REPAIR=维修费；RENT_PROPERTY=房租物业；UTILITY_AIRCON_HEAT=水电空调暖气；OFFICE_DRINKING_WATER=办公室饮用水；PUBLIC_VPN=公共VPN；TAIWAN_ACCOUNT_TRANSFER=台湾账户转账；MACHINE_VIEWING_SHARED=展机看机均摊；DMS_DEVELOPMENT_MAINTENANCE=千树DMS开发维护；OTHER=其他。', example: 'AD_ACCOUNT_OPENING' }) category!: OperatingMiscExpenseCategoryValue
   @ApiProperty({ enum: OPERATING_MISC_EXPENSE_SETTLEMENT_MODE_VALUES, description: '结算模式。可选值：USER_COMPANY_SHARE=用户公司分成；COMPANY_FULL=公司完整；USER_FULL=用户完整。', example: 'USER_COMPANY_SHARE' }) settlementMode!: OperatingMiscExpenseSettlementModeValue
   @ApiProperty({ type: 'string', description: '结算金额（CNY）。', example: '3680.00' }) totalAmountCny!: string
   @ApiPropertyOptional({ type: 'string', nullable: true, description: '业务备注。', example: '示例备注' }) remark!: string | null
@@ -173,7 +173,7 @@ export class OperatingMiscExpenseMediaUploadDto {
 }
 
 export class OperatingMiscExpenseCategoryOptionDto {
-  @ApiProperty({ enum: OPERATING_MISC_EXPENSE_CATEGORY_VALUES, description: '字段值。可选值：AD_ACCOUNT_OPENING=广告账户；ACCOUNT_PAGE_BM_LINE=账户页码行；UNBAN_CERTIFICATION=UNBAN_CERTIFICATION；REPAIR=REPAIR；RENT_PROPERTY=RENT_PROPERTY；UTILITY_AIRCON_HEAT=UTILITY_AIRCON_HEAT；OFFICE_DRINKING_WATER=OFFICE_DRINKING_WATER；PUBLIC_VPN=公开；TAIWAN_ACCOUNT_TRANSFER=账户调拨；MACHINE_VIEWING_SHARED=看机共享；OTHER=其他。', example: 'AD_ACCOUNT_OPENING' }) value!: OperatingMiscExpenseCategoryValue
+  @ApiProperty({ enum: OPERATING_MISC_EXPENSE_CATEGORY_VALUES, description: '字段值。可选值：AD_ACCOUNT_OPENING=广告开户；ACCOUNT_PAGE_BM_LINE=个号/主页/BM/LINE；UNBAN_CERTIFICATION=解封解限认证；REPAIR=维修费；RENT_PROPERTY=房租物业；UTILITY_AIRCON_HEAT=水电空调暖气；OFFICE_DRINKING_WATER=办公室饮用水；PUBLIC_VPN=公共VPN；TAIWAN_ACCOUNT_TRANSFER=台湾账户转账；MACHINE_VIEWING_SHARED=展机看机均摊；DMS_DEVELOPMENT_MAINTENANCE=千树DMS开发维护；OTHER=其他。', example: 'AD_ACCOUNT_OPENING' }) value!: OperatingMiscExpenseCategoryValue
   @ApiPropertyOptional({ enum: OPERATING_MISC_EXPENSE_SETTLEMENT_MODE_VALUES, nullable: true, description: '固定结算方式；「其他」为 null。', example: 'USER_COMPANY_SHARE' })
   settlementMode!: OperatingMiscExpenseSettlementModeValue | null
 }

@@ -30,8 +30,12 @@ test('status metadata covers posted and voided records', () => {
 })
 
 test('category and settlement mode labels cover all contract values', () => {
-  assert.equal(Object.keys(OPERATING_MISC_EXPENSE_CATEGORY_LABEL_KEYS).length, 11)
+  assert.equal(Object.keys(OPERATING_MISC_EXPENSE_CATEGORY_LABEL_KEYS).length, 12)
   assert.equal(OPERATING_MISC_EXPENSE_CATEGORY_LABEL_KEYS.OTHER, 'operatingMisc.category.other')
+  assert.equal(
+    OPERATING_MISC_EXPENSE_CATEGORY_LABEL_KEYS.DMS_DEVELOPMENT_MAINTENANCE,
+    'operatingMisc.category.dmsDevelopmentMaintenance',
+  )
   assert.equal(Object.keys(OPERATING_MISC_EXPENSE_SETTLEMENT_MODE_LABEL_KEYS).length, 3)
   assert.equal(operatingMiscExpenseSettlementModeLabelKey('UNKNOWN'), 'operatingMisc.mode.companyFull')
   assert.equal(
