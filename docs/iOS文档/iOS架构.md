@@ -42,7 +42,7 @@ ios/
 ├── Contract/                 # 固定版本的 OpenAPI 快照与版本记录
 ├── Scripts/                  # 契约同步/校验、版本检查等 Node 脚本
 ├── Tests/                    # App 层单元测试
-└── release-notes/            # TestFlight / App Store 文案
+└── release-notes/            # TestFlight / App Store 文案（独立于 release/notes）
 ```
 
 约束：
@@ -50,6 +50,7 @@ ios/
 - `.xcodeproj`、`.xcworkspace`、`DerivedData/`、`.build/`、签名文件与 `.p8` 不进入 Git。
 - 生成客户端不提交；由 SPM build plugin 从 `ios/Contract/openapi.json` 生成。
 - `Contract/` 在移动鉴权评审通过前不固定“假装已支持登录”的快照；先准备同步/校验脚本与版本文件，评审后再固定真实契约。
+- 发布文案独立维护在 `ios/release-notes/ios-vX.Y.Z.md`，不写入 Web 的 `release/notes/`，不读取或复用 Web 的 `release.json` / `release-notes.json`；规则见 [iOS 发版与部署](./iOS发版与部署.md) 第 9 节。
 
 ## 3. 分层与依赖方向
 

@@ -77,7 +77,7 @@ iOS 适配阶段：
 1. 更新 `ios/Contract/openapi.json` 与 `version.txt`；
 2. 重新生成客户端并修复编译/测试；
 3. 更新 Domain/Service 映射与契约测试；
-4. 记录到 iOS release notes。
+4. 将对应服务端契约版本记录到 `ios/release-notes/ios-vX.Y.Z.md`（见 [iOS 发版与部署](./iOS发版与部署.md) 第 9 节）。
 
 ## 6. API 变更记录
 
