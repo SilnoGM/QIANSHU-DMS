@@ -190,8 +190,8 @@ test('财务分为实时收付、发票管理、账户管理、海快对账与�
   // 海运对账分组新增挂起单可见叶子与导入/详情隐藏叶子；组内对账新增对账详情一个隐藏叶子；
   // 发票管理分组只有一个可见叶子与审核独立页隐藏叶子：只读详情仍并入共用抽屉；
   // 账户管理分组新增账户提款审批可见叶子与审批详情隐藏叶子；采购付款新增记录页隐藏叶子；
-  // 实收实付新增广告充值、静态续费各自的列表与隐藏详情叶子，以及运营杂费的列表与隐藏详情叶子。
-  assert.equal(new Set(routes.map(route => route.name)).size, 28)
+  // 实收实付新增广告充值、静态续费各自的列表与隐藏详情叶子，以及运营杂费的列表、新增与隐藏详情叶子。
+  assert.equal(new Set(routes.map(route => route.name)).size, 29)
   const advertisingRecharges = routes.find(route => route.name === 'qsFinanceRealtimeAdvertisingRecharges')
   assert.equal(advertisingRecharges?.path, 'advertising-recharges')
   assert.equal(advertisingRecharges?.meta?.auth, 'advertising-recharges:read')
@@ -219,6 +219,14 @@ test('财务分为实时收付、发票管理、账户管理、海快对账与�
   assert.equal(operatingMiscExpenses?.meta?.auth, 'operating-misc-expenses:read')
   assert.equal(operatingMiscExpenses?.meta?.icon, 'qs-realtime-payments')
   assert.equal(operatingMiscExpenses?.meta?.menu, undefined)
+  const operatingMiscExpenseCreate = routes.find(route => route.name === 'qsFinanceRealtimeOperatingMiscExpenseCreate')
+  assert.equal(operatingMiscExpenseCreate?.path, 'operating-misc-expenses/create')
+  assert.equal(operatingMiscExpenseCreate?.meta?.title, 'operatingMisc.create.title')
+  assert.equal(operatingMiscExpenseCreate?.meta?.icon, 'qs-realtime-payments')
+  assert.equal(operatingMiscExpenseCreate?.meta?.menu, false)
+  assert.equal(operatingMiscExpenseCreate?.meta?.auth, 'operating-misc-expenses:create')
+  assert.equal(operatingMiscExpenseCreate?.meta?.activeMenu, '/qs-finance/realtime-payments/operating-misc-expenses')
+  assert.match(String(operatingMiscExpenseCreate?.component), /workbenches\/operating-misc-expenses\/create\.vue/u)
   const operatingMiscExpenseDetail = routes.find(route => route.name === 'qsFinanceRealtimeOperatingMiscExpenseDetail')
   assert.equal(operatingMiscExpenseDetail?.path, 'operating-misc-expenses/:id')
   assert.equal(operatingMiscExpenseDetail?.meta?.menu, false)
@@ -249,6 +257,25 @@ test('财务分为实时收付、发票管理、账户管理、海快对账与�
     filterAccessibleMenus([financeWorkbench], value => matchesAuthorization(['fund-accounts:read'], value), () => true),
     [],
   )
+})
+
+test('运营杂费新增页可解析，且不被详情参数路由吞掉', async () => {
+  const withoutViews = (route: RouteRecordRaw): RouteRecordRaw => ({
+    ...route,
+    component: {},
+    children: route.children?.map(withoutViews),
+  }) as RouteRecordRaw
+  const router = createRouter({
+    history: createMemoryHistory(),
+    routes: financeWorkbench.children.map(withoutViews),
+  })
+  await router.push('/qs-finance/realtime-payments/operating-misc-expenses/create')
+  assert.equal(router.currentRoute.value.name, 'qsFinanceRealtimeOperatingMiscExpenseCreate')
+  assert.equal(router.currentRoute.value.meta.auth, 'operating-misc-expenses:create')
+  assert.equal(router.currentRoute.value.query.id, undefined)
+  await router.push('/qs-finance/realtime-payments/operating-misc-expenses/expense-123')
+  assert.equal(router.currentRoute.value.name, 'qsFinanceRealtimeOperatingMiscExpenseDetail')
+  assert.equal(router.currentRoute.value.params.id, 'expense-123')
 })
 
 test('柜次详情可直接解析，隐藏菜单并保持对应列表高亮', async () => {

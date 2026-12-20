@@ -182,6 +182,19 @@ export const financeWorkbench: RouteRecordMainRaw = {
           },
         },
         {
+          // 新增独立页：从列表页「新增运营杂费」进入，隐藏叶子挂回列表菜单高亮。
+          path: 'operating-misc-expenses/create',
+          name: 'qsFinanceRealtimeOperatingMiscExpenseCreate',
+          component: () => import('@/views/workbenches/operating-misc-expenses/create.vue'),
+          meta: {
+            title: 'operatingMisc.create.title',
+            icon: 'qs-realtime-payments',
+            menu: false,
+            activeMenu: '/qs-finance/realtime-payments/operating-misc-expenses',
+            auth: 'operating-misc-expenses:create',
+          },
+        },
+        {
           // 隐藏详情页：查看结算明细、付款截图与作废也在这一页完成。
           path: 'operating-misc-expenses/:id',
           name: 'qsFinanceRealtimeOperatingMiscExpenseDetail',
