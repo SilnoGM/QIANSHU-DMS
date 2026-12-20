@@ -1,0 +1,8 @@
+#include "Shared.xcconfig"
+
+// TestFlight 预发布：使用 .test 独立 App Store Connect 记录与测试环境。
+PRODUCT_BUNDLE_IDENTIFIER = com.liguangda.qsdms.test
+APP_DISPLAY_NAME = 千树DMS测试版
+APP_ENVIRONMENT = staging
+// 测试环境地址在 TestFlight 发布前由受控配置补齐，禁止在仓库写入生产地址或密钥。
+API_BASE_URL =

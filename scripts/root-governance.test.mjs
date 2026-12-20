@@ -1310,6 +1310,8 @@ test('根 package 保持无依赖且不是 workspace', async () => {
     'dev:web': 'node ./scripts/dev.mjs web',
     'contract:sync': 'node ./scripts/contract-sync.mjs',
     'contract:check': 'node ./scripts/contract-check.mjs',
+    'ios:contract:sync': 'node ./ios/Scripts/sync-contract.mjs',
+    'ios:contract:check': 'node ./ios/Scripts/check-contract.mjs',
     'ci:server-e2e': 'node ./scripts/ci-postgres.mjs -- node ./scripts/ci-server-e2e.mjs',
     'ci:browser-auth-e2e': 'node ./scripts/ci-postgres.mjs -- node ./scripts/ci-browser-auth-e2e.mjs',
     'ci:browser-dictionaries-e2e': 'node ./scripts/ci-postgres.mjs -- node ./scripts/ci-browser-dictionaries-e2e.mjs',

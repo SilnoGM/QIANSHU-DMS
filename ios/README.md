@@ -1,0 +1,44 @@
+# 千树 DMS iOS
+
+iOS 原生客户端（SwiftUI），与 `server/`、`web/`、`mp/` 同仓但独立工具链域。
+
+## 环境
+
+- macOS 26+
+- Xcode 26.6（见 `.xcode-version`）
+- XcodeGen 2.46.0
+- Node.js `^24.15.0`（仅用于契约辅助脚本）
+
+## 生成与运行
+
+```bash
+cd ios
+xcodegen generate
+open QianshuDMS.xcodeproj
+```
+
+测试：
+
+```bash
+xcodebuild \
+  -project QianshuDMS.xcodeproj \
+  -scheme QianshuDMS \
+  -configuration Debug \
+  -destination 'platform=iOS Simulator,name=iPhone 17,OS=26.5' \
+  CODE_SIGNING_ALLOWED=NO \
+  test
+```
+
+## 配置
+
+| Scheme | Bundle ID | 显示名 | 用途 |
+| --- | --- | --- | --- |
+| `Debug` | `com.liguangda.qsdms.dev` | 千树DMS开发版 | 本地调试 |
+| `Staging` | `com.liguangda.qsdms.test` | 千树DMS测试版 | TestFlight |
+| `Release` | `com.liguangda.qsdms` | 千树DMS | App Store |
+
+- 工程由 `project.yml` + `Config/*.xcconfig` 生成；`.xcodeproj`、`DerivedData/`、`.build/` 不提交。
+- 最低 iOS 26，仅 iPhone、竖屏；暂不做繁体中文本地化。
+- 移动 Bearer 鉴权评审通过前不实现真实登录；当前根视图只是骨架占位。
+
+规范见 [iOS 架构](../docs/iOS文档/iOS架构.md)、[iOS 开发规范](../docs/iOS文档/iOS开发规范.md)、[iOS 契约接入](../docs/iOS文档/iOS契约接入.md)、[iOS 发版与部署](../docs/iOS文档/iOS发版与部署.md)。

@@ -1,0 +1,31 @@
+# 千树 DMS iOS 协作规则
+
+本文件是根 `AGENTS.md` 在 `ios/` 下的补充；未冲突部分继续沿用根规则。
+
+## 边界
+
+- `ios/` 是独立工具链域：XcodeGen + SPM，不引用 `server/`、`web/` 源码，不创建根 Swift 依赖。
+- 不提交 `.xcodeproj`、`.xcworkspace`、`DerivedData/`、`.build/`、`.swiftpm/`、证书、`.p8`、`.mobileprovision`、`.p12` 或生成客户端。
+- 只通过 HTTP 与 `ios/Contract/openapi.json` 契约协作；契约未固定时不得实现真实登录/业务请求。
+- 移动 Bearer 鉴权评审通过前是实施门禁：不实现真实登录接口、不访问生产数据。
+
+## 工程与代码
+
+- 最低 iOS 26，仅 iPhone、竖屏；只做 zh-Hans，不创建 zh-Hant 本地化。
+- 三套环境：Debug → `.dev`/千树DMS开发版；Staging → `.test`/千树DMS测试版；Release → `.qsdms`/千树DMS。
+- 架构为 MVVM + `@Observable` + `ViewState`；不引入 TCA；Service 通过协议注入。
+- Swift 6；Model `@MainActor`；Service `Sendable`；禁止 `Task.detached`。
+- 金额用 `Decimal`，禁止 `Double`；时间按 ISO 8601 解析。
+- 新增或修改的导出类型、函数、脚本入口必须有中文说明；非直观边界解释“为什么/约束”。
+
+## 验证
+
+- `cd ios && xcodegen generate`
+- `xcodebuild -project QianshuDMS.xcodeproj -scheme QianshuDMS -configuration Debug -destination 'platform=iOS Simulator,name=iPhone 17,OS=26.5' CODE_SIGNING_ALLOWED=NO test`
+- 契约快照存在时运行 `node ios/Scripts/check-contract.mjs`
+- 不在提交中放入生成工程、构建产物或密钥。
+
+## 并行协作
+
+- 一个任务一个 worktree 与一个路径范围；共享文件（`ios/Contract/`、`ios/project.yml`、`ios/Config/`、根 workflow、文档索引）串行修改。
+- 不运行 `git add -A`；只暂存本任务文件。
