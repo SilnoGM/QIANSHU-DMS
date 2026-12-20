@@ -1,0 +1,136 @@
+# 千树 DMS iOS 契约接入
+
+| 项目 | 说明 |
+| --- | --- |
+| 状态 | 当前有效；移动 Bearer 鉴权评审通过前不固定真实移动契约 |
+| 适用范围 | `ios/Contract/`、`ios/Packages/Networking/`、Server 契约变更 |
+| 相关文档 | [iOS 架构](./iOS架构.md)、[iOS 开发规范](./iOS开发规范.md)、[接口契约规范](../后端文档/接口契约规范.md) |
+
+## 1. 契约真相源
+
+- Server Controller、DTO 与 OpenAPI decorators 是接口定义真相源；`server/openapi/openapi.json` 是离线生成的机器契约。
+- 仓库内已有两份当前快照：`server/openapi/openapi.json` 与 `web/openapi/openapi.json`，由根入口 `node --run contract:sync` 同步并保持字节一致。
+- iOS 使用**第三份固定快照** `ios/Contract/openapi.json`，通过 `ios/Contract/version.txt` 记录其来源 `serverTag` 与 `sha256`。
+- iOS 只追已发布的 server tag，不追 `main` 上的未发布 WIP 契约；快照更新是显式动作，不在每次拉取后自动覆盖。
+
+## 2. 当前状态与门禁
+
+- 当前 Server 契约中，业务接口以 Cookie Session + CSRF 为主；Bearer 仅用于小程序专用接口（`/api/mp/*`、`/api/mp/profile`）。
+- **移动端 Bearer 鉴权尚未设计/实现**，这是 `ios-v0.0.1` 登录与鉴权的前置实施门禁。
+- 评审通过前：
+  - 不把当前契约标为“已支持移动登录”；
+  - 不实现真实登录、令牌刷新或业务数据请求；
+  - 可先准备 `ios/Contract/`、同步/校验脚本与生成客户端骨架；
+  - 评审通过并落 Server 接口后，再固定 `ios/Contract/openapi.json` 并开始 `ios-v0.0.1` 的真实实现。
+- 评审至少覆盖：登录/刷新/登出/设备管理接口、令牌生命周期与撤销、CSRF 豁免边界（仅无 Cookie + 合法 Bearer）、限流与审计、权限与数据范围下发、错误码契约。
+
+## 3. 固定与同步流程
+
+生成新快照（需先有对应 server tag）：
+
+```bash
+node ios/Scripts/sync-contract.mjs --from-tag vX.Y.Z
+```
+
+脚本行为：
+
+1. 通过 `git show vX.Y.Z:server/openapi/openapi.json` 读取该 Tag 的契约；
+2. 校验 `info.version` 与 Tag 一致；
+3. 写入 `ios/Contract/openapi.json` 与 `ios/Contract/version.txt`；
+4. 不修改 `server/`、`web/` 快照。
+
+只读校验：
+
+```bash
+node ios/Scripts/check-contract.mjs
+```
+
+- 校验 `version.txt` 格式、快照 sha256、`info.version` 与 `serverTag` 一致；
+- 快照未固定时脚本会明确失败；CI 在 `ios/Contract/openapi.json` 存在时才执行该校验。
+- 禁止手工编辑 `ios/Contract/openapi.json`；禁止手写或提交生成的客户端代码。
+
+## 4. 客户端生成
+
+- 使用 `swift-openapi-generator` 作为 SPM build plugin，从 `ios/Contract/openapi.json` 生成客户端；生成代码不进入 Git。
+- `Package.resolved` 提交，锁定生成器与运行时版本。
+- 生成客户端归属 `ios/Packages/Networking`；Domain 与 App 只依赖封装后的 Service。
+- 如果全量契约生成导致编译过慢，再按 tag/业务域拆分生成目标；不要在客户端手写 DTO 绕过。
+
+## 5. 契约变更规则
+
+- **只做加法**：新增字段、新增端点、新增枚举值允许；删除、重命名、改类型、改可空性属于破坏性变更，默认阻断。
+- 需要破坏性变更时：新字段/新端点并行，Server 双读双写，客户端迁移后再删除；保留窗口至少两个 iOS 小版本或 90 天（取更长者）。
+- 枚举新增值：客户端必须容忍未知值；Swift 侧不能用穷举 enum 直接解码服务端枚举，使用 String + 领域值映射并走 fallback。
+- 可空性：新增字段一律 optional 或有默认值；不要把已有非空字段改为可空。
+- 鉴权、权限、默认值、状态机、幂等语义变化即使 OpenAPI diff 看不出来，也必须在 PR 与变更记录中说明。
+
+PR 阶段：
+
+1. Server PR 修改 Controller/DTO/decorator；
+2. 运行 `node --run contract:sync` 更新 server/web 快照；
+3. CI 校验契约一致性，并将当前契约与 iOS 固定快照做兼容性检查（快照固定后启用）；
+4. PR 模板填写 API 变更说明；破坏性变更需单独审批；
+5. 合并后按版本记录到 `release/api-changes/vX.Y.Z.md`（技术视角）。
+
+iOS 适配阶段：
+
+1. 更新 `ios/Contract/openapi.json` 与 `version.txt`；
+2. 重新生成客户端并修复编译/测试；
+3. 更新 Domain/Service 映射与契约测试；
+4. 记录到 iOS release notes。
+
+## 6. API 变更记录
+
+技术变更记录位于 `release/api-changes/vX.Y.Z.md`，用于 iOS 滞后适配与跨端排查。模板：
+
+```markdown
+# API 变更 vX.Y.Z（相对 vX.Y.(Z-1)）
+
+## 破坏性变更
+- 无 / 列出
+
+## 新增
+- ...
+
+## 调整
+- ...
+
+## 废弃
+- ...
+
+## 鉴权/权限变化
+- ...
+
+## 业务语义变化
+- 默认值、状态机、幂等、通知副作用
+
+## iOS 适配步骤
+1. ...
+
+## 验证要点
+- ...
+```
+
+## 7. OpenAPI 质量要求
+
+- 新增或修改的 operation 必须有 `summary` 与 `description`；DTO 字段必须有 `description`。
+- 移动端使用的关键接口至少有请求/响应 example。
+- 金额、权限、状态流转、分页、幂等字段必须说明单位与取值。
+- 现有契约的人读信息覆盖不均；移动端涉及的接口优先补齐，不要求一次性全量重写。
+- 公开接口的 `summary`、`description`、`example` 属于契约文档，不重复堆进代码注释。
+
+## 8. 数据规则
+
+- 金额：服务端以 string 传输，iOS 解析为 `Decimal`，禁止 Double；币种按 `TWD/MYR/CNY` 处理，不自行换算。
+- 时间：ISO 8601；展示按业务时区，当前服务端口径 `Asia/Shanghai`。
+- 分页：沿用服务端分页契约；长列表按接口能力选择 offset 或 cursor，不假设 pagesize 无上限。
+- 幂等：创建/付款/收款等写操作使用服务端幂等键；重试与离线队列必须复用同一幂等键。
+- 敏感字段：日志、崩溃信息与本地缓存不得输出金额、客户信息、令牌或完整请求体。
+
+## 9. 禁止事项
+
+- 禁止让 iOS 读取 `server/` 或 `web/` 源码来推断接口。
+- 禁止用桌面 HTML API 快照作为开发真相源。
+- 禁止手工修改 `server/openapi/openapi.json`、`web/openapi/openapi.json`、`ios/Contract/openapi.json` 或生成的客户端。
+- 禁止在契约未更新时先写依赖新字段的客户端代码。
+- 禁止绕过根 `contract:sync` 分别维护多份当前快照。
