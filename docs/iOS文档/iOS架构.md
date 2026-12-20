@@ -1,0 +1,115 @@
+# 千树 DMS iOS 架构
+
+| 项目 | 说明 |
+| --- | --- |
+| 状态 | 当前有效；随 `ios/` 骨架与移动鉴权落地持续更新 |
+| 适用范围 | `ios/` 独立工具链域、iOS 原生客户端 |
+| 相关文档 | [iOS 开发规范](./iOS开发规范.md)、[iOS 契约接入](./iOS契约接入.md)、[iOS 发版与部署](./iOS发版与部署.md) |
+
+## 1. 定位与边界
+
+- iOS 客户端与 `server/`、`web/`、`mp/` 并列，是仓库内的第四个独立工具链域：自有 Xcode 工程描述、自有依赖、自有 CI、自有版本与发布轨道。
+- 采用全原生 SwiftUI，**不使用 WebView**；业务规则、权限、状态机、编号、搜索、图片渲染与审计以 Server 为唯一真相源。
+- 最低支持 iOS 26，仅 iPhone、仅竖屏；不支持 iPad 布局与横屏；暂不做繁体中文本地化。
+- 客户端只通过 HTTP 与 `server/openapi/openapi.json` 契约协作，**不引用 `server/` 或 `web/` 源码**，也不使用跨目录依赖。
+- 移动端 Bearer 鉴权在单独评审通过前是**实施门禁**；门禁通过前只做工程骨架、设计系统、Mock 与静态页面，不接真实登录与业务接口。
+- Web 管理端继续保留，用于批量导入、权限矩阵、字典/编号维护、审计检索等重管理操作；iOS 不追求与 356 个 Web 页面逐页 1:1 对应，而是按移动场景重排导航与信息架构。
+
+## 2. 目录结构
+
+```text
+ios/
+├── AGENTS.md                 # iOS 专属 Agent 与协作者规则
+├── README.md                 # 本地生成、运行与测试说明
+├── project.yml               # XcodeGen 工程描述；不提交 .xcodeproj
+├── .xcode-version            # 固定 Xcode 版本（26.6）
+├── App/
+│   ├── QianshuDMSApp.swift   # App 入口
+│   ├── RootView.swift        # 根视图（骨架期占位）
+│   └── Assets.xcassets/      # 资源与 App 图标
+├── Config/
+│   ├── Shared.xcconfig       # Team、版本号、Deployment Target、设备族
+│   ├── Debug.xcconfig        # .dev Bundle ID、千树DMS开发版、本地 API
+│   ├── Staging.xcconfig      # .test Bundle ID、千树DMS测试版、测试 API
+│   ├── Release.xcconfig      # .qsdms Bundle ID、千树DMS、生产 API
+│   └── Info.plist            # 只引用 xcconfig 变量；不写死敏感配置
+├── Packages/
+│   ├── CoreKit/              # 配置、错误、日志、并发与通用扩展
+│   ├── DesignSystem/         # 品牌色、排版、基础组件
+│   ├── Networking/           # OpenAPI 生成客户端封装、拦截器、重试
+│   ├── Auth/                 # Keychain、令牌刷新、本地门禁
+│   └── Domain/               # 按业务域拆分的领域层
+├── Contract/                 # 固定版本的 OpenAPI 快照与版本记录
+├── Scripts/                  # 契约同步/校验、版本检查等 Node 脚本
+├── Tests/                    # App 层单元测试
+└── release-notes/            # TestFlight / App Store 文案
+```
+
+约束：
+
+- `.xcodeproj`、`.xcworkspace`、`DerivedData/`、`.build/`、签名文件与 `.p8` 不进入 Git。
+- 生成客户端不提交；由 SPM build plugin 从 `ios/Contract/openapi.json` 生成。
+- `Contract/` 在移动鉴权评审通过前不固定“假装已支持登录”的快照；先准备同步/校验脚本与版本文件，评审后再固定真实契约。
+
+## 3. 分层与依赖方向
+
+```text
+App（入口、路由、DI 组合根）
+  → Domain/<业务域>
+      → Networking（生成客户端封装）
+      → Auth（会话与令牌）
+      → CoreKit（配置、错误、日志、并发）
+  → DesignSystem（纯 UI 令牌与组件）
+```
+
+- `App` 是唯一组合根，负责创建 Service、Model、Router 与共享 Store。
+- `Domain` 只依赖协议与 `CoreKit`；业务域之间不互相 import，跨域协作通过 App 层组合或 Service 协议。
+- `Networking` 不依赖 SwiftUI / DesignSystem；只暴露请求、DTO 解码与错误映射。
+- `Auth` 不依赖具体页面；令牌只存 Keychain，界面通过会话状态读取。
+- `DesignSystem` 不依赖网络、存储与业务模型；只负责视觉令牌与无业务组件。
+- 生成客户端归属 `Networking`；禁止在 View 或 Model 中直接使用 `URLSession`。
+
+## 4. 状态与导航
+
+- 采用 MVVM + 单向状态机：View 持有 `@Observable @MainActor` Model；状态用 `ViewState` 枚举表达；Service 通过协议注入；不引入 TCA。
+- 简单页面使用方法（`load()`、`submit()`）；多步骤流程（批量付款、采购创建等）在 feature 内部使用 `Event` 枚举与 `reduce`，不扩散为全局状态机。
+- 共享状态单独建模：`AppSession`（当前用户/权限/令牌状态）、`ReferenceDataStore`（字典、币种、地区）、`BadgeStore`（角标）、`AppRouter`（类型化路由与深链）。
+- 导航按角色与权限动态生成，不照搬 Web 菜单树；`AppRouter` 负责路由与深链映射，未登录时暂存目标路由，登录后跳转。
+- 服务端返回的状态与 `allowedActions` 是流转依据；客户端不自行复制状态机，409 冲突时回滚并刷新。
+
+## 5. 网络与会话
+
+- 客户端由 `ios/Contract/openapi.json` 生成；接口变更通过契约版本升级，不手写 DTO。
+- 统一拦截器负责：鉴权头、请求 ID、语言、客户端版本、超时、重试、取消与错误归一化。
+- 错误映射为 `AppError(code, message, retryable)`；401/403/409/422 有固定处理策略。
+- 原生客户端使用移动 Bearer 会话，不复用 Web 的 Cookie + CSRF；在鉴权评审通过前不实现真实登录。
+- 请求头统一携带 `X-Client-Version`、`X-Client-Platform`、`X-Contract-Version`（具体名称以鉴权评审和契约文档为准）。
+- 令牌只存 Keychain；日志、崩溃信息与界面不得输出令牌、密码或完整敏感请求体。
+
+## 6. 持久化与离线
+
+- Keychain：访问令牌、刷新令牌（实现阶段按评审结论确定）。
+- 本地缓存：需要时使用 SwiftData 或 Core Data；当前骨架阶段不引入。
+- 切换账号必须清空所有用户相关缓存；禁止跨用户复用本地数据。
+- 写操作离线队列只在具备幂等键与冲突处理方案后引入；一期不做离线写队列。
+
+## 7. 配置与环境
+
+| Scheme | Bundle ID | 显示名 | API 环境 | 用途 |
+| --- | --- | --- | --- | --- |
+| `Debug` | `com.liguangda.qsdms.dev` | 千树DMS开发版 | 本地 / 测试 | 本地运行与调试 |
+| `Staging` | `com.liguangda.qsdms.test` | 千树DMS测试版 | 测试环境 | TestFlight 预发布 |
+| `Release` | `com.liguangda.qsdms` | 千树DMS | 生产环境 | App Store 正式发布 |
+
+- 环境、Bundle ID、显示名与 API Base URL 均由 xcconfig 注入 `Info.plist`；禁止在代码中写死生产地址或密钥。
+- `Debug` 可使用本地 `http://127.0.0.1:3000`；`Staging` / `Release` 的地址在发布前按环境配置，不进入调试构建。
+- 生产 App Store 名称使用 `千树DMS`；`Staging` 的 App Store Connect 记录使用 `千树DMS测试版`；本地 Debug 不建 App Store Connect 记录。
+
+## 8. 非目标
+
+- 不使用 WebView / WKWebView 承载业务页面。
+- 不支持 iPad 布局与横屏。
+- 首期不做繁体中文本地化。
+- 首期不做 APNs 系统推送（通知先用站内 Inbox + 企业微信；APNs 二期按通知规范引入）。
+- 不做离线写操作与复杂同步。
+- 不重写 Web 管理端，不做 Android 客户端。

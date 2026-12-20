@@ -41,6 +41,9 @@
 - Web 与 Server 不通过 `file:`、`link:`、`workspace:*` 或跨目录源码引用相互依赖。
 - Web 与 Server 通过 HTTP 和 OpenAPI 契约协作；根脚本只负责无依赖编排。
 - Web 内部的 `workspace:*` 只用于 `web/` 自身的 packages。
+- `ios/` 是第四个独立工具链域，使用 XcodeGen + SPM；不在根目录声明 Swift 依赖，不提交 `.xcodeproj`、`.xcworkspace`、`DerivedData/`、`.build/`、证书、`.p8` 或描述文件。
+- iOS 只通过 HTTP 和 `ios/Contract/openapi.json` 契约与 Server 协作，不引用 `server/`、`web/` 源码；iOS 的契约固定、版本、发版与部署规范以 [docs/iOS文档](docs/iOS文档/iOS架构.md) 为准。
+- 移动端 Bearer 鉴权在单独评审通过前是实施门禁；门禁通过前不实现真实登录接口与生产数据访问。
 
 ## Git
 
