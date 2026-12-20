@@ -65,6 +65,8 @@ export class FundBusinessSourcesController {
     type: FundBusinessSourcePageDto,
   })
   @ApiApplicationContract({
+    summary: '查询资金业务来源列表',
+    description: '分页查询资金业务来源，支持接口声明的筛选、分页与排序条件。',
     operationId: 'fund_business_sources_list',
     session: 'required',
     authorization: true,
@@ -89,6 +91,8 @@ export class FundBusinessSourcesController {
     type: FundBusinessSourceDto,
   })
   @ApiApplicationContract({
+    summary: '创建资金业务来源',
+    description: '创建资金业务来源；请求字段按 DTO 校验，成功后返回创建结果。',
     operationId: 'fund_business_sources_create',
     session: 'required',
     authorization: true,
@@ -125,6 +129,8 @@ export class FundBusinessSourcesController {
     type: FundBusinessSourceMutationResultDto,
   })
   @ApiApplicationContract({
+    summary: '更新资金业务来源',
+    description: '更新资金业务来源；并发写操作按接口要求携带版本号，并返回更新后的数据。',
     operationId: 'fund_business_sources_update',
     session: 'required',
     authorization: true,
@@ -165,6 +171,8 @@ export class FundBusinessSourcesController {
     type: FundBusinessSourceMutationResultDto,
   })
   @ApiApplicationContract({
+    summary: '启用资金业务来源',
+    description: '启用资金业务来源，按业务规则校验当前状态与关联约束。',
     operationId: 'fund_business_sources_enable',
     session: 'required',
     authorization: true,
@@ -198,6 +206,8 @@ export class FundBusinessSourcesController {
     type: FundBusinessSourceMutationResultDto,
   })
   @ApiApplicationContract({
+    summary: '停用资金业务来源',
+    description: '停用资金业务来源，按业务规则校验当前状态与关联约束。',
     operationId: 'fund_business_sources_disable',
     session: 'required',
     authorization: true,

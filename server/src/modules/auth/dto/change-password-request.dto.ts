@@ -5,6 +5,8 @@ import { IsUnicodeCodePointLength } from './unicode-code-point-length.validator'
 
 export class ChangePasswordRequestDto {
   @ApiPropertyOptional({
+    description: '当前密码。',
+    example: 'ExamplePass123!',
     type: 'string',
     format: 'password',
     minLength: 8,
@@ -21,6 +23,8 @@ export class ChangePasswordRequestDto {
   currentPassword?: string
 
   @ApiProperty({
+    description: '新建密码。',
+    example: 'ExamplePass123!',
     type: 'string',
     format: 'password',
     minLength: 8,

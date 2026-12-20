@@ -119,6 +119,15 @@ const ADVERTISING_RECHARGE_STATUS_LABELS: Readonly<Record<string, string>> = Obj
   VOIDED: '已作废',
 })
 
+const PROXY_NODE_RENEWAL_STATUS_LABELS: Readonly<Record<string, string>> = Object.freeze({
+  PENDING_PAYMENT_CODE: '待补收款码',
+  PENDING: '待付款',
+  COMPLETED: '已完成',
+  REJECTED: '已驳回',
+  WITHDRAWN: '已撤回',
+  VOIDED: '已作废',
+})
+
 function labelOf(labels: Readonly<Record<string, string>>, value: string | null | undefined): string {
   if (value === null || value === undefined) {
     return '—'
@@ -172,4 +181,8 @@ export function purchaseOrderFulfillmentStatusLabel(value: string | null | undef
 
 export function advertisingRechargeStatusLabel(value: string | null | undefined): string {
   return labelOf(ADVERTISING_RECHARGE_STATUS_LABELS, value)
+}
+
+export function proxyNodeRenewalStatusLabel(value: string | null | undefined): string {
+  return labelOf(PROXY_NODE_RENEWAL_STATUS_LABELS, value)
 }

@@ -19,6 +19,7 @@ import {
   buildPaymentTrendPoints,
   buildProductRanking,
   buildPurchaseTrendPoints,
+  buildSupplierDurationMetrics,
   buildSupplierRanking,
   enumeratePurchaseReportBuckets,
   resolvePurchaseReportDateRange,
@@ -33,6 +34,8 @@ import {
   type PurchasePaymentTrendPoint,
   type PurchaseProductRankingItem,
   type PurchaseReportGranularity,
+  type PurchaseSupplierDurationMetricItem,
+  type PurchaseSupplierDurationSample,
   type PurchaseSupplierRankingItem,
   type PurchaseTrendPoint,
 } from './purchase-report.logic'
@@ -78,6 +81,9 @@ export interface PurchaseReportOverview {
   }
   readonly trend: readonly PurchaseTrendPoint[]
   readonly supplierRanking: readonly PurchaseSupplierRankingItem[]
+  readonly supplierDeliveryMetrics: readonly PurchaseSupplierDurationMetricItem[]
+  readonly supplierCompletionMetrics: readonly PurchaseSupplierDurationMetricItem[]
+  readonly supplierTransitMetrics: readonly PurchaseSupplierDurationMetricItem[]
   readonly productRanking: readonly PurchaseProductRankingItem[]
   readonly buyerRanking: readonly PurchaseBuyerRankingItem[]
   readonly fulfillmentStatusDistribution: readonly PurchaseFulfillmentDistributionItem[]
@@ -182,6 +188,11 @@ export class PurchaseReportQueryService {
       ...orderScopeWhere,
       orderDate: { gte: range.startDate, lte: range.endDate },
     }
+    // 时长图只统计供应商字典中的供应商；临时产品供应商使用 customSupplierName，supplierValue 为空。
+    const dictionaryOrderPeriodWhere: Prisma.PurchaseOrderWhereInput = {
+      ...orderPeriodWhere,
+      supplierValue: { not: null },
+    }
     const buckets = enumeratePurchaseReportBuckets(
       input.dateFrom,
       input.dateTo,
@@ -200,6 +211,8 @@ export class PurchaseReportQueryService {
       buyerGroups,
       fulfillmentGroups,
       paymentRows,
+      durationEvents,
+      activePartFacts,
     ] = await this.prisma.$transaction(async (transaction) => {
       return Promise.all([
         transaction.purchaseOrder.aggregate({
@@ -254,6 +267,36 @@ export class PurchaseReportQueryService {
           },
           select: { amount: true, paidAt: true, paymentType: true },
         }),
+        transaction.purchaseOrderStatusHistory.findMany({
+          where: {
+            purchaseOrder: { is: dictionaryOrderPeriodWhere },
+            OR: [
+              { dimension: 'FULFILLMENT', toStatus: 'SHIPPED' },
+              { dimension: 'ORDER', toStatus: 'COMPLETED' },
+            ],
+          },
+          select: {
+            purchaseOrderId: true,
+            dimension: true,
+            toStatus: true,
+            changedAt: true,
+            purchaseOrder: {
+              select: { supplierValue: true, orderDate: true, orderStatus: true },
+            },
+          },
+        }),
+        transaction.purchaseOrderPart.findMany({
+          where: {
+            status: 'ACTIVE',
+            purchaseOrder: { is: dictionaryOrderPeriodWhere },
+          },
+          select: {
+            purchaseOrderId: true,
+            shippedAt: true,
+            warehouseReceivedAt: true,
+            purchaseOrder: { select: { supplierValue: true } },
+          },
+        }),
       ])
     }, { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead })
 
@@ -271,6 +314,97 @@ export class PurchaseReportQueryService {
       const resolution = supplierResolutions[index]
       if (resolution !== undefined) supplierResolutionByValue.set(value, resolution)
     })
+    const supplierNameFor = (supplierValue: string): string => {
+      const resolution = supplierResolutionByValue.get(supplierValue)
+      return resolution?.known === true ? resolution.label : supplierValue
+    }
+
+    const shippedEventByOrder = new Map<string, {
+      supplierValue: string
+      orderDate: Date
+      changedAt: Date
+    }>()
+    const completedEventByOrder = new Map<string, {
+      supplierValue: string
+      orderDate: Date
+      changedAt: Date
+    }>()
+    for (const event of durationEvents) {
+      const supplierValue = event.purchaseOrder.supplierValue
+      if (supplierValue === null) continue
+      // 仅当前仍为 COMPLETED 的订单计入完成时长；付款作废后重新完成的订单取最近一次。
+      const isShippedEvent = event.dimension === 'FULFILLMENT' && event.toStatus === 'SHIPPED'
+      const isCompletedEvent = event.dimension === 'ORDER'
+        && event.toStatus === 'COMPLETED'
+        && event.purchaseOrder.orderStatus === 'COMPLETED'
+      if (!isShippedEvent && !isCompletedEvent) continue
+      const target = isShippedEvent ? shippedEventByOrder : completedEventByOrder
+      const existing = target.get(event.purchaseOrderId)
+      if (existing !== undefined && existing.changedAt.getTime() >= event.changedAt.getTime()) continue
+      target.set(event.purchaseOrderId, {
+        supplierValue,
+        orderDate: event.purchaseOrder.orderDate,
+        changedAt: event.changedAt,
+      })
+    }
+
+    const deliverySamples: PurchaseSupplierDurationSample[] = [...shippedEventByOrder.values()]
+      .map(event => ({
+        supplierValue: event.supplierValue,
+        supplierName: supplierNameFor(event.supplierValue),
+        startAt: event.orderDate,
+        endAt: event.changedAt,
+      }))
+    const completionSamples: PurchaseSupplierDurationSample[] = [...completedEventByOrder.values()]
+      .map(event => ({
+        supplierValue: event.supplierValue,
+        supplierName: supplierNameFor(event.supplierValue),
+        startAt: event.orderDate,
+        endAt: event.changedAt,
+      }))
+
+    // 物流时长使用货件业务事实时间：入仓时间允许人工回填，不能改用状态历史记录时间。
+    const activePartsByOrder = new Map<string, {
+      supplierValue: string | null
+      shippedAt: Date | null
+      warehouseReceivedAt: Date | null
+    }[]>()
+    for (const part of activePartFacts) {
+      const parts = activePartsByOrder.get(part.purchaseOrderId) ?? []
+      parts.push({
+        supplierValue: part.purchaseOrder.supplierValue,
+        shippedAt: part.shippedAt,
+        warehouseReceivedAt: part.warehouseReceivedAt,
+      })
+      activePartsByOrder.set(part.purchaseOrderId, parts)
+    }
+    const transitSamples: PurchaseSupplierDurationSample[] = []
+    for (const parts of activePartsByOrder.values()) {
+      const supplierValue = parts[0]?.supplierValue ?? null
+      if (supplierValue === null) continue
+      let latestShippedAt: Date | null = null
+      let latestReceivedAt: Date | null = null
+      let complete = true
+      for (const part of parts) {
+        if (part.shippedAt === null || part.warehouseReceivedAt === null) {
+          complete = false
+          break
+        }
+        if (latestShippedAt === null || part.shippedAt.getTime() > latestShippedAt.getTime()) {
+          latestShippedAt = part.shippedAt
+        }
+        if (latestReceivedAt === null || part.warehouseReceivedAt.getTime() > latestReceivedAt.getTime()) {
+          latestReceivedAt = part.warehouseReceivedAt
+        }
+      }
+      if (!complete || latestShippedAt === null || latestReceivedAt === null) continue
+      transitSamples.push({
+        supplierValue,
+        supplierName: supplierNameFor(supplierValue),
+        startAt: latestShippedAt,
+        endAt: latestReceivedAt,
+      })
+    }
 
     const buyerIds = new Set<string>()
     for (const group of buyerGroups) buyerIds.add(group.createdByUserId)
@@ -343,6 +477,9 @@ export class PurchaseReportQueryService {
           }
         }),
       ),
+      supplierDeliveryMetrics: buildSupplierDurationMetrics(deliverySamples),
+      supplierCompletionMetrics: buildSupplierDurationMetrics(completionSamples),
+      supplierTransitMetrics: buildSupplierDurationMetrics(transitSamples),
       productRanking: buildProductRanking(
         productGroups.map(group => ({
           purchaseOrderId: group.purchaseOrderId,

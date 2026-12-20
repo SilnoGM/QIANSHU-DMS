@@ -18,6 +18,10 @@ import {
   sha256,
 } from './openapi-contract.mjs'
 import {
+  assertOpenApiDocumentation,
+  readDocumentationBaseline,
+} from './openapi-doc-quality.mjs'
+import {
   CommandExecutionError,
   isDirectEntry,
   runCommand,
@@ -107,6 +111,8 @@ export async function generateContractArtifacts({
   temporaryDirectory,
   fileSystem,
   baselineDocument,
+  documentationBaseline,
+  documentationMode = 'subset',
 }) {
   const serverTemp = path.join(temporaryDirectory, 'openapi.json')
   const webTypesTempDirectory = path.join(temporaryDirectory, 'generated')
@@ -128,6 +134,11 @@ export async function generateContractArtifacts({
     'generated Server snapshot',
   )
   assertOpenApiContract(document, { baselineDocument })
+  // 文档质量与结构契约分离：sync 只阻止新增缺失，允许回填期间基线暂时过期。
+  assertOpenApiDocumentation(document, {
+    baseline: documentationBaseline,
+    mode: documentationMode,
+  })
 
   await runGenerationCommand(
     run,
@@ -170,12 +181,18 @@ export async function contractSync({
     fileSystem,
   )
   const paths = resolveContractPaths(normalizedRepositoryRoot)
+  const documentationBaseline = await readDocumentationBaseline(
+    normalizedRepositoryRoot,
+    fileSystem,
+  )
 
   return withTemporaryDirectory(async (temporaryDirectory) => {
     const {
       snapshotBytes,
       webTypesTempDirectory,
     } = await generateContractArtifacts({
+      documentationBaseline,
+      documentationMode: 'subset',
       fileSystem,
       repositoryRoot: normalizedRepositoryRoot,
       run: normalizedRun,

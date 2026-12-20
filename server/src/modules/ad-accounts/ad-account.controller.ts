@@ -10,7 +10,7 @@ import {
   Query,
   Req,
 } from '@nestjs/common'
-import { ApiTags } from '@nestjs/swagger'
+import { ApiParam, ApiOperation, ApiTags } from '@nestjs/swagger'
 
 import { getRequestId } from '../../infrastructure/http/request-id.middleware'
 import { ApiApplicationContract } from '../../openapi/api-contract.decorator'
@@ -76,6 +76,10 @@ export class AdAccountController {
     private readonly sync: AdAccountSyncService,
   ) {}
 
+  @ApiOperation({
+    summary: '查询我的广告账户列表',
+    description: '分页查询我的广告账户，支持接口声明的筛选、分页与排序条件。',
+  })
   @Get('mine')
   @RequirePermissions('ad-accounts:read')
   @ApiContractResponse({ status: HttpStatus.OK, type: AdAccountListDto })
@@ -84,6 +88,10 @@ export class AdAccountController {
     return this.queries.listMine(getRequestAuthContext(request).userId)
   }
 
+  @ApiOperation({
+    summary: '查询我的广告账户预警汇总',
+    description: '汇总我的广告账户预警关键指标与状态数量。',
+  })
   @Get('mine/alert-summary')
   @RequirePermissions('ad-accounts:read')
   @ApiContractResponse({ status: HttpStatus.OK, type: AdAccountBalanceAlertSummaryDto })
@@ -92,6 +100,10 @@ export class AdAccountController {
     return this.queries.balanceAlertSummary(getRequestAuthContext(request).userId)
   }
 
+  @ApiOperation({
+    summary: '查询广告账户预警汇总',
+    description: '汇总广告账户预警关键指标与状态数量。',
+  })
   @Get('alert-summary')
   @RequirePermissions('ad-accounts:manage')
   @ApiContractResponse({ status: HttpStatus.OK, type: AdAccountBalanceAlertSummaryDto })
@@ -100,6 +112,10 @@ export class AdAccountController {
     return this.queries.balanceAlertSummary(getRequestAuthContext(request).userId)
   }
 
+  @ApiOperation({
+    summary: '查询广告账户可分配用户列表',
+    description: '分页查询广告账户可分配用户，支持接口声明的筛选、分页与排序条件。',
+  })
   @Get('assignable-users')
   @RequirePermissions('ad-accounts:manage')
   @ApiContractResponse({ status: HttpStatus.OK, type: [AdAccountAssigneeDto] })
@@ -108,6 +124,10 @@ export class AdAccountController {
     return this.queries.assignableUsers(query.keyword)
   }
 
+  @ApiOperation({
+    summary: '查询广告账户列表',
+    description: '分页查询广告账户，支持接口声明的筛选、分页与排序条件。',
+  })
   @Get()
   @RequirePermissions('ad-accounts:manage')
   @ApiContractResponse({ status: HttpStatus.OK, type: AdAccountListDto })
@@ -116,6 +136,10 @@ export class AdAccountController {
     return this.queries.listAll()
   }
 
+  @ApiOperation({
+    summary: '同步广告账户',
+    description: '同步广告账户，按上游或配置数据刷新本地结果。',
+  })
   @Post('sync')
   @HttpCode(HttpStatus.OK)
   @RequirePermissions('ad-accounts:manage')
@@ -137,6 +161,11 @@ export class AdAccountController {
     return result
   }
 
+  @ApiParam({ name: 'id', type: 'string', description: '记录唯一标识（UUID）。', example: '00000000-0000-4000-8000-000000000001' })
+  @ApiOperation({
+    summary: '分配广告账户',
+    description: '分配广告账户，校验候选范围与归属关系。',
+  })
   @Post(':id/assign')
   @HttpCode(HttpStatus.OK)
   @RequirePermissions('ad-accounts:manage')
@@ -157,6 +186,11 @@ export class AdAccountController {
     })
   }
 
+  @ApiParam({ name: 'id', type: 'string', description: '记录唯一标识（UUID）。', example: '00000000-0000-4000-8000-000000000001' })
+  @ApiOperation({
+    summary: '放行广告账户',
+    description: '放行广告账户，按业务规则校验并更新后续流转状态。',
+  })
   @Post(':id/release')
   @HttpCode(HttpStatus.OK)
   @RequirePermissions('ad-accounts:manage')

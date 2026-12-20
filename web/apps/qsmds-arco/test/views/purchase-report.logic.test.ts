@@ -11,7 +11,9 @@ import {
   buildPurchaseOrderCountTrendOption,
   buildPurchaseReportQuery,
   buildPurchaseTypeSelectOptions,
+  buildSupplierDurationOption,
   formatPurchaseReportAmount,
+  formatPurchaseReportDays,
   formatPurchaseReportFull,
   PAYMENT_SERIES_DEFINITIONS,
   PURCHASE_REPORT_DEFAULT_METRICS,
@@ -120,6 +122,38 @@ test('采购报表金额展示使用人民币符号并保留两位小数', () =>
   assert.equal(formatPurchaseReportAmount(null), '—')
   assert.equal(formatPurchaseReportFull('1234.50'), '¥1,234.50')
   assert.equal(formatPurchaseReportFull(undefined), '—')
+  assert.equal(formatPurchaseReportDays('0.79'), '0.79 天')
+  assert.equal(formatPurchaseReportDays('2.00'), '2.00 天')
+  assert.equal(formatPurchaseReportDays(null), '—')
+  assert.equal(formatPurchaseReportDays('bad'), '—')
+})
+
+test('供应商平均时长图按平均天数降序并显示样本数与天数单位', () => {
+  const option = buildSupplierDurationOption([
+    { supplierValue: 'SUP_A', supplierName: '供应商甲', averageDays: '0.36', sampleCount: 3 },
+    { supplierValue: 'SUP_B', supplierName: '供应商乙', averageDays: '0.79', sampleCount: 1 },
+    { supplierValue: 'SUP_C', supplierName: '供应商丙', averageDays: '0.00', sampleCount: 0 },
+  ])
+  const yAxis = option.yAxis as { type: string, inverse: boolean, data: string[] }
+  const xAxis = option.xAxis as {
+    min: number
+    axisLabel: { formatter: (value: number) => string }
+  }
+  const series = option.series as Array<{ type: string, name: string, data: number[] }>
+  assert.equal(yAxis.type, 'category')
+  assert.equal(yAxis.inverse, true)
+  assert.deepEqual(yAxis.data, ['供应商乙', '供应商甲'])
+  assert.equal(xAxis.min, 0)
+  assert.equal(xAxis.axisLabel.formatter(0.5), '0.5 天')
+  assert.equal(xAxis.axisLabel.formatter(1), '1 天')
+  assert.equal(series[0]?.type, 'bar')
+  assert.equal(series[0]?.name, '平均天数')
+  assert.deepEqual(series[0]?.data, [0.79, 0.36])
+  const formatter = (option.tooltip as { formatter: (input: unknown) => string }).formatter
+  assert.match(formatter({ dataIndex: 0 }), /供应商乙/)
+  assert.match(formatter({ dataIndex: 0 }), /0\.79 天/)
+  assert.match(formatter({ dataIndex: 0 }), /样本：1 单/)
+  assert.doesNotMatch(JSON.stringify(option), /#[0-9a-f]{3,6}/iu)
 })
 
 test('采购金额与采购单数趋势各用独立图表且支持口径切换', () => {

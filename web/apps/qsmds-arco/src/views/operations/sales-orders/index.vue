@@ -1250,8 +1250,8 @@ function paymentStatusLabel(value: SalesOrderListItemDto['paymentStatus']): stri
 }
 
 /**
- * 停留原因由服务端按完成判定（口径 R3）下发，只有待对账订单会有值：
- * 短标签进单元格、完整解释放 tooltip，避免表格行高被长文案撑开。
+ * 停留原因由服务端按完成判定（已签收 + 已付清 + 全部归属行核对入账）下发，
+ * 只有待对账订单会有值：短标签进单元格、完整解释放 tooltip，避免表格行高被长文案撑开。
  */
 function completionHoldLabel(hold: SalesOrderListItemDto['completionHold']): string {
   if (hold === null) {
@@ -1259,7 +1259,7 @@ function completionHoldLabel(hold: SalesOrderListItemDto['completionHold']): str
   }
   return {
     PAYMENT_INCOMPLETE: '等待收齐款项',
-    RECONCILIATION_IN_PROGRESS: '对账进行中',
+    RECONCILIATION_IN_PROGRESS: '对账中',
     AWAITING_RECONCILIATION_COVERAGE: '等待账单对账',
   }[hold.reason]
 }
@@ -1272,11 +1272,9 @@ function completionHoldHint(hold: SalesOrderListItemDto['completionHold']): stri
     return '订单需已签收且已收齐款项，系统才会在对账完成后自动推进为已完成'
   }
   if (hold.reason === 'RECONCILIATION_IN_PROGRESS') {
-    return hold.unreconciledMemberCount > 0
-      ? `还有 ${hold.pendingBatchCount} 个对账批次未结束、${hold.unreconciledMemberCount} 行待核对，批次全部结束后自动完成`
-      : `还有 ${hold.pendingBatchCount} 个对账批次未结束，批次全部结束后自动完成`
+    return '该订单已进入顺联航账单对账，全部明细核对并入账后系统自动完成'
   }
-  return '该订单尚未被账单对账覆盖，账单对账完成后自动完成'
+  return '该订单尚未进入顺联航账单对账，账单核对并入账后系统自动完成'
 }
 
 /**

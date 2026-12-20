@@ -137,6 +137,8 @@ export class PurchaseOrdersController {
   @RequirePermissions('purchase-orders:read')
   @ApiContractResponse({ status: HttpStatus.OK, type: PurchaseOrderPageDto })
   @ApiApplicationContract({
+    summary: '查询采购订单列表',
+    description: '分页查询采购订单，支持接口声明的筛选、分页与排序条件。',
     operationId: 'purchase_orders_list',
     session: 'required', authorization: true, badRequest: true,
     validation: true, privateNoStore: true,
@@ -156,6 +158,8 @@ export class PurchaseOrdersController {
   @RequirePermissions('purchase-orders:read')
   @ApiContractResponse({ status: HttpStatus.OK, type: PurchaseOrderStatusCountsDto })
   @ApiApplicationContract({
+    summary: '查询采购订单状态统计',
+    description: '按状态统计采购订单数量，返回各状态计数。',
     operationId: 'purchase_orders_status_counts',
     session: 'required',
     authorization: true,
@@ -178,6 +182,8 @@ export class PurchaseOrdersController {
   @RequirePermissions('purchase-orders:create')
   @ApiContractResponse({ status: HttpStatus.OK, type: PurchaseOrderShippingMarkResolutionDto })
   @ApiApplicationContract({
+    summary: '查询采购订单唛头决议',
+    description: '解析采购订单货件的最终唛头并返回来源说明。',
     operationId: 'purchase_orders_shipping_mark_resolution',
     session: 'required', authorization: true, badRequest: true,
     validation: true, privateNoStore: true,
@@ -197,6 +203,8 @@ export class PurchaseOrdersController {
   @RequirePermissions('purchase-orders:create')
   @ApiContractResponse({ status: HttpStatus.OK, type: PurchaseOrderProductOptionsDto })
   @ApiApplicationContract({
+    summary: '查询采购订单产品选项',
+    description: '查询采购订单产品可选项，供表单与筛选器使用。',
     operationId: 'purchase_orders_product_options',
     session: 'required', authorization: true, badRequest: true,
     validation: true, privateNoStore: true,
@@ -217,8 +225,10 @@ export class PurchaseOrdersController {
   @RequirePermissions('purchase-orders:create')
   @ApiProductMediaContentContract('HEAD', {
     operationId: 'purchase_orders_head_product_option_main_image',
+        summary: '读取采购订单产品选项主图片响应头',
+        operationDescription: '读取采购订单产品选项主图片的响应头信息，不返回响应体。',
     notFoundCode: 'PURCHASE_ORDER_PRODUCT_IMAGE_NOT_FOUND',
-    description: 'Authorized purchase-order product option main image.',
+    description: '授权访问的采购订单产品选项主图。',
   })
   async headProductOptionMainImage(
     @Param() params: PurchaseOrderProductImageParamDto,
@@ -243,8 +253,10 @@ export class PurchaseOrdersController {
   @RequirePermissions('purchase-orders:create')
   @ApiProductMediaContentContract('GET', {
     operationId: 'purchase_orders_get_product_option_main_image',
+        summary: '查询采购订单产品选项主图片详情',
+        operationDescription: '按请求标识查询采购订单产品选项主图片详情；受登录身份、操作权限与数据范围约束。',
     notFoundCode: 'PURCHASE_ORDER_PRODUCT_IMAGE_NOT_FOUND',
-    description: 'Authorized purchase-order product option main image.',
+    description: '授权访问的采购订单产品选项主图。',
   })
   async getProductOptionMainImage(
     @Param() params: PurchaseOrderProductImageParamDto,
@@ -271,6 +283,8 @@ export class PurchaseOrdersController {
   @RequirePermissions('purchase-orders:create')
   @ApiContractResponse({ status: HttpStatus.OK, type: PurchaseOrderSourceSalesOrdersDto })
   @ApiApplicationContract({
+    summary: '查询采购订单来源销售订单',
+    description: '返回创建采购单可选的来源销售订单。',
     operationId: 'purchase_orders_source_sales_orders',
     session: 'required', authorization: true, badRequest: true,
     validation: true, privateNoStore: true,
@@ -296,6 +310,8 @@ export class PurchaseOrdersController {
   @RequirePermissions('purchase-orders:create')
   @ApiContractResponse({ status: HttpStatus.OK, type: PurchaseOrderSourceSalesOrderLinesDto })
   @ApiApplicationContract({
+    summary: '查询采购订单来源销售订单行',
+    description: '返回来源销售订单下可选的产品行。',
     operationId: 'purchase_orders_source_sales_order_lines',
     session: 'required', authorization: true, badRequest: true,
     resourceLocator: true, validation: true, privateNoStore: true,
@@ -324,8 +340,10 @@ export class PurchaseOrdersController {
   @RequirePermissions('purchase-orders:create')
   @ApiProductMediaContentContract('HEAD', {
     operationId: 'purchase_orders_head_source_sales_order_line_main_image',
+        summary: '读取采购订单来源销售订单行主图片响应头',
+        operationDescription: '读取采购订单来源销售订单行主图片的响应头信息，不返回响应体。',
     notFoundCode: 'PURCHASE_ORDER_PRODUCT_IMAGE_NOT_FOUND',
-    description: 'Authorized purchase source sales-order line main image.',
+    description: '授权访问的采购来源销售订单行主图。',
   })
   async headSourceSalesOrderLineMainImage(
     @Param() params: PurchaseOrderSourceSalesOrderLineImageParamDto,
@@ -353,8 +371,10 @@ export class PurchaseOrdersController {
   @RequirePermissions('purchase-orders:create')
   @ApiProductMediaContentContract('GET', {
     operationId: 'purchase_orders_get_source_sales_order_line_main_image',
+        summary: '查询采购订单来源销售订单行主图片详情',
+        operationDescription: '按请求标识查询采购订单来源销售订单行主图片详情；受登录身份、操作权限与数据范围约束。',
     notFoundCode: 'PURCHASE_ORDER_PRODUCT_IMAGE_NOT_FOUND',
-    description: 'Authorized purchase source sales-order line main image.',
+    description: '授权访问的采购来源销售订单行主图。',
   })
   async getSourceSalesOrderLineMainImage(
     @Param() params: PurchaseOrderSourceSalesOrderLineImageParamDto,
@@ -385,8 +405,10 @@ export class PurchaseOrdersController {
   @RequireAnyPermissions('purchase-orders:read', 'purchase-orders:payment')
   @ApiProductMediaContentContract('HEAD', {
     operationId: 'purchase_orders_head_product_preview_main_image',
+        summary: '读取采购订单产品预览主图片响应头',
+        operationDescription: '读取采购订单产品预览主图片的响应头信息，不返回响应体。',
     notFoundCode: 'PURCHASE_ORDER_PRODUCT_IMAGE_NOT_FOUND',
-    description: 'Authorized purchase-order list product preview image.',
+    description: '授权访问的采购订单列表产品预览图。',
   })
   async headProductPreviewMainImage(
     @Param() params: PurchaseOrderLineProductImageParamDto,
@@ -414,8 +436,10 @@ export class PurchaseOrdersController {
   @RequireAnyPermissions('purchase-orders:read', 'purchase-orders:payment')
   @ApiProductMediaContentContract('GET', {
     operationId: 'purchase_orders_get_product_preview_main_image',
+        summary: '查询采购订单产品预览主图片详情',
+        operationDescription: '按请求标识查询采购订单产品预览主图片详情；受登录身份、操作权限与数据范围约束。',
     notFoundCode: 'PURCHASE_ORDER_PRODUCT_IMAGE_NOT_FOUND',
-    description: 'Authorized purchase-order list product preview image.',
+    description: '授权访问的采购订单列表产品预览图。',
   })
   async getProductPreviewMainImage(
     @Param() params: PurchaseOrderLineProductImageParamDto,
@@ -448,6 +472,8 @@ export class PurchaseOrdersController {
   @ApiBody({ type: PurchaseOrderDocumentUploadRequestDto })
   @ApiContractResponse({ status: HttpStatus.CREATED, type: PurchaseOrderTemporaryDocumentDto })
   @ApiApplicationContract({
+    summary: '上传采购订单临时单据',
+    description: '上传采购订单临时单据文件；服务端校验文件类型与大小后返回媒体资产信息。',
     operationId: 'purchase_orders_upload_temporary_document',
     session: 'required', authorization: true, csrf: true, badRequest: true,
     validation: true, privateNoStore: true,
@@ -472,15 +498,19 @@ export class PurchaseOrdersController {
   @RequirePermissions('purchase-orders:create')
   @HttpCode(HttpStatus.CREATED)
   @ApiHeader({
+    description: '幂等请求标识（UUID）；相同重试复用同一值。',
+    example: '00000000-0000-4000-8000-000000000001',
     name: 'Idempotency-Key',
     required: true,
     schema: {
       type: 'string', format: 'uuid',
-      pattern: '^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$',
+      pattern: '^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$', example: '00000000-0000-4000-8000-000000000001'
     },
   })
   @ApiContractResponse({ status: HttpStatus.CREATED, type: PurchaseOrderDetailDto })
   @ApiApplicationContract({
+    summary: '创建采购订单',
+    description: '创建采购订单；请求字段按 DTO 校验，成功后返回创建结果。',
     operationId: 'purchase_orders_create',
     session: 'required', authorization: true, csrf: true, badRequest: true,
     conflict: true, validation: true, privateNoStore: true,
@@ -538,6 +568,8 @@ export class PurchaseOrdersController {
   @RequireAnyPermissions('purchase-orders:read', 'purchase-orders:payment')
   @ApiContractResponse({ status: HttpStatus.OK, type: PurchaseOrderDetailDto })
   @ApiApplicationContract({
+    summary: '查询采购订单标识详情',
+    description: '按请求标识查询采购订单标识详情；受登录身份、操作权限与数据范围约束。',
     operationId: 'purchase_orders_get_by_id',
     session: 'required', authorization: true, badRequest: true,
     resourceLocator: true, validation: true, privateNoStore: true,
@@ -559,6 +591,8 @@ export class PurchaseOrdersController {
   @HttpCode(HttpStatus.OK)
   @ApiContractResponse({ status: HttpStatus.OK, type: PurchaseOrderDetailDto })
   @ApiApplicationContract({
+    summary: '准备采购订单审核发运唛头',
+    description: '准备采购订单审核发运唛头，校验前置条件并返回所需信息。',
     operationId: 'purchase_orders_prepare_review_shipping_marks',
     session: 'required', authorization: true, csrf: true, badRequest: true,
     resourceLocator: true, conflict: true, validation: true, privateNoStore: true,
@@ -582,6 +616,8 @@ export class PurchaseOrdersController {
   @HttpCode(HttpStatus.OK)
   @ApiContractResponse({ status: HttpStatus.OK, type: PurchaseOrderDetailDto })
   @ApiApplicationContract({
+    summary: '审核采购订单',
+    description: '按审核结果推进采购单状态并记录审核人、原因与时间。',
     operationId: 'purchase_orders_review',
     session: 'required', authorization: true, csrf: true, badRequest: true,
     resourceLocator: true, conflict: true, validation: true, privateNoStore: true,
@@ -606,6 +642,8 @@ export class PurchaseOrdersController {
   @HttpCode(HttpStatus.OK)
   @ApiContractResponse({ status: HttpStatus.OK, type: PurchaseOrderDetailDto })
   @ApiApplicationContract({
+    summary: '驳回采购订单',
+    description: '驳回采购订单，要求填写原因并推进至对应驳回状态。',
     operationId: 'purchase_orders_reject',
     session: 'required', authorization: true, csrf: true, badRequest: true,
     resourceLocator: true, conflict: true, validation: true, privateNoStore: true,
@@ -632,6 +670,8 @@ export class PurchaseOrdersController {
   @RequireAnyPermissions('purchase-orders:update', 'purchase-orders:review')
   @ApiContractResponse({ status: HttpStatus.OK, type: PurchaseOrderDetailDto })
   @ApiApplicationContract({
+    summary: '更新采购订单状态',
+    description: '更新采购订单状态；并发写操作按接口要求携带版本号，并返回更新后的数据。',
     operationId: 'purchase_orders_update_order_status',
     session: 'required', authorization: true, csrf: true, badRequest: true,
     resourceLocator: true, conflict: true, validation: true, privateNoStore: true,
@@ -659,6 +699,8 @@ export class PurchaseOrdersController {
   @RequirePermissions('purchase-orders:update')
   @ApiContractResponse({ status: HttpStatus.OK, type: PurchaseOrderDetailDto })
   @ApiApplicationContract({
+    summary: '更新采购订单履约状态',
+    description: '更新采购订单履约状态；并发写操作按接口要求携带版本号，并返回更新后的数据。',
     operationId: 'purchase_orders_update_fulfillment_status',
     session: 'required', authorization: true, csrf: true, badRequest: true,
     resourceLocator: true, conflict: true, validation: true, privateNoStore: true,
@@ -693,6 +735,8 @@ export class PurchaseOrdersController {
   @HttpCode(HttpStatus.CREATED)
   @ApiContractResponse({ status: HttpStatus.CREATED, type: PurchaseOrderDetailDto })
   @ApiApplicationContract({
+    summary: '记录采购订单付款',
+    description: '登记采购付款并更新付款状态与凭证信息。',
     operationId: 'purchase_orders_record_payment',
     session: 'required', authorization: true, csrf: true, badRequest: true,
     resourceLocator: true, conflict: true, validation: true, privateNoStore: true,
@@ -727,6 +771,8 @@ export class PurchaseOrdersController {
   @RequirePermissions('purchase-orders:payment')
   @ApiContractResponse({ status: HttpStatus.OK, type: PurchaseOrderDetailDto })
   @ApiApplicationContract({
+    summary: '作废采购订单付款',
+    description: '作废采购订单付款，按业务规则校验并保留操作留痕。',
     operationId: 'purchase_orders_void_payment',
     session: 'required', authorization: true, csrf: true, badRequest: true,
     resourceLocator: true, conflict: true, validation: true, privateNoStore: true,
@@ -757,6 +803,8 @@ export class PurchaseOrdersController {
   @HttpCode(HttpStatus.OK)
   @ApiContractResponse({ status: HttpStatus.OK, type: PurchaseOrderDetailDto })
   @ApiApplicationContract({
+    summary: '修订采购订单金额',
+    description: '修订采购订单金额，保留版本变更并返回最新结果。',
     operationId: 'purchase_orders_revise_amount',
     session: 'required', authorization: true, csrf: true, badRequest: true,
     resourceLocator: true, conflict: true, validation: true, privateNoStore: true,
@@ -791,6 +839,8 @@ export class PurchaseOrdersController {
   @HttpCode(HttpStatus.CREATED)
   @ApiContractResponse({ status: HttpStatus.CREATED, type: PurchaseOrderDetailDto })
   @ApiApplicationContract({
+    summary: '关联采购订单单据',
+    description: '建立采购订单单据关联，校验对象存在性与唯一性。',
     operationId: 'purchase_orders_attach_document',
     session: 'required', authorization: true, csrf: true, badRequest: true,
     resourceLocator: true, conflict: true, validation: true, privateNoStore: true,
@@ -814,6 +864,8 @@ export class PurchaseOrdersController {
   @RequirePermissions('purchase-orders:document')
   @ApiContractResponse({ status: HttpStatus.OK, type: PurchaseOrderDetailDto })
   @ApiApplicationContract({
+    summary: '解除采购订单单据',
+    description: '解除采购订单单据关联，按业务约束清理引用。',
     operationId: 'purchase_orders_detach_document',
     session: 'required', authorization: true, csrf: true, badRequest: true,
     resourceLocator: true, conflict: true, validation: true, privateNoStore: true,
@@ -836,9 +888,11 @@ export class PurchaseOrdersController {
 
   @Head(':purchaseOrderId/documents/:documentId/content')
   @RequireAnyPermissions('purchase-orders:read', 'purchase-orders:payment')
-  @ApiContractResponse({ status: HttpStatus.OK, description: 'Private purchase order document.' })
-  @ApiContractResponse({ status: HttpStatus.NOT_MODIFIED, description: 'Document ETag matched.' })
+  @ApiContractResponse({ status: HttpStatus.OK, description: '私有采购单单据内容。' })
+  @ApiContractResponse({ status: HttpStatus.NOT_MODIFIED, description: '单据 ETag 匹配，内容未修改。' })
   @ApiApplicationContract({
+    summary: '读取采购订单单据响应头',
+    description: '读取采购订单单据的响应头信息，不返回响应体。',
     operationId: 'purchase_orders_head_document_content',
     session: 'required', authorization: true, badRequest: true,
     resourceLocator: true, validation: true, privateNoStore: true,
@@ -865,7 +919,7 @@ export class PurchaseOrdersController {
   @RequireAnyPermissions('purchase-orders:read', 'purchase-orders:payment')
   @ApiContractResponse({
     status: HttpStatus.OK,
-    description: 'Private purchase order document.',
+    description: '私有采购单单据内容。',
     content: {
       'image/jpeg': { schema: { type: 'string', format: 'binary' } },
       'image/png': { schema: { type: 'string', format: 'binary' } },
@@ -879,8 +933,10 @@ export class PurchaseOrdersController {
       },
     },
   })
-  @ApiContractResponse({ status: HttpStatus.NOT_MODIFIED, description: 'Document ETag matched.' })
+  @ApiContractResponse({ status: HttpStatus.NOT_MODIFIED, description: '单据 ETag 匹配，内容未修改。' })
   @ApiApplicationContract({
+    summary: '读取采购订单单据内容',
+    description: '读取采购订单单据的二进制内容，响应使用实际媒体类型而非 JSON 包装。',
     operationId: 'purchase_orders_get_document_content',
     session: 'required', authorization: true, badRequest: true,
     resourceLocator: true, validation: true, privateNoStore: true,

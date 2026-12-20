@@ -133,7 +133,7 @@ function lineAmount(line: InvoiceRequestLineDto): string {
               {{ t('invoiceRequest.field.invoiceRemark') }}
             </p>
             <span class="text-xs text-primary font-medium px-1.5 py-0.5 rounded bg-primary/10 whitespace-nowrap">
-              {{ t('invoiceRequest.detail.mergeIntoCopyText') }}
+              {{ t('invoiceRequest.detail.includedInNotification') }}
             </span>
           </div>
           <p class="qs-type-body m-0 break-words">

@@ -55,6 +55,8 @@ export class ShipmentStorageController {
   @RequirePermissions('shipment-storage:read')
   @ApiContractResponse({ status: HttpStatus.OK, type: ShipmentStoragePageDto })
   @ApiApplicationContract({
+    summary: '查询货件寄仓列表',
+    description: '分页查询货件寄仓，支持接口声明的筛选、分页与排序条件。',
     operationId: 'shipment_storage_list',
     session: 'required',
     authorization: true,
@@ -74,6 +76,8 @@ export class ShipmentStorageController {
   @RequirePermissions('shipment-storage:read')
   @ApiContractResponse({ status: HttpStatus.OK, type: ShipmentStorageStatusCountsDto })
   @ApiApplicationContract({
+    summary: '查询货件寄仓状态统计',
+    description: '按状态统计货件寄仓数量，返回各状态计数。',
     operationId: 'shipment_storage_status_counts',
     session: 'required',
     authorization: true,
@@ -93,6 +97,8 @@ export class ShipmentStorageController {
   @RequirePermissions('shipment-storage:read')
   @ApiContractResponse({ status: HttpStatus.OK, type: ShipmentStorageDetailDto })
   @ApiApplicationContract({
+    summary: '查询货件寄仓详情',
+    description: '按请求标识查询货件寄仓详情。',
     operationId: 'shipment_storage_detail',
     session: 'required',
     authorization: true,
@@ -113,8 +119,10 @@ export class ShipmentStorageController {
   @RequirePermissions('shipment-storage:read')
   @ApiProductMediaContentContract('HEAD', {
     operationId: 'shipment_storage_head_product_main_image',
+        summary: '读取货件寄仓产品主图片响应头',
+        operationDescription: '读取货件寄仓产品主图片的响应头信息，不返回响应体。',
     notFoundCode: 'SHIPMENT_STORAGE_PRODUCT_IMAGE_NOT_FOUND',
-    description: 'Authorized shipment storage product main image.',
+    description: '授权访问的寄仓产品主图。',
   })
   async headProductMainImage(
     @Param() params: ShipmentStorageLineImageParamDto,
@@ -140,8 +148,10 @@ export class ShipmentStorageController {
   @RequirePermissions('shipment-storage:read')
   @ApiProductMediaContentContract('GET', {
     operationId: 'shipment_storage_get_product_main_image',
+        summary: '查询货件寄仓产品主图片详情',
+        operationDescription: '按请求标识查询货件寄仓产品主图片详情；受登录身份、操作权限与数据范围约束。',
     notFoundCode: 'SHIPMENT_STORAGE_PRODUCT_IMAGE_NOT_FOUND',
-    description: 'Authorized shipment storage product main image.',
+    description: '授权访问的寄仓产品主图。',
   })
   async getProductMainImage(
     @Param() params: ShipmentStorageLineImageParamDto,
@@ -170,6 +180,8 @@ export class ShipmentStorageController {
   @RequirePermissions('shipment-storage:release')
   @ApiContractResponse({ status: HttpStatus.CREATED, type: [ShipmentStorageDetailDto] })
   @ApiApplicationContract({
+    summary: '放行货件寄仓',
+    description: '放行货件寄仓，按业务规则校验并更新后续流转状态。',
     operationId: 'shipment_storage_release',
     session: 'required',
     authorization: true,
@@ -197,6 +209,8 @@ export class ShipmentStorageController {
   @RequirePermissions('shipment-storage:read')
   @ApiContractResponse({ status: HttpStatus.OK, type: ShipmentStorageClaimRequestDto })
   @ApiApplicationContract({
+    summary: '认领货件寄仓申请详情',
+    description: '认领货件寄仓申请详情，按权限与数据范围校验后更新归属。',
     operationId: 'shipment_storage_claim_request_detail',
     session: 'required',
     authorization: true,
@@ -221,6 +235,8 @@ export class ShipmentStorageController {
   @RequirePermissions('shipment-storage:claim-request')
   @ApiContractResponse({ status: HttpStatus.CREATED, type: ShipmentStorageClaimRequestDto })
   @ApiApplicationContract({
+    summary: '创建货件寄仓认领申请',
+    description: '创建货件寄仓认领申请；请求字段按 DTO 校验，成功后返回创建结果。',
     operationId: 'shipment_storage_claim_request_create',
     session: 'required',
     authorization: true,
@@ -266,6 +282,8 @@ export class ShipmentStorageController {
   @RequirePermissions('shipment-storage:claim-request')
   @ApiContractResponse({ status: HttpStatus.OK, type: ShipmentStorageClaimRequestDto })
   @ApiApplicationContract({
+    summary: '撤回货件寄仓认领申请',
+    description: '撤回货件寄仓认领申请，仅允许在业务规则允许的阶段执行。',
     operationId: 'shipment_storage_claim_request_withdraw',
     session: 'required',
     authorization: true,
@@ -298,6 +316,8 @@ export class ShipmentStorageController {
   @RequirePermissions('shipment-storage:claim')
   @ApiContractResponse({ status: HttpStatus.OK, type: ShipmentStorageDetailDto })
   @ApiApplicationContract({
+    summary: '审批货件寄仓认领申请',
+    description: '审批货件寄仓认领申请，按当前状态与权限要求推进业务流转。',
     operationId: 'shipment_storage_claim_request_approve',
     session: 'required',
     authorization: true,
@@ -342,6 +362,8 @@ export class ShipmentStorageController {
   @RequirePermissions('shipment-storage:claim')
   @ApiContractResponse({ status: HttpStatus.OK, type: ShipmentStorageClaimRequestDto })
   @ApiApplicationContract({
+    summary: '驳回货件寄仓认领申请',
+    description: '驳回货件寄仓认领申请，要求填写原因并推进至对应驳回状态。',
     operationId: 'shipment_storage_claim_request_reject',
     session: 'required',
     authorization: true,
@@ -376,6 +398,8 @@ export class ShipmentStorageController {
   @RequirePermissions('shipment-storage:claim')
   @ApiContractResponse({ status: HttpStatus.OK, type: ShipmentStorageDetailDto })
   @ApiApplicationContract({
+    summary: '认领货件寄仓',
+    description: '认领货件寄仓，按权限与数据范围校验后更新归属。',
     operationId: 'shipment_storage_claim',
     session: 'required',
     authorization: true,
@@ -421,6 +445,8 @@ export class ShipmentStorageController {
   @RequirePermissions('shipment-storage:relocate')
   @ApiContractResponse({ status: HttpStatus.OK, type: ShipmentStorageDetailDto })
   @ApiApplicationContract({
+    summary: '调整货件寄仓归属',
+    description: '调整货件寄仓归属，校验来源与目标范围。',
     operationId: 'shipment_storage_relocate',
     session: 'required',
     authorization: true,

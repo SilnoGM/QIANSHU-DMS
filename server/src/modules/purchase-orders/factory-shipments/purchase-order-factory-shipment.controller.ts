@@ -59,6 +59,8 @@ export class PurchaseOrderFactoryShipmentController {
   @RequirePermissions('purchase-orders:update')
   @ApiContractResponse({ status: HttpStatus.OK, type: FactoryShipmentResultDto })
   @ApiApplicationContract({
+    summary: '发起采购订单工厂货件',
+    description: '按采购单创建工厂发货与货件记录。',
     operationId: 'purchase_orders_factory_shipment',
     session: 'required',
     authorization: true,
@@ -107,6 +109,8 @@ export class SalesOrderFactoryShipmentController {
     type: SalesOrderFactoryShipmentContextDto,
   })
   @ApiApplicationContract({
+    summary: '查询销售订单工厂货件上下文',
+    description: '返回销售订单工厂货件操作所需的上下文与可选项。',
     operationId: 'sales_orders_factory_shipment_context',
     session: 'required',
     authorization: true,
@@ -131,6 +135,8 @@ export class SalesOrderFactoryShipmentController {
   @RequirePermissions('sales-orders:update', 'purchase-orders:update')
   @ApiContractResponse({ status: HttpStatus.OK, type: FactoryShipmentResultDto })
   @ApiApplicationContract({
+    summary: '发起销售订单工厂货件',
+    description: '按销售单创建工厂发货与货件记录。',
     operationId: 'sales_orders_factory_shipment',
     session: 'required',
     authorization: true,

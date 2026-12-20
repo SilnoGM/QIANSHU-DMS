@@ -21,26 +21,26 @@ export class PurchasePayableController {
   @Get()
   @RequirePermissions('purchase-orders:payment')
   @ApiContractResponse({ status: 200, type: PurchasePayableOrderPageDto })
-  @ApiApplicationContract({ operationId: 'purchase_payables_list', session: 'required', authorization: true, badRequest: true, validation: true, privateNoStore: true,
+  @ApiApplicationContract({ summary: '查询采购应付列表', description: '分页查询采购应付，支持接口声明的筛选、分页与排序条件。', operationId: 'purchase_payables_list', session: 'required', authorization: true, badRequest: true, validation: true, privateNoStore: true,
     errors: [{ status: 403, codes: ['FORBIDDEN', 'PASSWORD_CHANGE_REQUIRED'] }, { status: 422, codes: ['VALIDATION_FAILED', 'PURCHASE_PAYABLE_NOT_AVAILABLE'] }] })
   list(@Query() query: PurchasePayableListQueryDto, @CurrentUserId() actorUserId: string = resolveDataScopeActor()) { return this.queries.list(query, actorUserId) }
   @Get('batch/suppliers')
   @RequirePermissions('purchase-orders:payment')
   @ApiContractResponse({ status: 200, type: PurchasePayableBatchSuppliersDto })
-  @ApiApplicationContract({ operationId: 'purchase_payables_batch_suppliers', session: 'required', authorization: true, badRequest: true, privateNoStore: true,
+  @ApiApplicationContract({ summary: '查询采购应付批次供应商', description: '返回选中采购应付记录对应的供应商汇总。', operationId: 'purchase_payables_batch_suppliers', session: 'required', authorization: true, badRequest: true, privateNoStore: true,
     errors: [{ status: 403, codes: ['FORBIDDEN', 'PASSWORD_CHANGE_REQUIRED'] }] })
   batchSuppliers(@CurrentUserId() actorUserId: string = resolveDataScopeActor()) { return this.queries.batchSuppliers(actorUserId) }
   @Get('batch/orders')
   @RequirePermissions('purchase-orders:payment')
   @ApiContractResponse({ status: 200, type: PurchasePayableBatchOrdersDto })
-  @ApiApplicationContract({ operationId: 'purchase_payables_batch_orders', session: 'required', authorization: true, badRequest: true, validation: true, privateNoStore: true,
+  @ApiApplicationContract({ summary: '查询采购应付批次订单', description: '返回选中采购应付记录对应的订单汇总。', operationId: 'purchase_payables_batch_orders', session: 'required', authorization: true, badRequest: true, validation: true, privateNoStore: true,
     errors: [{ status: 403, codes: ['FORBIDDEN', 'PASSWORD_CHANGE_REQUIRED'] }, { status: 422, codes: ['VALIDATION_FAILED', 'PURCHASE_PAYABLE_NOT_AVAILABLE'] }] })
   batchOrders(@Query() query: PurchasePayableBatchOrdersQueryDto, @CurrentUserId() actorUserId: string = resolveDataScopeActor()) { return this.queries.batchOrders(query.supplierValue, actorUserId) }
   @Post('batch/pay') @HttpCode(200)
   @RequirePermissions('purchase-orders:payment')
-  @ApiHeader({ name: 'Idempotency-Key', required: true, schema: { type: 'string', format: 'uuid' } })
+  @ApiHeader({ name: 'Idempotency-Key', required: true, schema: { type: 'string', format: 'uuid', example: '00000000-0000-4000-8000-000000000001' }, description: '幂等请求标识（UUID）；相同重试复用同一值。', example: '00000000-0000-4000-8000-000000000001' })
   @ApiContractResponse({ status: 200, type: PurchasePayableBatchResultDto })
-  @ApiApplicationContract({ operationId: 'purchase_payables_batch_pay', session: 'required', authorization: true, csrf: true, badRequest: true, validation: true, privateNoStore: true,
+  @ApiApplicationContract({ summary: '批量支付采购应付', description: '批量登记采购应付付款并返回处理结果。', operationId: 'purchase_payables_batch_pay', session: 'required', authorization: true, csrf: true, badRequest: true, validation: true, privateNoStore: true,
     errors: [{ status: 403, codes: ['FORBIDDEN', 'PASSWORD_CHANGE_REQUIRED', 'CSRF_REJECTED'] },
       { status: 404, codes: ['PURCHASE_PAYABLE_NOT_FOUND', 'PURCHASE_ORDER_NOT_FOUND'] },
       { status: 409, codes: ['PURCHASE_PAYABLE_STATE_CHANGED', 'PURCHASE_PAYABLE_IDEMPOTENCY_CONFLICT', 'PAYMENT_RECIPIENT_STATE_CHANGED'] },
@@ -51,7 +51,7 @@ export class PurchasePayableController {
   @Get('orders/:id')
   @RequirePermissions('purchase-orders:payment')
   @ApiContractResponse({ status: 200, type: PurchasePayableOrderDto })
-  @ApiApplicationContract({ operationId: 'purchase_payables_order_detail', session: 'required', authorization: true, badRequest: true, validation: true, privateNoStore: true,
+  @ApiApplicationContract({ summary: '查询采购应付订单详情', description: '按请求标识查询采购应付订单详情。', operationId: 'purchase_payables_order_detail', session: 'required', authorization: true, badRequest: true, validation: true, privateNoStore: true,
     errors: [{ status: 403, codes: ['FORBIDDEN', 'PASSWORD_CHANGE_REQUIRED'] },
       { status: 404, codes: ['PURCHASE_PAYABLE_NOT_FOUND'] },
       { status: 422, codes: ['VALIDATION_FAILED', 'PURCHASE_PAYABLE_NOT_AVAILABLE'] }] })
@@ -59,16 +59,16 @@ export class PurchasePayableController {
   @Get(':id')
   @RequirePermissions('purchase-orders:payment')
   @ApiContractResponse({ status: 200, type: PurchasePayableOrderDto })
-  @ApiApplicationContract({ operationId: 'purchase_payables_detail', session: 'required', authorization: true, badRequest: true, validation: true, privateNoStore: true,
+  @ApiApplicationContract({ summary: '查询采购应付详情', description: '按请求标识查询采购应付详情。', operationId: 'purchase_payables_detail', session: 'required', authorization: true, badRequest: true, validation: true, privateNoStore: true,
     errors: [{ status: 403, codes: ['FORBIDDEN', 'PASSWORD_CHANGE_REQUIRED'] },
       { status: 404, codes: ['PURCHASE_PAYABLE_NOT_FOUND'] },
       { status: 422, codes: ['VALIDATION_FAILED', 'PURCHASE_PAYABLE_NOT_AVAILABLE'] }] })
   detail(@Param() params: PurchasePayableIdDto, @CurrentUserId() actorUserId: string = resolveDataScopeActor()) { return this.queries.getByPayableId(params.id, actorUserId) }
   @Post(':id/pay') @HttpCode(200)
   @RequirePermissions('purchase-orders:payment')
-  @ApiHeader({ name: 'Idempotency-Key', required: true, schema: { type: 'string', format: 'uuid' } })
+  @ApiHeader({ name: 'Idempotency-Key', required: true, schema: { type: 'string', format: 'uuid', example: '00000000-0000-4000-8000-000000000001' }, description: '幂等请求标识（UUID）；相同重试复用同一值。', example: '00000000-0000-4000-8000-000000000001' })
   @ApiContractResponse({ status: 200, type: PurchasePayableOrderDto })
-  @ApiApplicationContract({ operationId: 'purchase_payables_pay', session: 'required', authorization: true, csrf: true, badRequest: true, validation: true, privateNoStore: true,
+  @ApiApplicationContract({ summary: '支付采购应付', description: '登记单笔采购应付付款并更新应付状态。', operationId: 'purchase_payables_pay', session: 'required', authorization: true, csrf: true, badRequest: true, validation: true, privateNoStore: true,
     errors: [{ status: 403, codes: ['FORBIDDEN', 'PASSWORD_CHANGE_REQUIRED', 'CSRF_REJECTED'] },
       { status: 404, codes: ['PURCHASE_PAYABLE_NOT_FOUND', 'PURCHASE_ORDER_NOT_FOUND'] },
       { status: 409, codes: ['PURCHASE_PAYABLE_STATE_CHANGED', 'PURCHASE_PAYABLE_IDEMPOTENCY_CONFLICT', 'PAYMENT_RECIPIENT_STATE_CHANGED'] },
@@ -82,7 +82,7 @@ export class PurchasePayableController {
   @RequirePermissions('purchase-orders:payment')
   @ApiConsumes('multipart/form-data') @ApiBody({ type: PurchasePayableVoucherUploadRequestDto })
   @ApiContractResponse({ status: 201, type: PurchasePayableVoucherUploadDto })
-  @ApiApplicationContract({ operationId: 'purchase_payables_upload_voucher', session: 'required', authorization: true, csrf: true, badRequest: true, validation: true, privateNoStore: true,
+  @ApiApplicationContract({ summary: '上传采购应付凭证', description: '上传采购应付凭证文件；服务端校验文件类型与大小后返回媒体资产信息。', operationId: 'purchase_payables_upload_voucher', session: 'required', authorization: true, csrf: true, badRequest: true, validation: true, privateNoStore: true,
     errors: [{ status: 403, codes: ['FORBIDDEN', 'PASSWORD_CHANGE_REQUIRED', 'CSRF_REJECTED'] }, { status: 404, codes: ['PURCHASE_PAYABLE_NOT_FOUND'] },
       { status: 409, codes: ['PURCHASE_PAYABLE_STATE_CHANGED'] },
       { status: 422, codes: ['VALIDATION_FAILED', 'PURCHASE_ORDER_DOCUMENT_UNAVAILABLE', 'PURCHASE_ORDER_DOCUMENT_CONTENT_INVALID', 'PURCHASE_ORDER_DOCUMENT_CONTENT_TOO_LARGE', 'PURCHASE_ORDER_DOCUMENT_CONTENT_UNSUPPORTED', 'PURCHASE_ORDER_DOCUMENT_MULTIPART_INVALID'] },
@@ -95,8 +95,8 @@ export class PurchasePayableController {
   @ApiContractResponse({ status: 200, content: {
     'image/jpeg': { schema: { type: 'string', format: 'binary' } }, 'image/png': { schema: { type: 'string', format: 'binary' } }, 'image/webp': { schema: { type: 'string', format: 'binary' } },
   } })
-  @ApiContractResponse({ status: 304, description: 'Voucher ETag matched.' })
-  @ApiApplicationContract({ operationId: 'purchase_payables_voucher_content', session: 'required', authorization: true, badRequest: true, validation: true, resourceLocator: true, privateNoStore: true,
+  @ApiContractResponse({ status: 304, description: '凭证 ETag 匹配，内容未修改。' })
+  @ApiApplicationContract({ summary: '读取采购应付凭证内容', description: '读取采购应付凭证的二进制内容，响应使用实际媒体类型而非 JSON 包装。', operationId: 'purchase_payables_voucher_content', session: 'required', authorization: true, badRequest: true, validation: true, resourceLocator: true, privateNoStore: true,
     errors: [{ status: 403, codes: ['FORBIDDEN', 'PASSWORD_CHANGE_REQUIRED'] }, { status: 404, codes: ['PURCHASE_ORDER_DOCUMENT_NOT_FOUND'] },
       { status: 422, codes: ['VALIDATION_FAILED'] }, { status: 503, codes: ['MEDIA_STORAGE_UNAVAILABLE'] }] })
   async voucherContent(@Param() params: PurchasePayableVoucherIdDto, @CurrentUserId() actorUserId: string = resolveDataScopeActor(), @Headers('if-none-match') etag: unknown,

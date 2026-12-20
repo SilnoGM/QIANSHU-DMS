@@ -1,5 +1,7 @@
 import type { AxiosInstance } from 'axios'
 import type {
+  InvoiceAutoReviewSettingDto,
+  InvoiceAutoReviewSettingUpdateRequestDto,
   InvoiceRequestBatchSettleDto,
   InvoiceRequestBatchSettleResultDto,
   InvoiceRequestCancelDto,
@@ -30,6 +32,10 @@ export function createInvoiceRequestsApi(client: AxiosInstance) {
   const read = (signal: AbortSignal) => ({ errorPresentation: 'local' as const, signal })
   const write = (signal: AbortSignal) => ({ ...read(signal), retry: false as const })
   return {
+    autoReviewSetting: (signal: AbortSignal) =>
+      client.get<InvoiceAutoReviewSettingDto>('invoice-requests/auto-review-setting', read(signal)),
+    updateAutoReviewSetting: (data: InvoiceAutoReviewSettingUpdateRequestDto, signal: AbortSignal) =>
+      client.put<InvoiceAutoReviewSettingDto>('invoice-requests/auto-review-setting', data, write(signal)),
     list: (query: InvoiceRequestListQuery, signal: AbortSignal) =>
       client.get<InvoiceRequestPageDto>('invoice-requests', { ...read(signal), params: query }),
     // 状态计数独立于分页刷新，用来喂六态工具栏。

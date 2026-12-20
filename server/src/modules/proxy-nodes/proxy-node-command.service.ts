@@ -948,6 +948,17 @@ export class ProxyNodeCommandService {
             '该节点已绑定用户，请先解绑再删除',
           )
         }
+        // 续费申请通过外键 RESTRICT 保留历史；提前检查可给出业务可读原因而不是外键 500。
+        const renewalCount = await transaction.proxyNodeRenewalRequest.count({
+          where: { proxyNodeId: node.id },
+        })
+        if (renewalCount > 0) {
+          throw new ApiException(
+            409,
+            'PROXY_NODE_RENEWAL_HISTORY_EXISTS',
+            '该节点存在续费申请记录，不能删除',
+          )
+        }
 
         await transaction.proxyNode.delete({ where: { id: node.id } })
 

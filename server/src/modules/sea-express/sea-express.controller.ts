@@ -1,5 +1,5 @@
 import { Body, Controller, Get, HttpCode, HttpStatus, Param, Patch, Post, Query, Req } from '@nestjs/common'
-import { ApiBody, ApiConsumes, ApiTags } from '@nestjs/swagger'
+import { ApiOperation, ApiBody, ApiConsumes, ApiTags } from '@nestjs/swagger'
 
 import { getRequestId } from '../../infrastructure/http/request-id.middleware'
 import { ApiApplicationContract } from '../../openapi/api-contract.decorator'
@@ -80,6 +80,10 @@ export class SeaExpressController {
     private readonly settlementService: SeaExpressSettlementService,
   ) {}
 
+  @ApiOperation({
+    summary: '查询海运快运货件候选',
+    description: '查询海运快运货件可选候选对象。',
+  })
   @Get('shipment-candidates')
   @RequirePermissions(SEA_EXPRESS_PERMISSIONS.RECONCILE)
   @ApiContractResponse({ status: HttpStatus.OK, type: [SeaExpressShipmentCandidateDto] })
@@ -88,6 +92,10 @@ export class SeaExpressController {
     return this.queries.shipmentCandidates(query.keyword)
   }
 
+  @ApiOperation({
+    summary: '查询海运快运行列表',
+    description: '分页查询海运快运行，支持接口声明的筛选、分页与排序条件。',
+  })
   @Get(':vendor/rows')
   @RequirePermissions(SEA_EXPRESS_PERMISSIONS.READ)
   @ApiContractResponse({ status: HttpStatus.OK, type: SeaExpressRowPageDto })
@@ -99,6 +107,10 @@ export class SeaExpressController {
     return this.queries.list(vendorFromPath(params.vendor), query)
   }
 
+  @ApiOperation({
+    summary: '查询海运快运行详情',
+    description: '按请求标识查询海运快运行详情；受登录身份、操作权限与数据范围约束。',
+  })
   @Get(':vendor/rows/:id')
   @RequirePermissions(SEA_EXPRESS_PERMISSIONS.READ)
   @ApiContractResponse({ status: HttpStatus.OK, type: SeaExpressRowDto })
@@ -107,6 +119,10 @@ export class SeaExpressController {
     return this.queries.detail(vendorFromPath(params.vendor), params.id)
   }
 
+  @ApiOperation({
+    summary: '发出海运快运',
+    description: '发出海运快运，记录发出事实并推进后续流转。',
+  })
   @Post('dispatch')
   @RequirePermissions(SEA_EXPRESS_PERMISSIONS.DISPATCH)
   @HttpCode(HttpStatus.OK)
@@ -119,6 +135,10 @@ export class SeaExpressController {
     return this.dispatchService.dispatch(context(request), dto)
   }
 
+  @ApiOperation({
+    summary: '作废海运快运行',
+    description: '作废海运快运行，按业务规则校验并保留操作留痕。',
+  })
   @Post(':vendor/rows/:id/void')
   @RequirePermissions(SEA_EXPRESS_PERMISSIONS.VOID)
   @HttpCode(HttpStatus.OK)
@@ -132,11 +152,15 @@ export class SeaExpressController {
     return this.dispatchService.void(context(request), vendorFromPath(params.vendor), params.id, dto)
   }
 
+  @ApiOperation({
+    summary: '导入海运快运账单',
+    description: '导入海运快运账单数据，按导入规则校验并返回处理结果。',
+  })
   @Post(':vendor/bill-import')
   @RequirePermissions(SEA_EXPRESS_PERMISSIONS.RECONCILE)
   @HttpCode(HttpStatus.OK)
   @ApiConsumes('multipart/form-data')
-  @ApiBody({ schema: { type: 'object', properties: { file: { type: 'string', format: 'binary' } }, required: ['file'] } })
+  @ApiBody({ schema: { type: 'object', properties: { file: { type: 'string', format: 'binary', description: '上传文件内容。' } }, required: ['file'] } })
   @ApiContractResponse({ status: HttpStatus.OK, type: SeaExpressBillImportResultDto })
   @contract('sea_express_import_bill', true, [conflict])
   async importBill(
@@ -147,6 +171,10 @@ export class SeaExpressController {
     return this.billService.importBill(context(request), vendorFromPath(params.vendor), upload.fileName, upload.buffer)
   }
 
+  @ApiOperation({
+    summary: '更新海运快运行',
+    description: '更新海运快运行；并发写操作按接口要求携带版本号，并返回更新后的数据。',
+  })
   @Patch(':vendor/rows/:id')
   @RequirePermissions(SEA_EXPRESS_PERMISSIONS.RECONCILE)
   @ApiContractResponse({ status: HttpStatus.OK, type: SeaExpressRowDto })
@@ -159,6 +187,10 @@ export class SeaExpressController {
     return this.billService.updateRow(context(request), vendorFromPath(params.vendor), params.id, dto)
   }
 
+  @ApiOperation({
+    summary: '关联海快账单行',
+    description: '将海快账单行关联到指定货件，并校验匹配关系与归属。',
+  })
   @Post(':vendor/rows/:id/link')
   @RequirePermissions(SEA_EXPRESS_PERMISSIONS.RECONCILE)
   @HttpCode(HttpStatus.OK)
@@ -178,6 +210,10 @@ export class SeaExpressController {
     )
   }
 
+  @ApiOperation({
+    summary: '结算海运快运行',
+    description: '结算海运快运行，按金额、币种与分摊口径写入结算结果。',
+  })
   @Post(':vendor/rows/:id/settle')
   @RequirePermissions(SEA_EXPRESS_PERMISSIONS.SETTLE)
   @HttpCode(HttpStatus.OK)
@@ -191,6 +227,10 @@ export class SeaExpressController {
     return this.settlementService.settle(context(request), vendorFromPath(params.vendor), params.id, dto)
   }
 
+  @ApiOperation({
+    summary: '冲正海运快运结算',
+    description: '冲正海运快运结算，按原业务单据生成反向资金或账务记录。',
+  })
   @Post(':vendor/rows/:id/settle-reverse')
   @RequirePermissions(SEA_EXPRESS_PERMISSIONS.SETTLE_REVERSE)
   @HttpCode(HttpStatus.OK)

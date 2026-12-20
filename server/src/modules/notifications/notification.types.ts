@@ -54,6 +54,11 @@ export const NOTIFICATION_EVENT_TYPES = [
   'AD_ACCOUNT_BALANCE_LOW',
   'PURCHASE_PAYABLE_PAID',
   'SALES_RECEIPT_CANCELLED',
+  'PROXY_NODE_RENEWAL_PENDING',
+  'PROXY_NODE_RENEWAL_PAYMENT_CODE_REQUIRED',
+  'PROXY_NODE_RENEWAL_COMPLETED',
+  'OPERATING_MISC_EXPENSE_POSTED',
+  'OPERATING_MISC_EXPENSE_VOIDED',
 ] as const
 
 export type NotificationEventType = (typeof NOTIFICATION_EVENT_TYPES)[number]
@@ -135,6 +140,11 @@ export const NOTIFICATION_EVENT_DOMAIN: Readonly<Record<NotificationEventType, N
   AD_ACCOUNT_BALANCE_LOW: 'operations',
   PURCHASE_PAYABLE_PAID: 'purchase',
   SALES_RECEIPT_CANCELLED: 'sales',
+  PROXY_NODE_RENEWAL_PENDING: 'operations',
+  PROXY_NODE_RENEWAL_PAYMENT_CODE_REQUIRED: 'operations',
+  PROXY_NODE_RENEWAL_COMPLETED: 'operations',
+  OPERATING_MISC_EXPENSE_POSTED: 'operations',
+  OPERATING_MISC_EXPENSE_VOIDED: 'operations',
 })
 
 export const NOTIFICATION_EVENT_LABELS: Readonly<Record<NotificationEventType, string>> = Object.freeze({
@@ -185,6 +195,11 @@ export const NOTIFICATION_EVENT_LABELS: Readonly<Record<NotificationEventType, s
   AD_ACCOUNT_BALANCE_LOW: '广告户余额预警',
   PURCHASE_PAYABLE_PAID: '采购已付款',
   SALES_RECEIPT_CANCELLED: '收款取消',
+  PROXY_NODE_RENEWAL_PENDING: '静态节点续费申请',
+  PROXY_NODE_RENEWAL_PAYMENT_CODE_REQUIRED: '静态节点续费补收款码',
+  PROXY_NODE_RENEWAL_COMPLETED: '静态节点续费完成',
+  OPERATING_MISC_EXPENSE_POSTED: '运营杂费入账',
+  OPERATING_MISC_EXPENSE_VOIDED: '运营杂费作废',
 })
 
 /** 已有业务发布点的事件；未登记的事件允许提前配置但不会触发。 */
@@ -236,6 +251,11 @@ export const IMPLEMENTED_NOTIFICATION_EVENT_TYPES: readonly NotificationEventTyp
   'AD_ACCOUNT_BALANCE_LOW',
   'PURCHASE_PAYABLE_PAID',
   'SALES_RECEIPT_CANCELLED',
+  'PROXY_NODE_RENEWAL_PENDING',
+  'PROXY_NODE_RENEWAL_PAYMENT_CODE_REQUIRED',
+  'PROXY_NODE_RENEWAL_COMPLETED',
+  'OPERATING_MISC_EXPENSE_POSTED',
+  'OPERATING_MISC_EXPENSE_VOIDED',
 ])
 
 /**
@@ -292,6 +312,11 @@ export const NOTIFICATION_EVENT_DYNAMIC_TARGET_LABELS: Readonly<Record<Notificat
   AD_ACCOUNT_BALANCE_LOW: '广告户绑定负责人；未绑定时发给拥有广告户管理权限的人',
   PURCHASE_PAYABLE_PAID: '采购单创建人',
   SALES_RECEIPT_CANCELLED: '拥有收款审核权限的人',
+  PROXY_NODE_RENEWAL_PENDING: '拥有静态续费付款权限的人',
+  PROXY_NODE_RENEWAL_PAYMENT_CODE_REQUIRED: '系统管理员角色',
+  PROXY_NODE_RENEWAL_COMPLETED: '续费申请人',
+  OPERATING_MISC_EXPENSE_POSTED: '结算对象用户；公司全担时无个人收件人',
+  OPERATING_MISC_EXPENSE_VOIDED: '原结算对象用户与录入人',
 })
 
 export function notificationEventDynamicTargetLabel(eventType: string): string | null {
@@ -317,7 +342,16 @@ export const NOTIFICATION_EVENT_VARIABLES: Readonly<Partial<Record<NotificationE
     'invoiceNo',
     'invoiceRequestId',
     'buyerName',
+    'buyerTaxId',
+    'invoiceLines',
+    'salesAmount',
+    'taxAmount',
     'totalAmount',
+    'invoiceRemark',
+    'recipientName',
+    'recipientPhone',
+    'recipientAddress',
+    'invoiceReviewUrl',
     'lineCount',
   ],
   SHIPMENT_ARRIVED: [
@@ -392,6 +426,11 @@ export const NOTIFICATION_EVENT_VARIABLES: Readonly<Partial<Record<NotificationE
   AD_ACCOUNT_BALANCE_LOW: ['adAccountName', 'adAccountNo', 'availableBalance', 'balanceThreshold', 'sevenDayAverage', 'expectedDays', 'companyName'],
   PURCHASE_PAYABLE_PAID: ['orderNo', 'orderId', 'vendorName', 'paymentType', 'amount', 'currencyCode', 'paidAt', 'paymentStatus'],
   SALES_RECEIPT_CANCELLED: ['collectionNo', 'submitterName', 'cancelledByName', 'orderNo', 'customerName', 'amount', 'currencyCode', 'paymentType', 'paymentMethod', 'receivedAt', 'remark', 'fromStatus', 'reason'],
+  PROXY_NODE_RENEWAL_PENDING: ['renewalNo', 'applicantName', 'nodeHost', 'nodePort', 'countryName', 'nodeSource', 'status', 'renewalUrl'],
+  PROXY_NODE_RENEWAL_PAYMENT_CODE_REQUIRED: ['renewalNo', 'applicantName', 'nodeHost', 'nodePort', 'countryName', 'nodeSource', 'status', 'renewalUrl'],
+  PROXY_NODE_RENEWAL_COMPLETED: ['renewalNo', 'applicantName', 'nodeHost', 'nodePort', 'countryName', 'nodeSource', 'renewalCostCny', 'paidAt', 'occurredAt', 'status', 'renewalUrl'],
+  OPERATING_MISC_EXPENSE_POSTED: ['expenseNo', 'categoryName', 'settlementModeName', 'amount', 'totalAmountCny', 'expenseRemark', 'occurredAt', 'detailUrl'],
+  OPERATING_MISC_EXPENSE_VOIDED: ['expenseNo', 'categoryName', 'settlementModeName', 'amount', 'totalAmountCny', 'expenseRemark', 'reason', 'occurredAt', 'detailUrl'],
 })
 
 /**
@@ -424,6 +463,10 @@ const ADVERTISING_SOURCES: readonly NotificationEventMediaSource[] = Object.free
 ])
 const MACHINE_VIEWING_PHOTO_SOURCE: readonly NotificationEventMediaSource[] = Object.freeze([
   Object.freeze({ key: 'machineViewing.materialPhoto', label: '看机物料照片' }),
+])
+const PROXY_NODE_RENEWAL_SOURCES: readonly NotificationEventMediaSource[] = Object.freeze([
+  Object.freeze({ key: 'proxyNodeRenewal.qr', label: '收款码' }),
+  Object.freeze({ key: 'proxyNodeRenewal.proof', label: '付款截图' }),
 ])
 
 export const NOTIFICATION_EVENT_MEDIA: Readonly<Partial<Record<NotificationEventType, NotificationEventMediaCapability>>> = Object.freeze({
@@ -535,6 +578,18 @@ export const NOTIFICATION_EVENT_MEDIA: Readonly<Partial<Record<NotificationEvent
     maxCount: MAX_NOTIFICATION_MEDIA_ATTACHMENTS,
     kinds: NOTIFICATION_MEDIA_ALLOWED_KINDS,
     sources: MACHINE_VIEWING_PHOTO_SOURCE,
+  }),
+  PROXY_NODE_RENEWAL_PENDING: Object.freeze({
+    maxCount: MAX_NOTIFICATION_MEDIA_ATTACHMENTS,
+    kinds: NOTIFICATION_MEDIA_ALLOWED_KINDS,
+    sources: Object.freeze([
+      Object.freeze({ key: 'proxyNodeRenewal.qr', label: '收款码' }),
+    ]),
+  }),
+  PROXY_NODE_RENEWAL_COMPLETED: Object.freeze({
+    maxCount: MAX_NOTIFICATION_MEDIA_ATTACHMENTS,
+    kinds: NOTIFICATION_MEDIA_ALLOWED_KINDS,
+    sources: PROXY_NODE_RENEWAL_SOURCES,
   }),
 })
 
@@ -664,6 +719,87 @@ export const NOTIFICATION_VARIABLE_DEFINITIONS: Readonly<Record<string, Notifica
     example: '千树设备有限公司',
     sensitive: true,
     maxLength: 128,
+    required: true,
+  },
+  buyerTaxId: {
+    name: 'buyerTaxId',
+    label: '统一编号',
+    description: '开票申请的统一编号（统编）。',
+    example: '52397397',
+    sensitive: true,
+    maxLength: 16,
+    required: true,
+  },
+  invoiceLines: {
+    name: 'invoiceLines',
+    label: '开票明细',
+    description: '按开票明细行拼装的多行文本块，含品名、数量、单价、金额；多行时每块带 [明细行N] 小标题并以空行分隔。',
+    example: '品名：撕碎機\n数量：1\n单价：100000\n金额：100000',
+    sensitive: false,
+    maxLength: 1_500,
+    required: true,
+  },
+  salesAmount: {
+    name: 'salesAmount',
+    label: '销售额合计',
+    description: '开票申请的销售额合计（整数台币）。',
+    example: '100000',
+    sensitive: true,
+    maxLength: 32,
+    required: true,
+  },
+  taxAmount: {
+    name: 'taxAmount',
+    label: '营业税应税',
+    description: '开票申请的营业税应税金额（整数台币）。',
+    example: '5000',
+    sensitive: true,
+    maxLength: 32,
+    required: true,
+  },
+  invoiceRemark: {
+    name: 'invoiceRemark',
+    label: '发票备注',
+    description: '开票申请的发票备注；未填写时为空字符串。',
+    example: '定金',
+    sensitive: true,
+    maxLength: 500,
+    required: false,
+  },
+  recipientName: {
+    name: 'recipientName',
+    label: '寄送姓名',
+    description: '发票寄送收件人姓名。',
+    example: '涂盈君',
+    sensitive: true,
+    maxLength: 128,
+    required: true,
+  },
+  recipientPhone: {
+    name: 'recipientPhone',
+    label: '寄送电话',
+    description: '发票寄送收件人电话，可能包含分机号。',
+    example: '04-27016198 #27',
+    sensitive: true,
+    maxLength: 128,
+    required: true,
+  },
+  recipientAddress: {
+    name: 'recipientAddress',
+    label: '寄送地址',
+    description: '发票寄送收件地址。',
+    example: '407台中市西屯區黎明路三段348號10F',
+    sensitive: true,
+    maxLength: 500,
+    required: true,
+  },
+  invoiceReviewUrl: {
+    name: 'invoiceReviewUrl',
+    label: '审核页链接',
+    description: '财务侧开票审核独立页地址；站内哈希路由，已包含申请单 ID。',
+    example: 'https://dms.example.com/#/qs-finance/invoices/approval/8a4b1c2d-3e4f-4a5b-8c6d-7e8f9012a3b4',
+    sensitive: false,
+    maxLength: 512,
     required: true,
   },
   partNumbers: {
@@ -817,6 +953,69 @@ export const NOTIFICATION_VARIABLE_DEFINITIONS: Readonly<Record<string, Notifica
     example: '张三',
     sensitive: true,
     maxLength: 128,
+    required: true,
+  },
+  renewalUrl: {
+    name: 'renewalUrl',
+    label: '续费申请链接',
+    description: '财务侧静态续费详情页地址；站内哈希路由，已包含申请 ID，可直接补收款码或付款。',
+    example: 'https://dms.example.com/#/qs-finance/realtime-payments/proxy-node-renewals/5f0c2d8e-8d0f-4f0e-9a7a-0f1b2c3d4e5f',
+    sensitive: false,
+    maxLength: 512,
+    required: true,
+  },
+  nodeHost: {
+    name: 'nodeHost',
+    label: '节点地址',
+    description: '静态节点连接地址（不含端口与凭据）。',
+    example: '203.0.113.10',
+    sensitive: false,
+    maxLength: 255,
+    required: true,
+  },
+  nodePort: {
+    name: 'nodePort',
+    label: '节点端口',
+    description: '静态节点连接端口。',
+    example: '45001',
+    sensitive: false,
+    maxLength: 16,
+    required: true,
+  },
+  countryName: {
+    name: 'countryName',
+    label: '节点地区',
+    description: '静态节点展示用地区名。',
+    example: '中国台湾',
+    sensitive: false,
+    maxLength: 64,
+    required: false,
+  },
+  nodeSource: {
+    name: 'nodeSource',
+    label: '节点来源',
+    description: '静态节点来源：IPFoxy 或手动维护。',
+    example: 'IPFoxy',
+    sensitive: false,
+    maxLength: 32,
+    required: true,
+  },
+  renewalNo: {
+    name: 'renewalNo',
+    label: '续费申请号',
+    description: '静态节点续费申请编号。',
+    example: 'SP/20261217-0001',
+    sensitive: false,
+    maxLength: 64,
+    required: true,
+  },
+  renewalCostCny: {
+    name: 'renewalCostCny',
+    label: '续费花费金额',
+    description: '财务回填的实际续费花费金额（人民币）。',
+    example: '120.00',
+    sensitive: true,
+    maxLength: 32,
     required: true,
   },
   submitterName: {
@@ -1106,6 +1305,51 @@ export const NOTIFICATION_VARIABLE_DEFINITIONS: Readonly<Record<string, Notifica
     example: '7,200.00',
     sensitive: true,
     maxLength: 32,
+    required: true,
+  },
+  expenseNo: {
+    name: 'expenseNo',
+    label: '运营杂费单号',
+    description: '运营杂费编号，来自编号规则签发结果。',
+    example: 'MISC/20261217-0001',
+    sensitive: false,
+    maxLength: 64,
+    required: true,
+  },
+  categoryName: {
+    name: 'categoryName',
+    label: '杂费类别',
+    description: '运营杂费的类别显示名称，如广告开户、房租物业。',
+    example: '广告开户',
+    sensitive: false,
+    maxLength: 64,
+    required: true,
+  },
+  settlementModeName: {
+    name: 'settlementModeName',
+    label: '结算方式',
+    description: '运营杂费的结算方式显示名称：用户与公司按比例、公司全担或用户全担。',
+    example: '用户与公司按比例',
+    sensitive: false,
+    maxLength: 32,
+    required: true,
+  },
+  expenseRemark: {
+    name: 'expenseRemark',
+    label: '运营杂费备注',
+    description: '运营杂费备注；未填写时为空字符串。',
+    example: '12 月办公室宽带费用',
+    sensitive: true,
+    maxLength: 500,
+    required: false,
+  },
+  detailUrl: {
+    name: 'detailUrl',
+    label: '详情链接',
+    description: '财务侧运营杂费详情页地址；站内哈希路由，已包含记录 ID。',
+    example: 'https://dms.example.com/#/qs-finance/realtime-payments/operating-misc-expenses/5f0c2d8e-8d0f-4f0e-9a7a-0f1b2c3d4e5f',
+    sensitive: false,
+    maxLength: 512,
     required: true,
   },
   occurredAt: {
@@ -1450,6 +1694,23 @@ const NOTIFICATION_DOMAIN_VARIABLE_OVERRIDES: Readonly<Partial<Record<Notificati
       example: '定金',
     }),
   }),
+  invoice: Object.freeze({
+    invoiceNo: Object.freeze({
+      label: '开票申请编号',
+      description: '开票申请编号，来自编号规则签发结果。',
+      example: 'INV/20261218-0180',
+    }),
+    buyerName: Object.freeze({
+      label: '抬头',
+      description: '开票申请的抬头名称。',
+      example: '實毅營造股份有限公司',
+    }),
+    totalAmount: Object.freeze({
+      label: '总计',
+      description: '开票申请的含税总计（整数台币）。',
+      example: '105000',
+    }),
+  }),
   finance: Object.freeze({
     amount: Object.freeze({
       description: '当前事件对应的业务金额：提现、调账或冲账金额。',
@@ -1462,6 +1723,11 @@ const NOTIFICATION_DOMAIN_VARIABLE_OVERRIDES: Readonly<Partial<Record<Notificati
       example: '客户想现场试机两台',
       sensitive: false,
       maxLength: 100,
+    }),
+    totalAmountCny: Object.freeze({
+      label: '结算金额',
+      description: '运营杂费整笔结算金额（人民币，两位小数）。',
+      example: '1,200.00',
     }),
   }),
 })

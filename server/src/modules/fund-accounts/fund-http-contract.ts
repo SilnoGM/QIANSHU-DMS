@@ -25,11 +25,13 @@ export const FUND_IDEMPOTENCY_HEADER_NAME = 'Idempotency-Key'
 export function ApiFundIdempotencyKey(): MethodDecorator {
   return applyDecorators(ApiHeader({
     name: FUND_IDEMPOTENCY_HEADER_NAME,
+    description: '幂等请求标识（UUID）；相同重试复用同一值。',
     required: true,
     schema: {
       type: 'string',
       minLength: 1,
       maxLength: 200,
+      example: '00000000-0000-4000-8000-000000000001',
     },
   }))
 }

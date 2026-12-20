@@ -17,6 +17,8 @@ export class AuditController {
   @RequirePermissions('audit:read')
   @ApiContractResponse({ status: HttpStatus.OK, type: AuditEventPageDto })
   @ApiApplicationContract({
+    summary: '查询审计事件列表',
+    description: '分页查询审计事件，支持接口声明的筛选、分页与排序条件。',
     operationId: 'audit_events_list',
     session: 'required',
     authorization: true,

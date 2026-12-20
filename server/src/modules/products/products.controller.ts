@@ -93,6 +93,8 @@ export class ProductsController {
   @RequirePermissions('products:read')
   @ApiContractResponse({ status: HttpStatus.OK, type: ProductPageDto })
   @ApiApplicationContract({
+    summary: '查询产品列表',
+    description: '分页查询产品，支持接口声明的筛选、分页与排序条件。',
     operationId: 'products_list',
     session: 'required',
     authorization: true,
@@ -118,12 +120,14 @@ export class ProductsController {
   @RequirePermissions('products:create', 'product-categories:create')
   @HttpCode(HttpStatus.CREATED)
   @ApiHeader({
+    description: '幂等请求标识（UUID）；相同重试复用同一值。',
+    example: '00000000-0000-4000-8000-000000000001',
     name: 'Idempotency-Key',
     required: true,
     schema: {
       type: 'string',
       format: 'uuid',
-      pattern: '^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$',
+      pattern: '^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$', example: '00000000-0000-4000-8000-000000000001'
     },
   })
   @ApiContractResponse({
@@ -131,6 +135,8 @@ export class ProductsController {
     type: ProductListItemDto,
   })
   @ApiApplicationContract({
+    summary: '创建产品',
+    description: '创建产品；请求字段按 DTO 校验，成功后返回创建结果。',
     operationId: 'products_create',
     session: 'required',
     authorization: true,
@@ -190,6 +196,8 @@ export class ProductsController {
     type: ProductBatchReportStatisticsResultDto,
   })
   @ApiApplicationContract({
+    summary: '更新产品批次报表统计',
+    description: '更新产品批次报表统计；并发写操作按接口要求携带版本号，并返回更新后的数据。',
     operationId: 'products_batch_update_report_statistics',
     session: 'required',
     authorization: true,
@@ -223,6 +231,8 @@ export class ProductsController {
     type: ProductTaxonomyOptionsDto,
   })
   @ApiApplicationContract({
+    summary: '查询产品分类体系选项',
+    description: '查询产品分类体系可选项，供表单与筛选器使用。',
     operationId: 'products_taxonomy_options',
     session: 'required',
     authorization: true,
@@ -248,6 +258,8 @@ export class ProductsController {
     type: ProductTaxonomyTreeDto,
   })
   @ApiApplicationContract({
+    summary: '查询产品分类体系树',
+    description: '返回产品分类体系层级树结构。',
     operationId: 'products_taxonomy_tree',
     session: 'required',
     authorization: true,
@@ -268,6 +280,8 @@ export class ProductsController {
   @RequirePermissions('products:read')
   @ApiContractResponse({ status: HttpStatus.OK, type: ProductListItemDto })
   @ApiApplicationContract({
+    summary: '查询产品标识详情',
+    description: '按请求标识查询产品标识详情；受登录身份、操作权限与数据范围约束。',
     operationId: 'products_get_by_id',
     session: 'required',
     authorization: true,
@@ -293,6 +307,8 @@ export class ProductsController {
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiContractResponse({ status: HttpStatus.NO_CONTENT })
   @ApiApplicationContract({
+    summary: '移动产品',
+    description: '移动产品，校验来源与目标归属后更新位置。',
     operationId: 'products_move',
     session: 'required',
     authorization: true,
@@ -382,6 +398,8 @@ export class ProductsController {
   @RequirePermissions('products:update')
   @ApiContractResponse({ status: HttpStatus.OK, type: ProductListItemDto })
   @ApiApplicationContract({
+    summary: '更新产品状态',
+    description: '更新产品状态；并发写操作按接口要求携带版本号，并返回更新后的数据。',
     operationId: 'products_update_status',
     session: 'required',
     authorization: true,
@@ -427,6 +445,8 @@ export class ProductsController {
   @RequirePermissions('products:update')
   @ApiContractResponse({ status: HttpStatus.OK, type: ProductListItemDto })
   @ApiApplicationContract({
+    summary: '更新产品默认别名',
+    description: '更新产品默认别名；并发写操作按接口要求携带版本号，并返回更新后的数据。',
     operationId: 'products_update_default_alias',
     session: 'required',
     authorization: true,
@@ -461,6 +481,8 @@ export class ProductsController {
   @RequirePermissions('products:update', 'product-categories:create')
   @ApiContractResponse({ status: HttpStatus.OK, type: ProductListItemDto })
   @ApiApplicationContract({
+    summary: '更新产品',
+    description: '更新产品；并发写操作按接口要求携带版本号，并返回更新后的数据。',
     operationId: 'products_update',
     session: 'required',
     authorization: true,
@@ -513,6 +535,8 @@ export class ProductsController {
     type: ProductMediaUploadResponseDto,
   })
   @ApiApplicationContract({
+    summary: '上传产品媒体',
+    description: '上传产品媒体文件；服务端校验文件类型与大小后返回媒体资产信息。',
     operationId: 'products_upload_media',
     session: 'required',
     authorization: true,
@@ -559,6 +583,8 @@ export class ProductsController {
   @ApiBody({ type: ProductMediaLayoutRequestDto })
   @ApiContractResponse({ status: HttpStatus.OK, type: ProductListItemDto })
   @ApiApplicationContract({
+    summary: '更新产品媒体布局',
+    description: '更新产品媒体布局；并发写操作按接口要求携带版本号，并返回更新后的数据。',
     operationId: 'products_update_media_layout',
     session: 'required',
     authorization: true,
@@ -598,6 +624,8 @@ export class ProductsController {
   @ApiBody({ type: ProductMediaDetachRequestDto })
   @ApiContractResponse({ status: HttpStatus.OK, type: ProductListItemDto })
   @ApiApplicationContract({
+    summary: '解除产品媒体',
+    description: '解除产品媒体关联，按业务约束清理引用。',
     operationId: 'products_detach_media',
     session: 'required',
     authorization: true,

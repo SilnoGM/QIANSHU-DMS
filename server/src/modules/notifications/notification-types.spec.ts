@@ -90,6 +90,55 @@ describe('machine viewing appointment created notification contract', () => {
   })
 })
 
+describe('invoice request review pending notification contract', () => {
+  it('exposes the complete invoice, recipient and review link variables', () => {
+    expect(NOTIFICATION_EVENT_VARIABLES.INVOICE_REQUEST_REVIEW_PENDING).toEqual([
+      'invoiceNo',
+      'invoiceRequestId',
+      'buyerName',
+      'buyerTaxId',
+      'invoiceLines',
+      'salesAmount',
+      'taxAmount',
+      'totalAmount',
+      'invoiceRemark',
+      'recipientName',
+      'recipientPhone',
+      'recipientAddress',
+      'invoiceReviewUrl',
+      'lineCount',
+    ])
+    const definitions = notificationEventVariableDefinitions('INVOICE_REQUEST_REVIEW_PENDING')
+    expect(definitions?.find(item => item.name === 'buyerTaxId')).toMatchObject({
+      label: '统一编号',
+      required: true,
+      sensitive: true,
+      maxLength: 16,
+    })
+    expect(definitions?.find(item => item.name === 'invoiceLines')).toMatchObject({
+      label: '开票明细',
+      required: true,
+      maxLength: 1_500,
+    })
+    expect(definitions?.find(item => item.name === 'invoiceRemark')).toMatchObject({
+      label: '发票备注',
+      required: false,
+      sensitive: true,
+      maxLength: 500,
+    })
+    expect(definitions?.find(item => item.name === 'invoiceReviewUrl')).toMatchObject({
+      label: '审核页链接',
+      required: true,
+      sensitive: false,
+      maxLength: 512,
+    })
+    expect(definitions?.find(item => item.name === 'buyerName')).toMatchObject({
+      label: '抬头',
+      example: '實毅營造股份有限公司',
+    })
+  })
+})
+
 describe('purchase payable paid notification contract', () => {
   it('declares the order creator target, variables and voucher attachment source', () => {
     expect(IMPLEMENTED_NOTIFICATION_EVENT_TYPES as readonly string[]).toContain('PURCHASE_PAYABLE_PAID')

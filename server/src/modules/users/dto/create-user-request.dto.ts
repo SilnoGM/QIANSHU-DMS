@@ -32,17 +32,19 @@ export class CreateUserFundAccountRequestDto {
 }
 
 export class CreateUserRequestDto {
-  @ApiProperty({ type: 'string', minLength: 1, maxLength: 128 })
+  @ApiProperty({ type: 'string', minLength: 1, maxLength: 128 , description: '登录用户名。', example: 'example_user' })
   @IsString()
   @IsUnicodeCodePointLength(1, 128)
   username!: string
 
-  @ApiProperty({ type: 'string', minLength: 1, maxLength: 128 })
+  @ApiProperty({ type: 'string', minLength: 1, maxLength: 128 , description: '展示名称。', example: '示例名称' })
   @IsString()
   @IsUnicodeCodePointLength(1, 128)
   displayName!: string
 
   @ApiProperty({
+    description: '密码。',
+    example: 'ExamplePass123!',
     type: 'string',
     format: 'password',
     minLength: 8,
@@ -53,7 +55,7 @@ export class CreateUserRequestDto {
   @IsUnicodeCodePointLength(8, 20)
   password!: string
 
-  @ApiProperty({ type: 'boolean' })
+  @ApiProperty({ type: 'boolean', description: '必须变更密码。', example: true })
   @IsBoolean()
   mustChangePassword!: boolean
 

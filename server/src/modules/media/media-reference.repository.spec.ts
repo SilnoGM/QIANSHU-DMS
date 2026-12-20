@@ -7,8 +7,8 @@ import {
 const ASSET_ID = '00000000-0000-4000-8000-000000000321'
 
 describe('MediaAssetReferenceRepository', () => {
-  it.each(['paymentRecipientAccount', 'purchaseOrderPayment', 'containerBatch', 'slhBill', 'fundWithdrawalRequest', 'userProfile', 'technicianContact', 'machineViewingPhoto', 'communityPostImage', 'advertisingRechargeRequest', 'notificationMedia', 'notificationEventChannelMessageMedia', 'notificationRenderedMessageMedia'])('retains a managed media asset through %s even after the referencing workflow changes', async target => {
-    const reader = Object.fromEntries(['productMedia', 'salesOrderDocument', 'purchaseOrderDocument', 'salesReceiptRequest', 'purchaseOrderImageDraft', 'packagingCostRequest', 'paymentRecipientAccount', 'purchaseOrderPayment', 'containerBatch', 'slhBill', 'invoiceRequest', 'fundWithdrawalRequest', 'userProfile', 'technicianContact', 'machineViewingPhoto', 'communityPostImage', 'advertisingRechargeRequest', 'notificationMedia', 'notificationEventChannelMessageMedia', 'notificationRenderedMessageMedia']
+  it.each(['paymentRecipientAccount', 'purchaseOrderPayment', 'containerBatch', 'slhBill', 'fundWithdrawalRequest', 'userProfile', 'technicianContact', 'machineViewingPhoto', 'communityPostImage', 'advertisingRechargeRequest', 'proxyNodeRenewalRequest', 'operatingMiscExpense', 'notificationMedia', 'notificationEventChannelMessageMedia', 'notificationRenderedMessageMedia'])('retains a managed media asset through %s even after the referencing workflow changes', async target => {
+    const reader = Object.fromEntries(['productMedia', 'salesOrderDocument', 'purchaseOrderDocument', 'salesReceiptRequest', 'purchaseOrderImageDraft', 'packagingCostRequest', 'paymentRecipientAccount', 'purchaseOrderPayment', 'containerBatch', 'slhBill', 'invoiceRequest', 'fundWithdrawalRequest', 'userProfile', 'technicianContact', 'machineViewingPhoto', 'communityPostImage', 'advertisingRechargeRequest', 'proxyNodeRenewalRequest', 'operatingMiscExpense', 'notificationMedia', 'notificationEventChannelMessageMedia', 'notificationRenderedMessageMedia']
       .map(name => [name, { findFirst: jest.fn().mockResolvedValue(name === target ? { id: 'reference' } : null) }])) as unknown as Prisma.TransactionClient
     await expect(new MediaAssetReferenceRepository().hasActiveReferences(reader, ASSET_ID)).resolves.toBe(true)
   })
@@ -109,6 +109,8 @@ describe('MediaAssetReferenceRepository', () => {
       'machine_viewing_photos',
       'community_post_images',
       'advertising_recharge_requests',
+      'proxy_node_renewal_requests',
+      'operating_misc_expenses',
       'notification_media',
       'notification_event_channel_message_media',
       'notification_rendered_message_media',
@@ -165,6 +167,8 @@ describe('MediaAssetReferenceRepository', () => {
       machineViewingPhoto: { findFirst: jest.fn().mockResolvedValue(null) },
       communityPostImage: { findFirst: jest.fn().mockResolvedValue(null) },
       advertisingRechargeRequest: { findFirst: jest.fn().mockResolvedValue(null) },
+      proxyNodeRenewalRequest: { findFirst: jest.fn().mockResolvedValue(null) },
+      operatingMiscExpense: { findFirst: jest.fn().mockResolvedValue(null) },
       notificationMedia: { findFirst: jest.fn().mockResolvedValue(null) },
       notificationEventChannelMessageMedia: { findFirst: jest.fn().mockResolvedValue(null) },
       notificationRenderedMessageMedia: { findFirst: jest.fn().mockResolvedValue(null) },
@@ -200,6 +204,36 @@ describe('MediaAssetReferenceRepository', () => {
       machineViewingPhoto: { findFirst: machineViewingPhoto },
     } as unknown as Prisma.TransactionClient
     return expect(new MediaAssetReferenceRepository().hasActiveReferences(reader, ASSET_ID)).resolves.toBe(true)
+  })
+
+  it('protects operating misc expense payment proof evidence', async () => {
+    const operatingMiscExpense = jest.fn().mockResolvedValue({ id: 'operating-misc-expense' })
+    const reader = {
+      productMedia: { findFirst: jest.fn().mockResolvedValue(null) },
+      salesOrderDocument: { findFirst: jest.fn().mockResolvedValue(null) },
+      purchaseOrderDocument: { findFirst: jest.fn().mockResolvedValue(null) },
+      salesReceiptRequest: { findFirst: jest.fn().mockResolvedValue(null) },
+      purchaseOrderImageDraft: { findFirst: jest.fn().mockResolvedValue(null) },
+      packagingCostRequest: { findFirst: jest.fn().mockResolvedValue(null) },
+      paymentRecipientAccount: { findFirst: jest.fn().mockResolvedValue(null) },
+      purchaseOrderPayment: { findFirst: jest.fn().mockResolvedValue(null) },
+      containerBatch: { findFirst: jest.fn().mockResolvedValue(null) },
+      slhBill: { findFirst: jest.fn().mockResolvedValue(null) },
+      invoiceRequest: { findFirst: jest.fn().mockResolvedValue(null) },
+      fundWithdrawalRequest: { findFirst: jest.fn().mockResolvedValue(null) },
+      userProfile: { findFirst: jest.fn().mockResolvedValue(null) },
+      technicianContact: { findFirst: jest.fn().mockResolvedValue(null) },
+      machineViewingPhoto: { findFirst: jest.fn().mockResolvedValue(null) },
+      communityPostImage: { findFirst: jest.fn().mockResolvedValue(null) },
+      advertisingRechargeRequest: { findFirst: jest.fn().mockResolvedValue(null) },
+      notificationMedia: { findFirst: jest.fn().mockResolvedValue(null) },
+      notificationEventChannelMessageMedia: { findFirst: jest.fn().mockResolvedValue(null) },
+      notificationRenderedMessageMedia: { findFirst: jest.fn().mockResolvedValue(null) },
+      proxyNodeRenewalRequest: { findFirst: jest.fn().mockResolvedValue(null) },
+      operatingMiscExpense: { findFirst: operatingMiscExpense },
+    } as unknown as Prisma.TransactionClient
+    await expect(new MediaAssetReferenceRepository().hasActiveReferences(reader, ASSET_ID)).resolves.toBe(true)
+    expect(operatingMiscExpense).toHaveBeenCalledWith({ where: { paymentProofMediaAssetId: ASSET_ID }, select: { id: true } })
   })
 
   it.each(['paymentQrMediaAssetId', 'paymentProofMediaAssetId'])('protects advertising recharge evidence referenced as %s', field => {

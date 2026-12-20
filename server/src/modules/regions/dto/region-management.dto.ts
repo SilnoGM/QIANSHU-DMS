@@ -80,20 +80,20 @@ function IsCompatibleRegionAvailability(): PropertyDecorator {
 }
 
 export class RegionIdParamDto {
-  @ApiProperty({ type: 'string', format: 'uuid' })
+  @ApiProperty({ type: 'string', format: 'uuid', description: '地区标识。', example: '00000000-0000-4000-8000-000000000001' })
   @IsUUID(undefined, { message: '必须是有效的 UUID' })
   regionId!: string
 }
 
 export class RegionListQueryDto {
-  @ApiPropertyOptional({ type: 'string', format: 'uuid' })
+  @ApiPropertyOptional({ type: 'string', format: 'uuid', description: '上级标识。', example: '00000000-0000-4000-8000-000000000001' })
   @ValidateIf((_object: RegionListQueryDto, value: unknown) =>
     value !== undefined,
   )
   @IsUUID(undefined, { message: '必须是有效的 UUID' })
   parentId?: string
 
-  @ApiPropertyOptional({ type: 'string', minLength: 1, maxLength: 128 })
+  @ApiPropertyOptional({ type: 'string', minLength: 1, maxLength: 128, description: '查询条件。', example: '示例文本' })
   @ValidateIf((_object: RegionListQueryDto, value: unknown) =>
     value !== undefined,
   )
@@ -102,7 +102,7 @@ export class RegionListQueryDto {
   @Matches(/\S/u, { message: '不能为空白文本' })
   query?: string
 
-  @ApiPropertyOptional({ type: 'string', minLength: 2, maxLength: 64 })
+  @ApiPropertyOptional({ type: 'string', minLength: 2, maxLength: 64, description: '业务编码。', example: 'EXAMPLE' })
   @ValidateIf((_object: RegionListQueryDto, value: unknown) =>
     value !== undefined,
   )
@@ -114,6 +114,8 @@ export class RegionListQueryDto {
   code?: string
 
   @ApiPropertyOptional({
+    description: '本人状态。可选值：ENABLED=是否启用；DISABLED=已停用。',
+    example: 'ENABLED',
     type: 'string',
     enum: RegionOwnStatus,
   })
@@ -124,6 +126,8 @@ export class RegionListQueryDto {
   ownStatus?: RegionOwnStatus
 
   @ApiPropertyOptional({
+    description: '可用性。可选值：EFFECTIVE=生效；ANCESTOR_DISABLED=已停用。',
+    example: 'EFFECTIVE',
     type: 'string',
     enum: RegionAvailability,
   })
@@ -135,6 +139,8 @@ export class RegionListQueryDto {
   availability?: RegionAvailability
 
   @ApiPropertyOptional({
+    description: '页码，从 1 开始。',
+    example: 1,
     type: 'integer',
     minimum: 1,
     default: 1,
@@ -145,6 +151,8 @@ export class RegionListQueryDto {
   page = 1
 
   @ApiPropertyOptional({
+    description: '每页返回条数。',
+    example: 20,
     type: 'integer',
     minimum: 1,
     maximum: 100,
@@ -157,6 +165,8 @@ export class RegionListQueryDto {
   pageSize = 20
 
   @ApiPropertyOptional({
+    description: '排序人。可选值：sortOrder=sortOrder；code=编码；name=名称；updatedAt=updatedAt。',
+    example: 'sortOrder',
     type: 'string',
     enum: RegionSortBy,
   })
@@ -167,6 +177,8 @@ export class RegionListQueryDto {
   sortBy?: RegionSortBy
 
   @ApiPropertyOptional({
+    description: '排序值，用于接口约定的展示顺序。可选值：asc=asc；desc=desc。',
+    example: 'asc',
     type: 'string',
     enum: RegionSortOrder,
   })
@@ -178,30 +190,30 @@ export class RegionListQueryDto {
 }
 
 export class RegionNavigationNodeDto {
-  @ApiProperty({ type: 'string', format: 'uuid' })
+  @ApiProperty({ type: 'string', format: 'uuid', description: '记录唯一标识（UUID）。', example: '00000000-0000-4000-8000-000000000001' })
   id!: string
 
-  @ApiProperty({ type: 'string', format: 'uuid', nullable: true })
+  @ApiProperty({ type: 'string', format: 'uuid', nullable: true , description: '上级标识。', example: '00000000-0000-4000-8000-000000000001' })
   parentId!: string | null
 
-  @ApiProperty({ type: 'string' })
+  @ApiProperty({ type: 'string', description: '业务编码。', example: 'EXAMPLE' })
   code!: string
 
-  @ApiProperty({ type: 'string' })
+  @ApiProperty({ type: 'string', description: '名称。', example: '示例名称' })
   name!: string
 
-  @ApiProperty({ type: 'string', nullable: true })
+  @ApiProperty({ type: 'string', nullable: true , description: '英文名称。', example: '示例名称' })
   englishName!: string | null
 
-  @ApiProperty({ type: 'string', enum: RegionLevel })
+  @ApiProperty({ type: 'string', enum: RegionLevel , description: '层级。可选值：COUNTRY_REGION=国家地区；PROVINCE_STATE=省份州省；CITY=城市。', example: 'COUNTRY_REGION' })
   level!: RegionLevelValue
 
-  @ApiProperty({ type: 'boolean' })
+  @ApiProperty({ type: 'boolean', description: '是否启用。', example: true })
   enabled!: boolean
 
-  @ApiProperty({ type: 'boolean' })
+  @ApiProperty({ type: 'boolean', description: '生效是否启用。', example: true })
   effectiveEnabled!: boolean
 
-  @ApiProperty({ type: () => [RegionNavigationNodeDto] })
+  @ApiProperty({ type: () => [RegionNavigationNodeDto], description: '子级。' })
   children!: RegionNavigationNodeDto[]
 }

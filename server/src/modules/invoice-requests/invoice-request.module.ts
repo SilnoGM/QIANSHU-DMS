@@ -5,6 +5,9 @@ import { FundAccountsModule } from '../fund-accounts/fund-accounts.module'
 import { MediaModule } from '../media/media.module'
 import { NumberingModule } from '../numbering/numbering.module'
 import { NotificationModule } from '../notifications/notification.module'
+import { InvoiceAutoReviewController } from './auto-review/invoice-auto-review.controller'
+import { InvoiceAutoReviewScanService } from './auto-review/invoice-auto-review-scan.service'
+import { InvoiceAutoReviewService } from './auto-review/invoice-auto-review.service'
 import { InvoiceRequestController } from './invoice-request.controller'
 import { InvoiceRequestDocumentService } from './invoice-request-document.service'
 import { InvoiceRequestImportService } from './invoice-request-import.service'
@@ -21,7 +24,19 @@ import { InvoiceRequestService } from './invoice-request.service'
  */
 @Module({
   imports: [PrismaModule, AuthModule, MediaModule, NumberingModule, FundAccountsModule, NotificationModule],
-  controllers: [InvoiceRequestController],
-  providers: [InvoiceRequestService, InvoiceRequestQueryService, InvoiceRequestDocumentService, InvoiceRequestImportService],
+  controllers: [
+    // 静态路由必须先于 InvoiceRequestController 的 `GET :id` 注册，
+    // 否则 /invoice-requests/auto-review-setting 会被当成申请单 ID 并返回 422。
+    InvoiceAutoReviewController,
+    InvoiceRequestController,
+  ],
+  providers: [
+    InvoiceAutoReviewService,
+    InvoiceAutoReviewScanService,
+    InvoiceRequestService,
+    InvoiceRequestQueryService,
+    InvoiceRequestDocumentService,
+    InvoiceRequestImportService,
+  ],
 })
 export class InvoiceRequestModule {}

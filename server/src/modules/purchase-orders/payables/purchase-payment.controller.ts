@@ -23,6 +23,8 @@ export class PurchasePaymentController {
   @RequirePermissions('purchase-orders:payment')
   @ApiContractResponse({ status: 200, type: PurchasePaymentRecordPageDto })
   @ApiApplicationContract({
+    summary: '查询采购付款列表',
+    description: '分页查询采购付款，支持接口声明的筛选、分页与排序条件。',
     operationId: 'purchase_payments_list',
     session: 'required',
     authorization: true,

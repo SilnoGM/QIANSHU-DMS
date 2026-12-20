@@ -126,6 +126,7 @@ const slots = defineSlots<{
   'mobile-row'?: (props: { row: TData, index: number, rowNumber: number, columns: QsGenericTableColumn<TData>[], group?: TData, groupIndex?: number, groupKey?: string }) => any
   'group-header'?: (props: { row: TData, rows: TData[], groupKey: string, index: number, rowNumber: number, expanded: boolean }) => any
   'query-leading'?: () => any
+  'query-trailing'?: () => any
   'summary'?: () => any
   [name: `cell-${string}`]: ((props: TableCellSlotProps<TData, any>) => any) | undefined
   [name: `header-${string}`]: ((props: TableHeaderSlotProps<TData, any>) => any) | undefined
@@ -279,6 +280,7 @@ const totalRows = computed(() => props.total ?? props.data.length)
 // 系统页面可能复用已有页头查询与操作区；所有工具都关闭时不保留空白占位。
 const hasToolbar = computed(() =>
   Boolean(slots['query-leading'])
+  || Boolean(slots['query-trailing'])
   || props.searchable
   || props.filterDefinitions.length > 0
   || props.showColumnSettings
@@ -630,13 +632,13 @@ watch([tableColumns, isNarrow], () => {
   <section class="qs-generic-table qs-type-body min-w-0" aria-label="业务通用表格">
     <div v-if="hasToolbar" class="pb-4 flex flex-wrap gap-3 items-center justify-between">
       <div
-        v-if="slots['query-leading'] || searchable"
+        v-if="slots['query-leading'] || slots['query-trailing'] || searchable"
         class="flex flex-1 basis-full flex-wrap gap-3 min-w-0 items-center sm-basis-auto"
       >
         <div
           v-if="slots['query-leading']"
           data-slot="qs-generic-table-query-leading"
-          class="basis-full max-w-full sm-basis-auto"
+          class="basis-full max-w-full sm:basis-auto"
         >
           <slot name="query-leading" />
         </div>
@@ -644,11 +646,19 @@ watch([tableColumns, isNarrow], () => {
         <QsSearchInput
           v-if="searchable"
           v-model="searchDraft"
-          class="flex-1 basis-full sm-basis-auto"
+          :class="slots['query-trailing'] ? 'basis-full sm-basis-auto sm-w-96 sm-flex-none' : 'flex-1 basis-full sm-basis-auto'"
           :input-class="searchInputClass"
           :placeholder="searchPlaceholder"
           @search="handleSearch"
         />
+
+        <div
+          v-if="slots['query-trailing']"
+          data-slot="qs-generic-table-query-trailing"
+          class="basis-full max-w-full sm:basis-auto"
+        >
+          <slot name="query-trailing" />
+        </div>
       </div>
 
       <div class="ms-auto flex flex-wrap gap-2 items-center">

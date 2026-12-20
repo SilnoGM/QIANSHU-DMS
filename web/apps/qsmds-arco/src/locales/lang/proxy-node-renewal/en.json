@@ -1,0 +1,132 @@
+{
+  "proxyNodeRenewal": {
+    "pageTitle": "Static renewals",
+    "pageDescription": "Submit static node renewal requests and review your own records. IPFoxy nodes wait for an admin payment QR before finance can pay and split the posted cost by your share rate.",
+    "financePageTitle": "Static renewals",
+    "financePageDescription": "Review all static node renewal requests, supplement the payment QR, record the actual renewal cost and screenshot. Payment is split into the applicant's and company fund accounts.",
+    "searchPlaceholder": "Search renewal no., node host or region",
+    "financeSearchPlaceholder": "Search renewal no., node host, region or applicant",
+    "loading": "Loading",
+    "source": {
+      "ipfoxy": "IPFoxy",
+      "manual": "Manual"
+    },
+    "status": {
+      "all": "All",
+      "pendingPaymentCode": "Awaiting payment QR",
+      "pending": "Pending payment",
+      "completed": "Completed",
+      "rejected": "Rejected",
+      "withdrawn": "Withdrawn",
+      "voided": "Voided"
+    },
+    "field": {
+      "renewalNo": "Renewal no.",
+      "nodeHost": "Node host",
+      "nodeSource": "Node source",
+      "countryName": "Region",
+      "nodeExpiresAt": "Expiry (at submission)",
+      "nodeProtocol": "Protocol",
+      "nodeType": "Node type",
+      "paymentQr": "Payment QR",
+      "paymentProof": "Payment proof",
+      "renewalCostCny": "Renewal cost (CNY)",
+      "applicant": "Applicant",
+      "applicantAndSubmittedAt": "Applicant / Submitted at",
+      "submittedAt": "Submitted at",
+      "paidAt": "Paid at",
+      "paidBy": "Paid by",
+      "fundBatchNo": "Fund batch no.",
+      "rejectReason": "Reject reason",
+      "voidReason": "Void reason",
+      "status": "Status",
+      "action": "Actions",
+      "selectNode": "Renewal node",
+      "selectNodePlaceholder": "Select a static node bound to you",
+      "required": "Required"
+    },
+    "action": {
+      "create": "New request",
+      "view": "Details",
+      "copyInfo": "Copy info",
+      "close": "Close",
+      "cancel": "Cancel",
+      "withdraw": "Withdraw",
+      "backToList": "Back to list",
+      "refresh": "Refresh",
+      "retry": "Retry",
+      "reject": "Reject",
+      "submitPayment": "Submit payment",
+      "submitPaymentCode": "Submit payment QR",
+      "void": "Void and reverse"
+    },
+    "empty": {
+      "own": "No renewal requests yet",
+      "ownHint": "Click New request or Renew on a static node card",
+      "all": "No matching requests",
+      "allHint": "Adjust the status or search conditions and try again"
+    },
+    "create": {
+      "title": "New static renewal request",
+      "description": "Select the node to renew. IPFoxy nodes wait for an admin payment QR; manual nodes go straight to pending payment.",
+      "nodeHint": "Only your bound, unexpired nodes visible to the vendor are listed",
+      "noEligibleNodes": "No eligible static nodes",
+      "noEligibleNodesHint": "Ask an administrator to bind an unexpired static node",
+      "missing": "Missing: {fields}",
+      "submit": "Submit request",
+      "submitted": "Renewal request submitted",
+      "submittedPaymentCode": "Request submitted, waiting for the admin payment QR",
+      "copied": "Renewal info copied",
+      "copyFailed": "Copy failed, please select the text manually"
+    },
+    "upload": {
+      "action": "Upload image",
+      "uploading": "Uploading",
+      "uploaded": "Uploaded",
+      "replace": "Choose another",
+      "invalidType": "Only jpg, png or webp images are supported"
+    },
+    "detail": {
+      "title": "Static renewal details",
+      "financeTitle": "Static renewal details",
+      "financeDescription": "Verify the request, supplement the payment QR and record the renewal cost and payment screenshot",
+      "payment": "Payment info",
+      "paymentProof": "Payment screenshot",
+      "paymentProofHint": "jpg, png or webp, up to 10 MiB each",
+      "paymentCodeTitle": "Supplement payment QR",
+      "paymentCodeDescription": "IPFoxy nodes require a payment QR first. After submission the request becomes pending payment for finance.",
+      "paymentCode": "Payment QR",
+      "paymentCodeHint": "jpg, png or webp, up to 10 MiB; cannot be changed after submission",
+      "paySectionTitle": "Record payment",
+      "resultTitle": "Request result",
+      "paidHint": "Payment is recorded and posted; node expiry follows the admin's renewal sync or maintenance.",
+      "rejected": "Request rejected",
+      "voided": "Request voided",
+      "withdrawn": "Request withdrawn",
+      "rejectDescription": "Rejecting closes the request with no fund movement. Provide a reason for the operator.",
+      "voidDescription": "Voiding reverses the full payment against personal and company fund accounts and keeps history.",
+      "noValue": "—",
+      "nodeSection": "Node info"
+    },
+    "toast": {
+      "withdrawn": "Renewal request withdrawn",
+      "paid": "Payment recorded and posted",
+      "paymentCodeSubmitted": "Payment QR submitted, request is pending payment",
+      "rejected": "Renewal request rejected",
+      "voided": "Renewal request voided and reversed"
+    },
+    "error": {
+      "load": "Failed to load renewal requests",
+      "loadDetail": "Failed to load renewal details",
+      "loadNodes": "Failed to load renewable nodes",
+      "submit": "Failed to submit renewal request",
+      "withdraw": "Failed to withdraw renewal request",
+      "pay": "Failed to record payment",
+      "paymentCode": "Failed to submit payment QR",
+      "reject": "Failed to reject renewal request",
+      "void": "Failed to void renewal request",
+      "noPermission": "No permission to view static renewals",
+      "noPayPermission": "This account has no permission to supplement QR or record payment"
+    }
+  }
+}

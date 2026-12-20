@@ -1,5 +1,5 @@
 import { Body, Controller, Get, HttpCode, Param, Post, Query, Req } from '@nestjs/common'
-import { ApiTags } from '@nestjs/swagger'
+import { ApiOperation, ApiTags } from '@nestjs/swagger'
 
 import { ApiApplicationContract } from '../../openapi/api-contract.decorator'
 import type { ApiContractErrorOptions } from '../../openapi/contract-metadata'
@@ -51,6 +51,10 @@ const notFound: ApiContractErrorOptions = {
 export class NotificationInboxController {
   constructor(private readonly inbox: NotificationInboxService) {}
 
+  @ApiOperation({
+    summary: '查询站内通知未读数',
+    description: '返回当前用户未读站内通知数量。',
+  })
   @Get('unread-count')
   @ApiContractResponse({ status: 200, type: NotificationInboxUnreadCountDto })
   @contract('notification_inbox_unread_count')
@@ -58,6 +62,10 @@ export class NotificationInboxController {
     return this.inbox.unreadCount(userId(request))
   }
 
+  @ApiOperation({
+    summary: '查询最新站内通知',
+    description: '返回当前用户最新的未读站内通知列表。',
+  })
   @Get('new')
   @ApiContractResponse({ status: 200, type: NotificationInboxNewDto })
   @contract('notification_inbox_new', false, [{ status: 422, codes: ['NOTIFICATION_INBOX_CURSOR_INVALID'] }])
@@ -65,6 +73,10 @@ export class NotificationInboxController {
     return this.inbox.newItems(userId(request), query)
   }
 
+  @ApiOperation({
+    summary: '读取通知收件箱全部',
+    description: '读取通知收件箱全部，按权限与数据范围返回结果。',
+  })
   @Post('read-all')
   @HttpCode(200)
   @ApiContractResponse({ status: 200, type: NotificationInboxReadAllResultDto })
@@ -73,6 +85,10 @@ export class NotificationInboxController {
     return this.inbox.readAll(userId(request), input ?? {})
   }
 
+  @ApiOperation({
+    summary: '查询通知收件箱列表',
+    description: '分页查询通知收件箱，支持接口声明的筛选、分页与排序条件。',
+  })
   @Get()
   @ApiContractResponse({ status: 200, type: NotificationInboxPageDto })
   @contract('notification_inbox_list')
@@ -80,6 +96,10 @@ export class NotificationInboxController {
     return this.inbox.list(userId(request), query)
   }
 
+  @ApiOperation({
+    summary: '查询通知收件箱详情',
+    description: '按请求标识查询通知收件箱详情；受登录身份、操作权限与数据范围约束。',
+  })
   @Get(':id')
   @ApiContractResponse({ status: 200, type: NotificationInboxDetailDto })
   @contract('notification_inbox_get', false, [notFound])
@@ -87,6 +107,10 @@ export class NotificationInboxController {
     return this.inbox.get(userId(request), params.id)
   }
 
+  @ApiOperation({
+    summary: '读取通知收件箱',
+    description: '读取通知收件箱，按权限与数据范围返回结果。',
+  })
   @Post(':id/read')
   @HttpCode(200)
   @ApiContractResponse({ status: 200, type: NotificationInboxDetailDto })
@@ -95,6 +119,10 @@ export class NotificationInboxController {
     return this.inbox.markRead(userId(request), params.id)
   }
 
+  @ApiOperation({
+    summary: '查询未读站内通知',
+    description: '返回当前用户未读站内通知列表。',
+  })
   @Post(':id/unread')
   @HttpCode(200)
   @ApiContractResponse({ status: 200, type: NotificationInboxDetailDto })
@@ -103,6 +131,10 @@ export class NotificationInboxController {
     return this.inbox.markUnread(userId(request), params.id)
   }
 
+  @ApiOperation({
+    summary: '归档通知收件箱',
+    description: '归档通知收件箱，隐藏常规列表中的记录并保留历史数据。',
+  })
   @Post(':id/archive')
   @HttpCode(200)
   @ApiContractResponse({ status: 200, type: NotificationInboxDetailDto })
@@ -111,6 +143,10 @@ export class NotificationInboxController {
     return this.inbox.archive(userId(request), params.id)
   }
 
+  @ApiOperation({
+    summary: '恢复通知收件箱',
+    description: '恢复通知收件箱归档状态，使其重新参与常规业务。',
+  })
   @Post(':id/unarchive')
   @HttpCode(200)
   @ApiContractResponse({ status: 200, type: NotificationInboxDetailDto })

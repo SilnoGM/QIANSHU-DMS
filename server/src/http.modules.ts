@@ -1,6 +1,7 @@
 import { PackagingCostModule } from './modules/packaging-costs/packaging-cost.module'
 import { PaymentRecipientsModule } from './modules/payment-recipients/payment-recipients.module'
 import { AdvertisingRechargeModule } from './modules/advertising-recharges/advertising-recharge.module'
+import { ProxyNodeRenewalModule } from './modules/proxy-node-renewals/proxy-node-renewal.module'
 import { ContainerBatchModule } from './modules/container-batches/container-batch.module'
 import { AuditModule } from './modules/audit/audit.module'
 import { AuthModule } from './modules/auth/auth.module'
@@ -37,8 +38,11 @@ import { TechnicianModule } from './modules/technicians/technician.module'
 import { SalesPerformanceModule } from './modules/sales-performance/sales-performance.module'
 import { SalesReportModule } from './modules/sales-reports/sales-report.module'
 import { PurchaseReportModule } from './modules/purchase-reports/purchase-report.module'
+import { ShipmentReportModule } from './modules/shipment-reports/shipment-report.module'
 import { SystemStatusModule } from './modules/system-status/system-status.module'
 import { UsersModule } from './modules/users/users.module'
+import { OperatingMiscExpenseModule } from './modules/operating-misc-expenses/operating-misc-expense.module'
+import { OrderProfitReportModule } from './modules/order-profit-reports/order-profit-report.module'
 
 // 正式运行应用与 OpenAPI preview 必须消费同一清单，避免路由和快照随两份手工列表漂移。
 export const HTTP_MODULES = [
@@ -81,6 +85,10 @@ export const HTTP_MODULES = [
   SalesPerformanceModule,
   SalesReportModule,
   PurchaseReportModule,
+  ShipmentReportModule,
   SystemStatusModule,
   AdAccountsModule,
+  ProxyNodeRenewalModule,
+  OperatingMiscExpenseModule,
+  OrderProfitReportModule,
 ] as const

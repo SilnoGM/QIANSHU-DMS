@@ -187,6 +187,9 @@ const supplierResidueAllowlist = Object.freeze([
   // 产品规格与已授权的数据结构必须记录当前供应商字典消费边界；精确文件白名单
   // 只允许 supplierValue stable-value 语义，不恢复旧 Supplier 领域入口。
   'server/openapi/openapi.json',
+  // OpenAPI 标签注册表需复述既有操作 tag 名称 `supplier-payment-profiles` 并补充中文说明，
+  // 仅用于接口文档映射，不新增供应商主数据入口。
+  'server/src/openapi/openapi-tags.ts',
   'server/prisma/migrations/20260812090000_product_list_schema/migration.sql',
   'server/prisma/schema.prisma',
   'server/src/infrastructure/database/product-list-schema.spec.ts',
@@ -275,6 +278,22 @@ const supplierResidueAllowlist = Object.freeze([
   'web/apps/qsmds-arco/src/views/operations-report/purchase-report/index.vue',
   'web/apps/qsmds-arco/src/views/operations-report/purchase-report/purchase-report.logic.ts',
   'web/apps/qsmds-arco/test/views/purchase-report.logic.test.ts',
+  'web/apps/qsmds-arco/test/views/purchase-report-page.test.ts',
+  // 订单利润报表的供应商筛选只按产品/销售行既存 supplierValue 过滤并解析字典标签，
+  // 不新增供应商主数据、关系或管理入口。
+  'server/src/modules/order-profit-reports/order-profit-report-query.service.spec.ts',
+  'server/src/modules/order-profit-reports/order-profit-report-query.service.ts',
+  'server/src/modules/order-profit-reports/order-profit-report.dto.ts',
+  'server/src/modules/order-profit-reports/order-profit-report.logic.spec.ts',
+  'server/src/modules/order-profit-reports/order-profit-report.logic.ts',
+  'web/apps/qsmds-arco/src/locales/lang/order-profit-report/en.json',
+  'web/apps/qsmds-arco/src/locales/lang/order-profit-report/zh-cn.json',
+  'web/apps/qsmds-arco/src/locales/lang/order-profit-report/zh-tw.json',
+  'web/apps/qsmds-arco/src/views/operations-report/order-profit-report/components/OrderProfitFilterBar.vue',
+  'web/apps/qsmds-arco/src/views/operations-report/order-profit-report/index.vue',
+  'web/apps/qsmds-arco/src/views/operations-report/order-profit-report/order-profit-report.logic.ts',
+  'web/apps/qsmds-arco/test/views/order-profit-report-page.test.ts',
+  'web/apps/qsmds-arco/test/views/order-profit-report.logic.test.ts',
   'server/src/modules/purchase-orders/purchase-order-source-query.service.spec.ts',
   'server/src/modules/purchase-orders/purchase-order-source-query.service.ts',
   'server/src/modules/purchase-orders/purchase-orders.controller.spec.ts',

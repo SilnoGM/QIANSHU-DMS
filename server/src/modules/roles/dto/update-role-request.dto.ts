@@ -9,7 +9,7 @@ import { IsUnicodeCodePointLength } from '../../auth/dto/unicode-code-point-leng
 import { ROLE_DESCRIPTION_MAX_CODE_POINTS } from './create-role-request.dto'
 
 export class UpdateRoleRequestDto {
-  @ApiPropertyOptional({ type: 'string', minLength: 1, maxLength: 128 })
+  @ApiPropertyOptional({ type: 'string', minLength: 1, maxLength: 128 , description: '名称。', example: '示例名称' })
   @ValidateIf((object: UpdateRoleRequestDto, value: unknown) =>
     value !== undefined || object.description === undefined,
   )
@@ -19,6 +19,8 @@ export class UpdateRoleRequestDto {
   name?: string
 
   @ApiPropertyOptional({
+    description: '业务说明。',
+    example: '示例描述',
     type: 'string',
     minLength: 1,
     maxLength: ROLE_DESCRIPTION_MAX_CODE_POINTS,

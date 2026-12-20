@@ -47,14 +47,14 @@ function optionalInteger(value: unknown): unknown {
 }
 
 class PurchaseOrderPageQueryDto {
-  @ApiProperty({ type: 'integer', minimum: 1, default: 1, required: false })
+  @ApiProperty({ type: 'integer', minimum: 1, default: 1, required: false, description: '页码，从 1 开始。', example: 1 })
   @IsOptional()
   @Transform(({ value }: { value: unknown }) => optionalInteger(value))
   @IsInt()
   @Min(1)
   page?: number
 
-  @ApiProperty({ type: 'integer', minimum: 1, maximum: 100, default: 20, required: false })
+  @ApiProperty({ type: 'integer', minimum: 1, maximum: 100, default: 20, required: false, description: '每页返回条数。', example: 20 })
   @IsOptional()
   @Transform(({ value }: { value: unknown }) => optionalInteger(value))
   @IsInt()
@@ -64,11 +64,12 @@ class PurchaseOrderPageQueryDto {
 }
 
 export class PurchaseOrderListQueryDto extends PurchaseOrderPageQueryDto {
-  @ApiProperty({ enum: ['all', 'pending'] })
+  @ApiProperty({ enum: ['all', 'pending'], description: '视图。可选值：all=全部；pending=待处理。', example: 'all' })
   @IsIn(['all', 'pending'])
   view!: 'all' | 'pending'
 
   @ApiProperty({
+    example: '示例文本',
     type: 'string',
     description: '按采购单号、销售单号、客户名或采购唛头模糊搜索',
     maxLength: 128,
@@ -79,48 +80,48 @@ export class PurchaseOrderListQueryDto extends PurchaseOrderPageQueryDto {
   @IsUnicodeCodePointLength(1, 128)
   keyword?: string
 
-  @ApiProperty({ type: 'string', maxLength: 64, required: false })
+  @ApiProperty({ type: 'string', maxLength: 64, required: false, description: '供应商值。', example: '示例文本' })
   @IsOptional()
   @IsString()
   @IsUnicodeCodePointLength(1, 64)
   supplierValue?: string
 
-  @ApiProperty({ enum: PurchaseOrderType, required: false })
+  @ApiProperty({ enum: PurchaseOrderType, required: false, description: '采购类型。可选值：SALES_LINKED=销售；STOCK=现货。', example: 'SALES_LINKED' })
   @IsOptional()
   @IsEnum(PurchaseOrderType)
   purchaseType?: PurchaseOrderType
 
-  @ApiProperty({ enum: PurchaseOrderStatus, required: false })
+  @ApiProperty({ enum: PurchaseOrderStatus, required: false, description: '订单状态。可选值：DRAFT=草稿；CONFIRMED=已确认；PENDING_RECONCILIATION=待处理对账；COMPLETED=已完成；CANCELLED=已取消；TERMINATED=TERMINATED。', example: 'DRAFT' })
   @IsOptional()
   @IsEnum(PurchaseOrderStatus)
   orderStatus?: PurchaseOrderStatus
 
-  @ApiProperty({ enum: PURCHASE_ORDER_REVIEW_VIEWS, required: false })
+  @ApiProperty({ enum: PURCHASE_ORDER_REVIEW_VIEWS, required: false, description: '审核视图。可选值：PENDING_REVIEW=待处理审核；APPROVED=已通过；REJECTED=已驳回；CANCELLED=已取消。', example: 'PENDING_REVIEW' })
   @IsOptional()
   @IsIn(PURCHASE_ORDER_REVIEW_VIEWS)
   reviewView?: PurchaseOrderReviewView
 
-  @ApiProperty({ enum: PurchaseOrderFulfillmentStatus, required: false })
+  @ApiProperty({ enum: PurchaseOrderFulfillmentStatus, required: false, description: '履约状态。可选值：PENDING=待处理；PREPARING=PREPARING；LAND_TRANSIT=到港在途；WAREHOUSE_ARRIVED=仓库已到达；SEA_TRANSIT=海运在途；SIGNED=已签收。', example: 'PENDING' })
   @IsOptional()
   @IsEnum(PurchaseOrderFulfillmentStatus)
   fulfillmentStatus?: PurchaseOrderFulfillmentStatus
 
-  @ApiProperty({ enum: PurchaseOrderPaymentStatus, required: false })
+  @ApiProperty({ enum: PurchaseOrderPaymentStatus, required: false, description: '付款状态。可选值：UNPAID=UNPAID；PARTIALLY_PAID=已付；PAID=已付。', example: 'UNPAID' })
   @IsOptional()
   @IsEnum(PurchaseOrderPaymentStatus)
   paymentStatus?: PurchaseOrderPaymentStatus
 
-  @ApiProperty({ enum: PURCHASE_ORDER_PENDING_TASKS, required: false })
+  @ApiProperty({ enum: PURCHASE_ORDER_PENDING_TASKS, required: false, description: '待处理。可选值：AWAITING_REVIEW=审核；AWAITING_SHIPMENT=货件；AWAITING_WAREHOUSE=仓库；AWAITING_PAYMENT=付款。', example: 'AWAITING_REVIEW' })
   @IsOptional()
   @IsIn(PURCHASE_ORDER_PENDING_TASKS)
   pendingTask?: PurchaseOrderPendingTask
 
-  @ApiProperty({ type: 'string', format: 'date', required: false })
+  @ApiProperty({ type: 'string', format: 'date', required: false, description: '订单日期从。', example: '2026-12-01' })
   @IsOptional()
   @Matches(DATE_PATTERN)
   orderDateFrom?: string
 
-  @ApiProperty({ type: 'string', format: 'date', required: false })
+  @ApiProperty({ type: 'string', format: 'date', required: false, description: '订单日期至。', example: '2026-12-01' })
   @IsOptional()
   @Matches(DATE_PATTERN)
   orderDateTo?: string
@@ -132,25 +133,25 @@ export class PurchaseOrderStatusCountsQueryDto extends OmitType(
 ) {}
 
 export class PurchaseOrderProductOptionsQueryDto extends PurchaseOrderPageQueryDto {
-  @ApiProperty({ type: 'string', minLength: 1, maxLength: 64 })
+  @ApiProperty({ type: 'string', minLength: 1, maxLength: 64, description: '供应商值。', example: '示例文本' })
   @IsString()
   @IsUnicodeCodePointLength(1, 64)
   supplierValue!: string
 
-  @ApiProperty({ type: 'string', maxLength: 128, required: false })
+  @ApiProperty({ type: 'string', maxLength: 128, required: false, description: '关键词。', example: '示例文本' })
   @IsOptional()
   @IsString()
   @IsUnicodeCodePointLength(1, 128)
   keyword?: string
 
-  @ApiProperty({ type: 'string', maxLength: 64, required: false })
+  @ApiProperty({ type: 'string', maxLength: 64, required: false, description: '分类名称。', example: '示例名称' })
   @IsOptional()
   @IsString()
   @IsUnicodeCodePointLength(1, 64)
   @Matches(/\S/u)
   categoryName?: string
 
-  @ApiProperty({ type: 'string', maxLength: 64, required: false })
+  @ApiProperty({ type: 'string', maxLength: 64, required: false, description: '产品头部名称。', example: '示例名称' })
   @IsOptional()
   @IsString()
   @IsUnicodeCodePointLength(1, 64)
@@ -158,6 +159,7 @@ export class PurchaseOrderProductOptionsQueryDto extends PurchaseOrderPageQueryD
   productHeadName?: string
 
   @ApiProperty({
+    example: true,
     type: 'boolean',
     required: false,
     description: '只看未分类产品；与 categoryName、productHeadName 互斥',
@@ -183,11 +185,11 @@ export type PurchaseOrderSourceProductMode = Exclude<
 >
 
 class PurchaseOrderSourceProductFilterQueryDto {
-  @ApiProperty({ enum: PURCHASE_ORDER_SOURCE_PRODUCT_MODES })
+  @ApiProperty({ enum: PURCHASE_ORDER_SOURCE_PRODUCT_MODES, description: '产品模式。可选值：CATALOG=目录；CUSTOM=自定义。', example: 'CATALOG' })
   @IsIn(PURCHASE_ORDER_SOURCE_PRODUCT_MODES)
   productMode!: PurchaseOrderSourceProductMode
 
-  @ApiProperty({ type: 'string', minLength: 1, maxLength: 64, required: false })
+  @ApiProperty({ type: 'string', minLength: 1, maxLength: 64, required: false, description: '供应商值。', example: '示例文本' })
   @ValidateIf((query: PurchaseOrderSourceProductFilterQueryDto) => (
     query.productMode === 'CATALOG'
   ))
@@ -198,29 +200,29 @@ class PurchaseOrderSourceProductFilterQueryDto {
 
 export class PurchaseOrderSourceSalesOrdersQueryDto
   extends PurchaseOrderSourceProductFilterQueryDto {
-  @ApiProperty({ enum: PURCHASE_ORDER_SOURCE_SALES_ORDER_VIEWS })
+  @ApiProperty({ enum: PURCHASE_ORDER_SOURCE_SALES_ORDER_VIEWS, description: '视图。可选值：all=全部；pending=待处理。', example: 'all' })
   @IsIn(PURCHASE_ORDER_SOURCE_SALES_ORDER_VIEWS)
   view!: PurchaseOrderSourceSalesOrderView
 
-  @ApiProperty({ type: 'string', maxLength: 128, required: false })
+  @ApiProperty({ type: 'string', maxLength: 128, required: false, description: '关键词。', example: '示例文本' })
   @IsOptional()
   @IsString()
   @IsUnicodeCodePointLength(1, 128)
   keyword?: string
 
-  @ApiProperty({ type: 'string', format: 'uuid', required: false })
+  @ApiProperty({ type: 'string', format: 'uuid', required: false, description: '销售订单唯一标识（UUID）。', example: '00000000-0000-4000-8000-000000000001' })
   @IsOptional()
   @Matches(UUID_V4_PATTERN)
   salesOrderId?: string
 
-  @ApiProperty({ type: 'integer', minimum: 1, default: 1, required: false })
+  @ApiProperty({ type: 'integer', minimum: 1, default: 1, required: false, description: '页码，从 1 开始。', example: 1 })
   @IsOptional()
   @Transform(({ value }: { value: unknown }) => optionalInteger(value))
   @IsInt()
   @Min(1)
   page?: number
 
-  @ApiProperty({ type: 'integer', minimum: 1, maximum: 100, default: 20, required: false })
+  @ApiProperty({ type: 'integer', minimum: 1, maximum: 100, default: 20, required: false, description: '每页返回条数。', example: 20 })
   @IsOptional()
   @Transform(({ value }: { value: unknown }) => optionalInteger(value))
   @IsInt()
@@ -233,56 +235,56 @@ export class PurchaseOrderSourceSalesOrderLinesQueryDto
   extends PurchaseOrderSourceProductFilterQueryDto {}
 
 export class PurchaseOrderIdParamDto {
-  @ApiProperty({ type: 'string', format: 'uuid' })
+  @ApiProperty({ type: 'string', format: 'uuid', description: '采购订单唯一标识（UUID）。', example: '00000000-0000-4000-8000-000000000001' })
   @Matches(UUID_V4_PATTERN)
   purchaseOrderId!: string
 }
 
 export class PurchaseOrderSourceSalesOrderIdParamDto {
-  @ApiProperty({ type: 'string', format: 'uuid' })
+  @ApiProperty({ type: 'string', format: 'uuid', description: '销售订单唯一标识（UUID）。', example: '00000000-0000-4000-8000-000000000001' })
   @Matches(UUID_V4_PATTERN)
   salesOrderId!: string
 }
 
 export class PurchaseOrderSourceSalesOrderLineImageParamDto
   extends PurchaseOrderSourceSalesOrderIdParamDto {
-  @ApiProperty({ type: 'string', format: 'uuid' })
+  @ApiProperty({ type: 'string', format: 'uuid', description: '行唯一标识。', example: '00000000-0000-4000-8000-000000000001' })
   @Matches(UUID_V4_PATTERN)
   lineId!: string
 
-  @ApiProperty({ type: 'string', format: 'uuid' })
+  @ApiProperty({ type: 'string', format: 'uuid', description: '产品媒体标识。', example: '00000000-0000-4000-8000-000000000001' })
   @Matches(UUID_V4_PATTERN)
   productMediaId!: string
 }
 
 export class PurchaseOrderLineProductImageParamDto extends PurchaseOrderIdParamDto {
-  @ApiProperty({ type: 'string', format: 'uuid' })
+  @ApiProperty({ type: 'string', format: 'uuid', description: '行唯一标识。', example: '00000000-0000-4000-8000-000000000001' })
   @Matches(UUID_V4_PATTERN)
   lineId!: string
 
-  @ApiProperty({ type: 'string', format: 'uuid' })
+  @ApiProperty({ type: 'string', format: 'uuid', description: '产品媒体标识。', example: '00000000-0000-4000-8000-000000000001' })
   @Matches(UUID_V4_PATTERN)
   productMediaId!: string
 }
 
 export class PurchaseOrderProductImageParamDto {
-  @ApiProperty({ type: 'string', format: 'uuid' })
+  @ApiProperty({ type: 'string', format: 'uuid', description: '产品唯一标识（UUID）。', example: '00000000-0000-4000-8000-000000000001' })
   @Matches(UUID_V4_PATTERN)
   productId!: string
 
-  @ApiProperty({ type: 'string', format: 'uuid' })
+  @ApiProperty({ type: 'string', format: 'uuid', description: '产品媒体标识。', example: '00000000-0000-4000-8000-000000000001' })
   @Matches(UUID_V4_PATTERN)
   productMediaId!: string
 }
 
 export class PurchaseOrderPaymentIdParamDto extends PurchaseOrderIdParamDto {
-  @ApiProperty({ type: 'string', format: 'uuid' })
+  @ApiProperty({ type: 'string', format: 'uuid', description: '付款标识。', example: '00000000-0000-4000-8000-000000000001' })
   @Matches(UUID_V4_PATTERN)
   paymentId!: string
 }
 
 export class PurchaseOrderDocumentIdParamDto extends PurchaseOrderIdParamDto {
-  @ApiProperty({ type: 'string', format: 'uuid' })
+  @ApiProperty({ type: 'string', format: 'uuid', description: '单据标识。', example: '00000000-0000-4000-8000-000000000001' })
   @Matches(UUID_V4_PATTERN)
   documentId!: string
 }

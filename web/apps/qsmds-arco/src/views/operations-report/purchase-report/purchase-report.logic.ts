@@ -60,6 +60,13 @@ export interface PurchaseReportPaymentTrendPoint {
   readonly totalAmount: string
 }
 
+export interface PurchaseSupplierDurationMetric {
+  readonly supplierValue: string
+  readonly supplierName: string
+  readonly averageDays: string
+  readonly sampleCount: number
+}
+
 export interface PurchaseReportQueryState {
   readonly dateFrom: string
   readonly dateTo: string
@@ -90,7 +97,7 @@ export interface RankingOptionItem {
 export interface HorizontalRankingOptionInput {
   readonly items: readonly RankingOptionItem[]
   readonly seriesName: string
-  readonly valueType: 'amount' | 'count'
+  readonly valueType: 'amount' | 'count' | 'days'
 }
 
 export const PAYMENT_SERIES_DEFINITIONS = [
@@ -255,6 +262,17 @@ export function formatPurchaseReportFull(amount: string | null | undefined): str
   })}`
 }
 
+export function formatPurchaseReportDays(value: string | null | undefined): string {
+  if (value === null || value === undefined || value.trim() === '') {
+    return '—'
+  }
+  const numeric = Number(value)
+  if (!Number.isFinite(numeric)) {
+    return '—'
+  }
+  return `${numeric.toFixed(2)} 天`
+}
+
 export function buildPurchaseAmountTrendOption(
   points: readonly PurchaseReportTrendPoint[],
   granularity: PurchaseReportGranularity,
@@ -370,7 +388,9 @@ export function buildHorizontalRankingOption(
 ): QsChartOption {
   const axisLabelFormatter = input.valueType === 'amount'
     ? (value: number) => formatPurchaseReportAmount(String(value))
-    : (value: number) => String(value)
+    : input.valueType === 'days'
+      ? (value: number) => `${Number(value.toFixed(2))} 天`
+      : (value: number) => String(value)
   return {
     tooltip: {
       trigger: 'axis',
@@ -416,6 +436,27 @@ export function buildHorizontalRankingOption(
       itemStyle: { borderRadius: [0, 5, 5, 0] },
     }],
   }
+}
+
+export function buildSupplierDurationOption(
+  metrics: readonly PurchaseSupplierDurationMetric[],
+): QsChartOption {
+  const items = [...metrics]
+    .filter(item => item.sampleCount > 0)
+    .sort((left, right) =>
+      Number(right.averageDays) - Number(left.averageDays)
+      || left.supplierName.localeCompare(right.supplierName)
+      || left.supplierValue.localeCompare(right.supplierValue))
+    .map(item => ({
+      label: item.supplierName,
+      value: Number(item.averageDays),
+      tooltip: `平均：${formatPurchaseReportDays(item.averageDays)}<br/>样本：${item.sampleCount} 单`,
+    }))
+  return buildHorizontalRankingOption({
+    items,
+    seriesName: '平均天数',
+    valueType: 'days',
+  })
 }
 
 export function buildPaymentTrendOption(

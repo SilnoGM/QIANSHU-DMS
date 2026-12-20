@@ -1,5 +1,5 @@
 import { Controller, Get, HttpCode, Param, Post, Query, Req } from '@nestjs/common'
-import { ApiTags } from '@nestjs/swagger'
+import { ApiOperation, ApiTags } from '@nestjs/swagger'
 
 import { getRequestId } from '../../infrastructure/http/request-id.middleware'
 import { ApiApplicationContract } from '../../openapi/api-contract.decorator'
@@ -48,6 +48,10 @@ function context(request: object): NotificationAdminContext {
 export class NotificationAdminController {
   constructor(private readonly notifications: NotificationAdminService) {}
 
+  @ApiOperation({
+    summary: '查询通知概览详情',
+    description: '按请求标识查询通知概览详情；受登录身份、操作权限与数据范围约束。',
+  })
   @Get('overview')
   @RequirePermissions('notification-record:read')
   @ApiContractResponse({ status: 200, type: NotificationOverviewDto })
@@ -56,6 +60,10 @@ export class NotificationAdminController {
     return this.notifications.overview()
   }
 
+  @ApiOperation({
+    summary: '查询通知事件列表',
+    description: '分页查询通知事件，支持接口声明的筛选、分页与排序条件。',
+  })
   @Get('events')
   @RequireAnyPermissions('notification-policy:read', 'wecom-channel:read', 'wecom-app:read')
   @ApiContractResponse({ status: 200, type: [NotificationEventDto] })
@@ -64,6 +72,10 @@ export class NotificationAdminController {
     return this.notifications.listEvents()
   }
 
+  @ApiOperation({
+    summary: '查询通知记录列表',
+    description: '分页查询通知记录，支持接口声明的筛选、分页与排序条件。',
+  })
   @Get('records')
   @RequirePermissions('notification-record:read')
   @ApiContractResponse({ status: 200, type: NotificationRecordPageDto })
@@ -72,6 +84,10 @@ export class NotificationAdminController {
     return this.notifications.listRecords(query)
   }
 
+  @ApiOperation({
+    summary: '查询通知记录选项',
+    description: '查询通知记录可选项，供表单与筛选器使用。',
+  })
   @Get('records/options')
   @RequirePermissions('notification-record:read')
   @ApiContractResponse({ status: 200, type: NotificationRecordOptionsDto })
@@ -80,6 +96,10 @@ export class NotificationAdminController {
     return this.notifications.listRecordOptions()
   }
 
+  @ApiOperation({
+    summary: '查询通知记录详情',
+    description: '按请求标识查询通知记录详情；受登录身份、操作权限与数据范围约束。',
+  })
   @Get('records/:id')
   @RequirePermissions('notification-record:read')
   @ApiContractResponse({ status: 200, type: NotificationRecordDetailDto })
@@ -88,6 +108,10 @@ export class NotificationAdminController {
     return this.notifications.getRecord(params.id)
   }
 
+  @ApiOperation({
+    summary: '取消通知记录',
+    description: '取消通知记录，按业务规则校验允许取消的状态。',
+  })
   @Post('records/:id/cancel')
   @HttpCode(200)
   @RequirePermissions('notification-record:manage')

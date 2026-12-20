@@ -11,6 +11,7 @@ import {
   applyContractFailureToProcess,
   parseOpenApiSnapshot,
 } from './openapi-contract.mjs'
+import { readDocumentationBaseline } from './openapi-doc-quality.mjs'
 import { isDirectEntry, runCommand } from './run-command.mjs'
 import {
   assertSnapshotIdentity,
@@ -66,6 +67,10 @@ export async function contractCheck({
   const normalizedRepositoryRoot = normalizeRepositoryRoot(repositoryRoot)
   const { baselinePath } = parseContractCheckArguments(argv, invocationCwd)
   const paths = resolveContractPaths(normalizedRepositoryRoot)
+  const documentationBaseline = await readDocumentationBaseline(
+    normalizedRepositoryRoot,
+    fileSystem,
+  )
   const canonicalTemporaryRoot = await canonicalizeTemporaryRoot(
     temporaryRoot,
     fileSystem,
@@ -84,6 +89,8 @@ export async function contractCheck({
   return withTemporaryDirectory(async (temporaryDirectory) => {
     const { snapshotBytes } = await generateContractArtifacts({
       baselineDocument,
+      documentationBaseline,
+      documentationMode: 'exact',
       fileSystem,
       repositoryRoot: normalizedRepositoryRoot,
       run,

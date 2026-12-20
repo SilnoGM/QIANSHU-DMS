@@ -1,5 +1,6 @@
 import type { Prisma } from '../../generated/prisma/client'
 import { DATA_SCOPE_ALL } from '../access-control/data-scope'
+import { SYSTEM_AUTOMATION_ACCOUNT_ID } from '../system-automation.constants'
 import { INVOICE_REQUEST_MANAGER_PERMISSION_CODE } from './invoice-request.contract'
 
 /**
@@ -20,6 +21,11 @@ export async function resolveInvoiceRequestViewer(
   reader: ViewerReader,
   actorUserId: string,
 ): Promise<InvoiceRequestViewer> {
+  // DMS 系统托管账号无角色、不可登录，只在扫描任务内以内部调用执行自动审核；
+  // 它不满足 read-all/data-scope:all 的角色查询，因此在这里显式豁免，与采购托管账号的全量口径一致。
+  if (actorUserId === SYSTEM_AUTOMATION_ACCOUNT_ID) {
+    return { actorUserId, canManageOthers: true }
+  }
   const grant = await reader.userRole.findFirst({
     where: {
       userId: actorUserId,

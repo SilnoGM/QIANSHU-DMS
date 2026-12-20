@@ -24,6 +24,8 @@ export class CurrencyCatalogController {
     type: [CurrencyCatalogItemDto],
   })
   @ApiApplicationContract({
+    summary: '查询币种目录列表',
+    description: '分页查询币种目录，支持接口声明的筛选、分页与排序条件。',
     operationId: 'currency_catalog_list',
     session: 'required',
     authorization: false,

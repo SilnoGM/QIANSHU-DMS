@@ -28,6 +28,8 @@ export class SalesReportController {
   @RequirePermissions(SALES_REPORT_READ_PERMISSION)
   @ApiContractResponse({ status: HttpStatus.OK, type: SalesReportOverviewDto })
   @ApiApplicationContract({
+    summary: '查询销售报表概览',
+    description: '返回销售报表概览指标与汇总信息。',
     operationId: 'sales_reports_overview',
     session: 'required',
     authorization: true,
@@ -50,6 +52,8 @@ export class SalesReportController {
   @RequirePermissions(SALES_REPORT_READ_PERMISSION)
   @ApiContractResponse({ status: HttpStatus.OK, type: SalesReportIssuerOptionsDto })
   @ApiApplicationContract({
+    summary: '查询销售报表出单人选项',
+    description: '查询销售报表出单人可选项，供表单与筛选器使用。',
     operationId: 'sales_reports_issuer_options',
     session: 'required',
     authorization: true,

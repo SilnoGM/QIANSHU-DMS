@@ -1,5 +1,5 @@
 import { Body, Controller, HttpCode, Param, Post, Req } from '@nestjs/common'
-import { ApiTags } from '@nestjs/swagger'
+import { ApiOperation, ApiTags } from '@nestjs/swagger'
 import { ApiApplicationContract } from '../../openapi/api-contract.decorator'
 import { ApiContractResponse } from '../../openapi/contract-response.decorator'
 import { getRequestId } from '../../infrastructure/http/request-id.middleware'
@@ -24,12 +24,20 @@ const context = (request: object) => ({ actorUserId: getRequestAuthContext(reque
 export class OperationsOceanChangeController {
   constructor(private readonly changes: OperationsOceanChangeService) {}
 
+  @ApiOperation({
+    summary: '变更运营海运柜次明细',
+    description: '调整柜次明细关联关系并保留变更记录。',
+  })
   @Post(':id/items/:itemId/changes') @HttpCode(200) @RequirePermissions('sales-orders:read', 'sales-orders:update')
   @contract('operations_ocean_container_items_change') @ApiContractResponse({ status: 200, type: OperationsOceanContainerChangeResultDto })
   change(@Param() params: ContainerLoadingItemIdDto, @Body() input: OperationsOceanContainerChangeDto, @Req() request: object) {
     return this.changes.change(context(request), params.id, params.itemId, input)
   }
 
+  @ApiOperation({
+    summary: '撤销运营海运柜次明细变更',
+    description: '撤销运营海运柜次明细变更，按业务规则回退或冲销已生效结果。',
+  })
   @Post(':id/items/:itemId/changes/:changeId/undo') @HttpCode(200) @RequirePermissions('sales-orders:read', 'sales-orders:update')
   @contract('operations_ocean_container_items_undo_change', true) @ApiContractResponse({ status: 200, type: OperationsOceanContainerChangeResultDto })
   undo(@Param() params: OperationsOceanContainerChangeIdDto, @Body() input: OperationsOceanContainerUndoChangeDto, @Req() request: object) {

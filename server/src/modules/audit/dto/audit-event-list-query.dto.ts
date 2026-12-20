@@ -22,6 +22,8 @@ export const AUDIT_REQUEST_ID_MAXIMUM_LENGTH = 64
 
 export class AuditEventListQueryDto {
   @ApiPropertyOptional({
+    description: '页码，从 1 开始。',
+    example: 1,
     type: 'integer',
     minimum: 1,
     default: 1,
@@ -35,6 +37,8 @@ export class AuditEventListQueryDto {
   page?: number
 
   @ApiPropertyOptional({
+    description: '每页返回条数。',
+    example: 20,
     type: 'integer',
     minimum: 1,
     maximum: AUDIT_PAGE_SIZE_MAXIMUM,
@@ -50,6 +54,8 @@ export class AuditEventListQueryDto {
   pageSize?: number
 
   @ApiPropertyOptional({
+    description: '申请标识。',
+    example: '00000000-0000-4000-8000-000000000001',
     type: 'string',
     minLength: 1,
     maxLength: AUDIT_REQUEST_ID_MAXIMUM_LENGTH,
@@ -62,6 +68,8 @@ export class AuditEventListQueryDto {
   requestId?: string
 
   @ApiPropertyOptional({
+    description: '事件类型。',
+    example: '示例文本',
     type: 'string',
     enum: Object.values(AuditEventType),
   })
@@ -72,6 +80,8 @@ export class AuditEventListQueryDto {
   eventType?: AuditEventTypeValue
 
   @ApiPropertyOptional({
+    description: '结果。可选值：SUCCESS=SUCCESS；FAILURE=失败。',
+    example: 'SUCCESS',
     type: 'string',
     enum: [AuditOutcome.SUCCESS, AuditOutcome.FAILURE],
   })

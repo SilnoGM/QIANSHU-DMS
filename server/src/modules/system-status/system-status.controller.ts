@@ -16,6 +16,8 @@ export class SystemStatusController {
   @RequirePermissions('system-status:read')
   @ApiContractResponse({ status: 200, type: SystemStatusResponseDto })
   @ApiApplicationContract({
+    summary: '查询系统状态详情',
+    description: '按请求标识查询系统状态详情；受登录身份、操作权限与数据范围约束。',
     operationId: 'system_status_get',
     session: 'required',
     authorization: true,

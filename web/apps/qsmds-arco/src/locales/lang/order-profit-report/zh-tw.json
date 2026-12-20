@@ -1,0 +1,191 @@
+{
+  "orderProfitReport": {
+    "description": "統計已完成訂單的收入、五項全流程成本與毛利。",
+    "noPermission": "目前帳號沒有查看訂單利潤報表的權限",
+    "loadFailed": "訂單利潤報表載入失敗",
+    "ordersLoadFailed": "訂單利潤列表載入失敗",
+    "retry": "重試",
+    "filter": {
+      "title": "統計條件",
+      "byOrderDate": "按訂單日期 · 已完成訂單",
+      "timeRangeLabel": "時間範圍",
+      "dateRangeLabel": "統計日期範圍",
+      "dateRangePlaceholder": "選擇日期範圍",
+      "dimensionLabel": "統計維度",
+      "granularityLabel": "時間粒度",
+      "supplierLabel": "供應商",
+      "issuerLabel": "營運",
+      "presets": {
+        "thisMonth": "本月",
+        "lastMonth": "上月",
+        "last30Days": "近30天",
+        "thisQuarter": "本季度",
+        "lastQuarter": "上季度",
+        "thisYear": "本年",
+        "custom": "自訂"
+      },
+      "granularity": {
+        "day": "日",
+        "week": "週",
+        "month": "月",
+        "quarter": "季",
+        "year": "年"
+      }
+    },
+    "quality": {
+      "sectionLabel": "資料品質",
+      "filterHint": "點擊篩選到下方列表",
+      "costIncomplete": "缺採購成本 {count} 單",
+      "rateMissing": "缺結算匯率 {count} 單",
+      "packagingPending": "包裝費待付款 {count} 單 / {amount}",
+      "loss": "虧損訂單 {count} 單",
+      "replacementExcluded": "已排除補發配件單 {count} 單"
+    },
+    "kpi": {
+      "sectionLabel": "利潤概覽",
+      "orderCount": "已完成訂單",
+      "orderUnit": "單",
+      "orderCountHint": "共 {total} 單 · 未納入 {excluded} 單（缺成本 {costIncomplete} / 缺匯率 {rateMissing}）",
+      "revenue": "收入合計",
+      "revenueHint": "單均收入 {average} · 按結算匯率逐單折算",
+      "cost": "成本合計",
+      "costHint": "成本率 {rate} · 含採購、包裝、海運、台幣雜費與金流費",
+      "grossProfit": "毛利合計",
+      "grossProfitHint": "單均毛利 {average} · 虧損 {loss} 單",
+      "grossMargin": "綜合毛利率",
+      "grossMarginHint": "Σ毛利 ÷ Σ收入（加權口徑，不取單筆均值）"
+    },
+    "costs": {
+      "PURCHASE": "採購成本",
+      "PACKAGING": "包裝費",
+      "FREIGHT": "海運應付",
+      "NTD_SURCHARGE": "台幣雜費",
+      "PAYMENT_FEE": "金流費",
+      "PROFIT": "毛利"
+    },
+    "charts": {
+      "metricToggleLabel": "統計口徑",
+      "empty": "暫無資料",
+      "scopeAll": "全部營運",
+      "scopeSelf": "本人利潤",
+      "trendTitle": "收入、成本與毛利率趨勢",
+      "trendDescription": "按訂單日期 · {range} · {scope}",
+      "trendAria": "收入、成本與毛利率趨勢，{range}",
+      "costStructureTitle": "成本結構",
+      "costStructureDescription": "可核算訂單五項成本構成 · {range} · {scope}",
+      "costStructureAria": "成本結構，{range}",
+      "costStructureCenter": "成本合計",
+      "costShare": "佔成本",
+      "revenueShare": "佔收入",
+      "costRateTitle": "成本費用率趨勢",
+      "costRateDescription": "五項成本佔收入比例與毛利率 · {range} · {scope}",
+      "costRateAria": "成本費用率趨勢，{range}",
+      "costTotalRate": "成本率",
+      "marginTitle": "毛利率區間分布",
+      "marginDescription": "可核算訂單按毛利率區間分布 · {range} · {scope}",
+      "marginAria": "毛利率區間分布，{range}",
+      "marginBuckets": {
+        "NEGATIVE": "虧損",
+        "0_10": "0%–10%",
+        "10_20": "10%–20%",
+        "20_30": "20%–30%",
+        "30_40": "30%–40%",
+        "40_PLUS": "40% 以上"
+      },
+      "issuerTitle": "出單人利潤排行 Top 10",
+      "issuerDescription": "按所選口徑展示前 10 名營運 · {range} · {scope}",
+      "issuerAria": "出單人利潤排行，{range}",
+      "rankingMetrics": {
+        "grossProfitCny": "按毛利",
+        "revenueCny": "按收入",
+        "grossMarginPercent": "按毛利率"
+      },
+      "series": {
+        "revenue": "收入",
+        "cost": "成本",
+        "grossProfit": "毛利",
+        "grossMargin": "毛利率",
+        "orderCount": "訂單數"
+      }
+    },
+    "list": {
+      "title": "訂單利潤明細",
+      "description": "共 {total} 單 · 每單一行展示收入、五項成本與毛利",
+      "searchPlaceholder": "搜尋客戶名或銷售單號",
+      "filterAll": "全部",
+      "filterIssues": "僅異常",
+      "filterLoss": "僅虧損",
+      "filterAccounting": {
+        "COST_INCOMPLETE": "缺採購成本",
+        "RATE_MISSING": "缺結算匯率"
+      },
+      "filterPackagingPending": "包裝費待付款",
+      "clearFilter": "清除篩選",
+      "sortLabel": "排序",
+      "sortAsc": "升冪",
+      "sortDesc": "降冪",
+      "sort": {
+        "orderDate": "下單日期",
+        "completedAt": "完成時間",
+        "revenueCny": "收入",
+        "grossProfitCny": "毛利",
+        "grossMarginPercent": "毛利率"
+      },
+      "pageTotal": "共 {total} 單",
+      "empty": "暫無已完成訂單",
+      "emptyHint": "目前時間範圍與資料範圍內沒有可展示的已完成訂單。",
+      "emptyFiltered": "沒有符合目前篩選條件的訂單",
+      "expand": "展開明細",
+      "collapse": "收起明細",
+      "viewCloseout": "查看結單核算",
+      "row": {
+        "labels": {
+          "issuer": "出單",
+          "orderDate": "下單",
+          "completedAt": "完成",
+          "revenue": "收入",
+          "cost": "成本",
+          "grossMargin": "毛利率"
+        },
+        "badges": {
+          "costIncomplete": "缺採購成本",
+          "rateMissing": "不可折算",
+          "packagingPending": "包裝待付款",
+          "loss": "虧損"
+        },
+        "costBarAria": "收入 {revenue}，成本 {cost}，毛利 {profit}",
+        "rateMissingHint": "缺少結算匯率，無法折算收入與毛利",
+        "costOverrun": "成本超出收入 {amount}",
+        "expand": {
+          "incomeTitle": "收入計算",
+          "agreedTotal": "約定總額",
+          "rate": "匯率",
+          "rateSource": "匯率來源",
+          "rateSourceText": {
+            "SYSTEM": "系統匯率",
+            "EMBEDDED": "帳單內嵌匯率",
+            "MANUAL": "手動匯率",
+            "MIXED": "混合來源"
+          },
+          "rateNote": {
+            "COD_WEIGHTED": "多條結算匯率不一致，按代收台幣加權",
+            "LATEST_SETTLEMENT": "多條結算匯率不一致，取最近一筆有效結算",
+            "MIXED_RATE_SOURCE": "多條結算匯率一致但來源不同",
+            "NO_SETTLEMENT_RATE": "沒有有效結算匯率，無法折算",
+            "NON_TWD_ORDER": "非台幣訂單，不做結算折算"
+          },
+          "conversionUnavailable": "不可折算：該訂單未納入金額匯總",
+          "noOwnedShipment": "未找到歸屬貨件，採購成本按 0 計並標記異常",
+          "missingCostShipmentNote": "有 {count} 個歸屬貨件缺少採購行分配，採購成本可能低估",
+          "costTitle": "成本明細",
+          "costTotal": "成本合計",
+          "qualityTitle": "資料完整度",
+          "ownedShipmentCount": "歸屬貨件 {count} 個",
+          "missingCostShipmentCount": "缺採購行貨件 {count} 個",
+          "settlementCount": "有效結算 {count} 條",
+          "packagingPending": "包裝費待付款 {amount}"
+        }
+      }
+    }
+  }
+}

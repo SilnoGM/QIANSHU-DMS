@@ -10,7 +10,7 @@ import {
   Query,
   Req,
 } from '@nestjs/common'
-import { ApiTags } from '@nestjs/swagger'
+import { ApiOperation, ApiTags } from '@nestjs/swagger'
 
 import { getRequestId } from '../../infrastructure/http/request-id.middleware'
 import { ApiApplicationContract } from '../../openapi/api-contract.decorator'
@@ -74,6 +74,10 @@ function context(request: object): ProductAliasCommandContext {
 export class ProductAliasController {
   constructor(private readonly aliases: ProductAliasService) {}
 
+  @ApiOperation({
+    summary: '查询我的产品别名列表',
+    description: '分页查询我的产品别名，支持接口声明的筛选、分页与排序条件。',
+  })
   @Get('mine')
   @RequirePermissions(PRODUCT_ALIAS_PERMISSION)
   @ApiContractResponse({ status: HttpStatus.OK, type: ProductAliasListDto })
@@ -85,6 +89,10 @@ export class ProductAliasController {
     return this.aliases.listMine(actorUserId, query)
   }
 
+  @ApiOperation({
+    summary: '保存我的产品别名',
+    description: '保存我的产品别名，存在则更新，不存在则创建。',
+  })
   @Put('mine/:productId')
   @RequirePermissions(PRODUCT_ALIAS_PERMISSION)
   @ApiContractResponse({ status: HttpStatus.OK, type: ProductAliasDto })
@@ -99,6 +107,10 @@ export class ProductAliasController {
     return this.aliases.upsert(context(request), params.productId, input)
   }
 
+  @ApiOperation({
+    summary: '清除我的产品别名',
+    description: '清除我的产品别名，按接口约束删除或取消当前关联。',
+  })
   @Delete('mine/:productId')
   @RequirePermissions(PRODUCT_ALIAS_PERMISSION)
   @HttpCode(HttpStatus.NO_CONTENT)

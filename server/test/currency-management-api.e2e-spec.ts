@@ -70,14 +70,16 @@ function readResponseBody<T>(response: { body: unknown }): T {
 }
 
 function randomCurrencyCode(): string {
-  const hex = randomUUID().replaceAll('-', '').slice(0, 3)
-  return [...hex]
+  const hex = randomUUID().replaceAll('-', '').slice(0, 2)
+  // 固定 Q 开头避免与既有币种英文名（如 Malaysian Ringgit 含 ING）发生子串碰撞，
+  // 否则列表关键字查询可能同时命中其他币种，测试结果依赖随机码。
+  return `Q${[...hex]
     .map(character =>
       String.fromCharCode(
         'A'.charCodeAt(0) + Number.parseInt(character, 16),
       ),
     )
-    .join('')
+    .join('')}`
 }
 
 describe('Currency management API with PostgreSQL', () => {

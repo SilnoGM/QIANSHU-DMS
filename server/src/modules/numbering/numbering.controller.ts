@@ -104,6 +104,8 @@ export class NumberingController {
   @RequirePermissions('numbering-rules:read')
   @ApiContractResponse({ status: HttpStatus.OK, type: NumberingRulePageDto })
   @ApiApplicationContract({
+    summary: '查询编号规则列表',
+    description: '分页查询编号规则，支持接口声明的筛选、分页与排序条件。',
     operationId: 'numbering_rules_list',
     session: 'required',
     authorization: true,
@@ -124,6 +126,8 @@ export class NumberingController {
     type: PreviewNumberingRuleResponseDto,
   })
   @ApiApplicationContract({
+    summary: '预览编号规则',
+    description: '预览编号规则内容，用于操作前确认结果。',
     operationId: 'numbering_rules_preview',
     session: 'required',
     authorization: true,
@@ -151,6 +155,8 @@ export class NumberingController {
     type: NumberingRuleDetailDto,
   })
   @ApiApplicationContract({
+    summary: '创建编号规则',
+    description: '创建编号规则；请求字段按 DTO 校验，成功后返回创建结果。',
     operationId: 'numbering_rules_create',
     session: 'required',
     authorization: true,
@@ -176,6 +182,8 @@ export class NumberingController {
   @RequirePermissions('numbering-rules:read')
   @ApiContractResponse({ status: HttpStatus.OK, type: NumberingRuleDetailDto })
   @ApiApplicationContract({
+    summary: '查询编号规则详情',
+    description: '按请求标识查询编号规则详情；受登录身份、操作权限与数据范围约束。',
     operationId: 'numbering_rules_get',
     session: 'required',
     authorization: true,
@@ -196,6 +204,8 @@ export class NumberingController {
   @HttpCode(HttpStatus.OK)
   @ApiContractResponse({ status: HttpStatus.OK, type: NumberingRuleDetailDto })
   @ApiApplicationContract({
+    summary: '更新编号规则',
+    description: '更新编号规则；并发写操作按接口要求携带版本号，并返回更新后的数据。',
     operationId: 'numbering_rules_update',
     session: 'required',
     authorization: true,
@@ -231,6 +241,8 @@ export class NumberingController {
     type: NumberingRuleVersionPageDto,
   })
   @ApiApplicationContract({
+    summary: '查询编号规则版本列表',
+    description: '分页查询编号规则版本，支持接口声明的筛选、分页与排序条件。',
     operationId: 'numbering_rule_versions_list',
     session: 'required',
     authorization: true,
@@ -252,6 +264,8 @@ export class NumberingController {
   @HttpCode(HttpStatus.OK)
   @ApiContractResponse({ status: HttpStatus.OK, type: NumberingRuleDetailDto })
   @ApiApplicationContract({
+    summary: '发布编号规则',
+    description: '发布编号规则，校验内容后对外生效。',
     operationId: 'numbering_rules_publish',
     session: 'required',
     authorization: true,
@@ -285,6 +299,8 @@ export class NumberingController {
   @HttpCode(HttpStatus.OK)
   @ApiContractResponse({ status: HttpStatus.OK, type: NumberingRuleDetailDto })
   @ApiApplicationContract({
+    summary: '启用编号规则',
+    description: '启用编号规则，按业务规则校验当前状态与关联约束。',
     operationId: 'numbering_rules_enable',
     session: 'required',
     authorization: true,
@@ -318,6 +334,8 @@ export class NumberingController {
   @HttpCode(HttpStatus.OK)
   @ApiContractResponse({ status: HttpStatus.OK, type: NumberingRuleDetailDto })
   @ApiApplicationContract({
+    summary: '停用编号规则',
+    description: '停用编号规则，按业务规则校验当前状态与关联约束。',
     operationId: 'numbering_rules_disable',
     session: 'required',
     authorization: true,
@@ -354,6 +372,8 @@ export class NumberingController {
     type: NumberingRuleDetailDto,
   })
   @ApiApplicationContract({
+    summary: '复制编号规则',
+    description: '复制编号规则，以现有数据为基础创建新记录。',
     operationId: 'numbering_rules_clone',
     session: 'required',
     authorization: true,
@@ -392,6 +412,8 @@ export class NumberingController {
     type: NumberingIssuancePageDto,
   })
   @ApiApplicationContract({
+    summary: '查询编号规则已发出编号列表',
+    description: '分页查询编号规则已发出编号，支持接口声明的筛选、分页与排序条件。',
     operationId: 'numbering_rule_issuances_list',
     session: 'required',
     authorization: true,

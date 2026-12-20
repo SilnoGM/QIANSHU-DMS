@@ -148,6 +148,7 @@ export const SLH_BILL_PERMISSION_CODES = [
  * `:import` 是 system_only 的运维能力（代历史开票人建单），只授 system_admin，不参与角色委派。
  */
 export const INVOICE_REQUEST_PERMISSION_CODES = [
+  'invoice-requests:auto-review',
   'invoice-requests:cancel',
   'invoice-requests:create',
   'invoice-requests:document',
@@ -252,6 +253,30 @@ export const ADVERTISING_RECHARGE_PERMISSION_CODES = [
   'advertising-recharges:create',
   'advertising-recharges:read',
   'advertising-recharges:pay',
+] as const
+
+/**
+ * 静态节点续费：运营只选本人节点提交，管理员为 IPFoxy 节点补收款码，
+ * 财务读取全部并登记付款或作废。
+ *
+ * 本人读取与全量读取分开授予，避免运营因提交权限顺带看到他人申请与付款凭证。
+ */
+export const PROXY_NODE_RENEWAL_PERMISSION_CODES = [
+  'proxy-node-renewals:read-self',
+  'proxy-node-renewals:create',
+  'proxy-node-renewals:read',
+  'proxy-node-renewals:pay',
+] as const
+
+/**
+ * 运营杂费：财务在实收实付录入并立即入账，查看、录入并入账、作废分别授权。
+ *
+ * 仅财务角色持有；运营使用者通过资金账户扣款与站内通知感知，不进入该页面。
+ */
+export const OPERATING_MISC_EXPENSE_PERMISSION_CODES = [
+  'operating-misc-expenses:read',
+  'operating-misc-expenses:create',
+  'operating-misc-expenses:void',
 ] as const
 
 /**
@@ -441,6 +466,8 @@ export const MANAGEMENT_PERMISSION_CODES = [
   ...PROXY_NODE_PERMISSION_CODES,
   ...AD_ACCOUNT_PERMISSION_CODES,
   ...ADVERTISING_RECHARGE_PERMISSION_CODES,
+  ...PROXY_NODE_RENEWAL_PERMISSION_CODES,
+  ...OPERATING_MISC_EXPENSE_PERMISSION_CODES,
   ...MACHINE_VIEWING_PERMISSION_CODES,
   ...NOTIFICATION_PERMISSION_CODES,
   ...NETWORK_NODES_PERMISSION_CODES,

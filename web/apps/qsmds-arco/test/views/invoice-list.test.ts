@@ -84,7 +84,7 @@ test('详情抽屉按 2026-10-15 结构图重组：五节 + 节点四组 + 复�
   assert.match(source, /detail\.settleNoneDescription/u)
 })
 
-test('开票信息块抽为共用组件：抽屉与审批弹窗第一步复用同一结构', async () => {
+test('开票信息块抽为共用组件：抽屉与审核独立页复用同一结构', async () => {
   const source = await readFile(new URL('../../src/views/workbenches/invoices/invoice-request-info.vue', import.meta.url), 'utf8')
   for (const key of ['detail.sectionInvoice', 'detail.sectionRecipient']) {
     assert.ok(source.includes(key), `共用块缺少 ${key}`)
@@ -100,8 +100,8 @@ test('开票信息块抽为共用组件：抽屉与审批弹窗第一步复用�
   }
   const drawer = await readFile(new URL('../../src/views/workbenches/invoices/invoice-request-detail-drawer.vue', import.meta.url), 'utf8')
   assert.match(drawer, /<InvoiceRequestInfo :detail="detail" \/>/u)
-  const modal = await readFile(new URL('../../src/views/workbenches/invoices/approval/review-modal.vue', import.meta.url), 'utf8')
-  assert.match(modal, /<InvoiceRequestInfo :detail="detail" \/>/u)
+  const detail = await readFile(new URL('../../src/views/workbenches/invoices/approval/detail.vue', import.meta.url), 'utf8')
+  assert.match(detail, /<InvoiceRequestInfo :detail="detail" \/>/u)
 })
 
 test('两张列表的列与口径符合 2026-10-15 拍板：照片用 ImageGroup、无明细摘要/可结算/提交人独立列', async () => {
@@ -171,37 +171,40 @@ test('写操作弹窗的关闭与刷新必须晚于释放 busy/submitting（防�
   assert.ok(action.indexOf('busy.value = false') < action.indexOf('actionOpen.value = false'), 'actionOpen 必须晚于释放 busy')
   assert.ok(action.indexOf('actionOpen.value = false') < action.indexOf('target.value = null'), '先关弹窗再清 target')
   assert.ok(action.indexOf('target.value = null') < action.indexOf('await load()'), '刷新放在关闭与清空之后')
-  // 审批弹窗的通知成功路径遵守同一不变量。
-  const modal = await readFile(new URL('../../src/views/workbenches/invoices/approval/review-modal.vue', import.meta.url), 'utf8')
-  const notify = modal.slice(modal.indexOf('async function confirmNotify'), modal.indexOf('function close'))
-  assert.ok(notify.includes('let succeeded = false'), 'review-modal 通知缺少成功标记')
-  assert.ok(notify.indexOf('submitting.value = false') < notify.indexOf('emit(\'update:modelValue\', false)'), 'review-modal 关闭必须晚于释放 submitting')
+  // 审核独立页的成功路径：先释放提交态，再返回审批列表。
+  const detail = await readFile(new URL('../../src/views/workbenches/invoices/approval/detail.vue', import.meta.url), 'utf8')
+  const approve = detail.slice(detail.indexOf('async function approve'), detail.indexOf('function openReason'))
+  assert.ok(approve.includes('let succeeded = false'), '独立页审核缺少成功标记')
+  assert.ok(approve.indexOf('reviewBusy.value = false') < approve.indexOf('goBack()'), '审核成功跳转必须晚于释放提交态')
 })
 
-test('发票审批按 2026-10-15 规格走三步弹窗（独立组件 review-modal）', async () => {
+test('发票审核改独立页：保留审核/退回/取消，无复制与发群提示', async () => {
   const approval = await readPageSource('approval')
-  assert.match(approval, /import InvoiceRequestReviewModal from '\.\/review-modal\.vue'/u)
-  assert.match(approval, /invoiceRequest\.action\.review/u)
-  // 操作列按钮改「发票审批」后，旧的 review 分支与复制函数不得残留。
-  assert.equal(approval.includes('openAction(row, \'review\')'), false)
-  assert.equal(approval.includes('copyInvoiceInfo'), false)
-  const modal = await readFile(new URL('../../src/views/workbenches/invoices/approval/review-modal.vue', import.meta.url), 'utf8')
-  for (const key of ['reviewStepInfo', 'reviewStepCopy', 'reviewStepConfirm', 'reviewNext', 'reviewBack', 'reviewConfirm', 'reviewCopyHint', 'reviewDone', 'reviewConfirmTitle', 'reviewConfirmHint', 'copyLabel']) {
-    assert.ok(modal.includes(key), `review-modal 缺少 ${key}`)
+  assert.equal(approval.includes('InvoiceRequestReviewModal'), false)
+  assert.match(approval, /qsFinanceInvoicesApprovalDetail/u)
+  assert.match(approval, /router\.push\(\{ name: 'qsFinanceInvoicesApprovalDetail', params: \{ id: row\.id \} \}\)/u)
+  const detail = await readFile(new URL('../../src/views/workbenches/invoices/approval/detail.vue', import.meta.url), 'utf8')
+  for (const key of ['invoiceRequest.action.approve', 'invoiceRequest.action.return', 'invoiceRequest.action.cancel', 'invoiceRequest.duplicate.title']) {
+    assert.ok(detail.includes(key), `审核独立页缺少 ${key}`)
   }
-  assert.match(modal, /<FaSteps v-model="step"/u)
-  assert.match(modal, /buildInvoiceCopyText/u)
-  assert.match(modal, /invoiceRequestsApi\.notify/u)
-  // 第二步内容区：复制文本全文预览（灰底）+ 右上角一键复制按钮；展示与剪贴板同一来源。
-  assert.match(modal, /import CopyCellButton from '@\/components\/business\/QsGenericTable\/CopyCellButton\.vue'/u)
-  assert.match(modal, /const copyText = computed\(/u)
-  assert.match(modal, /bg-muted\/50/u)
-  assert.match(modal, /:text="copyText"/u)
-  assert.match(modal, /<pre[^>]*>\{\{ copyText \}\}<\/pre>/u)
-  assert.match(modal, /await navigator\.clipboard\.writeText\(copyText\.value\)/u)
-  // 第二步：复制按钮在 footer 并承担前进（复制 + 前进一步）；该步不出现「取消」。
-  assert.match(modal, /copyAndAdvance/u)
-  assert.match(modal, /v-if="step !== 1"[\s\S]{0,200}invoiceRequest\.common\.cancel/u)
-  // 第三步：图标 + 标题 + 说明的确认块（send 图标）。
-  assert.match(modal, /i-lucide:send/u)
+  assert.match(detail, /invoiceRequestsApi\.notify/u)
+  assert.match(detail, /invoiceRequestsApi\.requestReturn/u)
+  assert.match(detail, /invoiceRequestsApi\.cancel/u)
+  assert.match(detail, /submittedOnBehalfByUserId/u)
+  assert.equal(detail.includes('buildInvoiceCopyText'), false, '审核页不应再有复制文案')
+  assert.equal(detail.includes('reviewStep'), false, '审核页不应再有三步提示')
+  assert.equal(detail.includes('navigator.clipboard'), false, '审核页不应再复制内容')
+})
+
+test('开票审批页展示自动托管状态并可打开设置弹窗', async () => {
+  const approval = await readPageSource('approval')
+  assert.match(approval, /InvoiceAutoReviewSettingModal/u)
+  assert.match(approval, /invoice-auto-review-banner/u)
+  assert.match(approval, /invoiceRequestsApi\.autoReviewSetting/u)
+  assert.match(approval, /auth\('invoice-requests:auto-review'\)/u)
+  const modal = await readFile(new URL('../../src/views/workbenches/invoices/approval/invoice-auto-review-setting-modal.vue', import.meta.url), 'utf8')
+  assert.match(modal, /invoiceRequestsApi\.updateAutoReviewSetting/u)
+  assert.match(modal, /auth\('invoice-requests:auto-review'\)/u)
+  assert.match(modal, /data-testid="invoice-auto-review-confirm"/u)
+  assert.match(modal, /submitting\.value = false[\s\S]{0,120}emit\('update:modelValue', false\)/u)
 })

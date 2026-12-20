@@ -28,6 +28,8 @@ export class PurchaseShipmentController {
   @RequirePermissions('purchase-orders:read')
   @ApiContractResponse({ status: HttpStatus.OK, type: PurchaseShipmentPageDto })
   @ApiApplicationContract({
+    summary: '查询采购货件列表',
+    description: '分页查询采购货件，支持接口声明的筛选、分页与排序条件。',
     operationId: 'purchase_shipments_list', session: 'required', authorization: true, badRequest: true, validation: true, privateNoStore: true,
     errors: [{ status: 403, codes: ['FORBIDDEN', 'PASSWORD_CHANGE_REQUIRED'] }, { status: 422, codes: ['VALIDATION_FAILED'] }],
   })
@@ -42,6 +44,8 @@ export class PurchaseShipmentController {
   @RequirePermissions('purchase-orders:read')
   @ApiContractResponse({ status: HttpStatus.OK, type: PurchaseShipmentStatusCountsDto })
   @ApiApplicationContract({
+    summary: '查询采购货件状态统计',
+    description: '按状态统计采购货件数量，返回各状态计数。',
     operationId: 'purchase_shipments_status_counts', session: 'required', authorization: true, badRequest: true, validation: true, privateNoStore: true,
     errors: [{ status: 403, codes: ['FORBIDDEN', 'PASSWORD_CHANGE_REQUIRED'] }, { status: 422, codes: ['VALIDATION_FAILED'] }],
   })
@@ -56,6 +60,8 @@ export class PurchaseShipmentController {
   @RequirePermissions('purchase-orders:read')
   @ApiContractResponse({ status: HttpStatus.OK, type: PurchaseShipmentDetailDto })
   @ApiApplicationContract({
+    summary: '查询采购货件详情',
+    description: '按请求标识查询采购货件详情。',
     operationId: 'purchase_shipments_detail', session: 'required', authorization: true, badRequest: true, validation: true, resourceLocator: true, privateNoStore: true,
     errors: [{ status: 403, codes: ['FORBIDDEN', 'PASSWORD_CHANGE_REQUIRED'] }, { status: 404, codes: ['PURCHASE_ORDER_PART_NOT_FOUND'] }, { status: 422, codes: ['VALIDATION_FAILED'] }],
   })
@@ -71,6 +77,8 @@ export class PurchaseShipmentController {
   @RequirePermissions('purchase-orders:update')
   @ApiContractResponse({ status: HttpStatus.OK, type: ShipmentLoadGroupDto })
   @ApiApplicationContract({
+    summary: '创建货件装载组',
+    description: '创建货件装载组；请求字段按 DTO 校验，成功后返回创建结果。',
     operationId: 'shipment_load_groups_create', session: 'required', authorization: true, csrf: true, badRequest: true,
     conflict: true, validation: true, privateNoStore: true,
     errors: [
@@ -95,6 +103,8 @@ export class PurchaseShipmentController {
   @RequirePermissions('purchase-orders:update')
   @ApiContractResponse({ status: HttpStatus.OK, type: ShipmentLoadGroupDto })
   @ApiApplicationContract({
+    summary: '放行货件装载组',
+    description: '放行货件装载组，按业务规则校验并更新后续流转状态。',
     operationId: 'shipment_load_groups_release', session: 'required', authorization: true, csrf: true, badRequest: true,
     resourceLocator: true, conflict: true, validation: true, privateNoStore: true,
     errors: [
@@ -121,6 +131,8 @@ export class PurchaseShipmentController {
   @RequirePermissions('purchase-orders:warehouse-move')
   @ApiContractResponse({ status: HttpStatus.OK, type: PurchaseShipmentDetailDto })
   @ApiApplicationContract({
+    summary: '移动采购货件仓库',
+    description: '移动采购货件仓库，校验来源与目标归属后更新位置。',
     operationId: 'purchase_shipments_move_warehouse',
     session: 'required',
     authorization: true,
@@ -154,6 +166,8 @@ export class PurchaseShipmentController {
   @RequirePermissions('purchase-orders:update')
   @ApiContractResponse({ status: HttpStatus.OK, type: PurchaseShipmentDeliverResultDto })
   @ApiApplicationContract({
+    summary: '交付采购货件',
+    description: '交付采购货件，校验交付条件并记录签收事实。',
     operationId: 'purchase_shipments_deliver', session: 'required', authorization: true, csrf: true, badRequest: true,
     resourceLocator: true, conflict: true, validation: true, privateNoStore: true,
     errors: [

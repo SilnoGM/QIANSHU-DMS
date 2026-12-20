@@ -1,0 +1,133 @@
+{
+  "shipmentReport": {
+    "title": "Shipment warehousing & transport report",
+    "description": "Shipment operations volume and timeliness from shipment, warehouse arrival, container loading/sea express to delivery.",
+    "noPermission": "You do not have permission to view the shipment report",
+    "loadFailed": "Failed to load the shipment report",
+    "retry": "Retry",
+    "filter": {
+      "title": "Filters",
+      "effectiveBadge": "Active shipments",
+      "byShippedDate": "By ship date",
+      "timeRangeLabel": "Date range",
+      "dateRangeLabel": "Report date range",
+      "dateRangePlaceholder": "Select date range",
+      "dimensionLabel": "Granularity",
+      "granularityLabel": "Time granularity",
+      "purchaseTypeLabel": "Purchase type",
+      "issuerLabel": "Operator",
+      "presets": {
+        "thisMonth": "This month",
+        "lastMonth": "Last month",
+        "last30Days": "Last 30 days",
+        "thisQuarter": "This quarter",
+        "lastQuarter": "Last quarter",
+        "thisYear": "This year",
+        "custom": "Custom"
+      },
+      "granularity": {
+        "day": "Day",
+        "week": "Week",
+        "month": "Month",
+        "quarter": "Quarter",
+        "year": "Year"
+      }
+    },
+    "kpi": {
+      "sectionLabel": "Shipment metrics",
+      "shippedShipmentCount": "Shipped shipments",
+      "receivedShipmentCount": "Warehouse received",
+      "departedShipmentCount": "Container loaded / sea express",
+      "deliveredShipmentCount": "Delivered shipments",
+      "averageDeliveryDays": "Avg. delivery time",
+      "shipmentUnit": "shipments",
+      "quantityUnit": "pcs",
+      "dayUnit": "days",
+      "shippedHint": "Shipped in period · {quantity}",
+      "receivedHint": "Receiving rate {rate} · {quantity}",
+      "departedHint": "Container {container} · Sea express {seaExpress}",
+      "deliveredHint": "Delivery rate {rate} · {quantity}",
+      "averageDeliveryDaysHint": "Ship → delivery · {sample} delivered samples"
+    },
+    "charts": {
+      "metricToggleLabel": "Metric",
+      "empty": "No data",
+      "scopeAll": "All operators",
+      "scopeSelf": "My shipments",
+      "metric": {
+        "shipmentCount": "By shipment count",
+        "quantity": "By quantity",
+        "shipmentCountLabel": "Shipments",
+        "quantityLabel": "Quantity"
+      },
+      "trendTitle": "Shipment flow trend",
+      "trendDescription": "By event date · {range} · {scope}",
+      "trendAria": "Shipment flow trend by event date, {range}",
+      "stageTitle": "Current shipment stage distribution",
+      "stageDescription": "Current stage of shipments shipped in period (as of now) · {scope}",
+      "stageCountAria": "Current shipment stage distribution, by shipment count, {scope}",
+      "stageQuantityAria": "Current shipment stage distribution, by quantity, {scope}",
+      "stage": {
+        "SHIPPED": "Shipped (awaiting warehouse)",
+        "WAREHOUSE_RECEIVED": "Warehouse received (awaiting loading / sea express)",
+        "CONTAINER_LOADED": "Sea in transit",
+        "SEA_EXPRESS_DISPATCHED": "Sea express in transit",
+        "DELIVERED": "Delivered",
+        "STORED": "In storage"
+      },
+      "warehouseTitle": "Destination warehouse Top 10",
+      "warehouseDescription": "Shipments shipped in period · by destination warehouse · {range} · {scope}",
+      "warehouseAria": "Destination warehouse distribution, {range}",
+      "channelTitle": "Transport channel distribution",
+      "channelDescription": "By container loading / sea express date · {range} · {scope}",
+      "channelAria": "Transport channel distribution, {range}",
+      "channel": {
+        "CONTAINER": "Sea container",
+        "SEA_EXPRESS_SLH": "SLH sea express",
+        "SEA_EXPRESS_YOUJI": "Youji sea express"
+      },
+      "issuerTitle": "Operator shipment ranking Top 10",
+      "issuerCountDescription": "Shipments shipped in period · by shipment count · {range} · {scope}",
+      "issuerQuantityDescription": "Shipments shipped in period · by quantity · {range} · {scope}",
+      "issuerCountAria": "Operator shipment count ranking, {range}",
+      "issuerQuantityAria": "Operator quantity ranking, {range}",
+      "timelinessTitle": "Stage timeliness trend",
+      "timelinessDescription": "By stage completion date · {range} · {scope} · Complete timestamps only; pre-migration timestamps do not reflect real business time",
+      "timelinessAria": "Stage timeliness trend, {range}",
+      "timelinessMetric": {
+        "avg": "Avg",
+        "p50": "P50",
+        "p90": "P90"
+      },
+      "containerTitle": "Sea container loading volume trend",
+      "containerDescription": "By container loading date · {range} · {scope} · Sea containers only (excl. sea express) · {metering}",
+      "containerAria": "Sea container loading volume trend, {range}",
+      "containerScopeAll": "full-container measurement",
+      "containerScopeOwn": "containers involved, own line items only",
+      "containerSummary": {
+        "containerBatchCount": "Containers",
+        "packageCount": "Total packages",
+        "grossWeightKg": "Total gross weight",
+        "volumeCai": "Container volume (cai)",
+        "chargeableVolumeCai": "Chargeable volume (cai)"
+      },
+      "containerMetric": {
+        "containerBatchCount": "Containers",
+        "packageCount": "Packages",
+        "grossWeightKg": "Gross weight",
+        "volumeCai": "Container volume (cai)",
+        "chargeableVolumeCai": "Chargeable volume (cai)"
+      },
+      "storageTitle": "Storage overview",
+      "storageDescription": "Current snapshot · unaffected by date range · {scope} · attributed to original issuer",
+      "storageAria": "Current storage overview, {scope}",
+      "storageScope": {
+        "MAINLAND": "Mainland",
+        "OVERSEAS": "Overseas"
+      },
+      "storageTrendTitle": "Storage flow trend",
+      "storageTrendDescription": "By release / claim date · {range} · {scope} · attributed to original issuer",
+      "storageTrendAria": "Storage flow trend, {range}"
+    }
+  }
+}

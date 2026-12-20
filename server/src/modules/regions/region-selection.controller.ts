@@ -35,6 +35,8 @@ export class RegionSelectionController {
     type: [RegionOptionDto],
   })
   @ApiApplicationContract({
+    summary: '查询地区选择选项列表',
+    description: '分页查询地区选择选项，支持接口声明的筛选、分页与排序条件。',
     operationId: 'region_selection_options_list',
     session: 'required',
     authorization: false,
@@ -62,6 +64,8 @@ export class RegionSelectionController {
     type: RegionSearchResponseDto,
   })
   @ApiApplicationContract({
+    summary: '搜索地区选择',
+    description: '按关键词搜索地区选择并返回匹配结果。',
     operationId: 'region_selection_search',
     session: 'required',
     authorization: false,
@@ -85,6 +89,8 @@ export class RegionSelectionController {
     type: RegionPathDto,
   })
   @ApiApplicationContract({
+    summary: '查询地区选择路径详情',
+    description: '按请求标识查询地区选择路径详情；受登录身份、操作权限与数据范围约束。',
     operationId: 'region_selection_path_get',
     session: 'required',
     authorization: false,

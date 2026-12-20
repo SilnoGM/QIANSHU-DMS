@@ -1,0 +1,157 @@
+{
+  "operatingMisc": {
+    "pageTitle": "运营杂费",
+    "pageDescription": "财务直接录入运营杂费并上传付款截图，按类别对应的结算方式立即过账；公司全担只由公司账户承担。",
+    "financePageTitle": "运营杂费",
+    "financePageDescription": "录入运营杂费并上传付款截图；按结算对象金额与类别对应的结算方式立即过账，已入账记录只能整单作废冲正。",
+    "searchPlaceholder": "搜索单号、备注、录入人或结算对象",
+    "loading": "加载中",
+    "category": {
+      "adAccountOpening": "广告开户",
+      "accountPageBmLine": "个号/主页/BM/LINE",
+      "unbanCertification": "解封解限认证",
+      "repair": "维修费",
+      "rentProperty": "房租物业",
+      "utilityAirconHeat": "水电空调暖气",
+      "officeDrinkingWater": "办公室饮用水",
+      "publicVpn": "公共VPN",
+      "taiwanAccountTransfer": "台湾账户转账",
+      "machineViewingShared": "展机看机均摊",
+      "dmsDevelopmentMaintenance": "千树DMS开发维护",
+      "other": "其他"
+    },
+    "mode": {
+      "userCompanyShare": "用户与公司按比例",
+      "companyFull": "公司全担",
+      "userFull": "用户全担"
+    },
+    "modeHint": {
+      "userCompanyShare": "按每位结算对象资金账户自动拆分到个人与公司账户。",
+      "companyFull": "整笔金额从公司账户扣除，无需选择结算对象。",
+      "userFull": "每位结算对象的金额全部从个人账户扣除。"
+    },
+    "status": {
+      "all": "全部",
+      "posted": "已入账",
+      "voided": "已作废"
+    },
+    "field": {
+      "expenseNo": "单号",
+      "category": "杂费类别",
+      "settlementMode": "结算方式",
+      "totalAmountCny": "结算金额（CNY）",
+      "settlementObjects": "结算对象",
+      "settlementSummary": "结算对象 / 金额",
+      "paymentProof": "付款截图",
+      "remark": "备注",
+      "submittedBy": "录入人",
+      "submittedAt": "录入时间",
+      "submittedByAt": "录入人 / 录入时间",
+      "status": "状态",
+      "action": "操作",
+      "fundBatchNo": "资金批次号",
+      "allocationAmount": "金额",
+      "companyFullHint": "公司全担：无需选择结算对象，整笔金额仅从公司账户扣除。",
+      "selectUsers": "结算对象",
+      "selectUsersPlaceholder": "搜索并勾选结算对象",
+      "noFundAccount": "未开立资金账户",
+      "noShareRate": "资金账户配置不完整",
+      "voidReason": "作废原因",
+      "voidedAt": "作废时间",
+      "voidedBy": "作废人",
+      "noValue": "—",
+      "required": "请填写该项"
+    },
+    "action": {
+      "create": "新增运营杂费",
+      "view": "详情",
+      "void": "作废",
+      "backToList": "返回列表",
+      "refresh": "刷新",
+      "retry": "重试",
+      "close": "关闭",
+      "cancel": "取消",
+      "removeUser": "移除结算对象",
+      "splitEvenly": "一键均摊",
+      "splitEvenlyHint": "把结算金额平均分配到已选结算对象，尾差归最后一人",
+      "submitCreate": "确认入账",
+      "confirmVoid": "确认作废"
+    },
+    "create": {
+      "title": "新增运营杂费",
+      "description": "保存后立即按结算方式扣减对应资金账户；请核对结算对象、金额与付款截图。",
+      "submitHint": "提交后立即入账，已入账记录只能作废冲正。",
+      "sectionBasic": "基本信息",
+      "sectionAllocation": "结算对象与金额",
+      "candidateCount": "可分配 {count} 人",
+      "selectedCount": "已选 {count} 人",
+      "allocationTitle": "金额分配",
+      "allocationEmptyTitle": "尚未选择结算对象",
+      "allocationEmptyDescription": "在左侧勾选结算对象后，可逐人填写金额，或使用一键均摊。",
+      "companyFullTitle": "公司全担，无需配置结算对象",
+      "companyFullDescription": "整笔结算金额将仅从公司账户扣除；提交后不可修改，只能整单作废冲正。",
+      "noMatch": "没有匹配的结算对象",
+      "totalHint": "各结算对象金额合计需与结算金额一致。",
+      "remarkPlaceholder": "补充费用用途等说明（选填）",
+      "optional": "选填",
+      "summaryTotal": "结算金额",
+      "summaryAllocated": "已分配合计",
+      "summaryDifference": "差额"
+    },
+    "detail": {
+      "title": "运营杂费详情",
+      "description": "查看结算对象明细、资金批次、付款截图与作废信息。",
+      "titleText": "运营杂费详情",
+      "voidSection": "作废与冲正",
+      "voidConfirmTitle": "作废运营杂费",
+      "voidConfirmDescription": "作废后会冲正全部资金批次并通知相关结算对象，记录保留不可删除。",
+      "voidReasonLabel": "作废原因",
+      "voidReasonPlaceholder": "请填写作废原因",
+      "voidDone": "已作废"
+    },
+    "upload": {
+      "action": "上传付款截图",
+      "dropHint": "点击选择、拖入或粘贴图片",
+      "uploading": "上传中…",
+      "uploaded": "上传成功",
+      "replace": "更换图片",
+      "remove": "移除图片",
+      "invalidType": "只支持 jpg、png 或 webp 图片",
+      "hint": "必填，支持 JPEG、PNG、WebP，单张不超过 10 MiB，提交后不可更换。"
+    },
+    "hint": {
+      "allocation": "金额按结算对象资金账户自动拆分到个人与公司账户；未开户或账户配置不完整的结算对象不可选。",
+      "allocationBalance": "已分配合计：{allocated}，差额：{difference}",
+      "allocationBalanced": "已分配合计与结算金额一致",
+      "splitFailed": "当前结算金额不足以按人数均摊为正数金额，请调整总额或手动修改",
+      "noCandidates": "没有可选的结算对象，请先在资金账户管理中完成开户与账户配置",
+      "companyFullHidden": "公司全担类别不显示结算对象与每用户金额。"
+    },
+    "toast": {
+      "created": "运营杂费已入账",
+      "voided": "运营杂费已作废并冲正"
+    },
+    "error": {
+      "noPermission": "当前账号没有运营杂费页面权限",
+      "noCreatePermission": "当前账号没有运营杂费录入权限",
+      "noVoidPermission": "当前账号没有运营杂费作废权限",
+      "load": "运营杂费列表加载失败",
+      "loadDetail": "运营杂费详情加载失败",
+      "loadOptions": "运营杂费选项加载失败",
+      "create": "运营杂费入账失败",
+      "void": "运营杂费作废失败",
+      "invalidForm": "请检查必填项、结算对象金额与付款截图",
+      "missingCategory": "请选择杂费类别",
+      "missingMode": "「其他」类别必须选择结算方式",
+      "missingUsers": "请至少选择一名结算对象并填写金额",
+      "missingTotal": "请填写大于 0 的结算金额",
+      "missingProof": "请上传付款截图",
+      "unbalanced": "各结算对象金额合计必须等于结算金额",
+      "invalidAmount": "结算金额与各结算对象金额需为最多两位小数的正数"
+    },
+    "empty": {
+      "all": "暂无运营杂费记录",
+      "allHint": "点击「新增运营杂费」录入第一笔"
+    }
+  }
+}

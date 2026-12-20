@@ -13,32 +13,32 @@ const PRODUCT_MEDIA_CONTENT_RESPONSE_HEADERS: NonNullable<
   ApiResponseOptions['headers']
 > = {
   'Accept-Ranges': {
-    description: 'Byte-range capability is implemented by the selected private delivery mode; derived variants serve complete representations only.',
+    description: '字节范围能力由所选私有交付模式实现；派生变体仅返回完整内容。',
     schema: { type: 'string', enum: ['bytes', 'none'] },
   },
   // 原件路由的默认策略仍是 no-store，商品主路由按不可变内容放宽为长期私有缓存；
   // 派生变体由不可变原件确定性生成，任何路由上都返回长期私有缓存。
   'Cache-Control': {
-    description: 'Private cache policy selected by route metadata and representation kind.',
+    description: '按路由元数据与表示类型选择的私有缓存策略。',
     schema: {
       type: 'string',
       enum: [PRIVATE_NO_STORE_CACHE_CONTROL, MEDIA_VARIANT_CACHE_CONTROL],
     },
   },
   'Content-Disposition': {
-    description: 'Inline disposition with a sanitized ASCII filename.',
+    description: '使用清理后的 ASCII 文件名内联展示。',
     schema: { type: 'string' },
   },
   'Content-Length': {
-    description: 'Selected representation length for application delivery.',
+    description: '实际交付表示的长度。',
     schema: { type: 'string', pattern: '^\\d+$' },
   },
   'Content-Range': {
-    description: 'Selected or unsatisfied byte range for application delivery.',
+    description: '已选或不满足的字节范围，用于内容交付。',
     schema: { type: 'string', pattern: '^bytes ' },
   },
   'Content-Type': {
-    description: 'Trusted media type derived from validated persisted metadata.',
+    description: '由已校验的持久化元数据推导的可信媒体类型。',
     schema: {
       type: 'string',
       enum: [
@@ -53,11 +53,11 @@ const PRODUCT_MEDIA_CONTENT_RESPONSE_HEADERS: NonNullable<
     },
   },
   ETag: {
-    description: 'Opaque strong entity tag for conditional requests.',
+    description: '条件请求使用的强 ETag。',
     schema: { type: 'string' },
   },
   'X-Accel-Redirect': {
-    description: 'Optional protected internal proxy location selected after authorization.',
+    description: '授权后可选的受保护内部代理位置。',
     schema: { type: 'string' },
   },
   'X-Content-Type-Options': {
@@ -81,7 +81,12 @@ const PRODUCT_MEDIA_CONTENT = {
  */
 export interface ProductMediaContentContractOptions {
   readonly operationId?: string
+  /** 面向调用方的操作摘要，未提供时按 GET/HEAD 使用默认文案。 */
+  readonly summary?: string
+  /** 面向调用方的操作说明，与成功响应描述相互独立。 */
+  readonly operationDescription?: string
   readonly notFoundCode?: string
+  /** 200/206 成功响应描述，未提供时使用中文默认文案。 */
   readonly description?: string
 }
 
@@ -89,40 +94,51 @@ export function ApiProductMediaContentContract(
   method: 'GET' | 'HEAD',
   options: ProductMediaContentContractOptions = {},
 ): MethodDecorator {
+  const defaultSummary = method === 'GET'
+    ? '读取产品媒体内容'
+    : '读取产品媒体内容响应头'
+  const defaultOperationDescription = method === 'GET'
+    ? '读取授权范围内的产品媒体二进制内容；支持变体、条件请求与字节范围。'
+    : '读取授权范围内产品媒体内容的响应头信息，不返回响应体。'
   return applyDecorators(
     ApiQuery({
       name: 'variant',
       required: false,
-      enum: [...MEDIA_VARIANT_NAMES],
       description:
-        'Derived presentation variant: thumb (IMAGE only) or poster (VIDEO only). '
-        + 'Variants are rendered on demand and cached privately by the browser.',
+        '派生展示变体：thumb（仅图片）或 poster（仅视频）；按需生成并私有缓存于浏览器。',
+      schema: {
+        type: 'string',
+        enum: [...MEDIA_VARIANT_NAMES],
+        example: 'thumb',
+      },
     }),
     ApiHeader({
       name: 'If-None-Match',
       required: false,
-      schema: { type: 'string' },
+      description: '条件请求 ETag；匹配时返回 304。',
+      schema: { type: 'string', example: 'W/"example-etag"' },
     }),
     ApiHeader({
       name: 'Range',
       required: false,
-      schema: { type: 'string', pattern: '^bytes=' },
+      description: '单区间字节范围请求。',
+      schema: { type: 'string', pattern: '^bytes=', example: 'bytes=0-1023' },
     }),
     ApiContractResponse({
       status: HttpStatus.OK,
-      description: options.description ?? 'Authorized private product media content.',
+      description: options.description ?? '授权访问的私有产品媒体内容。',
       headers: PRODUCT_MEDIA_CONTENT_RESPONSE_HEADERS,
       ...(method === 'GET' ? { content: PRODUCT_MEDIA_CONTENT } : {}),
     }),
     ApiContractResponse({
       status: HttpStatus.PARTIAL_CONTENT,
-      description: options.description ?? 'Authorized private product media byte range.',
+      description: options.description ?? '授权访问的私有产品媒体字节范围内容。',
       headers: PRODUCT_MEDIA_CONTENT_RESPONSE_HEADERS,
       ...(method === 'GET' ? { content: PRODUCT_MEDIA_CONTENT } : {}),
     }),
     ApiContractResponse({
       status: HttpStatus.NOT_MODIFIED,
-      description: 'The current opaque ETag matches If-None-Match.',
+      description: '当前资源的 ETag 与 If-None-Match 一致，内容未修改。',
       headers: {
         'Accept-Ranges': PRODUCT_MEDIA_CONTENT_RESPONSE_HEADERS['Accept-Ranges'],
         'Cache-Control': PRODUCT_MEDIA_CONTENT_RESPONSE_HEADERS['Cache-Control'],
@@ -133,7 +149,7 @@ export function ApiProductMediaContentContract(
     }),
     ApiContractResponse({
       status: HttpStatus.REQUESTED_RANGE_NOT_SATISFIABLE,
-      description: 'The requested application-delivery byte range is invalid or unsatisfied.',
+      description: '请求的字节范围无效或无法满足。',
       headers: {
         'Accept-Ranges': PRODUCT_MEDIA_CONTENT_RESPONSE_HEADERS['Accept-Ranges'],
         'Cache-Control': PRODUCT_MEDIA_CONTENT_RESPONSE_HEADERS['Cache-Control'],
@@ -147,6 +163,8 @@ export function ApiProductMediaContentContract(
       operationId: options.operationId ?? (method === 'GET'
         ? 'products_get_media_content'
         : 'products_head_media_content'),
+      summary: options.summary ?? defaultSummary,
+      description: options.operationDescription ?? defaultOperationDescription,
       session: 'required',
       authorization: true,
       badRequest: true,

@@ -314,6 +314,19 @@ enum AuditEventType {
   TECHNICIAN_DELETED
   /// 表外收款取消：订单侧在待发群或待确认阶段撤回申请并释放额度。追加在末尾。
   SALES_RECEIPT_CANCELLED
+  /// 静态节点续费申请提交、补收款码、完成、驳回、撤回与作废。追加在末尾与数据库枚举顺序一致。
+  PROXY_NODE_RENEWAL_SUBMITTED
+  PROXY_NODE_RENEWAL_PAYMENT_CODE_SUPPLEMENTED
+  PROXY_NODE_RENEWAL_COMPLETED
+  PROXY_NODE_RENEWAL_REJECTED
+  PROXY_NODE_RENEWAL_WITHDRAWN
+  PROXY_NODE_RENEWAL_VOIDED
+  /// 运营杂费入账与作废。追加在末尾与数据库枚举顺序一致。
+  OPERATING_MISC_EXPENSE_POSTED
+  OPERATING_MISC_EXPENSE_VOIDED
+  /// 开票审核自动托管设置变更与任务失败转人工。追加在末尾与数据库枚举顺序一致。
+  INVOICE_AUTO_REVIEW_SETTING_UPDATED
+  INVOICE_REQUEST_AUTO_REVIEW_FAILED
 
   @@map("audit_event_type")
 }
@@ -825,6 +838,8 @@ enum FundPostingSourceKind {
   SLH_COMPANY_ALLOCATION
   WITHDRAWAL
   ADVERTISING_RECHARGE
+  PROXY_NODE_RENEWAL
+  OPERATING_MISC_EXPENSE
   MANUAL_ADJUSTMENT
   REVERSAL
   UNRESOLVED
@@ -859,6 +874,54 @@ enum AdvertisingRechargeStatus {
   PENDING_PAYMENT_CODE
 
   @@map("advertising_recharge_status")
+}
+
+/// 静态节点续费：IPFoxy 节点提交后先待补收款码，补码后进入待付款；手动维护节点直接待付款。
+/// 财务付款并回填续费花费金额后进入已完成，已完成只能整单作废并冲正。
+enum ProxyNodeRenewalStatus {
+  PENDING_PAYMENT_CODE
+  PENDING
+  COMPLETED
+  REJECTED
+  WITHDRAWN
+  VOIDED
+
+  @@map("proxy_node_renewal_status")
+}
+
+/// 运营杂费类别：固定类别映射结算方式，只有 OTHER 允许录入时三选一。
+enum OperatingMiscExpenseCategory {
+  AD_ACCOUNT_OPENING
+  ACCOUNT_PAGE_BM_LINE
+  UNBAN_CERTIFICATION
+  REPAIR
+  RENT_PROPERTY
+  UTILITY_AIRCON_HEAT
+  OFFICE_DRINKING_WATER
+  PUBLIC_VPN
+  TAIWAN_ACCOUNT_TRANSFER
+  MACHINE_VIEWING_SHARED
+  DMS_DEVELOPMENT_MAINTENANCE
+  OTHER
+
+  @@map("operating_misc_expense_category")
+}
+
+/// 运营杂费结算方式：按用户分成比例 / 公司全担 / 用户全担。
+enum OperatingMiscExpenseSettlementMode {
+  USER_COMPANY_SHARE
+  COMPANY_FULL
+  USER_FULL
+
+  @@map("operating_misc_expense_settlement_mode")
+}
+
+/// 运营杂费入账后只能整单作废冲正。
+enum OperatingMiscExpenseStatus {
+  POSTED
+  VOIDED
+
+  @@map("operating_misc_expense_status")
 }
 
 /// 业绩目标周期：月度按自然月首日、年度按自然年首日归档。
@@ -987,6 +1050,13 @@ model User {
   advertisingRechargesReviewed AdvertisingRechargeRequest[] @relation("AdvertisingRechargeReviewer")
   advertisingRechargesPaid    AdvertisingRechargeRequest[] @relation("AdvertisingRechargePayer")
   advertisingRechargesVoided  AdvertisingRechargeRequest[] @relation("AdvertisingRechargeVoider")
+  proxyNodeRenewals           ProxyNodeRenewalRequest[] @relation("ProxyNodeRenewalApplicant")
+  proxyNodeRenewalsReviewed   ProxyNodeRenewalRequest[] @relation("ProxyNodeRenewalReviewer")
+  proxyNodeRenewalsPaid       ProxyNodeRenewalRequest[] @relation("ProxyNodeRenewalPayer")
+  proxyNodeRenewalsVoided     ProxyNodeRenewalRequest[] @relation("ProxyNodeRenewalVoider")
+  operatingMiscExpensesSubmitted OperatingMiscExpense[] @relation("OperatingMiscExpenseSubmittedBy")
+  operatingMiscExpensesVoided    OperatingMiscExpense[] @relation("OperatingMiscExpenseVoidedBy")
+  operatingMiscExpensePostings   OperatingMiscExpensePosting[] @relation("OperatingMiscExpensePostingUser")
   receiptRequestsOwned SalesReceiptRequest[] @relation("ReceiptAccountOwner")
   receiptRequestsSubmitted SalesReceiptRequest[] @relation("ReceiptSubmittedBy")
   receiptRequestsVoucherSent SalesReceiptRequest[] @relation("ReceiptVoucherSentBy")
@@ -1035,6 +1105,7 @@ model User {
   notificationSettingsUpdated       NotificationSettings[]        @relation("NotificationSettingsUpdatedBy")
   notificationChannelSettingsUpdated NotificationChannelSettings[] @relation("NotificationChannelSettingsUpdatedBy")
   purchaseAutoReviewSettingsUpdated  PurchaseAutoReviewSettings[]  @relation("PurchaseAutoReviewSettingsUpdatedBy")
+  invoiceAutoReviewSettingsUpdated   InvoiceAutoReviewSettings[]   @relation("InvoiceAutoReviewSettingsUpdatedBy")
   wecomBinding                      WecomBinding?                  @relation("WecomBindingUser")
   wecomBindingsCreated              WecomBinding[]                 @relation("WecomBindingBoundBy")
   wecomBindingsVerified             WecomBinding[]                 @relation("WecomBindingVerifiedBy")
@@ -1486,6 +1557,9 @@ model MediaAsset {
   fundWithdrawalProofs FundWithdrawalRequest[] @relation("FundWithdrawalPaymentProof")
   advertisingRechargeQr AdvertisingRechargeRequest[] @relation("AdvertisingRechargeQr")
   advertisingRechargePaymentProofs AdvertisingRechargeRequest[] @relation("AdvertisingRechargeProof")
+  proxyNodeRenewalQr ProxyNodeRenewalRequest[] @relation("ProxyNodeRenewalQr")
+  proxyNodeRenewalPaymentProofs ProxyNodeRenewalRequest[] @relation("ProxyNodeRenewalProof")
+  operatingMiscExpensePaymentProofs OperatingMiscExpense[] @relation("OperatingMiscExpensePaymentProof")
   avatarProfile UserProfile? @relation("UserProfileAvatar")
   technicianProfileImage TechnicianContact? @relation("TechnicianProfileImage")
   machineViewingPhotoSources MachineViewingPhoto[] @relation("MachineViewingPhotoSource")
@@ -2285,6 +2359,7 @@ model ProxyNode {
 
   assignedUser   User? @relation("ProxyNodeAssignee", fields: [assignedUserId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   assignedByUser User? @relation("ProxyNodeAssigner", fields: [assignedByUserId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  renewalRequests ProxyNodeRenewalRequest[] @relation("ProxyNodeRenewalNode")
 
   @@index([assignedUserId], map: "proxy_nodes_assigned_user_idx")
   @@index([expiresAt], map: "proxy_nodes_expires_at_idx")
@@ -2685,6 +2760,8 @@ model NumberingIssuance {
   fundPostingBatch FundPostingBatch?
   fundWithdrawalRequest FundWithdrawalRequest?
   advertisingRechargeRequest AdvertisingRechargeRequest?
+  proxyNodeRenewalRequest ProxyNodeRenewalRequest?
+  operatingMiscExpense OperatingMiscExpense?
   machineViewingAppointment MachineViewingAppointment?
 
   id                     String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
@@ -2846,6 +2923,10 @@ model FundPostingBatch {
   withdrawalRequest FundWithdrawalRequest? @relation("FundWithdrawalPostingBatch")
   advertisingRecharge AdvertisingRechargeRequest? @relation("AdvertisingRechargePostingBatch")
   advertisingRechargeReversal AdvertisingRechargeRequest? @relation("AdvertisingRechargeReversalBatch")
+  proxyNodeRenewal ProxyNodeRenewalRequest? @relation("ProxyNodeRenewalPostingBatch")
+  proxyNodeRenewalReversal ProxyNodeRenewalRequest? @relation("ProxyNodeRenewalReversalBatch")
+  operatingMiscExpensePosting OperatingMiscExpensePosting? @relation("OperatingMiscExpensePostingBatch")
+  operatingMiscExpensePostingReversal OperatingMiscExpensePosting? @relation("OperatingMiscExpenseReversalBatch")
   id                         String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   batchNo                    String               @unique(map: "fund_posting_batches_batch_no_key") @map("batch_no") @db.VarChar(64)
   numberingIssuanceId        String?              @unique(map: "fund_posting_batches_numbering_issuance_id_key") @map("numbering_issuance_id") @db.Uuid
@@ -3043,6 +3124,126 @@ model AdvertisingRechargeRequest {
   @@index([status, submittedAt(sort: Desc), id(sort: Desc)], map: "advertising_recharge_requests_status_submitted_idx")
   @@index([paidByUserId, paidAt(sort: Desc), id(sort: Desc)], map: "advertising_recharge_requests_payer_paid_idx")
   @@map("advertising_recharge_requests")
+}
+
+
+/// 静态节点续费申请：运营只选本人绑定节点提交；IPFoxy 节点由管理员补收款码后进入待付款，
+/// 手动维护节点直接待付款。财务付款时回填实际续费花费金额并上传付款截图，按该金额以
+/// NETWORK_IP_VPN_FEE 规则分摊到申请人个人账户与公司账户。节点快照提交后不可改；
+/// 已完成只能整单作废并由反向资金批次冲正，不自动修改节点到期时间。
+model ProxyNodeRenewalRequest {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  renewalNo String @unique(map: "proxy_node_renewal_requests_number_key") @map("renewal_no") @db.VarChar(64)
+  numberingIssuanceId String @unique(map: "proxy_node_renewal_requests_issuance_key") @map("numbering_issuance_id") @db.Uuid
+  applicantUserId String @map("applicant_user_id") @db.Uuid
+  proxyNodeId String @map("proxy_node_id") @db.Uuid
+  nodeSource ProxyNodeSource @map("node_source")
+  providerProxyId String @map("provider_proxy_id") @db.VarChar(191)
+  nodeHost String @map("node_host") @db.VarChar(255)
+  nodePort Int @map("node_port")
+  nodeProtocol ProxyProtocol @map("node_protocol")
+  nodeCountryCode String? @map("node_country_code") @db.VarChar(2)
+  nodeCountryName String? @map("node_country_name") @db.VarChar(64)
+  nodeIpType ProxyIpType @map("node_ip_type")
+  nodeIpVersion String @map("node_ip_version") @db.VarChar(8)
+  nodeExpiresAt DateTime @map("node_expires_at") @db.Timestamptz(6)
+  paymentQrMediaAssetId String? @unique(map: "proxy_node_renewal_requests_qr_key") @map("payment_qr_media_asset_id") @db.Uuid
+  status ProxyNodeRenewalStatus @default(PENDING)
+  submittedAt DateTime @default(now()) @map("submitted_at") @db.Timestamptz(6)
+  renewalCostCny Decimal? @map("renewal_cost_cny") @db.Decimal(30, 2)
+  paymentProofMediaAssetId String? @unique(map: "proxy_node_renewal_requests_proof_key") @map("payment_proof_media_asset_id") @db.Uuid
+  paidAt DateTime? @map("paid_at") @db.Timestamptz(6)
+  paidByUserId String? @map("paid_by_user_id") @db.Uuid
+  fundPostingBatchId String? @unique(map: "proxy_node_renewal_requests_posting_batch_key") @map("fund_posting_batch_id") @db.Uuid
+  reviewedAt DateTime? @map("reviewed_at") @db.Timestamptz(6)
+  reviewedByUserId String? @map("reviewed_by_user_id") @db.Uuid
+  rejectReason String? @map("reject_reason") @db.VarChar(500)
+  withdrawnAt DateTime? @map("withdrawn_at") @db.Timestamptz(6)
+  voidedAt DateTime? @map("voided_at") @db.Timestamptz(6)
+  voidedByUserId String? @map("voided_by_user_id") @db.Uuid
+  voidReason String? @map("void_reason") @db.VarChar(500)
+  fundReversalBatchId String? @unique(map: "proxy_node_renewal_requests_reversal_batch_key") @map("fund_reversal_batch_id") @db.Uuid
+  requestKeyHash Bytes @map("request_key_hash") @db.ByteA
+  version Int @default(1)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  applicant User @relation("ProxyNodeRenewalApplicant", fields: [applicantUserId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  reviewedBy User? @relation("ProxyNodeRenewalReviewer", fields: [reviewedByUserId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  paidBy User? @relation("ProxyNodeRenewalPayer", fields: [paidByUserId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  voidedBy User? @relation("ProxyNodeRenewalVoider", fields: [voidedByUserId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  proxyNode ProxyNode @relation("ProxyNodeRenewalNode", fields: [proxyNodeId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  numberingIssuance NumberingIssuance @relation(fields: [numberingIssuanceId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  paymentQrMediaAsset MediaAsset? @relation("ProxyNodeRenewalQr", fields: [paymentQrMediaAssetId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  paymentProofMediaAsset MediaAsset? @relation("ProxyNodeRenewalProof", fields: [paymentProofMediaAssetId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  fundPostingBatch FundPostingBatch? @relation("ProxyNodeRenewalPostingBatch", fields: [fundPostingBatchId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  fundReversalBatch FundPostingBatch? @relation("ProxyNodeRenewalReversalBatch", fields: [fundReversalBatchId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([applicantUserId, requestKeyHash], map: "proxy_node_renewal_requests_applicant_request_key")
+  @@index([applicantUserId, submittedAt(sort: Desc), id(sort: Desc)], map: "proxy_node_renewal_requests_applicant_submitted_idx")
+  @@index([status, submittedAt(sort: Desc), id(sort: Desc)], map: "proxy_node_renewal_requests_status_submitted_idx")
+  @@index([paidByUserId, paidAt(sort: Desc), id(sort: Desc)], map: "proxy_node_renewal_requests_payer_paid_idx")
+  @@index([proxyNodeId, status], map: "proxy_node_renewal_requests_node_status_idx")
+  @@map("proxy_node_renewal_requests")
+}
+
+/// 运营杂费：财务录入即入账，付款截图作为不可变证据；总额与结算方式由服务端校验，
+/// 入账后只能整单作废并逐条冲正。公司全担不保存用户明细，由内部 postings 行记录公司批次。
+model OperatingMiscExpense {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  expenseNo String @unique(map: "operating_misc_expenses_number_key") @map("expense_no") @db.VarChar(64)
+  numberingIssuanceId String @unique(map: "operating_misc_expenses_issuance_key") @map("numbering_issuance_id") @db.Uuid
+  category OperatingMiscExpenseCategory
+  settlementMode OperatingMiscExpenseSettlementMode @map("settlement_mode")
+  totalAmountCny Decimal @map("total_amount_cny") @db.Decimal(30, 2)
+  remark String? @db.VarChar(500)
+  paymentProofMediaAssetId String @unique(map: "operating_misc_expenses_proof_key") @map("payment_proof_media_asset_id") @db.Uuid
+  status OperatingMiscExpenseStatus @default(POSTED)
+  submittedByUserId String @map("submitted_by_user_id") @db.Uuid
+  submittedAt DateTime @default(now()) @map("submitted_at") @db.Timestamptz(6)
+  voidedAt DateTime? @map("voided_at") @db.Timestamptz(6)
+  voidedByUserId String? @map("voided_by_user_id") @db.Uuid
+  voidReason String? @map("void_reason") @db.VarChar(500)
+  requestKeyHash Bytes @map("request_key_hash") @db.ByteA
+  requestFingerprintHash Bytes @map("request_fingerprint_hash") @db.ByteA
+  version Int @default(1)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  submittedBy User @relation("OperatingMiscExpenseSubmittedBy", fields: [submittedByUserId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  voidedBy User? @relation("OperatingMiscExpenseVoidedBy", fields: [voidedByUserId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  numberingIssuance NumberingIssuance @relation(fields: [numberingIssuanceId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  paymentProofMediaAsset MediaAsset @relation("OperatingMiscExpensePaymentProof", fields: [paymentProofMediaAssetId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  postings OperatingMiscExpensePosting[]
+
+  @@unique([submittedByUserId, requestKeyHash], map: "operating_misc_expenses_submitter_request_key")
+  @@index([status, submittedAt(sort: Desc), id(sort: Desc)], map: "operating_misc_expenses_status_submitted_idx")
+  @@index([category, submittedAt(sort: Desc), id(sort: Desc)], map: "operating_misc_expenses_category_submitted_idx")
+  @@index([submittedByUserId, submittedAt(sort: Desc), id(sort: Desc)], map: "operating_misc_expenses_submitter_submitted_idx")
+  @@map("operating_misc_expenses")
+}
+
+/// 运营杂费的逐笔资金批次：按比例/用户全担时一户一行；公司全担为一条 user_id 空的内部行，
+/// 保证作废时能找到全部原始批次并逐条冲正。
+model OperatingMiscExpensePosting {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  expenseId String @map("expense_id") @db.Uuid
+  userId String? @map("user_id") @db.Uuid
+  amount Decimal @db.Decimal(30, 2)
+  sortOrder Int @map("sort_order") @db.SmallInt
+  fundPostingBatchId String @unique(map: "operating_misc_expense_postings_posting_batch_key") @map("fund_posting_batch_id") @db.Uuid
+  fundReversalBatchId String? @unique(map: "operating_misc_expense_postings_reversal_batch_key") @map("fund_reversal_batch_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  expense OperatingMiscExpense @relation(fields: [expenseId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  user User? @relation("OperatingMiscExpensePostingUser", fields: [userId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  fundPostingBatch FundPostingBatch @relation("OperatingMiscExpensePostingBatch", fields: [fundPostingBatchId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  fundReversalBatch FundPostingBatch? @relation("OperatingMiscExpenseReversalBatch", fields: [fundReversalBatchId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([expenseId, userId], map: "operating_misc_expense_postings_expense_user_key")
+  @@unique([expenseId, sortOrder], map: "operating_misc_expense_postings_expense_sort_key")
+  @@index([userId, createdAt(sort: Desc), id(sort: Desc)], map: "operating_misc_expense_postings_user_idx")
+  @@map("operating_misc_expense_postings")
 }
 
 /// 提交后的收款事实不可修改；正式收款和资金入账只在财务审核通过时原子生成。
@@ -3833,6 +4034,7 @@ model InvoiceRequest {
   cancelledBy User? @relation("InvoiceRequestCancelledBy", fields: [cancelledByUserId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   lines InvoiceRequestLine[]
   statusHistory InvoiceRequestStatusHistory[]
+  autoReviewJobs InvoiceRequestAutoReviewJob[]
 
   @@unique([createdById, requestKeyHash], map: "invoice_requests_actor_request_key")
   @@index([createdById, createdAt(sort: Desc), id(sort: Desc)], map: "invoice_requests_creator_created_idx")
@@ -3881,6 +4083,55 @@ model InvoiceRequestStatusHistory {
 
   @@index([requestId, occurredAt, id], map: "invoice_request_status_history_request_occurred_idx")
   @@map("invoice_request_status_history")
+}
+
+/// 开票审核自动托管全局开关；单例 id = 'default'，只控制此后提交或重新提交的开票申请。
+model InvoiceAutoReviewSettings {
+  id              String    @id @db.VarChar(32)
+  enabled         Boolean   @default(false)
+  version         Int       @default(1)
+  updatedByUserId String?   @map("updated_by_user_id") @db.Uuid
+  updatedAt       DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  /// 扫描命令每次运行的数据库时间；用于发现 timer 未生效。
+  lastScanAt      DateTime? @map("last_scan_at") @db.Timestamptz(6)
+
+  updatedBy User? @relation("InvoiceAutoReviewSettingsUpdatedBy", fields: [updatedByUserId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@map("invoice_auto_review_settings")
+}
+
+/// 每次进入待审核的提交（含重新提交）一行；按申请单与提交版本唯一，领取、重试与失败原因都以本表为准。
+model InvoiceRequestAutoReviewJob {
+  id               String                   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  invoiceRequestId String                   @map("invoice_request_id") @db.Uuid
+  requestVersion   Int                      @map("request_version")
+  state            InvoiceAutoReviewJobState @default(PENDING)
+  attempts         Int                      @default(0)
+  nextAttemptAt    DateTime                 @default(now()) @map("next_attempt_at") @db.Timestamptz(6)
+  leaseExpiresAt   DateTime?                @map("lease_expires_at") @db.Timestamptz(6)
+  lastErrorCode    String?                  @map("last_error_code") @db.VarChar(64)
+  lastErrorMessage String?                  @map("last_error_message") @db.VarChar(500)
+  createdAt        DateTime                 @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime                 @updatedAt @map("updated_at") @db.Timestamptz(6)
+  completedAt      DateTime?                @map("completed_at") @db.Timestamptz(6)
+
+  invoiceRequest InvoiceRequest @relation(fields: [invoiceRequestId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([invoiceRequestId, requestVersion], map: "invoice_request_auto_review_jobs_request_version_key")
+  @@index([state, nextAttemptAt], map: "invoice_request_auto_review_jobs_state_next_idx")
+  @@map("invoice_request_auto_review_jobs")
+}
+
+/// 开票审核自动托管任务只负责「自动审核并进入已通知开票」的调度状态；
+/// 申请单本身的审核状态仍以 invoice_requests 为准。
+enum InvoiceAutoReviewJobState {
+  PENDING
+  PROCESSING
+  SUCCEEDED
+  CANCELLED
+  FAILED
+
+  @@map("invoice_auto_review_job_state")
 }
 
 /// 看机地点：当前只有新北林口与台中龙井两个固定场地。

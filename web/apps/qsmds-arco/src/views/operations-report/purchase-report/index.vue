@@ -14,6 +14,7 @@ import { getApiClientFailureMessage } from '@/api/errors'
 import purchaseReportsApi from '@/api/modules/purchase-reports'
 import QsChart from '@/components/business/QsChart/index.vue'
 import { useAppAuth } from '@/composables/app/auth'
+import { REPORT_CARD_TONE_CLASSES } from '../shared/report-card-theme'
 import PurchaseReportChartCard from './components/PurchaseReportChartCard.vue'
 import PurchaseReportFilterBar from './components/PurchaseReportFilterBar.vue'
 import PurchaseReportKpiCards from './components/PurchaseReportKpiCards.vue'
@@ -28,6 +29,7 @@ import {
   buildPurchaseOrderCountTrendOption,
   buildPurchaseReportQuery,
   buildPurchaseTypeSelectOptions,
+  buildSupplierDurationOption,
   defaultGranularityForPreset,
   formatPurchaseReportFull,
   PURCHASE_REPORT_DEFAULT_METRICS,
@@ -123,6 +125,12 @@ const fulfillmentDescription = computed(() =>
     : t('purchaseReport.charts.fulfillmentCountDescription', { scope: scopeLabel.value }))
 const paymentDescription = computed(() =>
   t('purchaseReport.charts.paymentDescription', { range: rangeLabel.value, scope: scopeLabel.value }))
+const supplierDeliveryDescription = computed(() =>
+  t('purchaseReport.charts.supplierDeliveryDescription', { range: rangeLabel.value, scope: scopeLabel.value }))
+const supplierCompletionDescription = computed(() =>
+  t('purchaseReport.charts.supplierCompletionDescription', { range: rangeLabel.value, scope: scopeLabel.value }))
+const supplierTransitDescription = computed(() =>
+  t('purchaseReport.charts.supplierTransitDescription', { range: rangeLabel.value, scope: scopeLabel.value }))
 
 const trendAmountAria = computed(() =>
   t('purchaseReport.charts.trendAmountAria', { range: rangeLabel.value }))
@@ -146,6 +154,12 @@ const fulfillmentAria = computed(() =>
     : t('purchaseReport.charts.fulfillmentCountAria'))
 const paymentAria = computed(() =>
   t('purchaseReport.charts.paymentAria', { range: rangeLabel.value }))
+const supplierDeliveryAria = computed(() =>
+  t('purchaseReport.charts.supplierDeliveryAria', { range: rangeLabel.value }))
+const supplierCompletionAria = computed(() =>
+  t('purchaseReport.charts.supplierCompletionAria', { range: rangeLabel.value }))
+const supplierTransitAria = computed(() =>
+  t('purchaseReport.charts.supplierTransitAria', { range: rangeLabel.value }))
 
 const trendPoints = computed(() => overview.value?.trend ?? [])
 const purchaseAmountTrendOption = computed(() =>
@@ -296,6 +310,19 @@ const fulfillmentOption = computed(() => buildHorizontalRankingOption({
 }))
 const fulfillmentEmpty = computed(() =>
   !loading.value && (overview.value?.kpis.orderCount ?? 0) === 0)
+
+const supplierDeliveryOption = computed(() =>
+  buildSupplierDurationOption(overview.value?.supplierDeliveryMetrics ?? []))
+const supplierDeliveryEmpty = computed(() =>
+  !loading.value && (overview.value?.supplierDeliveryMetrics.length ?? 0) === 0)
+const supplierCompletionOption = computed(() =>
+  buildSupplierDurationOption(overview.value?.supplierCompletionMetrics ?? []))
+const supplierCompletionEmpty = computed(() =>
+  !loading.value && (overview.value?.supplierCompletionMetrics.length ?? 0) === 0)
+const supplierTransitOption = computed(() =>
+  buildSupplierDurationOption(overview.value?.supplierTransitMetrics ?? []))
+const supplierTransitEmpty = computed(() =>
+  !loading.value && (overview.value?.supplierTransitMetrics.length ?? 0) === 0)
 
 const paymentPoints = computed(() => overview.value?.paymentTrend ?? [])
 const paymentOption = computed(() =>
@@ -484,19 +511,24 @@ onBeforeUnmount(() => {
           class="gap-3 grid grid-cols-1 min-w-0 xl:grid-cols-2"
         >
           <FaCard
-            class="py-0 gap-0 min-w-0 xl:col-span-2"
-            content-class="flex flex-col gap-3 p-4 min-w-0"
+            class="group py-0 border-border/70 gap-0 min-w-0 shadow-sm transition-shadow duration-200 overflow-hidden xl:col-span-2 hover:shadow-md motion-reduce:transition-none"
+            content-class="relative flex flex-col gap-3 p-4 sm:p-5 min-w-0"
           >
-            <div class="flex gap-3 min-w-0 items-start justify-between">
-              <div class="flex gap-2.5 min-w-0 items-start">
-                <span class="text-primary border border-primary/10 rounded-lg bg-primary/8 flex shrink-0 size-8 items-center justify-center dark:bg-primary/15">
+            <span
+              class="rounded-full opacity-60 size-44 pointer-events-none absolute blur-3xl -right-12 -top-20"
+              :class="REPORT_CARD_TONE_CLASSES.primary.glow"
+              aria-hidden="true"
+            />
+            <div class="flex gap-3 min-w-0 items-start justify-between relative">
+              <div class="flex gap-3 min-w-0 items-center">
+                <span class="rounded-xl flex shrink-0 size-9 ring-1 ring-inset items-center justify-center" :class="REPORT_CARD_TONE_CLASSES.primary.icon">
                   <FaIcon name="i-lucide:chart-line" class="size-4" aria-hidden="true" />
                 </span>
                 <header class="min-w-0">
-                  <h2 class="qs-type-component-title m-0">
+                  <h2 class="text-sm text-foreground leading-5 tracking-tight font-semibold m-0 sm:text-base sm:leading-6">
                     {{ t('purchaseReport.charts.trendTitle') }}
                   </h2>
-                  <p class="qs-type-meta m-0 mt-0.5">
+                  <p class="text-xs text-muted-foreground leading-4 m-0 mt-0.5 line-clamp-2" :title="trendDescription">
                     {{ trendDescription }}
                   </p>
                 </header>
@@ -508,39 +540,44 @@ onBeforeUnmount(() => {
               />
             </div>
 
-            <div class="pt-3 border-t border-border/50 flex gap-2 items-center justify-between">
+            <div class="pt-3 border-t border-border/50 flex gap-2 items-center justify-between relative">
               <span class="qs-type-compact-label">
                 {{ t('purchaseReport.charts.purchaseAmountCaption') }}
               </span>
             </div>
-            <QsChart
-              :option="purchaseAmountTrendOption"
-              :loading="loading"
-              :empty="trendEmpty"
-              height="210px"
-              :aria-label="trendAmountAria"
-              :empty-text="t('purchaseReport.charts.empty')"
-              update-mode="replace"
-            />
+            <div class="min-w-0 relative">
+              <QsChart
+                :option="purchaseAmountTrendOption"
+                :loading="loading"
+                :empty="trendEmpty"
+                height="210px"
+                :aria-label="trendAmountAria"
+                :empty-text="t('purchaseReport.charts.empty')"
+                update-mode="replace"
+              />
+            </div>
 
-            <div class="pt-3 border-t border-border/50 flex gap-2 items-center justify-between">
+            <div class="pt-3 border-t border-border/50 flex gap-2 items-center justify-between relative">
               <span class="qs-type-compact-label">
                 {{ t('purchaseReport.charts.orderCountCaption') }}
               </span>
             </div>
-            <QsChart
-              :option="orderCountTrendOption"
-              :loading="loading"
-              :empty="trendEmpty"
-              height="140px"
-              :aria-label="trendOrderCountAria"
-              :empty-text="t('purchaseReport.charts.empty')"
-              update-mode="replace"
-            />
+            <div class="min-w-0 relative">
+              <QsChart
+                :option="orderCountTrendOption"
+                :loading="loading"
+                :empty="trendEmpty"
+                height="140px"
+                :aria-label="trendOrderCountAria"
+                :empty-text="t('purchaseReport.charts.empty')"
+                update-mode="replace"
+              />
+            </div>
           </FaCard>
 
           <PurchaseReportChartCard
             icon="i-lucide:factory"
+            tone="amber"
             :title="t('purchaseReport.charts.supplierRankingTitle')"
             :description="supplierDescription"
             :option="supplierRankingOption"
@@ -560,6 +597,7 @@ onBeforeUnmount(() => {
 
           <PurchaseReportChartCard
             icon="i-lucide:package"
+            tone="blue"
             :title="t('purchaseReport.charts.productRankingTitle')"
             :description="productDescription"
             :option="productRankingOption"
@@ -579,6 +617,7 @@ onBeforeUnmount(() => {
 
           <PurchaseReportChartCard
             icon="i-lucide:user-round"
+            tone="sky"
             :title="t('purchaseReport.charts.buyerRankingTitle')"
             :description="buyerDescription"
             :option="buyerRankingOption"
@@ -598,6 +637,7 @@ onBeforeUnmount(() => {
 
           <PurchaseReportChartCard
             icon="i-lucide:truck"
+            tone="violet"
             :title="t('purchaseReport.charts.fulfillmentTitle')"
             :description="fulfillmentDescription"
             :option="fulfillmentOption"
@@ -615,9 +655,48 @@ onBeforeUnmount(() => {
             </template>
           </PurchaseReportChartCard>
 
+          <div class="gap-3 grid grid-cols-1 min-w-0 xl:col-span-2 xl:grid-cols-3">
+            <PurchaseReportChartCard
+              icon="i-lucide:timer"
+              tone="sky"
+              :title="t('purchaseReport.charts.supplierDeliveryTitle')"
+              :description="supplierDeliveryDescription"
+              :option="supplierDeliveryOption"
+              :loading="loading"
+              :empty="supplierDeliveryEmpty"
+              :aria-label="supplierDeliveryAria"
+              :empty-text="t('purchaseReport.charts.empty')"
+            />
+
+            <PurchaseReportChartCard
+              icon="i-lucide:calendar-check"
+              tone="primary"
+              :title="t('purchaseReport.charts.supplierCompletionTitle')"
+              :description="supplierCompletionDescription"
+              :option="supplierCompletionOption"
+              :loading="loading"
+              :empty="supplierCompletionEmpty"
+              :aria-label="supplierCompletionAria"
+              :empty-text="t('purchaseReport.charts.empty')"
+            />
+
+            <PurchaseReportChartCard
+              icon="i-lucide:route"
+              tone="amber"
+              :title="t('purchaseReport.charts.supplierTransitTitle')"
+              :description="supplierTransitDescription"
+              :option="supplierTransitOption"
+              :loading="loading"
+              :empty="supplierTransitEmpty"
+              :aria-label="supplierTransitAria"
+              :empty-text="t('purchaseReport.charts.empty')"
+            />
+          </div>
+
           <PurchaseReportChartCard
             class="xl:col-span-2"
             icon="i-lucide:hand-coins"
+            tone="primary"
             :title="t('purchaseReport.charts.paymentTitle')"
             :description="paymentDescription"
             :option="paymentOption"

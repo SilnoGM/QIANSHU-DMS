@@ -41,6 +41,8 @@ export class MpProfileAvatarController {
   @AllowPasswordChangeRequired()
   @ApiContractResponse({ status: 200, content: AVATAR_CONTENT })
   @ApiApplicationContract({
+    summary: '查询小程序头像资料',
+    description: '返回小程序头像配置资料。',
     operationId: 'mp_profile_avatar',
     session: 'required',
     auth: 'bearer',

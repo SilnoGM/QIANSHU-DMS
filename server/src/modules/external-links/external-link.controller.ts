@@ -10,7 +10,7 @@ import {
   Post,
   Req,
 } from '@nestjs/common'
-import { ApiTags } from '@nestjs/swagger'
+import { ApiOperation, ApiTags } from '@nestjs/swagger'
 
 import { getRequestId } from '../../infrastructure/http/request-id.middleware'
 import { ApiApplicationContract } from '../../openapi/api-contract.decorator'
@@ -74,6 +74,8 @@ export class ExternalLinkController {
   @RequireAuthenticatedSession()
   @ApiContractResponse({ status: HttpStatus.OK, type: ExternalLinkActiveListDto })
   @ApiApplicationContract({
+    summary: '查询生效外部链接',
+    description: '返回当前生效的外部链接列表。',
     operationId: 'external_links_active',
     session: 'required',
     authorization: false,
@@ -84,6 +86,10 @@ export class ExternalLinkController {
     return this.links.active()
   }
 
+  @ApiOperation({
+    summary: '查询外部链接列表',
+    description: '分页查询外部链接，支持接口声明的筛选、分页与排序条件。',
+  })
   @Get()
   @RequirePermissions(EXTERNAL_LINK_MANAGE_PERMISSION)
   @ApiContractResponse({ status: HttpStatus.OK, type: ExternalLinkAdminListDto })
@@ -92,6 +98,10 @@ export class ExternalLinkController {
     return this.links.list()
   }
 
+  @ApiOperation({
+    summary: '创建外部链接',
+    description: '创建外部链接；请求字段按 DTO 校验，成功后返回创建结果。',
+  })
   @Post()
   @RequirePermissions(EXTERNAL_LINK_MANAGE_PERMISSION)
   @ApiContractResponse({ status: HttpStatus.CREATED, type: ExternalLinkDto })
@@ -103,6 +113,10 @@ export class ExternalLinkController {
     return this.links.create(context(request), body)
   }
 
+  @ApiOperation({
+    summary: '更新外部链接',
+    description: '更新外部链接；并发写操作按接口要求携带版本号，并返回更新后的数据。',
+  })
   @Patch(':id')
   @RequirePermissions(EXTERNAL_LINK_MANAGE_PERMISSION)
   @ApiContractResponse({ status: HttpStatus.OK, type: ExternalLinkDto })
@@ -117,6 +131,10 @@ export class ExternalLinkController {
     return this.links.update(context(request), params.id, body)
   }
 
+  @ApiOperation({
+    summary: '删除外部链接',
+    description: '删除外部链接指定记录；存在进行中或受保护关联时按业务规则拒绝。',
+  })
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
   @RequirePermissions(EXTERNAL_LINK_MANAGE_PERMISSION)

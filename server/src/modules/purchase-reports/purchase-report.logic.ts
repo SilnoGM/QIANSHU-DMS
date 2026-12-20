@@ -93,6 +93,20 @@ export interface PurchaseSupplierRankingItem {
   readonly orderCount: number
 }
 
+export interface PurchaseSupplierDurationSample {
+  readonly supplierValue: string
+  readonly supplierName: string
+  readonly startAt: Date
+  readonly endAt: Date
+}
+
+export interface PurchaseSupplierDurationMetricItem {
+  readonly supplierValue: string
+  readonly supplierName: string
+  readonly averageDays: string
+  readonly sampleCount: number
+}
+
 export interface PurchaseProductRankingGroup {
   readonly purchaseOrderId: string
   readonly productId: string | null
@@ -257,6 +271,67 @@ export function averageOrderAmount(
 ): string | null {
   if (orderCount <= 0) return null
   return new Prisma.Decimal(purchaseAmount).div(orderCount).toFixed(2)
+}
+
+const MS_PER_DAY = 86_400_000
+
+function dateKeyToUtcMs(dateKey: string): number {
+  const [year, month, day] = dateKey.split('-').map(Number)
+  return Date.UTC(year, month - 1, day)
+}
+
+/**
+ * 采购日期只有日期没有时刻；时长统一按 Asia/Shanghai 自然日差计算，
+ * 避免把同日完成算成零点到事件时刻的小数天。
+ */
+export function shanghaiCalendarDaysBetween(startAt: Date, endAt: Date): number {
+  return Math.round(
+    (dateKeyToUtcMs(formatShanghaiDateKey(endAt))
+      - dateKeyToUtcMs(formatShanghaiDateKey(startAt))) / MS_PER_DAY,
+  )
+}
+
+/**
+ * 时长图只统计供应商字典值（调用方已排除临时产品供应商），
+ * 并按每单等权取平均；结束早于开始的异常样本不参与统计。
+ */
+export function buildSupplierDurationMetrics(
+  samples: readonly PurchaseSupplierDurationSample[],
+): PurchaseSupplierDurationMetricItem[] {
+  const grouped = new Map<string, {
+    supplierName: string
+    totalDays: number
+    sampleCount: number
+  }>()
+  for (const sample of samples) {
+    const days = shanghaiCalendarDaysBetween(sample.startAt, sample.endAt)
+    if (days < 0) continue
+    const entry = grouped.get(sample.supplierValue) ?? {
+      supplierName: sample.supplierName.trim() || sample.supplierValue,
+      totalDays: 0,
+      sampleCount: 0,
+    }
+    entry.totalDays += days
+    entry.sampleCount += 1
+    grouped.set(sample.supplierValue, entry)
+  }
+  return [...grouped.entries()]
+    .map(([supplierValue, entry]) => ({
+      supplierValue,
+      supplierName: entry.supplierName,
+      average: entry.totalDays / entry.sampleCount,
+      sampleCount: entry.sampleCount,
+    }))
+    .sort((left, right) =>
+      right.average - left.average
+      || left.supplierName.localeCompare(right.supplierName)
+      || left.supplierValue.localeCompare(right.supplierValue))
+    .map(({ supplierValue, supplierName, average, sampleCount }) => ({
+      supplierValue,
+      supplierName,
+      averageDays: average.toFixed(2),
+      sampleCount,
+    }))
 }
 
 export function buildSupplierRanking(

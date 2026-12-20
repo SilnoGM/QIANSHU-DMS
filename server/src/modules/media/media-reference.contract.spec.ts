@@ -49,10 +49,20 @@ describe('media reference extension contract', () => {
       serverRoot,
       'prisma/migrations/20261216120000_machine_viewing_remark_and_photos/migration.sql',
     ), 'utf8')
+    const proxyNodeRenewalMigration = readFileSync(resolve(
+      serverRoot,
+      'prisma/migrations/20261217101000_proxy_node_renewal_schema/migration.sql',
+    ), 'utf8')
+    const operatingMiscExpenseMigration = readFileSync(resolve(
+      serverRoot,
+      'prisma/migrations/20261217111000_operating_misc_expense_schema/migration.sql',
+    ), 'utf8')
     const migration = [
       technicianProfileImageMigration,
       communityPostImageMigration,
       machineViewingPhotoMigration,
+      proxyNodeRenewalMigration,
+      operatingMiscExpenseMigration,
       readFileSync(resolve(serverRoot, 'prisma/migrations/20261116120000_notification_media_attachments/migration.sql'), 'utf8'),
       notificationContentMediaMigration,
       notificationRenderedMessageMediaMigration,
@@ -119,6 +129,17 @@ describe('media reference extension contract', () => {
       }
       if (table === 'advertising_recharge_requests') {
         expect(migration).toContain('FROM advertising_recharge_requests reference WHERE reference.payment_qr_media_asset_id = reference_asset_id OR reference.payment_proof_media_asset_id = reference_asset_id')
+        continue
+      }
+      if (table === 'proxy_node_renewal_requests') {
+        expect(migration).toContain('FROM proxy_node_renewal_requests reference WHERE reference.payment_qr_media_asset_id = reference_asset_id OR reference.payment_proof_media_asset_id = reference_asset_id')
+        expect(migration).toContain('CREATE CONSTRAINT TRIGGER "proxy_node_renewal_requests_qr_reference_trigger"')
+        expect(migration).toContain('CREATE CONSTRAINT TRIGGER "proxy_node_renewal_requests_proof_reference_trigger"')
+        continue
+      }
+      if (table === 'operating_misc_expenses') {
+        expect(migration).toContain('FROM operating_misc_expenses reference WHERE reference.payment_proof_media_asset_id = reference_asset_id')
+        expect(migration).toContain('CREATE CONSTRAINT TRIGGER "operating_misc_expenses_proof_reference_trigger"')
         continue
       }
       if (table === 'community_post_images') {

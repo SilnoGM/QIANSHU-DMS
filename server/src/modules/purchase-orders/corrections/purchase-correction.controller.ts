@@ -63,6 +63,8 @@ export class PurchaseCorrectionController {
   @RequirePermissions('purchase-orders:correction')
   @ApiContractResponse({ status: HttpStatus.OK, type: PurchaseCorrectionContextDto })
   @ApiApplicationContract({
+    summary: '查询采购订单纠正上下文',
+    description: '返回采购订单纠正操作所需的上下文与可选项。',
     operationId: 'purchase_order_correction_context',
     session: 'required',
     authorization: true,
@@ -84,9 +86,11 @@ export class PurchaseCorrectionController {
   @Post()
   @HttpCode(HttpStatus.OK)
   @RequirePermissions('purchase-orders:correction', 'purchase-orders:payment')
-  @ApiHeader({ name: 'Idempotency-Key', required: true, schema: { type: 'string', format: 'uuid' } })
+  @ApiHeader({ name: 'Idempotency-Key', required: true, schema: { type: 'string', format: 'uuid', example: '00000000-0000-4000-8000-000000000001' }, description: '幂等请求标识（UUID）；相同重试复用同一值。', example: '00000000-0000-4000-8000-000000000001' })
   @ApiContractResponse({ status: HttpStatus.OK, type: PurchaseCorrectionResultDto })
   @ApiApplicationContract({
+    summary: '应用采购订单纠正',
+    description: '应用采购订单纠正，按业务规则校验后写入变更结果。',
     operationId: 'purchase_order_correction_apply',
     session: 'required',
     authorization: true,

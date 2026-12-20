@@ -35,7 +35,7 @@ export type SalesOrderAutomaticReconciliationTrigger
     | 'PAYMENT_TERMS'
     /// 最后一个有效货件签收后自动确认订单签收。
     | 'SHIPMENT_SIGNED'
-    /// 顺联航账单对账覆盖或入账时的订单状态重算。
+    /// 顺联航账单对账覆盖、核对入账时的订单状态重算。
     | 'RECONCILIATION'
     /// 存量修复命令重放已完成判定（只用于运维命令，不在请求链路出现）。
     | 'COMPLETION_BACKFILL'
@@ -59,11 +59,12 @@ export interface SalesOrderAutomaticStateContext {
  * 的业务事务，确保原始操作、状态历史与审计要么一起提交、要么一起回滚：
  *
  * 1. 已确认 + 已签收 + 已付清 → 待对账；
- * 2. 待对账 + 已签收 + 已付清 + 订单已被顺联航账单覆盖（任意批次成员行，不要求批次结束）
- *    → 已完成。**已完成只能由本服务推进**，手工入口直接拒绝。
+ * 2. 待对账 + 已签收 + 已付清 + 订单在顺联航对账批次中的全部归属成员行均已核对且已入账
+ *    → 已完成。被批次覆盖（任意成员行）只保证订单停在/推进到待对账，不再直接完成。
+ *    **已完成只能由本服务推进**，手工入口直接拒绝。
  *
  * 判定读取事务内的最新事实，客户端不参与；任一步条件不满足就停在当前状态，
- * 等下一次事实变更（收款、履约、开始对账、入账、账单批次完成）再整体重评。
+ * 等下一次事实变更（收款、履约、开始对账、核对入账、账单批次完成）再整体重评。
  */
 @Injectable()
 export class SalesOrderAutomaticStateService {
@@ -151,11 +152,12 @@ export class SalesOrderAutomaticStateService {
     if (currentStatus !== 'PENDING_RECONCILIATION') {
       return 'NONE'
     }
-    // 完成判定与「进待对账」共用同一份事务内事实：只要订单已被账单覆盖就推进，
-    // 不再等待覆盖它的批次结束——批次可以长期处于进行中，订单状态不应被它扣住。
-    const coverage = (await readSalesOrderReconciliationCoverage(transaction, [salesOrderId]))
+    // 完成判定与「进待对账」共用同一份事务内事实：仅被账单覆盖不足以完成，
+    // 必须等归属本单的全部成员行都核对并入账（提前入账或批次完成）。覆盖后尚未入账
+    // 的订单留在待对账继续走对账流程，不再提前推进为已完成。
+    const reconciliation = (await readSalesOrderReconciliationCoverage(transaction, [salesOrderId]))
       .get(salesOrderId)
-    if (coverage === undefined || !coverage.covered) {
+    if (reconciliation === undefined || !reconciliation.allLinesPosted) {
       return advanced ? 'PENDING_RECONCILIATION' : 'NONE'
     }
     // 与手工时代相同的复核：完成前必须重新确认已签收且已付清（付款可能已被作废）。

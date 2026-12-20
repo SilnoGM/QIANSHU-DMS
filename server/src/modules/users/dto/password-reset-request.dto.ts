@@ -5,6 +5,8 @@ import { IsUnicodeCodePointLength } from '../../auth/dto/unicode-code-point-leng
 
 export class PasswordResetRequestDto {
   @ApiProperty({
+    description: '新建密码。',
+    example: 'ExamplePass123!',
     type: 'string',
     format: 'password',
     minLength: 8,
@@ -15,7 +17,7 @@ export class PasswordResetRequestDto {
   @IsUnicodeCodePointLength(8, 20)
   newPassword!: string
 
-  @ApiProperty({ type: 'boolean' })
+  @ApiProperty({ type: 'boolean', description: '必须变更密码。', example: true })
   @IsBoolean()
   mustChangePassword!: boolean
 }

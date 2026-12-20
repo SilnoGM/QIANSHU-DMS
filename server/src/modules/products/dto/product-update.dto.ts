@@ -30,18 +30,18 @@ import {
 const MAX_INT32 = 2_147_483_647
 
 export class ProductIdParamDto {
-  @ApiProperty({ type: 'string', format: 'uuid' })
+  @ApiProperty({ type: 'string', format: 'uuid', description: '产品唯一标识（UUID）。', example: '00000000-0000-4000-8000-000000000001' })
   @IsUUID('4', { message: 'productId 必须是 UUID v4' })
   productId!: string
 }
 
 /** 列表启停专用请求：只允许状态与乐观锁版本，复用产品更新事务。 */
 export class UpdateProductStatusRequestDto {
-  @ApiProperty({ type: 'string', enum: ProductStatus })
+  @ApiProperty({ type: 'string', enum: ProductStatus, description: '当前状态。可选值：ACTIVE=生效；INACTIVE=INACTIVE。', example: 'ACTIVE' })
   @IsEnum(ProductStatus, { message: '产品状态不在白名单内' })
   status!: ProductStatus
 
-  @ApiProperty({ type: 'integer', minimum: 1, maximum: MAX_INT32 })
+  @ApiProperty({ type: 'integer', minimum: 1, maximum: MAX_INT32, description: '客户端读取到的版本号，用于乐观锁校验。', example: 1 })
   @IsInt({ message: '必须是整数' })
   @Min(1, { message: '不能小于 1' })
   @Max(MAX_INT32, { message: '不能超过 2147483647' })
@@ -51,6 +51,7 @@ export class UpdateProductStatusRequestDto {
 /** 批量设置报表统计：单事务全有或全无；已处于目标状态的产品跳过。 */
 export class BatchUpdateProductReportStatisticsRequestDto {
   @ApiProperty({
+    example: ["00000000-0000-4000-8000-000000000001"],
     type: [String],
     format: 'uuid',
     minItems: 1,
@@ -65,6 +66,7 @@ export class BatchUpdateProductReportStatisticsRequestDto {
   readonly productIds!: readonly string[]
 
   @ApiProperty({
+    example: true,
     type: 'boolean',
     description: 'true 表示不参与报表统计（不进入销售报表、采购报表等产品排行）；false 表示参与。',
   })
@@ -75,6 +77,8 @@ export class BatchUpdateProductReportStatisticsRequestDto {
 /** 产品级默认别名：管理员维护，null 表示清除并回退产品名。 */
 export class UpdateProductDefaultAliasRequestDto {
   @ApiProperty({
+    description: '默认别名。',
+    example: '示例文本',
     type: 'string',
     nullable: true,
     minLength: 1,
@@ -90,14 +94,14 @@ export class UpdateProductDefaultAliasRequestDto {
   @Matches(/^[^\p{Cc}×]+$/u, { message: '默认别名不能包含控制字符或 ×' })
   defaultAlias!: string | null
 
-  @ApiProperty({ type: 'integer', minimum: 1, maximum: MAX_INT32 })
+  @ApiProperty({ type: 'integer', minimum: 1, maximum: MAX_INT32, description: '客户端读取到的版本号，用于乐观锁校验。', example: 1 })
   @IsInt({ message: '必须是整数' })
   @Min(1, { message: '不能小于 1' })
   @Max(MAX_INT32, { message: '不能超过 2147483647' })
   expectedVersion!: number
 }
 
-export class MoveProductRequestDto {  @ApiProperty({ type: 'string', enum: ['up', 'down'] })
+export class MoveProductRequestDto {  @ApiProperty({ type: 'string', enum: ['up', 'down'], description: '方向。可选值：up=up；down=down。', example: 'up' })
   @IsIn(['up', 'down'], { message: 'direction 必须是 up 或 down' })
   direction!: 'up' | 'down'
 }
@@ -107,7 +111,7 @@ export class MoveProductRequestDto {  @ApiProperty({ type: 'string', enum: ['up'
  * 不在 DTO 中，因此会被全局 whitelist 直接拒绝，防止调用方越过业务边界。
  */
 export class UpdateProductRequestDto {
-  @ApiPropertyOptional({ type: 'string', minLength: 1, maxLength: 128 })
+  @ApiPropertyOptional({ type: 'string', minLength: 1, maxLength: 128 , description: '名称。', example: '示例名称' })
   @Transform(({ value }: { value: unknown }) =>
     typeof value === 'string' ? value.trim().normalize('NFC') : value)
   @ValidateIf((object: UpdateProductRequestDto, value: unknown) =>
@@ -132,6 +136,8 @@ export class UpdateProductRequestDto {
   name?: string
 
   @ApiPropertyOptional({
+    description: '分类名称。',
+    example: '示例名称',
     type: 'string',
     nullable: true,
     minLength: 1,
@@ -147,6 +153,8 @@ export class UpdateProductRequestDto {
   categoryName?: string | null
 
   @ApiPropertyOptional({
+    description: '产品头部名称。',
+    example: '示例名称',
     type: 'string',
     nullable: true,
     minLength: 1,
@@ -161,13 +169,13 @@ export class UpdateProductRequestDto {
   @Matches(/\S/u, { message: '不能为空白文本' })
   productHeadName?: string | null
 
-  @ApiPropertyOptional({ type: 'string', enum: ProductStatus })
+  @ApiPropertyOptional({ type: 'string', enum: ProductStatus , description: '当前状态。可选值：ACTIVE=生效；INACTIVE=INACTIVE。', example: 'ACTIVE' })
   @ValidateIf((_object: UpdateProductRequestDto, value: unknown) =>
     value !== undefined)
   @IsEnum(ProductStatus, { message: '产品状态不在白名单内' })
   status?: ProductStatus
 
-  @ApiPropertyOptional({ type: 'string', minLength: 1, maxLength: 64 })
+  @ApiPropertyOptional({ type: 'string', minLength: 1, maxLength: 64 , description: '供应商值。', example: '示例文本' })
   @Transform(({ value }: { value: unknown }) =>
     typeof value === 'string' ? value.trim() : value)
   @ValidateIf((_object: UpdateProductRequestDto, value: unknown) =>
@@ -199,6 +207,7 @@ export class UpdateProductRequestDto {
   purchaseCost?: ProductPurchaseCostInputDto
 
   @ApiPropertyOptional({
+    description: '属性。',
     type: () => ProductAttributeInputDto,
     isArray: true,
     maxItems: 50,
@@ -212,6 +221,8 @@ export class UpdateProductRequestDto {
   attributes?: ProductAttributeInputDto[]
 
   @ApiPropertyOptional({
+    description: '业务备注。',
+    example: '示例备注',
     type: 'string',
     nullable: true,
     maxLength: 512,
@@ -226,6 +237,7 @@ export class UpdateProductRequestDto {
   remark?: string | null
 
   @ApiPropertyOptional({
+    example: true,
     type: 'boolean',
     description: '为 true 时该产品的采购行不进入货件唛头后缀',
   })
@@ -235,6 +247,7 @@ export class UpdateProductRequestDto {
   excludeFromShippingMark?: boolean
 
   @ApiPropertyOptional({
+    example: true,
     type: 'boolean',
     description: '为 true 时该产品不参与报表统计（不进入销售报表、采购报表等产品排行）',
   })
@@ -243,7 +256,7 @@ export class UpdateProductRequestDto {
   @IsBoolean({ message: '必须是布尔值' })
   excludeFromSalesReport?: boolean
 
-  @ApiProperty({ type: 'integer', minimum: 1, maximum: MAX_INT32 })
+  @ApiProperty({ type: 'integer', minimum: 1, maximum: MAX_INT32 , description: '客户端读取到的版本号，用于乐观锁校验。', example: 1 })
   @IsInt({ message: '必须是整数' })
   @Min(1, { message: '不能小于 1' })
   @Max(MAX_INT32, { message: '不能超过 2147483647' })

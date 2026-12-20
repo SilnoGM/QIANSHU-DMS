@@ -348,7 +348,7 @@ export class SlhReconciliationExceptionService {
           },
         })
         // 金额修正可能刚好抹平付款差额（无 COD、无在途的单）：与入账同一条重算链路，
-        // 满足「已签收 + 已付清 + 已被账单覆盖」就推进到已完成。
+        // 满足「已签收 + 已付清 + 全部归属行核对入账」就推进到已完成；仅被覆盖时留在待对账。
         await this.salesOrderStates.advanceWhenEligible(tx, context, salesOrderId, 'RECONCILIATION')
         return {
           salesOrderId,

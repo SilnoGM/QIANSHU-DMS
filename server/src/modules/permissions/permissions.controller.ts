@@ -16,6 +16,8 @@ export class PermissionsController {
   @RequirePermissions('roles:read')
   @ApiContractResponse({ status: HttpStatus.OK, type: [PermissionDto] })
   @ApiApplicationContract({
+    summary: '查询权限列表',
+    description: '分页查询权限，支持接口声明的筛选、分页与排序条件。',
     operationId: 'permissions_list',
     session: 'required',
     authorization: true,

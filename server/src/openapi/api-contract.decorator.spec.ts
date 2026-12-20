@@ -35,6 +35,8 @@ class DecoratorContractController {
   @Get('full')
   @ApiApplicationContract({
     operationId: 'decorator_contract_full',
+    summary: '完整契约示例',
+    description: '验证完整契约元数据、错误矩阵与文档字段透传。',
     badRequest: true,
     authentication: true,
     authorization: true,
@@ -63,6 +65,7 @@ class DecoratorContractController {
   @ApiContractResponse({
     status: 201,
     type: DecoratorResponseDto,
+    description: '资源创建成功',
     headers: {
       Location: {
         description: '新建资源地址',
@@ -188,6 +191,7 @@ function requireResponse(
 
 function expectRequestIdHeader(response: ContractResponse): void {
   expect(response.headers?.[REQUEST_ID_HEADER]).toEqual({
+    description: '服务端生成、用于关联请求日志的请求 ID。',
     schema: { type: 'string' },
   })
 }
@@ -276,6 +280,8 @@ describe('OpenAPI contract decorators', () => {
     )
 
     expect(operation.operationId).toBe('decorator_contract_full')
+    expect(operation.summary).toBe('完整契约示例')
+    expect(operation.description).toBe('验证完整契约元数据、错误矩阵与文档字段透传。')
     expect(operation['x-qianshu-contract']).toEqual({
       kind: 'application',
       authentication: true,
@@ -321,8 +327,20 @@ describe('OpenAPI contract decorators', () => {
       validation: false,
     })
     expect(Object.keys(operation.responses).sort()).toEqual(['200', '500'])
+    expect(requireResponse(operation, 200).description).toBe('请求成功')
+    expect(requireResponse(operation, 500).description).toBe('服务器内部错误')
     expectRequestIdHeader(requireResponse(operation, 200))
     expectRequestIdHeader(requireResponse(operation, 500))
+  })
+
+  it('preserves explicit response descriptions over status defaults', () => {
+    const operation = requireOperation(
+      document,
+      '/api/decorator-contract/resources',
+      'post',
+    )
+    expect(requireResponse(operation, 201).description).toBe('资源创建成功')
+    expect(requireResponse(operation, 500).description).toBe('服务器内部错误')
   })
 
   it('preserves Location and adds the request ID response header', () => {
@@ -338,7 +356,10 @@ describe('OpenAPI contract decorators', () => {
         description: '新建资源地址',
         schema: { type: 'string' },
       },
-      [REQUEST_ID_HEADER]: { schema: { type: 'string' } },
+      [REQUEST_ID_HEADER]: {
+        description: '服务端生成、用于关联请求日志的请求 ID。',
+        schema: { type: 'string' },
+      },
     })
   })
 
@@ -472,8 +493,9 @@ describe('OpenAPI contract decorators', () => {
     expect(operation.parameters).toContainEqual({
       name: 'X-Qianshu-CSRF',
       in: 'header',
+      description: 'CSRF 防护标记，固定为 1。',
       required: true,
-      schema: { type: 'string', enum: ['1'] },
+      schema: { type: 'string', enum: ['1'], example: '1' },
     })
     expect(operation['x-qianshu-contract']).toEqual({
       kind: 'application',

@@ -530,6 +530,7 @@ describe('global HTTP response contract', () => {
       for (const status of statuses) {
         const response = requireOpenApiResponse(operation, status)
         expect(response.headers?.['X-Request-Id']).toEqual({
+          description: '服务端生成、用于关联请求日志的请求 ID。',
           schema: { type: 'string' },
         })
 

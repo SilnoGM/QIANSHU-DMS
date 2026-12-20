@@ -8,8 +8,8 @@ import { PurchaseOrderIdParamDto } from './dto/purchase-order-query.dto'
 import { PurchaseOrderReviewContextService } from './purchase-order-review-context.service'
 
 export class PurchaseOrderReviewContextDto {
-  @ApiProperty({ type: 'boolean' }) readonly available!: boolean
-  @ApiProperty({ type: 'string', nullable: true }) readonly message!: string | null
+  @ApiProperty({ type: 'boolean', description: '可用。', example: true }) readonly available!: boolean
+  @ApiProperty({ type: 'string', nullable: true, description: '消息内容。', example: '示例消息' }) readonly message!: string | null
 }
 
 @ApiTags('purchase-orders')
@@ -21,6 +21,8 @@ export class PurchaseOrderReviewContextController {
   @RequirePermissions('purchase-orders:review')
   @ApiContractResponse({ status: HttpStatus.OK, type: PurchaseOrderReviewContextDto })
   @ApiApplicationContract({
+    summary: '查询采购订单审核上下文',
+    description: '返回采购订单审核操作所需的上下文与可选项。',
     operationId: 'purchase_orders_review_context',
     session: 'required', authorization: true, badRequest: true, resourceLocator: true, validation: true, conflict: true, privateNoStore: true,
     errors: [

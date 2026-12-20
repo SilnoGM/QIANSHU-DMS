@@ -356,7 +356,7 @@ describe('SalesOrderQueryService list summaries', () => {
     expect(Array.isArray(listArgs?.where?.AND)).toBe(true)
   })
 
-  it('adds the reconciliation hold for pending orders with one batched coverage read', async () => {
+  it('adds the reconciliation hold for pending orders with one batched reconciliation read', async () => {
     const fixture = createListFixture()
     fixture.listRow.orderStatus = 'PENDING_RECONCILIATION'
     fixture.listRow.fulfillmentStatus = 'SIGNED'
@@ -372,16 +372,35 @@ describe('SalesOrderQueryService list summaries', () => {
     // 对账覆盖按当页订单一次性读取，不随行数增长。
     expect(fixture.slhReconciliationBatchLine.findMany).toHaveBeenCalledTimes(1)
 
-    // 已被账单覆盖（有效结算或当前归属）：不再显示停留原因，会被自动推进到已完成。
+    // 已被账单覆盖但尚未全部核对入账：提示对账中，订单仍停在待对账。
     const covered = createListFixture()
     covered.listRow.orderStatus = 'PENDING_RECONCILIATION'
     covered.listRow.fulfillmentStatus = 'SIGNED'
     covered.listRow.paymentStatus = 'PAID'
     covered.slhReconciliationBatchLine.findMany.mockResolvedValue([{
+      fundPostedAt: null,
+      batch: { completedAt: null },
       settlements: [{ salesOrderId: SALES_ORDER_ID }],
       matchedLoadingItem: { shipment: null },
     }])
-    expect((await covered.service.list({ page: 1, pageSize: 20 })).items[0]?.completionHold).toBeNull()
+    expect((await covered.service.list({ page: 1, pageSize: 20 })).items[0]?.completionHold).toEqual({
+      reason: 'RECONCILIATION_IN_PROGRESS',
+      pendingBatchCount: 0,
+      unreconciledMemberCount: 0,
+    })
+
+    // 全部归属行已核对入账：不再显示停留原因，正常会被自动推进到已完成。
+    const posted = createListFixture()
+    posted.listRow.orderStatus = 'PENDING_RECONCILIATION'
+    posted.listRow.fulfillmentStatus = 'SIGNED'
+    posted.listRow.paymentStatus = 'PAID'
+    posted.slhReconciliationBatchLine.findMany.mockResolvedValue([{
+      fundPostedAt: new Date('2026-12-14T00:00:00.000Z'),
+      batch: { completedAt: null },
+      settlements: [{ salesOrderId: SALES_ORDER_ID }],
+      matchedLoadingItem: { shipment: null },
+    }])
+    expect((await posted.service.list({ page: 1, pageSize: 20 })).items[0]?.completionHold).toBeNull()
 
     // 非待对账订单不读取对账覆盖。
     const confirmed = createListFixture()

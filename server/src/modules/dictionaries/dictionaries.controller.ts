@@ -102,6 +102,8 @@ export class DictionariesController {
     type: DictionaryTypePageDto,
   })
   @ApiApplicationContract({
+    summary: '查询字典类型列表',
+    description: '分页查询字典类型，支持接口声明的筛选、分页与排序条件。',
     operationId: 'dictionary_types_list',
     session: 'required',
     authorization: true,
@@ -124,6 +126,8 @@ export class DictionariesController {
     type: DictionaryTypeDto,
   })
   @ApiApplicationContract({
+    summary: '创建字典类型',
+    description: '创建字典类型；请求字段按 DTO 校验，成功后返回创建结果。',
     operationId: 'dictionary_types_create',
     session: 'required',
     authorization: true,
@@ -155,6 +159,8 @@ export class DictionariesController {
   @RequirePermissions('dictionaries:read')
   @ApiContractResponse({ status: HttpStatus.OK, type: DictionaryTypeDto })
   @ApiApplicationContract({
+    summary: '查询字典类型标识详情',
+    description: '按请求标识查询字典类型标识详情；受登录身份、操作权限与数据范围约束。',
     operationId: 'dictionary_types_get_by_id',
     session: 'required',
     authorization: true,
@@ -175,6 +181,8 @@ export class DictionariesController {
   @ApiBody({ schema: UPDATE_DICTIONARY_TYPE_REQUEST_BODY_SCHEMA })
   @ApiContractResponse({ status: HttpStatus.OK, type: DictionaryTypeDto })
   @ApiApplicationContract({
+    summary: '更新字典类型',
+    description: '更新字典类型；并发写操作按接口要求携带版本号，并返回更新后的数据。',
     operationId: 'dictionary_types_update',
     session: 'required',
     authorization: true,
@@ -208,6 +216,8 @@ export class DictionariesController {
   @HttpCode(HttpStatus.OK)
   @ApiContractResponse({ status: HttpStatus.OK, type: DictionaryTypeDto })
   @ApiApplicationContract({
+    summary: '启用字典类型',
+    description: '启用字典类型，按业务规则校验当前状态与关联约束。',
     operationId: 'dictionary_types_enable',
     session: 'required',
     authorization: true,
@@ -247,6 +257,8 @@ export class DictionariesController {
   @HttpCode(HttpStatus.OK)
   @ApiContractResponse({ status: HttpStatus.OK, type: DictionaryTypeDto })
   @ApiApplicationContract({
+    summary: '停用字典类型',
+    description: '停用字典类型，按业务规则校验当前状态与关联约束。',
     operationId: 'dictionary_types_disable',
     session: 'required',
     authorization: true,
@@ -282,6 +294,8 @@ export class DictionariesController {
     type: DictionaryItemPageDto,
   })
   @ApiApplicationContract({
+    summary: '查询字典明细列表',
+    description: '分页查询字典明细，支持接口声明的筛选、分页与排序条件。',
     operationId: 'dictionary_items_list',
     session: 'required',
     authorization: true,
@@ -306,6 +320,8 @@ export class DictionariesController {
     type: DictionaryItemDto,
   })
   @ApiApplicationContract({
+    summary: '创建字典明细',
+    description: '创建字典明细；请求字段按 DTO 校验，成功后返回创建结果。',
     operationId: 'dictionary_items_create',
     session: 'required',
     authorization: true,
@@ -344,6 +360,8 @@ export class DictionariesController {
   @RequirePermissions('dictionaries:read')
   @ApiContractResponse({ status: HttpStatus.OK, type: DictionaryItemDto })
   @ApiApplicationContract({
+    summary: '查询字典明细标识详情',
+    description: '按请求标识查询字典明细标识详情；受登录身份、操作权限与数据范围约束。',
     operationId: 'dictionary_items_get_by_id',
     session: 'required',
     authorization: true,
@@ -364,6 +382,8 @@ export class DictionariesController {
   @ApiBody({ schema: UPDATE_DICTIONARY_ITEM_REQUEST_BODY_SCHEMA })
   @ApiContractResponse({ status: HttpStatus.OK, type: DictionaryItemDto })
   @ApiApplicationContract({
+    summary: '更新字典明细',
+    description: '更新字典明细；并发写操作按接口要求携带版本号，并返回更新后的数据。',
     operationId: 'dictionary_items_update',
     session: 'required',
     authorization: true,
@@ -398,6 +418,8 @@ export class DictionariesController {
   @HttpCode(HttpStatus.OK)
   @ApiContractResponse({ status: HttpStatus.OK, type: DictionaryItemDto })
   @ApiApplicationContract({
+    summary: '启用字典明细',
+    description: '启用字典明细，按业务规则校验当前状态与关联约束。',
     operationId: 'dictionary_items_enable',
     session: 'required',
     authorization: true,
@@ -432,6 +454,8 @@ export class DictionariesController {
   @HttpCode(HttpStatus.OK)
   @ApiContractResponse({ status: HttpStatus.OK, type: DictionaryItemDto })
   @ApiApplicationContract({
+    summary: '停用字典明细',
+    description: '停用字典明细，按业务规则校验当前状态与关联约束。',
     operationId: 'dictionary_items_disable',
     session: 'required',
     authorization: true,

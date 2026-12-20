@@ -1116,8 +1116,8 @@ export class SlhReconciliationBatchService {
 
   /**
    * 回填后重算订单付款状态：与销售域的派生口径同源（未作废收款累加对约定总额）。
-   * 订单状态收敛不在这里做——自动状态服务的完成判定要求「该订单的所有批次都已结束」，
-   * 必须等批次标记完成后再统一驱动（见 complete() 的时序说明）。
+   * 订单状态收敛不在这里做——完成批次要先落批次的 completed_at（本批次行据此视为已入账），
+   * 再由收尾逻辑统一驱动（见 complete() 的时序说明）。
    */
   private async refreshSalesOrderPaymentStatus(
     tx: Prisma.TransactionClient,

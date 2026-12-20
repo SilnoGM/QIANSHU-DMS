@@ -25,19 +25,21 @@ export class PurchaseShippingMarksController {
   @Get()
   @RequirePermissions('purchase-shipping-marks:read')
   @ApiContractResponse({ status: HttpStatus.OK, type: ShippingMarkBindingPageDto })
-  @ApiApplicationContract({ operationId: 'shipping_mark_bindings_list', session: 'required', authorization: true, badRequest: true, validation: true, privateNoStore: true, errors: READ_ERRORS })
+  @ApiApplicationContract({ summary: '查询发运唛头绑定列表', description: '分页查询发运唛头绑定，支持接口声明的筛选、分页与排序条件。', operationId: 'shipping_mark_bindings_list', session: 'required', authorization: true, badRequest: true, validation: true, privateNoStore: true, errors: READ_ERRORS })
   list(@Query() query: ShippingMarkBindingQueryDto) { return this.service.list(query) }
 
   @Get('rule-options')
   @RequirePermissions('purchase-shipping-marks:read')
   @ApiContractResponse({ status: HttpStatus.OK, type: ShippingMarkOptionsPageDto })
-  @ApiApplicationContract({ operationId: 'shipping_mark_bindings_options', session: 'required', authorization: true, badRequest: true, validation: true, privateNoStore: true, errors: READ_ERRORS })
+  @ApiApplicationContract({ summary: '查询发运唛头绑定选项', description: '查询发运唛头绑定可选项，供表单与筛选器使用。', operationId: 'shipping_mark_bindings_options', session: 'required', authorization: true, badRequest: true, validation: true, privateNoStore: true, errors: READ_ERRORS })
   options(@Query() query: ShippingMarkOptionsQueryDto) { return this.service.options(query) }
 
   @Put(':supplierValue')
   @RequirePermissions('purchase-shipping-marks:read', 'purchase-shipping-marks:update')
   @ApiContractResponse({ status: HttpStatus.OK, type: ShippingMarkBindingDto })
   @ApiApplicationContract({
+    summary: '保存发运唛头绑定',
+    description: '保存发运唛头绑定配置，校验字段与关联约束后返回最新配置。',
     operationId: 'shipping_mark_bindings_save', session: 'required', authorization: true, csrf: true, badRequest: true, conflict: true, validation: true, privateNoStore: true,
     errors: [
       { status: 403, codes: ['CSRF_REJECTED', 'FORBIDDEN', 'PASSWORD_CHANGE_REQUIRED'] },

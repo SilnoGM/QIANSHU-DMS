@@ -13,12 +13,15 @@ import QsStatusSwitchToolbar from '@/components/business/QsStatusSwitchToolbar/i
 import { useNowTicker } from '@/composables/app/use-now-ticker'
 import { useProxyNodeBadgeStore } from '@/store/modules/app/proxy-node-badge'
 import { recordServerClockSample, serverNowEpochMs } from '@/utils/server-clock'
+import { setPendingProxyNodeRenewal } from '@/views/workbenches/network-ads/proxy-node-renewals/renewal-handoff'
 
 defineOptions({ name: 'QsOperationsNetworkAdsStaticNodes' })
 
 const { auth } = useAppAuth()
+const router = useRouter()
 const proxyNodeBadgeStore = useProxyNodeBadgeStore()
 const canRead = computed(() => auth('proxy-nodes:read'))
+const canCreateRenewal = computed(() => auth('proxy-node-renewals:create'))
 const { nowMs } = useNowTicker()
 provide(PROXY_NODE_NOW_KEY, nowMs)
 
@@ -77,6 +80,14 @@ async function load(): Promise<void> {
   }
 }
 
+function startRenewal(node: ProxyNodeDto): void {
+  if (!canCreateRenewal.value) {
+    return
+  }
+  setPendingProxyNodeRenewal({ nodeId: node.id })
+  void router.push('/qs-operations/network-ads/proxy-node-renewals')
+}
+
 onMounted(load)
 onUnmounted(() => controller?.abort())
 </script>
@@ -101,7 +112,7 @@ onUnmounted(() => controller?.abort())
         <FaAlert
           v-if="!error && expiringCount > 0"
           :title="`${expiringCount} 个节点将在 7 天内到期`"
-          description="请联系采运管理员在 IPFoxy 控制台续费，续费后由管理员重新同步。"
+          description="请在需要续费的节点卡片点击「续费」提交续费申请，财务付款后由采运管理员在 IPFoxy 续费并重新同步。"
           class="mb-4"
         />
 
@@ -155,6 +166,7 @@ onUnmounted(() => controller?.abort())
             :key="row.id"
             :node="row"
             mode="operations"
+            @renew="startRenewal(row)"
           />
         </div>
       </template>

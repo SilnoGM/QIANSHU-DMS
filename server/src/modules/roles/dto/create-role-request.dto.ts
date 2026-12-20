@@ -9,6 +9,8 @@ export const ROLE_DESCRIPTION_MAX_CODE_POINTS = 2_000
 
 export class CreateRoleRequestDto {
   @ApiProperty({
+    description: '业务编码。',
+    example: 'example_code',
     type: 'string',
     minLength: 1,
     maxLength: 128,
@@ -19,13 +21,15 @@ export class CreateRoleRequestDto {
   @Matches(ROLE_CODE_PATTERN)
   code!: string
 
-  @ApiProperty({ type: 'string', minLength: 1, maxLength: 128 })
+  @ApiProperty({ type: 'string', minLength: 1, maxLength: 128 , description: '名称。', example: '示例名称' })
   @IsString()
   @IsUnicodeCodePointLength(1, 128)
   @Matches(/\S/u)
   name!: string
 
   @ApiPropertyOptional({
+    description: '业务说明。',
+    example: '示例描述',
     type: 'string',
     minLength: 1,
     maxLength: ROLE_DESCRIPTION_MAX_CODE_POINTS,

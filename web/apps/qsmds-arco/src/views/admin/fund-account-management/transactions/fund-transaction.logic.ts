@@ -424,6 +424,14 @@ const FUND_SOURCE_LINK_ROUTES: Partial<Record<
     name: 'qsFinanceBillReconciliationSlhReconciliationDetail',
     permission: 'slh-bills:reconcile',
   },
+  PROXY_NODE_RENEWAL: {
+    name: 'qsFinanceRealtimeProxyNodeRenewalDetail',
+    permission: 'proxy-node-renewals:read',
+  },
+  OPERATING_MISC_EXPENSE: {
+    name: 'qsFinanceRealtimeOperatingMiscExpenseDetail',
+    permission: 'operating-misc-expenses:read',
+  },
 }
 
 export interface FundSourceLinkTarget {

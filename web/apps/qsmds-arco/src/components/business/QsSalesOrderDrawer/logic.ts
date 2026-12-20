@@ -6,9 +6,9 @@ export type SalesOrderTimelineEntry
 
 /**
  * 停留原因到文案的描述：标签与解释分开给 i18n 键。
- * 完成口径是「已签收 + 已付清 + 已被账单覆盖」，因此只剩「等待收齐款项」与
- * 「等待账单对账」两种原因。历史值 `RECONCILIATION_IN_PROGRESS` 若来自旧服务端，
- * 按「等待账单对账」兜底，不再展示批次/未核对行计数。
+ * 完成口径是「已签收 + 已付清 + 全部归属对账成员行均已核对且已入账」，对应三种原因：
+ * 等待收齐款项、等待账单对账（尚未被批次覆盖）、对账中（已被覆盖但尚未全部核对入账）。
+ * 不再展示批次/未核对行计数，历史契约字段保持 0。
  */
 export interface SalesOrderCompletionHoldDescription {
   readonly labelKey: string
@@ -26,6 +26,13 @@ export function describeCompletionHold(
     return {
       labelKey: 'salesOrderDrawer.completionHolds.PAYMENT_INCOMPLETE',
       hintKey: 'salesOrderDrawer.completionHolds.PAYMENT_INCOMPLETE_HINT',
+      hintParams: {},
+    }
+  }
+  if (hold.reason === 'RECONCILIATION_IN_PROGRESS') {
+    return {
+      labelKey: 'salesOrderDrawer.completionHolds.RECONCILIATION_IN_PROGRESS',
+      hintKey: 'salesOrderDrawer.completionHolds.RECONCILIATION_IN_PROGRESS_HINT',
       hintParams: {},
     }
   }

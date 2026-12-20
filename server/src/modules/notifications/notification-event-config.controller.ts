@@ -1,5 +1,5 @@
 import { Body, Controller, Get, HttpCode, Param, Post, Put, Req } from '@nestjs/common'
-import { ApiTags } from '@nestjs/swagger'
+import { ApiOperation, ApiTags } from '@nestjs/swagger'
 
 import { getRequestId } from '../../infrastructure/http/request-id.middleware'
 import { ApiApplicationContract } from '../../openapi/api-contract.decorator'
@@ -49,6 +49,10 @@ function context(request: object): NotificationEventConfigContext {
 export class NotificationEventConfigController {
   constructor(private readonly configs: NotificationEventConfigService) {}
 
+  @ApiOperation({
+    summary: '查询通知事件配置列表',
+    description: '分页查询通知事件配置，支持接口声明的筛选、分页与排序条件。',
+  })
   @Get()
   @RequirePermissions('notification-policy:read')
   @ApiContractResponse({ status: 200, type: [NotificationEventConfigSummaryDto] })
@@ -57,6 +61,10 @@ export class NotificationEventConfigController {
     return this.configs.list()
   }
 
+  @ApiOperation({
+    summary: '查询通知事件配置详情',
+    description: '按请求标识查询通知事件配置详情；受登录身份、操作权限与数据范围约束。',
+  })
   @Get(':eventType')
   @RequirePermissions('notification-policy:read')
   @ApiContractResponse({ status: 200, type: NotificationEventConfigDto })
@@ -67,6 +75,10 @@ export class NotificationEventConfigController {
     return this.configs.get(params.eventType)
   }
 
+  @ApiOperation({
+    summary: '预览通知事件配置',
+    description: '预览通知事件配置内容，用于操作前确认结果。',
+  })
   @Post(':eventType/preview')
   @HttpCode(200)
   @RequirePermissions('notification-policy:read')
@@ -81,6 +93,10 @@ export class NotificationEventConfigController {
     return this.configs.preview(params.eventType, input)
   }
 
+  @ApiOperation({
+    summary: '更新通知事件配置',
+    description: '更新通知事件配置；并发写操作按接口要求携带版本号，并返回更新后的数据。',
+  })
   @Put(':eventType')
   @RequirePermissions('notification-policy:update')
   @ApiContractResponse({ status: 200, type: NotificationEventConfigDto })

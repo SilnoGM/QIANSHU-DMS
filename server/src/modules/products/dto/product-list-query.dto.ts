@@ -17,6 +17,7 @@ import { ProductStatus } from '../../../generated/prisma/enums'
 
 export class ProductListQueryDto {
   @ApiPropertyOptional({
+    example: '示例文本',
     type: 'string',
     minLength: 1,
     maxLength: 128,
@@ -33,6 +34,7 @@ export class ProductListQueryDto {
   keyword?: string
 
   @ApiPropertyOptional({
+    example: '示例文本',
     type: 'string',
     minLength: 1,
     maxLength: 64,
@@ -47,6 +49,7 @@ export class ProductListQueryDto {
   supplierValue?: string
 
   @ApiPropertyOptional({
+    example: '00000000-0000-4000-8000-000000000001',
     type: 'string',
     format: 'uuid',
     description: '产品分类 ID 精确匹配',
@@ -58,6 +61,7 @@ export class ProductListQueryDto {
   categoryId?: string
 
   @ApiPropertyOptional({
+    example: '00000000-0000-4000-8000-000000000001',
     type: 'string',
     format: 'uuid',
     description: '产品头 ID 精确匹配',
@@ -69,6 +73,7 @@ export class ProductListQueryDto {
   productHeadId?: string
 
   @ApiPropertyOptional({
+    example: 'ACTIVE',
     type: 'string',
     enum: ProductStatus,
     description: '产品状态精确匹配',
@@ -80,6 +85,7 @@ export class ProductListQueryDto {
   status?: ProductStatus
 
   @ApiPropertyOptional({
+    example: true,
     type: 'boolean',
     description: '只看未分类产品（分类与产品头都为空）',
   })
@@ -95,6 +101,8 @@ export class ProductListQueryDto {
   unclassified?: boolean
 
   @ApiPropertyOptional({
+    description: '页码，从 1 开始。',
+    example: 1,
     type: 'integer',
     minimum: 1,
     default: 1,
@@ -105,6 +113,8 @@ export class ProductListQueryDto {
   page = 1
 
   @ApiPropertyOptional({
+    description: '每页返回条数。',
+    example: 20,
     type: 'integer',
     minimum: 1,
     maximum: 100,

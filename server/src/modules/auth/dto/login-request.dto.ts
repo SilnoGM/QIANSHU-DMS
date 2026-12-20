@@ -5,6 +5,8 @@ import { IsUnicodeCodePointLength } from './unicode-code-point-length.validator'
 
 export class LoginRequestDto {
   @ApiProperty({
+    description: '登录用户名。',
+    example: 'example_user',
     type: 'string',
     minLength: 1,
     maxLength: 128,
@@ -14,6 +16,8 @@ export class LoginRequestDto {
   username!: string
 
   @ApiProperty({
+    description: '密码。',
+    example: 'ExamplePass123!',
     type: 'string',
     format: 'password',
     minLength: 8,

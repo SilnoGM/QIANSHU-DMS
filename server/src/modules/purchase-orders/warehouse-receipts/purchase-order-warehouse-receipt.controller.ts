@@ -21,6 +21,8 @@ export class PurchaseOrderWarehouseReceiptController {
   @RequirePermissions('purchase-orders:update')
   @ApiContractResponse({ status: HttpStatus.OK, type: PurchaseOrderDetailDto })
   @ApiApplicationContract({
+    summary: '采购订单仓库收货',
+    description: '登记仓库收货事实并推进货件状态。',
     operationId: 'purchase_orders_warehouse_receipt',
     session: 'required', authorization: true, csrf: true, badRequest: true,
     resourceLocator: true, conflict: true, validation: true, privateNoStore: true,

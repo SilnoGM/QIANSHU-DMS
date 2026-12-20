@@ -23,7 +23,7 @@ describe('PurchasePayableController', () => {
     const operation = document.paths[path]?.get
     expect(operation).toMatchObject({
       operationId,
-      parameters: expect.arrayContaining([expect.objectContaining({ name: 'id', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } })]) as unknown,
+      parameters: expect.arrayContaining([expect.objectContaining({ name: 'id', in: 'path', required: true, schema: { type: 'string', format: 'uuid', example: '00000000-0000-4000-8000-000000000001' } })]) as unknown,
       responses: {
         200: { headers: { 'X-Request-Id': expect.any(Object) as unknown }, content: { 'application/json': { schema: { $ref: '#/components/schemas/PurchasePayableOrderDto' } } } },
         401: expect.any(Object) as unknown, 403: expect.any(Object) as unknown, 404: expect.any(Object) as unknown, 422: expect.any(Object) as unknown,
@@ -44,7 +44,7 @@ describe('PurchasePayableController', () => {
     expect(document.paths[`${root}/suppliers`].get?.operationId).toBe('purchase_payables_batch_suppliers')
     expect(document.paths[`${root}/orders`].get).toMatchObject({ operationId: 'purchase_payables_batch_orders', parameters: expect.arrayContaining([expect.objectContaining({ name: 'supplierValue', in: 'query', required: true })]) as unknown })
     expect(document.paths[`${root}/pay`].post).toMatchObject({ operationId: 'purchase_payables_batch_pay',
-      parameters: expect.arrayContaining([{ name: 'Idempotency-Key', in: 'header', required: true, schema: { type: 'string', format: 'uuid' } }]) as unknown,
+      parameters: expect.arrayContaining([{ name: 'Idempotency-Key', in: 'header', description: '幂等请求标识（UUID）；相同重试复用同一值。', required: true, schema: { type: 'string', format: 'uuid', example: '00000000-0000-4000-8000-000000000001' } }]) as unknown,
       responses: { 200: { content: { 'application/json': { schema: { $ref: '#/components/schemas/PurchasePayableBatchResultDto' } } } } },
       'x-qianshu-contract': { errors: expect.arrayContaining([{ status: 403, codes: expect.arrayContaining(['CSRF_REJECTED']) as unknown }]) as unknown } })
     const input = { supplierValue: 'SUPPLIER', recipientAccountId: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', recipientProfileVersion: 1, paymentMethod: 'BANK_TRANSFER', items: [{ payableId: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', expectedVersion: 1, voucher: { mediaAssetId: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc' } }] }
@@ -75,7 +75,7 @@ describe('PurchasePayableController', () => {
     const document = await createOpenApiDocument(ContractModule)
     const root = '/api/purchase-order-payables'
     expect(document.paths[root].get).toMatchObject({ operationId: 'purchase_payables_list', responses: { 200: { headers: { 'X-Request-Id': expect.any(Object) as unknown } }, 403: expect.any(Object) as unknown } })
-    expect(document.paths[`${root}/{id}/pay`].post).toMatchObject({ operationId: 'purchase_payables_pay', parameters: expect.arrayContaining([{ name: 'Idempotency-Key', in: 'header', required: true, schema: { type: 'string', format: 'uuid' } }]) as unknown,
+    expect(document.paths[`${root}/{id}/pay`].post).toMatchObject({ operationId: 'purchase_payables_pay', parameters: expect.arrayContaining([{ name: 'Idempotency-Key', in: 'header', description: '幂等请求标识（UUID）；相同重试复用同一值。', required: true, schema: { type: 'string', format: 'uuid', example: '00000000-0000-4000-8000-000000000001' } }]) as unknown,
       'x-qianshu-contract': { errors: expect.arrayContaining([
         { status: 403, codes: expect.arrayContaining(['CSRF_REJECTED']) as unknown },
         { status: 409, codes: expect.arrayContaining(['PURCHASE_PAYABLE_STATE_CHANGED', 'PURCHASE_PAYABLE_IDEMPOTENCY_CONFLICT']) as unknown },

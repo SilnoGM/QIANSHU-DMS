@@ -1,0 +1,13 @@
+[Unit]
+Description=Qianshu DMS Invoice Auto Review Scan (Docker)
+After=docker.service network-online.target
+Requires=docker.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+# 每分钟领取开票自动托管任务；单轮最多 5 单，开关关闭时只刷新心跳。
+# 失败按 1/5/15 分钟退避，重试耗尽后转人工并记录失败审计；待审核通知提交时已发送，不重复补发。
+WorkingDirectory=/srv/qianshu-dms
+ExecStart=/usr/bin/docker compose -f /srv/qianshu-dms/docker-compose.yml run --rm server node dist/commands/invoice-auto-review-scan.js
+TimeoutStartSec=300s

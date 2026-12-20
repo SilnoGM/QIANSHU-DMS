@@ -36,6 +36,8 @@ export class RolesController {
   @RequirePermissions('roles:read')
   @ApiContractResponse({ status: HttpStatus.OK, type: [RoleDto] })
   @ApiApplicationContract({
+    summary: '查询角色列表',
+    description: '分页查询角色，支持接口声明的筛选、分页与排序条件。',
     operationId: 'roles_list',
     session: 'required',
     authorization: true,
@@ -50,6 +52,8 @@ export class RolesController {
   @HttpCode(HttpStatus.CREATED)
   @ApiContractResponse({ status: HttpStatus.CREATED, type: RoleDto })
   @ApiApplicationContract({
+    summary: '创建角色',
+    description: '创建角色；请求字段按 DTO 校验，成功后返回创建结果。',
     operationId: 'roles_create',
     session: 'required',
     authorization: true,
@@ -71,9 +75,11 @@ export class RolesController {
 
   @Get(':roleId')
   @RequirePermissions('roles:read')
-  @ApiParam({ name: 'roleId', type: 'string', format: 'uuid' })
+  @ApiParam({ name: 'roleId', type: 'string', format: 'uuid', description: '角色唯一标识（UUID）。', example: '00000000-0000-4000-8000-000000000001' })
   @ApiContractResponse({ status: HttpStatus.OK, type: RoleDto })
   @ApiApplicationContract({
+    summary: '查询角色标识详情',
+    description: '按请求标识查询角色标识详情；受登录身份、操作权限与数据范围约束。',
     operationId: 'roles_get_by_id',
     session: 'required',
     authorization: true,
@@ -90,9 +96,11 @@ export class RolesController {
 
   @Patch(':roleId')
   @RequirePermissions('roles:update')
-  @ApiParam({ name: 'roleId', type: 'string', format: 'uuid' })
+  @ApiParam({ name: 'roleId', type: 'string', format: 'uuid', description: '角色唯一标识（UUID）。', example: '00000000-0000-4000-8000-000000000001' })
   @ApiContractResponse({ status: HttpStatus.OK, type: RoleDto })
   @ApiApplicationContract({
+    summary: '更新角色',
+    description: '更新角色；并发写操作按接口要求携带版本号，并返回更新后的数据。',
     operationId: 'roles_update',
     session: 'required',
     authorization: true,
@@ -118,9 +126,11 @@ export class RolesController {
 
   @Put(':roleId/permissions')
   @RequirePermissions('roles:assign-permissions')
-  @ApiParam({ name: 'roleId', type: 'string', format: 'uuid' })
+  @ApiParam({ name: 'roleId', type: 'string', format: 'uuid', description: '角色唯一标识（UUID）。', example: '00000000-0000-4000-8000-000000000001' })
   @ApiContractResponse({ status: HttpStatus.OK, type: RoleDto })
   @ApiApplicationContract({
+    summary: '替换角色权限',
+    description: '替换角色权限，校验新对象后更新关联。',
     operationId: 'roles_replace_permissions',
     session: 'required',
     authorization: true,

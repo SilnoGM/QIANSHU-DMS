@@ -32,7 +32,7 @@ export const financeWorkbench: RouteRecordMainRaw = {
       meta: {
         title: 'workbench.realtimePayments',
         icon: 'qs-realtime-payments',
-        auth: ['sales-receipts:read', 'purchase-orders:payment', 'packaging-costs:read', 'advertising-recharges:read'],
+        auth: ['sales-receipts:read', 'purchase-orders:payment', 'packaging-costs:read', 'advertising-recharges:read', 'proxy-node-renewals:read', 'operating-misc-expenses:read'],
       },
       children: [
         {
@@ -148,6 +148,52 @@ export const financeWorkbench: RouteRecordMainRaw = {
             auth: 'advertising-recharges:read',
           },
         },
+        {
+          path: 'proxy-node-renewals',
+          name: 'qsFinanceRealtimeProxyNodeRenewals',
+          component: () => import('@/views/workbenches/proxy-node-renewals/index.vue'),
+          meta: {
+            title: 'proxyNodeRenewal.financePageTitle',
+            icon: 'qs-static-node',
+            auth: 'proxy-node-renewals:read',
+          },
+        },
+        {
+          // 隐藏详情页：补收款码、登记付款与作废都在这一页完成。
+          path: 'proxy-node-renewals/:id',
+          name: 'qsFinanceRealtimeProxyNodeRenewalDetail',
+          component: () => import('@/views/workbenches/proxy-node-renewals/detail.vue'),
+          meta: {
+            title: 'proxyNodeRenewal.detail.financeTitle',
+            icon: 'qs-static-node',
+            menu: false,
+            activeMenu: '/qs-finance/realtime-payments/proxy-node-renewals',
+            auth: 'proxy-node-renewals:read',
+          },
+        },
+        {
+          path: 'operating-misc-expenses',
+          name: 'qsFinanceRealtimeOperatingMiscExpenses',
+          component: () => import('@/views/workbenches/operating-misc-expenses/index.vue'),
+          meta: {
+            title: 'operatingMisc.financePageTitle',
+            icon: 'qs-realtime-payments',
+            auth: 'operating-misc-expenses:read',
+          },
+        },
+        {
+          // 隐藏详情页：查看结算明细、付款截图与作废也在这一页完成。
+          path: 'operating-misc-expenses/:id',
+          name: 'qsFinanceRealtimeOperatingMiscExpenseDetail',
+          component: () => import('@/views/workbenches/operating-misc-expenses/detail.vue'),
+          meta: {
+            title: 'operatingMisc.detail.title',
+            icon: 'qs-realtime-payments',
+            menu: false,
+            activeMenu: '/qs-finance/realtime-payments/operating-misc-expenses',
+            auth: 'operating-misc-expenses:read',
+          },
+        },
       ],
     },
     {
@@ -168,6 +214,19 @@ export const financeWorkbench: RouteRecordMainRaw = {
           meta: {
             title: 'workbench.invoiceApproval',
             icon: 'qs-invoice-approval',
+            auth: 'invoice-requests:review',
+          },
+        },
+        {
+          // 审核独立页：通知消息里的「千树DMS链接」直达这里；隐藏叶子挂回审批列表高亮。
+          path: 'approval/:id',
+          name: 'qsFinanceInvoicesApprovalDetail',
+          component: () => import('@/views/workbenches/invoices/approval/detail.vue'),
+          meta: {
+            title: 'workbench.invoiceApproval',
+            icon: 'qs-invoice-approval',
+            menu: false,
+            activeMenu: '/qs-finance/invoices/approval',
             auth: 'invoice-requests:review',
           },
         },

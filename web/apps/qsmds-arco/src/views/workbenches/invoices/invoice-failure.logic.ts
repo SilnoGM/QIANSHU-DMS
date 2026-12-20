@@ -23,6 +23,7 @@ const INVOICE_FAILURE_KEYS: Readonly<Record<string, string>> = {
   INVOICE_REQUEST_CONFLICT: 'invoiceRequest.error.conflict',
   INVOICE_REQUEST_POSTING_ACCOUNT_UNAVAILABLE: 'invoiceRequest.error.accountUnavailable',
   INVOICE_REQUEST_POSTING_UNAVAILABLE: 'invoiceRequest.error.postingUnavailable',
+  INVOICE_AUTO_REVIEW_STATE_CHANGED: 'invoiceRequest.error.autoReviewStateChanged',
   VALIDATION_FAILED: 'invoiceRequest.error.validation',
   MEDIA_STORAGE_UNAVAILABLE: 'invoiceRequest.error.storage',
 }

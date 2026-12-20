@@ -1,5 +1,5 @@
 import { Body, Controller, Get, Head, Headers, HttpCode, Param, Post, Query, Req, Res, StreamableFile } from '@nestjs/common'
-import { ApiBody, ApiConsumes, ApiHeader, ApiTags } from '@nestjs/swagger'
+import { ApiOperation, ApiBody, ApiConsumes, ApiHeader, ApiTags } from '@nestjs/swagger'
 
 import { getRequestId } from '../../infrastructure/http/request-id.middleware'
 import { ApiApplicationContract } from '../../openapi/api-contract.decorator'
@@ -95,6 +95,10 @@ export class AdvertisingRechargeController {
   ) {}
 
   // 运营侧：固定只看本人。子路由必须声明在 `:id` 之前，否则 `me` 会被当成申请 id。
+  @ApiOperation({
+    summary: '查询我的广告充值列表',
+    description: '分页查询我的广告充值，支持接口声明的筛选、分页与排序条件。',
+  })
   @Get('me')
   @RequirePermissions(ADVERTISING_RECHARGE_PERMISSION_READ_SELF)
   @ApiContractResponse({ status: 200, type: AdvertisingRechargePageDto })
@@ -103,6 +107,10 @@ export class AdvertisingRechargeController {
     return this.queries.listOwn(actorUserId(request), query)
   }
 
+  @ApiOperation({
+    summary: '查询我的广告充值详情',
+    description: '按请求标识查询我的广告充值详情；受登录身份、操作权限与数据范围约束。',
+  })
   @Get('me/:id')
   @RequirePermissions(ADVERTISING_RECHARGE_PERMISSION_READ_SELF)
   @ApiContractResponse({ status: 200, type: AdvertisingRechargeDto })
@@ -111,46 +119,66 @@ export class AdvertisingRechargeController {
     return this.queries.getOwn(actorUserId(request), params.id)
   }
 
+  @ApiOperation({
+    summary: '查询我的广告充值收款码详情',
+    description: '按请求标识查询我的广告充值收款码详情；受登录身份、操作权限与数据范围约束。',
+  })
   @Get('me/:id/qr-content')
   @RequirePermissions(ADVERTISING_RECHARGE_PERMISSION_READ_SELF)
   @contract('advertising_recharges_get_qr_self', false, [notFound, mediaNotFound, { status: 503, codes: ['MEDIA_STORAGE_UNAVAILABLE'] }])
-  @ApiContractResponse({ status: 200, description: 'Private payment QR bytes.', content: IMAGE_CONTENT })
+  @ApiContractResponse({ status: 200, description: '私有收款码图片内容。', content: IMAGE_CONTENT })
   async getOwnQr(@Param() params: AdvertisingRechargeIdDto, @Req() request: object, @Res({ passthrough: true }) response: ContentResponse) {
     const asset = await this.queries.qrAssetOwn(actorUserId(request), params.id)
     return deliver(await this.documents.content(asset, 'GET', 'ADVERTISING_RECHARGE_QR_UNAVAILABLE'), response)
   }
 
+  @ApiOperation({
+    summary: '读取我的广告充值收款码响应头',
+    description: '读取我的广告充值收款码的响应头信息，不返回响应体。',
+  })
   @Head('me/:id/qr-content')
   @RequirePermissions(ADVERTISING_RECHARGE_PERMISSION_READ_SELF)
   @contract('advertising_recharges_head_qr_self', false, [notFound, mediaNotFound, { status: 503, codes: ['MEDIA_STORAGE_UNAVAILABLE'] }])
-  @ApiContractResponse({ status: 200, description: 'Private payment QR headers.' })
+  @ApiContractResponse({ status: 200, description: '收款码响应头信息，不返回响应体。' })
   async headOwnQr(@Param() params: AdvertisingRechargeIdDto, @Req() request: object, @Res({ passthrough: true }) response: ContentResponse) {
     const asset = await this.queries.qrAssetOwn(actorUserId(request), params.id)
     return deliver(await this.documents.content(asset, 'HEAD', 'ADVERTISING_RECHARGE_QR_UNAVAILABLE'), response)
   }
 
+  @ApiOperation({
+    summary: '查询我的广告充值付款凭证详情',
+    description: '按请求标识查询我的广告充值付款凭证详情；受登录身份、操作权限与数据范围约束。',
+  })
   @Get('me/:id/payment-proof-content')
   @RequirePermissions(ADVERTISING_RECHARGE_PERMISSION_READ_SELF)
   @contract('advertising_recharges_get_payment_proof_self', false, [notFound, mediaNotFound, { status: 503, codes: ['MEDIA_STORAGE_UNAVAILABLE'] }])
-  @ApiContractResponse({ status: 200, description: 'Private payment proof bytes.', content: IMAGE_CONTENT })
+  @ApiContractResponse({ status: 200, description: '私有付款凭证图片内容。', content: IMAGE_CONTENT })
   async getOwnProof(@Param() params: AdvertisingRechargeIdDto, @Req() request: object, @Res({ passthrough: true }) response: ContentResponse) {
     const asset = await this.queries.proofAssetOwn(actorUserId(request), params.id)
     return deliver(await this.documents.content(asset, 'GET', 'ADVERTISING_RECHARGE_PROOF_UNAVAILABLE'), response)
   }
 
+  @ApiOperation({
+    summary: '读取我的广告充值付款凭证响应头',
+    description: '读取我的广告充值付款凭证的响应头信息，不返回响应体。',
+  })
   @Head('me/:id/payment-proof-content')
   @RequirePermissions(ADVERTISING_RECHARGE_PERMISSION_READ_SELF)
   @contract('advertising_recharges_head_payment_proof_self', false, [notFound, mediaNotFound, { status: 503, codes: ['MEDIA_STORAGE_UNAVAILABLE'] }])
-  @ApiContractResponse({ status: 200, description: 'Private payment proof headers.' })
+  @ApiContractResponse({ status: 200, description: '付款凭证响应头信息，不返回响应体。' })
   async headOwnProof(@Param() params: AdvertisingRechargeIdDto, @Req() request: object, @Res({ passthrough: true }) response: ContentResponse) {
     const asset = await this.queries.proofAssetOwn(actorUserId(request), params.id)
     return deliver(await this.documents.content(asset, 'HEAD', 'ADVERTISING_RECHARGE_PROOF_UNAVAILABLE'), response)
   }
 
+  @ApiOperation({
+    summary: '创建广告充值',
+    description: '创建广告充值；请求字段按 DTO 校验，成功后返回创建结果。',
+  })
   @Post()
   @HttpCode(201)
   @RequirePermissions(ADVERTISING_RECHARGE_PERMISSION_CREATE)
-  @ApiHeader({ name: 'Idempotency-Key', required: true, schema: { type: 'string', format: 'uuid' } })
+  @ApiHeader({ name: 'Idempotency-Key', required: true, schema: { type: 'string', format: 'uuid', example: '00000000-0000-4000-8000-000000000001' }, description: '幂等请求标识（UUID）；相同重试复用同一值。', example: '00000000-0000-4000-8000-000000000001' })
   @ApiContractResponse({ status: 201, type: AdvertisingRechargeDto })
   @contract('advertising_recharges_create', true, [
     { status: 409, codes: ['ADVERTISING_RECHARGE_ACCOUNT_UNAVAILABLE', 'ADVERTISING_RECHARGE_NUMBER_UNAVAILABLE', 'ADVERTISING_RECHARGE_IDEMPOTENCY_CONFLICT', 'ADVERTISING_RECHARGE_QR_UNAVAILABLE'] },
@@ -160,11 +188,15 @@ export class AdvertisingRechargeController {
     return this.commands.submit(context(request), body, key)
   }
 
+  @ApiOperation({
+    summary: '上传广告充值收款码',
+    description: '上传广告充值收款码文件；服务端校验文件类型与大小后返回媒体资产信息。',
+  })
   @Post('qr-uploads')
   @HttpCode(201)
   @RequirePermissions(ADVERTISING_RECHARGE_PERMISSION_CREATE)
   @ApiConsumes('multipart/form-data')
-  @ApiBody({ schema: { type: 'object', required: ['mediaType', 'file'], additionalProperties: false, properties: { mediaType: { type: 'string', enum: ['IMAGE'] }, file: { type: 'string', format: 'binary' } } } })
+  @ApiBody({ schema: { type: 'object', required: ['mediaType', 'file'], additionalProperties: false, properties: { mediaType: { type: 'string', enum: ['IMAGE'], description: '上传媒体类型。', example: 'IMAGE' }, file: { type: 'string', format: 'binary', description: '上传文件内容。' } } } })
   @ApiContractResponse({ status: 201, type: AdvertisingRechargeMediaUploadDto })
   @contract('advertising_recharges_upload_qr', true, [
     { status: 422, codes: ['VALIDATION_FAILED', 'ADVERTISING_RECHARGE_QR_INVALID', 'ADVERTISING_RECHARGE_QR_TOO_LARGE'] },
@@ -175,11 +207,15 @@ export class AdvertisingRechargeController {
   }
 
   /** 非个人户补付款码的图片上传：复用付款权限，与 qr-uploads 同一媒体用途。 */
+  @ApiOperation({
+    summary: '上传广告充值收款码',
+    description: '上传广告充值收款码文件；服务端校验文件类型与大小后返回媒体资产信息。',
+  })
   @Post('payment-code-uploads')
   @HttpCode(201)
   @RequirePermissions(ADVERTISING_RECHARGE_PERMISSION_PAY)
   @ApiConsumes('multipart/form-data')
-  @ApiBody({ schema: { type: 'object', required: ['mediaType', 'file'], additionalProperties: false, properties: { mediaType: { type: 'string', enum: ['IMAGE'] }, file: { type: 'string', format: 'binary' } } } })
+  @ApiBody({ schema: { type: 'object', required: ['mediaType', 'file'], additionalProperties: false, properties: { mediaType: { type: 'string', enum: ['IMAGE'], description: '上传媒体类型。', example: 'IMAGE' }, file: { type: 'string', format: 'binary', description: '上传文件内容。' } } } })
   @ApiContractResponse({ status: 201, type: AdvertisingRechargeMediaUploadDto })
   @contract('advertising_recharges_upload_payment_code', true, [
     { status: 422, codes: ['VALIDATION_FAILED', 'ADVERTISING_RECHARGE_QR_INVALID', 'ADVERTISING_RECHARGE_QR_TOO_LARGE'] },
@@ -189,6 +225,10 @@ export class AdvertisingRechargeController {
     return this.documents.stageQr(actorUserId(request), request)
   }
 
+  @ApiOperation({
+    summary: '撤回广告充值',
+    description: '撤回广告充值，仅允许在业务规则允许的阶段执行。',
+  })
   @Post(':id/withdrawals')
   @HttpCode(200)
   @RequirePermissions(ADVERTISING_RECHARGE_PERMISSION_CREATE)
@@ -202,6 +242,10 @@ export class AdvertisingRechargeController {
    * 非个人户补付款码：复用付款权限（超管与财务都持有），
    * 上传成功即转入待付款并触发「广告户充值」通知。
    */
+  @ApiOperation({
+    summary: '补充广告充值收款码',
+    description: '上传并保存广告充值收款码，供申请人扫码付款。',
+  })
   @Post(':id/payment-code')
   @HttpCode(200)
   @RequirePermissions(ADVERTISING_RECHARGE_PERMISSION_PAY)
@@ -229,6 +273,10 @@ export class AdvertisingRechargeController {
   }
 
   // 财务侧：全量列表与详情；本人权限码不能读取这里，反之亦然。
+  @ApiOperation({
+    summary: '查询广告充值列表',
+    description: '分页查询广告充值，支持接口声明的筛选、分页与排序条件。',
+  })
   @Get()
   @RequirePermissions(ADVERTISING_RECHARGE_PERMISSION_READ)
   @ApiContractResponse({ status: 200, type: AdvertisingRechargePageDto })
@@ -237,6 +285,10 @@ export class AdvertisingRechargeController {
     return this.queries.list(query)
   }
 
+  @ApiOperation({
+    summary: '查询广告充值详情',
+    description: '按请求标识查询广告充值详情；受登录身份、操作权限与数据范围约束。',
+  })
   @Get(':id')
   @RequirePermissions(ADVERTISING_RECHARGE_PERMISSION_READ)
   @ApiContractResponse({ status: 200, type: AdvertisingRechargeDto })
@@ -245,53 +297,77 @@ export class AdvertisingRechargeController {
     return this.queries.getAll(params.id)
   }
 
+  @ApiOperation({
+    summary: '查询广告充值收款码详情',
+    description: '按请求标识查询广告充值收款码详情；受登录身份、操作权限与数据范围约束。',
+  })
   @Get(':id/qr-content')
   @RequirePermissions(ADVERTISING_RECHARGE_PERMISSION_READ)
   @contract('advertising_recharges_get_qr', false, [notFound, mediaNotFound, { status: 503, codes: ['MEDIA_STORAGE_UNAVAILABLE'] }])
-  @ApiContractResponse({ status: 200, description: 'Private payment QR bytes.', content: IMAGE_CONTENT })
+  @ApiContractResponse({ status: 200, description: '私有收款码图片内容。', content: IMAGE_CONTENT })
   async getQr(@Param() params: AdvertisingRechargeIdDto, @Res({ passthrough: true }) response: ContentResponse) {
     const asset = await this.queries.qrAsset(params.id)
     return deliver(await this.documents.content(asset, 'GET', 'ADVERTISING_RECHARGE_QR_UNAVAILABLE'), response)
   }
 
+  @ApiOperation({
+    summary: '读取广告充值收款码响应头',
+    description: '读取广告充值收款码的响应头信息，不返回响应体。',
+  })
   @Head(':id/qr-content')
   @RequirePermissions(ADVERTISING_RECHARGE_PERMISSION_READ)
   @contract('advertising_recharges_head_qr', false, [notFound, mediaNotFound, { status: 503, codes: ['MEDIA_STORAGE_UNAVAILABLE'] }])
-  @ApiContractResponse({ status: 200, description: 'Private payment QR headers.' })
+  @ApiContractResponse({ status: 200, description: '收款码响应头信息，不返回响应体。' })
   async headQr(@Param() params: AdvertisingRechargeIdDto, @Res({ passthrough: true }) response: ContentResponse) {
     const asset = await this.queries.qrAsset(params.id)
     return deliver(await this.documents.content(asset, 'HEAD', 'ADVERTISING_RECHARGE_QR_UNAVAILABLE'), response)
   }
 
+  @ApiOperation({
+    summary: '查询广告充值付款凭证详情',
+    description: '按请求标识查询广告充值付款凭证详情；受登录身份、操作权限与数据范围约束。',
+  })
   @Get(':id/payment-proof-content')
   @RequirePermissions(ADVERTISING_RECHARGE_PERMISSION_READ)
   @contract('advertising_recharges_get_payment_proof', false, [notFound, mediaNotFound, { status: 503, codes: ['MEDIA_STORAGE_UNAVAILABLE'] }])
-  @ApiContractResponse({ status: 200, description: 'Private payment proof bytes.', content: IMAGE_CONTENT })
+  @ApiContractResponse({ status: 200, description: '私有付款凭证图片内容。', content: IMAGE_CONTENT })
   async getProof(@Param() params: AdvertisingRechargeIdDto, @Res({ passthrough: true }) response: ContentResponse) {
     const asset = await this.queries.proofAsset(params.id)
     return deliver(await this.documents.content(asset, 'GET', 'ADVERTISING_RECHARGE_PROOF_UNAVAILABLE'), response)
   }
 
+  @ApiOperation({
+    summary: '读取广告充值付款凭证响应头',
+    description: '读取广告充值付款凭证的响应头信息，不返回响应体。',
+  })
   @Head(':id/payment-proof-content')
   @RequirePermissions(ADVERTISING_RECHARGE_PERMISSION_READ)
   @contract('advertising_recharges_head_payment_proof', false, [notFound, mediaNotFound, { status: 503, codes: ['MEDIA_STORAGE_UNAVAILABLE'] }])
-  @ApiContractResponse({ status: 200, description: 'Private payment proof headers.' })
+  @ApiContractResponse({ status: 200, description: '付款凭证响应头信息，不返回响应体。' })
   async headProof(@Param() params: AdvertisingRechargeIdDto, @Res({ passthrough: true }) response: ContentResponse) {
     const asset = await this.queries.proofAsset(params.id)
     return deliver(await this.documents.content(asset, 'HEAD', 'ADVERTISING_RECHARGE_PROOF_UNAVAILABLE'), response)
   }
 
+  @ApiOperation({
+    summary: '上传广告充值付款凭证',
+    description: '上传广告充值付款凭证文件；服务端校验文件类型与大小后返回媒体资产信息。',
+  })
   @Post(':id/payment-proofs')
   @HttpCode(201)
   @RequirePermissions(ADVERTISING_RECHARGE_PERMISSION_PAY)
   @ApiConsumes('multipart/form-data')
-  @ApiBody({ schema: { type: 'object', required: ['mediaType', 'file'], additionalProperties: false, properties: { mediaType: { type: 'string', enum: ['IMAGE'] }, file: { type: 'string', format: 'binary' } } } })
+  @ApiBody({ schema: { type: 'object', required: ['mediaType', 'file'], additionalProperties: false, properties: { mediaType: { type: 'string', enum: ['IMAGE'], description: '上传媒体类型。', example: 'IMAGE' }, file: { type: 'string', format: 'binary', description: '上传文件内容。' } } } })
   @ApiContractResponse({ status: 201, type: AdvertisingRechargeMediaUploadDto })
   @contract('advertising_recharges_upload_payment_proof', true, [notFound, ...proofErrors])
   uploadProof(@Param() params: AdvertisingRechargeIdDto, @Req() request: SalesOrderDocumentMultipartRequest) {
     return this.documents.stageProof(actorUserId(request), params.id, request)
   }
 
+  @ApiOperation({
+    summary: '确认广告充值付款',
+    description: '回填实际付款金额与凭证并推进充值状态。',
+  })
   @Post(':id/payments')
   @HttpCode(200)
   @RequirePermissions(ADVERTISING_RECHARGE_PERMISSION_PAY)
@@ -307,6 +383,10 @@ export class AdvertisingRechargeController {
     return this.commands.pay(context(request), params.id, body)
   }
 
+  @ApiOperation({
+    summary: '驳回广告充值',
+    description: '驳回广告充值，要求填写原因并推进至对应驳回状态。',
+  })
   @Post(':id/rejections')
   @HttpCode(200)
   @RequirePermissions(ADVERTISING_RECHARGE_PERMISSION_PAY)
@@ -316,6 +396,10 @@ export class AdvertisingRechargeController {
     return this.commands.reject(context(request), params.id, body)
   }
 
+  @ApiOperation({
+    summary: '作废广告充值',
+    description: '作废广告充值，按业务规则校验并保留操作留痕。',
+  })
   @Post(':id/voids')
   @HttpCode(200)
   @RequirePermissions(ADVERTISING_RECHARGE_PERMISSION_PAY)
