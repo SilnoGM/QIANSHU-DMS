@@ -2,8 +2,8 @@
 import type { CommunityCommentDto } from '@/api/generated/types.gen'
 import { computed } from 'vue'
 import QsPersonDisplay from '@/components/business/QsPersonDisplay/index.vue'
-import { relativeTime } from '@/views/operations-report/personal-home/home.logic'
 import { canPinCommunityComment } from '@/views/community/post-detail.logic'
+import { relativeTime } from '@/views/operations-report/personal-home/home.logic'
 
 defineOptions({ name: 'CommunityCommentItem' })
 
