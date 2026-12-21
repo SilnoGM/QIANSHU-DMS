@@ -3645,7 +3645,8 @@
     "source": "iconify",
     "usages": [
       "apps/qsmds-arco/src/layouts/components/SubSidebar/index.vue",
-      "apps/qsmds-arco/src/layouts/components/Topbar/Tabbar/index.vue"
+      "apps/qsmds-arco/src/layouts/components/Topbar/Tabbar/index.vue",
+      "apps/qsmds-arco/src/views/community/components/CommunityCommentItem.vue"
     ]
   },
   {

@@ -1,19 +1,30 @@
 <script setup lang="ts">
 import type { CommunityCommentDto } from '@/api/generated/types.gen'
+import { computed } from 'vue'
 import QsPersonDisplay from '@/components/business/QsPersonDisplay/index.vue'
 import { relativeTime } from '@/views/operations-report/personal-home/home.logic'
+import { canPinCommunityComment } from '@/views/community/post-detail.logic'
 
 defineOptions({ name: 'CommunityCommentItem' })
 
 const props = defineProps<{
   comment: CommunityCommentDto
   canManage: boolean
+  isPostOwn: boolean
+  pinPending?: boolean
 }>()
 
 const emit = defineEmits<{
   reply: [comment: CommunityCommentDto]
   delete: [comment: CommunityCommentDto]
+  pin: [comment: CommunityCommentDto]
 }>()
+
+const canPin = computed(() => canPinCommunityComment({
+  depth: props.comment.depth,
+  isPostOwn: props.isPostOwn,
+  canManage: props.canManage,
+}))
 </script>
 
 <template>
@@ -24,6 +35,10 @@ const emit = defineEmits<{
         :avatar-url="props.comment.author.avatarUrl"
         :size="props.comment.depth === 0 ? 'md' : 'sm'"
       />
+      <span v-if="props.comment.isPinned" class="pin-badge">
+        <FaIcon name="i-lucide:pin" class="size-3" aria-hidden="true" />
+        置顶
+      </span>
       <span v-if="props.comment.isOwn" class="mine-badge">我的</span>
       <span class="comment-time">{{ relativeTime(props.comment.createdAt) }}</span>
     </div>
@@ -48,6 +63,15 @@ const emit = defineEmits<{
         回复
       </button>
       <button
+        v-if="canPin"
+        type="button"
+        class="comment-action"
+        :disabled="props.pinPending === true"
+        @click="emit('pin', props.comment)"
+      >
+        {{ props.comment.isPinned ? '取消置顶' : '置顶' }}
+      </button>
+      <button
         v-if="props.comment.isOwn || props.canManage"
         type="button"
         class="comment-action is-danger"
@@ -67,8 +91,10 @@ const emit = defineEmits<{
         :key="reply.id"
         :comment="reply"
         :can-manage="props.canManage"
+        :is-post-own="props.isPostOwn"
         @reply="emit('reply', $event)"
         @delete="emit('delete', $event)"
+        @pin="emit('pin', $event)"
       />
     </div>
   </div>
@@ -98,6 +124,19 @@ const emit = defineEmits<{
   font-weight: 600;
   color: oklch(var(--primary));
   background: color-mix(in oklab, oklch(var(--primary)) 10%, oklch(var(--card)));
+  border-radius: 999px;
+}
+
+.pin-badge {
+  display: inline-flex;
+  gap: 3px;
+  align-items: center;
+  padding: 1px 6px;
+  font-size: 10px;
+  font-weight: 600;
+  color: oklch(var(--primary));
+  background: color-mix(in oklab, oklch(var(--primary)) 10%, oklch(var(--card)));
+  border: 1px solid color-mix(in oklab, oklch(var(--primary)) 24%, oklch(var(--card)));
   border-radius: 999px;
 }
 
@@ -140,6 +179,11 @@ const emit = defineEmits<{
 
 .comment-action:hover {
   color: oklch(var(--primary));
+}
+
+.comment-action:disabled {
+  cursor: default;
+  opacity: 0.5;
 }
 
 .comment-action.is-danger:hover {

@@ -327,6 +327,9 @@ enum AuditEventType {
   /// 开票审核自动托管设置变更与任务失败转人工。追加在末尾与数据库枚举顺序一致。
   INVOICE_AUTO_REVIEW_SETTING_UPDATED
   INVOICE_REQUEST_AUTO_REVIEW_FAILED
+  /// 社群评论置顶与取消置顶。追加在末尾与数据库枚举顺序一致。
+  COMMUNITY_COMMENT_PINNED
+  COMMUNITY_COMMENT_UNPINNED
 
   @@map("audit_event_type")
 }
@@ -4985,16 +4988,18 @@ model CommunityPost {
   deletedByUserId String?               @map("deleted_by_user_id") @db.Uuid
   viewCount       Int                   @default(0) @map("view_count")
   editedAt        DateTime?             @map("edited_at") @db.Timestamptz(6)
+  pinnedCommentId String?               @unique(map: "community_posts_pinned_comment_key") @map("pinned_comment_id") @db.Uuid
   createdAt       DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt       DateTime              @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  author    User  @relation("CommunityPostAuthor", fields: [authorUserId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  hiddenBy  User? @relation("CommunityPostHiddenBy", fields: [hiddenByUserId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  deletedBy User? @relation("CommunityPostDeletedBy", fields: [deletedByUserId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  comments  CommunityComment[]
-  likes     CommunityPostLike[]
-  views     CommunityPostView[]
-  images    CommunityPostImage[]
+  author        User             @relation("CommunityPostAuthor", fields: [authorUserId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  hiddenBy      User?            @relation("CommunityPostHiddenBy", fields: [hiddenByUserId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  deletedBy     User?            @relation("CommunityPostDeletedBy", fields: [deletedByUserId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  pinnedComment CommunityComment? @relation("CommunityPostPinnedComment", fields: [pinnedCommentId], references: [id], onDelete: SetNull, onUpdate: Restrict)
+  comments      CommunityComment[]
+  likes         CommunityPostLike[]
+  views         CommunityPostView[]
+  images        CommunityPostImage[]
 
   @@index([status, publishedAt(sort: Desc), id(sort: Desc)], map: "community_posts_status_published_idx")
   @@index([category, status, publishedAt(sort: Desc), id(sort: Desc)], map: "community_posts_category_status_published_idx")
@@ -5030,8 +5035,9 @@ model CommunityComment {
   deletedByUserId   String?                @map("deleted_by_user_id") @db.Uuid
   createdAt         DateTime               @default(now()) @map("created_at") @db.Timestamptz(6)
 
-  post        CommunityPost     @relation(fields: [postId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  author      User              @relation("CommunityCommentAuthor", fields: [authorUserId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  post         CommunityPost     @relation(fields: [postId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  pinnedByPost CommunityPost?    @relation("CommunityPostPinnedComment")
+  author       User              @relation("CommunityCommentAuthor", fields: [authorUserId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   deletedBy   User?             @relation("CommunityCommentDeletedBy", fields: [deletedByUserId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   parent      CommunityComment? @relation("CommunityCommentParent", fields: [parentCommentId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   replies     CommunityComment[] @relation("CommunityCommentParent")

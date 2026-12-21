@@ -17,3 +17,15 @@ export function isCommunityPostNotFoundFailure(error: unknown): boolean {
   }
   return 'code' in error.body && error.body.code === 'COMMUNITY_POST_NOT_FOUND'
 }
+
+/**
+ * 评论区置顶入口只对根评论开放，并由贴文作者或管理员操作。
+ * 与后端权限和根评论校验保持一致，避免把不可置顶的回复按钮展示给用户。
+ */
+export function canPinCommunityComment(input: {
+  readonly depth: number
+  readonly isPostOwn: boolean
+  readonly canManage: boolean
+}): boolean {
+  return input.depth === 0 && (input.isPostOwn || input.canManage)
+}

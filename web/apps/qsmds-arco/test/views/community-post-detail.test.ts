@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict'
 // eslint-disable-next-line test/no-import-node-test -- 详情页管理员回退判定使用 Node.js 内置 runner 验证。
 import test from 'node:test'
-import { isCommunityPostNotFoundFailure } from '../../src/views/community/post-detail.logic'
+import {
+  canPinCommunityComment,
+  isCommunityPostNotFoundFailure,
+} from '../../src/views/community/post-detail.logic'
 
 test('识别归一化后的 404 贴文不存在错误', () => {
   assert.equal(
@@ -59,4 +62,16 @@ test('不支持的错误值安全返回 false', () => {
   assert.equal(isCommunityPostNotFoundFailure(undefined), false)
   assert.equal(isCommunityPostNotFoundFailure(null), false)
   assert.equal(isCommunityPostNotFoundFailure('COMMUNITY_POST_NOT_FOUND'), false)
+})
+
+test('只有贴文作者或管理员可以置顶根评论', () => {
+  assert.equal(canPinCommunityComment({ depth: 0, isPostOwn: true, canManage: false }), true)
+  assert.equal(canPinCommunityComment({ depth: 0, isPostOwn: false, canManage: true }), true)
+  assert.equal(canPinCommunityComment({ depth: 0, isPostOwn: false, canManage: false }), false)
+})
+
+test('回复评论不能置顶，作者和管理员都不显示置顶入口', () => {
+  assert.equal(canPinCommunityComment({ depth: 1, isPostOwn: true, canManage: false }), false)
+  assert.equal(canPinCommunityComment({ depth: 1, isPostOwn: false, canManage: true }), false)
+  assert.equal(canPinCommunityComment({ depth: 5, isPostOwn: true, canManage: true }), false)
 })

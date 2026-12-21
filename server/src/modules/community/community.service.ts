@@ -6,6 +6,8 @@ import { PrismaService } from '../../infrastructure/database/prisma.service'
 import { applyTransactionTimeouts } from '../../infrastructure/database/transaction-timeouts'
 import { PERSON_REFERENCE_SELECT, toPersonReference, type PersonReference } from '../../infrastructure/database/person-reference'
 import { ApiException } from '../../infrastructure/http/api.exception'
+import { AccessControlService } from '../access-control/access-control.service'
+import { COMMUNITY_PERMISSION_CODES } from '../access-control/permission.constants'
 import { AuditService } from '../audit/audit.service'
 import { MediaAssetService } from '../media/media-asset.service'
 import { MediaAssetLifecycleError } from '../media/media-asset.service'
@@ -44,12 +46,15 @@ import {
   normalizeCommunityPostCreate,
   normalizeCommunityPostUpdate,
   normalizeCommunityCommentContent,
+  type CommunityCommentSort,
 } from './community.logic'
 
 export interface CommunityCommandContext {
   readonly actorUserId: string
   readonly requestId: string
 }
+
+const COMMUNITY_MANAGE_PERMISSION = COMMUNITY_PERMISSION_CODES[0]
 
 const COMMUNITY_POST_SELECT = {
   id: true,
@@ -108,6 +113,7 @@ export class CommunityPostService {
     private readonly audit: AuditService,
     private readonly media: MediaAssetService,
     private readonly mediaRetention: MediaAssetRetentionService,
+    private readonly access: AccessControlService,
   ) {}
 
   async list(
@@ -364,7 +370,7 @@ export class CommunityPostService {
   ): Promise<CommunityCommentPageDto> {
     const post = await this.prisma.communityPost.findFirst({
       where: { id: postId, status: 'PUBLISHED' },
-      select: { id: true },
+      select: { id: true, pinnedCommentId: true },
     })
     if (post === null) {
       throw this.notFound()
@@ -381,15 +387,7 @@ export class CommunityPostService {
       this.prisma.communityComment.count({ where: rootWhere }),
       this.prisma.communityComment.count({ where: { postId, status: 'PUBLISHED' } }),
     ])
-    const roots = sort === 'hot'
-      ? await this.hotRootPage(postId, page, pageSize)
-      : await this.prisma.communityComment.findMany({
-          where: rootWhere,
-          orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
-          skip: (page - 1) * pageSize,
-          take: pageSize,
-          select: COMMUNITY_COMMENT_SELECT,
-        })
+    const roots = await this.orderedRootPage(postId, post.pinnedCommentId, sort, page, pageSize)
     const rootIds = roots.map(root => root.id)
     const replies = rootIds.length === 0
       ? []
@@ -404,7 +402,7 @@ export class CommunityPostService {
         })
     const nodes = new Map<string, CommunityCommentDto>()
     for (const root of roots) {
-      nodes.set(root.id, this.toCommentDto(root, actorUserId, []))
+      nodes.set(root.id, this.toCommentDto(root, actorUserId, [], root.id === post.pinnedCommentId))
     }
     for (const reply of replies) {
       const node = this.toCommentDto(reply, actorUserId, [])
@@ -422,31 +420,49 @@ export class CommunityPostService {
   }
 
   /**
+   * 根评论分页：置顶评论在时间/热度两种排序下都固定排在最前，且随第一页返回、不重复出现。
    * 热度按该根评论下全部已发布回复数计算；删除回复不计入，分页仍以根评论为单位。
    * 先取有序 id 再按原顺序回表，避免把 Raw SQL 结果直接映射成带关联的 Prisma 行。
    */
-  private async hotRootPage(
+  private async orderedRootPage(
     postId: string,
+    pinnedCommentId: string | null,
+    sort: CommunityCommentSort,
     page: number,
     pageSize: number,
   ): Promise<CommunityCommentRow[]> {
-    const ids = await this.prisma.$queryRaw<Array<{ id: string }>>(Prisma.sql`
-      SELECT comment.id
-      FROM community_comments AS comment
-      LEFT JOIN (
-        SELECT root_comment_id, COUNT(*)::int AS reply_count
-        FROM community_comments
-        WHERE post_id = CAST(${postId} AS uuid)
-          AND status = 'PUBLISHED'
-          AND root_comment_id IS NOT NULL
-        GROUP BY root_comment_id
-      ) AS reply_counts ON reply_counts.root_comment_id = comment.id
-      WHERE comment.post_id = CAST(${postId} AS uuid)
-        AND comment.parent_comment_id IS NULL
-        AND comment.status = 'PUBLISHED'
-      ORDER BY COALESCE(reply_counts.reply_count, 0) DESC, comment.created_at ASC, comment.id ASC
-      LIMIT ${pageSize} OFFSET ${(page - 1) * pageSize}
-    `)
+    // 必须用表达式而非数字字面量：ORDER BY 1 会被 PostgreSQL 解释为按第一列排序。
+    const pinnedFirst = pinnedCommentId === null
+      ? Prisma.sql`NULL::int`
+      : Prisma.sql`CASE WHEN comment.id = CAST(${pinnedCommentId} AS uuid) THEN 0 ELSE 1 END`
+    const offset = (page - 1) * pageSize
+    const ids = sort === 'hot'
+      ? await this.prisma.$queryRaw<Array<{ id: string }>>(Prisma.sql`
+          SELECT comment.id
+          FROM community_comments AS comment
+          LEFT JOIN (
+            SELECT root_comment_id, COUNT(*)::int AS reply_count
+            FROM community_comments
+            WHERE post_id = CAST(${postId} AS uuid)
+              AND status = 'PUBLISHED'
+              AND root_comment_id IS NOT NULL
+            GROUP BY root_comment_id
+          ) AS reply_counts ON reply_counts.root_comment_id = comment.id
+          WHERE comment.post_id = CAST(${postId} AS uuid)
+            AND comment.parent_comment_id IS NULL
+            AND comment.status = 'PUBLISHED'
+          ORDER BY ${pinnedFirst}, COALESCE(reply_counts.reply_count, 0) DESC, comment.created_at ASC, comment.id ASC
+          LIMIT ${pageSize} OFFSET ${offset}
+        `)
+      : await this.prisma.$queryRaw<Array<{ id: string }>>(Prisma.sql`
+          SELECT comment.id
+          FROM community_comments AS comment
+          WHERE comment.post_id = CAST(${postId} AS uuid)
+            AND comment.parent_comment_id IS NULL
+            AND comment.status = 'PUBLISHED'
+          ORDER BY ${pinnedFirst}, comment.created_at ASC, comment.id ASC
+          LIMIT ${pageSize} OFFSET ${offset}
+        `)
     if (ids.length === 0) {
       return []
     }
@@ -522,6 +538,94 @@ export class CommunityPostService {
     }
   }
 
+  /**
+   * 置顶或取消置顶单条根评论：每篇贴文只保存一个 pinnedCommentId，置顶新评论会替换旧置顶。
+   * 仅贴文作者或拥有社群管理权限的管理员可操作；先锁定贴文行再读评论状态，
+   * 避免与删除置顶评论并发时留下指向已删除评论的置顶引用。
+   */
+  async setCommentPinned(
+    context: CommunityCommandContext,
+    postId: string,
+    commentId: string,
+    pinned: boolean,
+  ): Promise<void> {
+    try {
+      await this.prisma.$transaction(async (transaction) => {
+        await applyTransactionTimeouts(transaction)
+        await transaction.$queryRaw(Prisma.sql`SELECT id FROM community_posts WHERE id = ${postId}::uuid FOR UPDATE`)
+        const post = await transaction.communityPost.findFirst({
+          where: { id: postId, status: 'PUBLISHED' },
+          select: { id: true, authorUserId: true, pinnedCommentId: true },
+        })
+        if (post === null) {
+          throw this.notFound()
+        }
+        if (post.authorUserId !== context.actorUserId) {
+          const permissions = await this.access.getPermissionCodesInTransaction(transaction, context.actorUserId)
+          if (!permissions.includes(COMMUNITY_MANAGE_PERMISSION)) {
+            throw new ApiException(HttpStatus.FORBIDDEN, 'FORBIDDEN', '只有贴文作者或管理员可以置顶评论')
+          }
+        }
+        const comment = await transaction.communityComment.findFirst({
+          where: { id: commentId, postId, status: 'PUBLISHED' },
+          select: { id: true, parentCommentId: true },
+        })
+        if (comment === null) {
+          throw new CommunityCommentNotFoundError()
+        }
+        if (comment.parentCommentId !== null) {
+          throw new CommunityPostValidationError('只能置顶根评论')
+        }
+        if (pinned) {
+          if (post.pinnedCommentId === commentId) {
+            return
+          }
+          await transaction.communityPost.update({
+            where: { id: postId },
+            data: { pinnedCommentId: commentId },
+          })
+          await this.audit.record(transaction, {
+            eventType: AuditEventType.COMMUNITY_COMMENT_PINNED,
+            outcome: AuditOutcome.SUCCESS,
+            actorType: AuditActorType.USER,
+            actorUserId: context.actorUserId,
+            requestId: context.requestId,
+            targetType: 'CommunityComment',
+            targetId: commentId,
+            metadata: {
+              postId,
+              previousPinnedCommentId: post.pinnedCommentId,
+            },
+          })
+          return
+        }
+        if (post.pinnedCommentId !== commentId) {
+          return
+        }
+        await transaction.communityPost.update({
+          where: { id: postId },
+          data: { pinnedCommentId: null },
+        })
+        await this.audit.record(transaction, {
+          eventType: AuditEventType.COMMUNITY_COMMENT_UNPINNED,
+          outcome: AuditOutcome.SUCCESS,
+          actorType: AuditActorType.USER,
+          actorUserId: context.actorUserId,
+          requestId: context.requestId,
+          targetType: 'CommunityComment',
+          targetId: commentId,
+          metadata: {
+            postId,
+            previousPinnedCommentId: commentId,
+          },
+        })
+      })
+    }
+    catch (error) {
+      throw this.mapError(error)
+    }
+  }
+
   async deleteComment(
     context: CommunityCommandContext,
     id: string,
@@ -540,6 +644,12 @@ export class CommunityPostService {
         if (!manage && comment.authorUserId !== context.actorUserId) {
           throw new ApiException(HttpStatus.FORBIDDEN, 'FORBIDDEN', '只能删除自己的评论')
         }
+        // 与置顶共用贴文行锁：删除置顶评论树后在同一事务清空 pinnedCommentId，避免悬空引用。
+        await transaction.$queryRaw(Prisma.sql`SELECT id FROM community_posts WHERE id = ${comment.postId}::uuid FOR UPDATE`)
+        const post = await transaction.communityPost.findUnique({
+          where: { id: comment.postId },
+          select: { pinnedCommentId: true },
+        })
         const descendants = await transaction.$queryRaw<Array<{ id: string }>>(Prisma.sql`
           WITH RECURSIVE comment_tree AS (
             SELECT id FROM community_comments WHERE id = CAST(${id} AS uuid)
@@ -559,6 +669,14 @@ export class CommunityPostService {
             deletedByUserId: context.actorUserId,
           },
         })
+        const pinnedCommentId = post?.pinnedCommentId ?? null
+        const clearedPinned = pinnedCommentId !== null && ids.includes(pinnedCommentId)
+        if (clearedPinned) {
+          await transaction.communityPost.update({
+            where: { id: comment.postId },
+            data: { pinnedCommentId: null },
+          })
+        }
         await this.audit.record(transaction, {
           eventType: AuditEventType.COMMUNITY_COMMENT_DELETED,
           outcome: AuditOutcome.SUCCESS,
@@ -571,6 +689,7 @@ export class CommunityPostService {
             postId: comment.postId,
             affectedCount: deleted.count,
             managed: manage,
+            clearedPinned,
           },
         })
       })
@@ -902,6 +1021,7 @@ export class CommunityPostService {
     row: CommunityCommentRow,
     actorUserId: string,
     replies: CommunityCommentDto[],
+    isPinned = false,
   ): CommunityCommentDto {
     return {
       id: row.id,
@@ -914,6 +1034,7 @@ export class CommunityPostService {
       content: row.content,
       createdAt: row.createdAt.toISOString(),
       isOwn: row.authorUserId === actorUserId,
+      isPinned,
       replies,
     }
   }

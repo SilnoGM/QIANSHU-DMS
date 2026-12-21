@@ -74,6 +74,20 @@ export function createCommunityApi(client: AxiosInstance) {
       }),
     createComment: (id: string, data: CommunityCommentCreateDto, signal: AbortSignal) =>
       client.post<CommunityCommentDto>(`community/posts/${encodeURIComponent(id)}/comments`, data, write(signal)),
+    pinComment: (postId: string, commentId: string, signal: AbortSignal) =>
+      client.put<void>(
+        `community/posts/${encodeURIComponent(postId)}/comments/${encodeURIComponent(commentId)}/pin`,
+        {},
+        write(signal),
+      ),
+    unpinComment: (postId: string, commentId: string, signal: AbortSignal) =>
+      client.delete<void>(
+        `community/posts/${encodeURIComponent(postId)}/comments/${encodeURIComponent(commentId)}/pin`,
+        {
+          ...write(signal),
+          data: {},
+        },
+      ),
     deleteComment: (id: string, signal: AbortSignal) =>
       client.delete<void>(`community/comments/${encodeURIComponent(id)}`, {
         ...write(signal),

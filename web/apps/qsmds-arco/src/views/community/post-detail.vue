@@ -36,6 +36,7 @@ const deleteOpen = ref(false)
 const commentDeleteOpen = ref(false)
 const commentDeleteTarget = ref<CommunityCommentDto | null>(null)
 const deletingComment = ref(false)
+const pinningCommentId = ref<string | null>(null)
 const liking = ref(false)
 const commentText = ref('')
 const submittingComment = ref(false)
@@ -355,6 +356,31 @@ async function confirmDeleteComment(): Promise<void> {
   }
   finally {
     deletingComment.value = false
+  }
+}
+
+async function togglePinComment(comment: CommunityCommentDto): Promise<void> {
+  if (pinningCommentId.value !== null) {
+    return
+  }
+  pinningCommentId.value = comment.id
+  const wasPinned = comment.isPinned
+  try {
+    if (wasPinned) {
+      await communityApi.unpinComment(postId.value, comment.id, new AbortController().signal)
+    }
+    else {
+      await communityApi.pinComment(postId.value, comment.id, new AbortController().signal)
+    }
+    commentPage.value = 1
+    await loadComments(true)
+    toast.success(wasPinned ? '已取消置顶' : '评论已置顶')
+  }
+  catch (failure) {
+    toast.error(getApiClientFailureMessage(failure, '置顶操作失败'))
+  }
+  finally {
+    pinningCommentId.value = null
   }
 }
 
@@ -683,8 +709,11 @@ onBeforeUnmount(() => {
                   <CommunityCommentItem
                     :comment="comment"
                     :can-manage="canManage"
+                    :is-post-own="post.isOwn"
+                    :pin-pending="pinningCommentId === comment.id"
                     @reply="replyTo"
                     @delete="requestDeleteComment"
+                    @pin="togglePinComment"
                   />
                 </div>
                 <button
