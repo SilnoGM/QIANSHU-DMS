@@ -139,6 +139,23 @@ describe('invoice request review pending notification contract', () => {
   })
 })
 
+describe('storage claim request notification contract', () => {
+  it.each([
+    'STORAGE_CLAIM_REQUEST_PENDING',
+    'STORAGE_CLAIM_REQUEST_APPROVED',
+  ] as const)('exposes the container change block on %s', (eventType) => {
+    expect(NOTIFICATION_EVENT_VARIABLES[eventType]).toContain('containerChanges')
+    const definition = notificationEventVariableDefinitions(eventType)
+      ?.find(variable => variable.name === 'containerChanges')
+    expect(definition).toMatchObject({
+      label: '装柜修改信息',
+      required: false,
+      sensitive: true,
+      maxLength: 1_500,
+    })
+  })
+})
+
 describe('purchase payable paid notification contract', () => {
   it('declares the order creator target, variables and voucher attachment source', () => {
     expect(IMPLEMENTED_NOTIFICATION_EVENT_TYPES as readonly string[]).toContain('PURCHASE_PAYABLE_PAID')
