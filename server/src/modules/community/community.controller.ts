@@ -34,6 +34,7 @@ import {
   CommunityCommentDto,
   CommunityCommentListQueryDto,
   CommunityCommentPageDto,
+  CommunityCommentPinParamsDto,
   CommunityLikeResultDto,
   CommunityNeighborQueryDto,
   CommunityPostCreateDto,
@@ -76,6 +77,23 @@ function loginContract(operationId: string, mutation = false, errors: ApiContrac
 }
 
 function manageContract(operationId: string, errors: ApiContractErrorOptions[] = []) {
+  return ApiApplicationContract({
+    operationId,
+    session: 'required',
+    authorization: true,
+    csrf: true,
+    badRequest: true,
+    validation: true,
+    privateNoStore: true,
+    errors: [
+      { status: 403, codes: ['FORBIDDEN', 'PASSWORD_CHANGE_REQUIRED', 'CSRF_REJECTED'] },
+      { status: 422, codes: ['VALIDATION_FAILED', 'COMMUNITY_POST_INVALID'] },
+      ...errors,
+    ],
+  })
+}
+
+function ownerOrManageContract(operationId: string, errors: ApiContractErrorOptions[] = []) {
   return ApiApplicationContract({
     operationId,
     session: 'required',
@@ -315,6 +333,42 @@ export class CommunityPostController {
     @Req() request: object,
   ): Promise<CommunityCommentDto> {
     return this.posts.createComment(context(request), params.id, body)
+  }
+
+  @ApiOperation({
+    summary: '置顶社区评论',
+    description: '将贴文的一条根评论设为唯一置顶评论；仅贴文作者或拥有社群管理权限的管理员可操作，重复置顶同一评论保持幂等。',
+  })
+  @Put('posts/:postId/comments/:commentId/pin')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @RequireAuthenticatedSession()
+  @ApiContractResponse({ status: HttpStatus.NO_CONTENT })
+  @ownerOrManageContract('community_comments_pin', [
+    { status: 404, codes: ['COMMUNITY_POST_NOT_FOUND', 'COMMUNITY_COMMENT_NOT_FOUND'] },
+  ])
+  async pinComment(
+    @Param() params: CommunityCommentPinParamsDto,
+    @Req() request: object,
+  ): Promise<void> {
+    await this.posts.setCommentPinned(context(request), params.postId, params.commentId, true)
+  }
+
+  @ApiOperation({
+    summary: '取消置顶社区评论',
+    description: '取消贴文指定评论的置顶状态；仅贴文作者或拥有社群管理权限的管理员可操作，目标不是当前置顶评论时保持幂等。',
+  })
+  @Delete('posts/:postId/comments/:commentId/pin')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @RequireAuthenticatedSession()
+  @ApiContractResponse({ status: HttpStatus.NO_CONTENT })
+  @ownerOrManageContract('community_comments_unpin', [
+    { status: 404, codes: ['COMMUNITY_POST_NOT_FOUND', 'COMMUNITY_COMMENT_NOT_FOUND'] },
+  ])
+  async unpinComment(
+    @Param() params: CommunityCommentPinParamsDto,
+    @Req() request: object,
+  ): Promise<void> {
+    await this.posts.setCommentPinned(context(request), params.postId, params.commentId, false)
   }
 
   @ApiOperation({

@@ -39,6 +39,7 @@ import {
   totalCostFromSnapshot,
 } from './shipment-storage-cost.service'
 import { readShipmentStorageAllocations } from './shipment-storage-allocation'
+import { buildClaimContainerCopyText } from './shipment-storage-claim-copy'
 import {
   claimProductAliases,
   normalizeClaimProductName,
@@ -2220,6 +2221,7 @@ export class ShipmentStorageService {
             shippingMark: record.shippingMarkSnapshot ?? '—',
             storageRecordId,
             warehouseLabel: record.warehouseLabelSnapshot ?? '—',
+            containerChanges: buildClaimContainerCopyText(preparedContainerChanges),
           },
           dedupeKey: `storage-claim-request:${created.id}`,
           requestedByUserId: context.actorUserId,
@@ -2405,6 +2407,7 @@ export class ShipmentStorageService {
         shippingMark: record?.shippingMarkSnapshot ?? '—',
         storageRecordId,
         warehouseLabel: record?.warehouseLabelSnapshot ?? '—',
+        containerChanges: buildClaimContainerCopyText(containerChanges),
       },
       dedupeKey: `storage-claim-approved:${requestId}`,
       priority: 'NORMAL',

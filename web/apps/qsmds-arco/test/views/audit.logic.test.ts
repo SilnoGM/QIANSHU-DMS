@@ -137,6 +137,11 @@ test('系统字典审计事件使用现有中文展示管道', () => {
   assert.equal(formatAuditEvent('DICTIONARY_ITEM_DISABLED'), '字典项已停用')
 })
 
+test('社群评论置顶事件使用中文名称', () => {
+  assert.equal(formatAuditEvent('COMMUNITY_COMMENT_PINNED'), '社群评论已置顶')
+  assert.equal(formatAuditEvent('COMMUNITY_COMMENT_UNPINNED'), '社群评论已取消置顶')
+})
+
 test('资金账户审计事件使用稳定中文名称', () => {
   assert.equal(formatAuditEvent('FUND_ACCOUNT_CREATED'), '资金账户已创建')
   assert.equal(

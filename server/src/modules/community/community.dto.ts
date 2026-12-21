@@ -135,6 +135,14 @@ export class CommunityPostImageParamsDto {
   @IsUUID('4') assetId!: string
 }
 
+export class CommunityCommentPinParamsDto {
+  @ApiProperty({ type: 'string', format: 'uuid', description: '贴文标识。', example: '00000000-0000-4000-8000-000000000001' })
+  @IsUUID('4') postId!: string
+
+  @ApiProperty({ type: 'string', format: 'uuid', description: '评论标识。', example: '00000000-0000-4000-8000-000000000002' })
+  @IsUUID('4') commentId!: string
+}
+
 export class CommunityPostImageUploadDto {
   @ApiProperty({ type: 'string', format: 'uuid', description: '媒体资产唯一标识（UUID）。', example: '00000000-0000-4000-8000-000000000001' })
   mediaAssetId!: string
@@ -270,6 +278,9 @@ export class CommunityCommentDto {
 
   @ApiProperty({ type: 'boolean', description: '是否本人。', example: true })
   isOwn!: boolean
+
+  @ApiProperty({ type: 'boolean', description: '是否为当前贴文的置顶评论；仅根评论可能为 true。', example: false })
+  isPinned!: boolean
 
   @ApiProperty({ type: () => [CommunityCommentDto], description: '回复。' })
   replies!: CommunityCommentDto[]
