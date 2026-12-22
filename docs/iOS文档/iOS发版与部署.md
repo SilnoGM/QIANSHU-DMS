@@ -37,7 +37,7 @@
 
 - 使用 Xcode 自动签名 + App Store Connect API Key；不在仓库提交证书、描述文件或 `.p8`。
 - 本地开发：Xcode 登录 GUANGDA LI 团队账号，自动签名 `.dev` / `.test` / `.qsdms` 对应 App ID。
-- CI 发布：使用 GitHub Environment（建议 `ios-release`，需人工审批）保存：
+- CI 发布：使用 GitHub Environment（`ios-release`，需人工审批）保存：
   - `APP_STORE_CONNECT_API_KEY_P8`（文件内容）
   - `APP_STORE_CONNECT_KEY_ID`
   - `APP_STORE_CONNECT_ISSUER_ID`
@@ -53,7 +53,9 @@
   - `ios-gate`：始终运行的汇总 Job，作为单独的 Required Check `iOS gate`。
 - 现有 `ci.yml` 的 `ci-gate` 维持 9 个验证 Job，不因 iOS 改动；`iOS gate` 单独配置为 `main` 必需检查。
 - 现有 `contract` Job 在 iOS 契约固定后增加与 `ios/Contract/openapi.json` 的兼容性检查；未固定前不添加空检查。
-- 发布 Workflow `ios-release.yml` 在 `ios-v*` Tag 触发，负责 archive、导出、TestFlight 上传与 dSYM 归档；上传前按第 9 节校验 `ios/release-notes/ios-vX.Y.Z.md`，不进入 Web/Server 六附件。
+- 发布 Workflow `.github/workflows/ios-release.yml` 由 `ios-v*` Tag 触发，分 `verify` 与 `release` 两个 Job：
+  - `verify`：校验 annotated Tag、`MARKETING_VERSION` 与 Tag 一致、`CURRENT_PROJECT_VERSION`、`ios/release-notes/ios-vX.Y.Z.md` 的 H1 与渠道必需小节、Tag 提交可从 `origin/main` 到达；`ios/Contract/openapi.json` 存在时执行 `check-contract`；
+  - `release`：使用 `environment: ios-release`（人工审批，仅允许 `ios-v*` Tag），`macos-26` + Xcode 26.6；按版本选择 `Staging`（0.x）或 `Release`（1.x+），自动签名归档、导出 IPA、校验并上传 TestFlight，归档 dSYM；不进入 Web/Server 六附件。
 - macOS runner 仅在 iOS 路径变化时运行；私有仓库按平台计费规则消耗更多额度。
 
 ## 5. 环境配置
@@ -67,6 +69,7 @@
 - Release 不允许运行时切换环境；ATS 例外只允许 Debug 本地地址。
 - 测试环境账号、数据、媒体前缀沿用现有测试环境边界；不得使用生产账号调试。
 - 生产 API 地址、测试 API 地址由 xcconfig / 受控配置注入，不在文档与仓库中记录真实敏感地址。
+- 当前 `Staging.xcconfig` / `Release.xcconfig` 的 `API_BASE_URL` 为空，首次 TestFlight/App Store 发布前需按环境填入受控地址；`ios-v0.0.1` 真实登录前必须先配置测试环境地址。
 
 ## 6. 发布流程
 
@@ -79,7 +82,7 @@
 → 内部测试（不提交 App Store）
 ```
 
-- `ios-v0.0.1` 范围：登录与鉴权（用户名密码登录、获取当前用户与权限、令牌刷新/登出、Keychain 存储、401 处理、`mustChangePassword` 处理），不含业务页面。
+- `ios-v0.0.1` 范围：登录与鉴权（用户名密码登录、获取当前用户与权限、登出/全部登出、修改密码、Keychain 存储、401 处理、`mustChangePassword` 处理）；采用 opaque `AuthSession` token，**不提供 refresh 接口**，过期后 401 回到登录；不含业务页面。
 - 移动 Bearer 鉴权评审通过前不得开始真实登录实现。
 - 测试环境地址与测试账号由测试环境提供；不得连接生产数据。
 - 每次上传 TestFlight 前，按第 9 节准备 `ios/release-notes/ios-v0.0.N.md` 的测试说明。
@@ -175,15 +178,16 @@ iOS 发布文案与 Web/Server 的 `release/notes/vX.Y.Z.md` 分开维护；两�
 
 - Web 的更新方式为页面轮询同源 `release.json` 后刷新页面，提示文案使用“立即刷新/稍后提醒”；iOS 更新只能通过 TestFlight 或 App Store 完成，App 内提示必须使用 iOS 动作语义（如“前往 App Store 更新”“请更新后继续使用”“稍后提醒”），不得复用 Web 的“立即刷新”。
 - iOS 的更新检查与强制/软更新由后续 `/api/mobile/app-config` 提供最低支持版本、最新版本、功能开关与维护状态；强制更新通过 `minSupportedVersion` 控制，提示文案需区分强制更新与可选更新；该接口在移动鉴权评审后定义，当前尚未实现。
-- 打 `ios-v*` Tag 前应提交 `ios/release-notes/ios-vX.Y.Z.md`；`ios-release.yml` 落地时，应在上传 TestFlight / 提交 App Store 前校验对应文件存在、非空并包含当前渠道必需的小节（0.0.x 的测试说明，1.0.0 起的测试说明与 App Store 更新说明）；校验失败时停止上传并保持安全失败。
+- 打 `ios-v*` Tag 前应提交 `ios/release-notes/ios-vX.Y.Z.md`；`ios-release.yml` 的 `verify` Job 已调用 `ios/Scripts/release-check.mjs` 校验对应文件存在、非空并包含当前渠道必需的小节（0.0.x 的测试说明，1.0.0 起的测试说明与 App Store 更新说明）；校验失败时停止上传并保持安全失败。
 - 现有 `release:check` 的用户文案校验只检查 `release/notes/vX.Y.Z.md`，不检查 `ios/release-notes/`；不要把 iOS 文案并入 Web 文案，也不要为 iOS 复用 Web 的四分类校验。
 
 ## 10. 当前待办与门禁
 
-1. 移动 Bearer 鉴权评审（实施门禁）。
-2. `ios/` 工程骨架、XcodeGen 配置与 `ios.yml` 落地。
-3. `ios-release.yml` 与 App Store Connect API Key / GitHub Environment 配置。
-4. `.test` 的 App Store Connect 测试记录创建。
+1. 移动 Bearer 鉴权评审：已通过（2026-12-22，D1–D10 按推荐项接受）；尚未开始 `feat/mobile-auth`。
+2. `ios/` 工程骨架、XcodeGen 配置与 `ios.yml`：已落地。
+3. `ios-release.yml` 已准备；App Store Connect API Key 与 GitHub Environment `ios-release` 已配置；首次 TestFlight 上传待 `ios-v0.0.1`。
+4. `.test` App Store Connect 测试记录：已创建（`千树DMS测试版`，`com.liguangda.qsdms.test`）。
 5. 生产 App Store 记录与名称查重（v1 前）。
 6. App Review 演示账号、隐私政策、支持 URL（负责人：项目负责人）。
 7. `ios-v1.0.0` 基础功能范围定义（随开发进度）。
+8. `ios-v0.0.1` 发布前需补充 `Staging.xcconfig` 测试环境 API 地址与 `ios/release-notes/ios-v0.0.1.md`。
