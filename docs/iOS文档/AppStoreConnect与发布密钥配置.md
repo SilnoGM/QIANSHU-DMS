@@ -2,7 +2,7 @@
 
 | 项目 | 说明 |
 | --- | --- |
-| 状态 | 待执行（需 Apple Developer / App Store Connect 与 GitHub 仓库管理员权限） |
+| 状态 | 部分完成（GitHub Environment `ios-release` 已创建；App 记录、API Key 与 Secrets 待执行） |
 | 适用范围 | 首次建立 `千树DMS测试版` TestFlight 记录、App Store Connect API Key、GitHub Environment `ios-release` |
 | 相关文档 | [iOS 发版与部署](./iOS发版与部署.md)、[iOS 契约接入](./iOS契约接入.md) |
 
@@ -65,7 +65,9 @@ gh auth login -h github.com
 
 ### 4.2 创建 Environment
 
-在 GitHub 仓库 Settings → Environments → New environment 创建 `ios-release`：
+当前状态（2026-12-22）：`ios-release` 已创建，Required reviewer 为 `SilnoGM`，Deployment branches and tags 仅允许 Tag `ios-v*`；Secrets 尚未写入。
+
+如环境丢失或需要重建，在 GitHub 仓库 Settings → Environments → New environment 创建 `ios-release`：
 
 - 建议开启 Required reviewers（至少项目负责人本人）；
 - 建议限制 Deployment branches and tags 仅允许 Tag `ios-v*`（发布 workflow 由 `ios-v*` Tag 触发）；
