@@ -15,14 +15,10 @@
 
 ## 2. 当前状态与门禁
 
-- 当前 Server 契约中，业务接口以 Cookie Session + CSRF 为主；Bearer 仅用于小程序专用接口（`/api/mp/*`、`/api/mp/profile`）。
-- **移动端 Bearer 鉴权尚未设计/实现**，这是 `ios-v0.0.1` 登录与鉴权的前置实施门禁；评审稿见 [移动端 Bearer 鉴权评审](./移动端Bearer鉴权评审.md)。
-- 评审通过前：
-  - 不把当前契约标为“已支持移动登录”；
-  - 不实现真实登录、令牌刷新或业务数据请求；
-  - 可先准备 `ios/Contract/`、同步/校验脚本与生成客户端骨架；
-  - 评审通过并落 Server 接口后，再固定 `ios/Contract/openapi.json` 并开始 `ios-v0.0.1` 的真实实现。
-- 评审至少覆盖：登录/刷新/登出/设备管理接口、令牌生命周期与撤销、CSRF 豁免边界（仅无 Cookie + 合法 Bearer）、限流与审计、权限与数据范围下发、错误码契约。
+- 当前 Server 契约中，业务接口同时接受 Cookie Session（`WEB`）与移动端 Bearer（`MOBILE`）；Bearer 在小程序专用前缀 `/api/mp/*` 只接受 `MP` 会话。
+- 移动端 Bearer 鉴权评审已通过（D1–D10），Server 实现已落在 `feat/mobile-auth`，接口为 `/api/mobile/auth/*`；评审与实现口径见 [移动端 Bearer 鉴权评审](./移动端Bearer鉴权评审.md)。
+- 当前尚未从已发布 server Tag 固定 `ios/Contract/openapi.json`；需要先合并 `feat/mobile-auth` 并发布新 server 版本，再按第 3 节同步快照，然后开始 iOS `ios-v0.0.1` 真实登录实现。
+- 已实现的安全边界：登录无 Cookie/CSRF 预登录例外；其余接口只接受无 Cookie 的 Bearer 或完整 CSRF 的 Cookie；Cookie→WEB、非 mp Bearer→MOBILE、`/api/mp/*`→MP，跨通道统一 401。
 
 ## 3. 固定与同步流程
 

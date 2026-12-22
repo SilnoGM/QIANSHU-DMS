@@ -127,6 +127,33 @@ export class AuthService {
   }
 
   /**
+   * 移动端账号密码登录：复用登录限流、凭证校验与事务签发，只签发 MOBILE 通道会话。
+   * 不执行浏览器的「已登录」互斥检查；移动端允许多设备并存，也不设置 Cookie。
+   */
+  async loginMobile(input: Pick<LoginInput, 'username' | 'password' | 'sourceIp' | 'requestId'>): Promise<LoginResult> {
+    try {
+      const verified = await this.authenticateCredentials({
+        ...input,
+        channel: 'MOBILE',
+      })
+      const result = await this.prisma.$transaction(transaction =>
+        this.issueSessionInTransaction(transaction, verified.user, {
+          requestId: input.requestId,
+          sourceIpHash: verified.sourceIpHash,
+          channel: 'MOBILE',
+        }),
+      )
+      // 与 Web 登录相同，事务提交后才记录成功指标。
+      this.metrics.recordLogin('success')
+      this.metrics.recordSession('created')
+      return result
+    }
+    catch (error) {
+      this.mapLoginFailure(error)
+    }
+  }
+
+  /**
    * 校验账号密码：双桶限流预占、用户查询、Argon2 校验（含假哈希）、
    * 失败审计与成功后的额度释放。会话签发由调用方在独立事务中完成。
    */
@@ -134,7 +161,7 @@ export class AuthService {
     input: Pick<
       LoginInput,
       'username' | 'password' | 'sourceIp' | 'requestId'
-    >,
+    > & { channel?: AuthChannel },
   ): Promise<VerifiedCredentials> {
     let rateLimitReservation: AuthRateLimitReservation | undefined
 
@@ -166,7 +193,11 @@ export class AuthService {
       ) {
         // 凭证失败保留预占计数；先清空本地引用，避免 catch 将其误释放。
         rateLimitReservation = undefined
-        await this.recordInvalidCredentials(sourceIpHash, input.requestId)
+        await this.recordInvalidCredentials(
+          sourceIpHash,
+          input.requestId,
+          input.channel ?? 'WEB',
+        )
         throw this.createInvalidCredentialsException()
       }
 
@@ -200,7 +231,13 @@ export class AuthService {
     writeBinding: WechatBindingWriter
   }): Promise<LoginResult & { addedBinding: boolean }> {
     try {
-      const verified = await this.authenticateCredentials(input)
+      const verified = await this.authenticateCredentials({
+        username: input.username,
+        password: input.password,
+        sourceIp: input.sourceIp,
+        requestId: input.requestId,
+        channel: 'MP',
+      })
       const result = await this.prisma.$transaction(async (transaction) => {
         // 绑定写入会读取/写入业务行，必须先设置 transaction-local 超时。
         await applyTransactionTimeouts(transaction)
@@ -341,6 +378,7 @@ export class AuthService {
   private async recordInvalidCredentials(
     sourceIpHash: Buffer,
     requestId: string,
+    channel: AuthChannel,
   ): Promise<void> {
     await this.prisma.$transaction(async (transaction) => {
       // 必须是 callback 内第一项数据库操作，约束失败审计的锁等待和语句耗时。
@@ -352,6 +390,7 @@ export class AuthService {
         requestId,
         reasonCode: INVALID_CREDENTIALS_CODE,
         sourceIpHash,
+        clientChannel: channel,
       })
     })
   }

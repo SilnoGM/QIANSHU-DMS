@@ -239,6 +239,7 @@ test('小程序绑定事件与来源通道使用中文展示', () => {
   }
   assert.equal(formatAuditChannel('WEB'), 'Web')
   assert.equal(formatAuditChannel('MP'), '小程序')
+  assert.equal(formatAuditChannel('MOBILE'), 'iOS App')
   // 历史或未来未知通道值保留原文，避免静默改写成误导性语义。
   assert.equal(formatAuditChannel('UNKNOWN'), 'UNKNOWN')
 })

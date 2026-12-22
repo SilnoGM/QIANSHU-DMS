@@ -24,7 +24,7 @@ export class AuditEventDto {
   @ApiProperty({ enum: AuditOutcome, description: '结果。可选值：SUCCESS=SUCCESS；FAILURE=失败。', example: 'SUCCESS' })
   outcome!: AuditOutcomeValue
 
-  @ApiProperty({ enum: AuthChannel, description: '客户端渠道。可选值：WEB=WEB；MP=MP。', example: 'WEB' })
+  @ApiProperty({ enum: AuthChannel, description: '客户端渠道。可选值：WEB=WEB；MP=MP；MOBILE=iOS App。', example: 'WEB' })
   clientChannel!: AuthChannelValue
 
   @ApiProperty({ type: 'string', format: 'date-time', description: '发生时间，ISO 8601 格式。', example: '2026-12-01T08:00:00.000Z' })

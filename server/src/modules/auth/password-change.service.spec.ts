@@ -342,6 +342,7 @@ describe('PasswordChangeService', () => {
         authVersion: 5,
         mustChangePassword: false,
       }),
+      { channel: 'WEB' },
     )
     expect(fixture.rateLimits.releaseReservation).toHaveBeenCalledTimes(1)
     expect(fixture.rateLimits.releaseReservation).toHaveBeenCalledWith(
@@ -367,6 +368,7 @@ describe('PasswordChangeService', () => {
       targetId: USER_ID,
       requestId: CHANGE_INPUT.requestId,
       sourceIpHash: IP_HASH,
+      clientChannel: 'WEB',
     })
     expect(fixture.metrics.recordPassword).toHaveBeenCalledWith(
       'change',

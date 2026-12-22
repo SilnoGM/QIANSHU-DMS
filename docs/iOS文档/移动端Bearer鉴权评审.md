@@ -2,7 +2,7 @@
 
 | 项目 | 说明 |
 | --- | --- |
-| 状态 | **已评审通过（2026-12-22）**；D1–D10 按推荐项接受，作为实施依据；Server / App 鉴权实现尚未开始 |
+| 状态 | **已评审通过并完成 Server 实现（2026-12-22，`feat/mobile-auth`）**；Android/iOS 客户端尚未开始 |
 | 日期 | 2026-12-22 |
 | 适用范围 | Server 移动端 Bearer 会话、Guard / CSRF / 审计 / OpenAPI 契约，以及 iOS `ios-v0.0.1` 登录与鉴权 |
 | 相关文档 | [iOS 架构](./iOS架构.md)、[iOS 契约接入](./iOS契约接入.md)、[iOS 发版与部署](./iOS发版与部署.md)、[用户认证与权限体系设计](../全局文档/用户认证与权限体系设计.md)、[接口契约规范](../后端文档/接口契约规范.md) |
@@ -146,7 +146,7 @@ else:
 | --- | --- | --- | --- | --- | --- |
 | `POST /api/mobile/auth/login` | Public | 无 | 预登录例外（无 Cookie） | 200 `MobileAuthSessionDto` | 400/401 `INVALID_CREDENTIALS`/409 `AUTH_STATE_CHANGED`/429/503 |
 | `GET /api/mobile/auth/me` | Bearer | Required | 自动（GET） | 200 `AuthContextDto` | 401/503 |
-| `POST /api/mobile/auth/logout` | Bearer | Optional（幂等） | Bearer 例外 | 204 | 503 |
+| `POST /api/mobile/auth/logout` | Bearer | Required | Bearer 例外 | 204 | 401/503 |
 | `POST /api/mobile/auth/logout-all` | Bearer | Required | Bearer 例外 | 204 | 401/409 `AUTH_STATE_CHANGED`/503 |
 | `POST /api/mobile/auth/password/change` | Bearer | Required（允许 `mustChangePassword`） | Bearer 例外 | 200 `MobileAuthSessionDto`（新 token） | 401/409/422 `CURRENT_PASSWORD_INVALID`/`PASSWORD_MUST_DIFFER`/`PASSWORD_POLICY_VIOLATION`/429/503 |
 
@@ -186,8 +186,8 @@ else:
 | `AuthService` | 增加移动端登录入口（如 `loginMobile`）复用 `authenticateCredentials` + 事务内 `issueSessionInTransaction({channel:'MOBILE'})`；不调用 `assertBrowserIsAnonymous`；登录失败审计带上 channel |
 | `AuthService.authenticateCredentials` / `recordInvalidCredentials` | 增加可选 channel 参数，移动端失败登录审计记为 `MOBILE`；保持 Web/MP 既有调用兼容 |
 | `AuthSessionService` | 不改核心逻辑；`createInTransaction` 已支持 `channel`；`validateToken` 已返回 channel |
-| `PasswordChangeService` | 输入增加 `channel`（Web 传 WEB，移动端传 MOBILE）；轮换新 Session 保持通道；审计写入 `clientChannel`；移动 Controller 从 `LoginResult` 返回新 token |
-| `LogoutService` | 复用；移动 Controller 不清理 Cookie，返回 204；`logout` optional、`logout-all` required |
+| `PasswordChangeService` | 复用 `input.auth.channel`（Web=WEB，移动=MOBILE）；轮换新 Session 保持通道；审计写入 `clientChannel`；移动 Controller 从 `LoginResult` 返回新 token |
+| `LogoutService` | 复用；移动 Controller 不清理 Cookie，返回 204；`logout` required、`logout-all` required（Bearer 契约要求 required Session） |
 | `AuthContextService` | 移动 me 复用 `AuthContextDto`；移动登录/改密在响应外层附加 token（不进入 Web `AuthContextDto`）；需从 `AuthModule` 导出 `AuthContextService` |
 | `mobile-auth` 模块 | 新增 Controller/Service（可参考 `mp-auth` 结构）；`AuthModule` 需导出 `PasswordChangeService` 或提供移动端专用封装 |
 | `AuthenticationGuard` | 增加 Bearer 解析、通道校验、Cookie 优先规则；`/api/mp/` 跳过逻辑不变 |
@@ -268,12 +268,13 @@ else:
 | D9 | 移动登录是否复用现有 IP 限流桶 | **复用**并观察 | 公共 NAT 误伤时再拆 `LOGIN_MOBILE_IP` 范围 |
 | D10 | 枚举名 `MOBILE` 还是 `IOS` | **MOBILE** | 为 Android 预留；平台可后续写入审计元数据/设备表 |
 
-**评审结论（2026-12-22）**：D1–D10 全部按推荐项接受，作为后续 `feat/mobile-auth` 与 iOS `ios-v0.0.1` 的实施依据；实现尚未开始。
+**评审结论（2026-12-22）**：D1–D10 全部按推荐项接受，作为后续 `feat/mobile-auth` 与 iOS `ios-v0.0.1` 的实施依据；Server 实现已在 `feat/mobile-auth` 完成，iOS 客户端尚未开始。
 
 ## 7. 评审门禁与后续
 
-- **门禁状态**：评审通过（2026-12-22），D1–D10 全部按推荐项接受；允许按第 5 节方案实施，但当前尚未开始 `feat/mobile-auth`。实现前仍按下方顺序拆分，先迁移、再 Server、再契约、最后 iOS `ios-v0.0.1`。
-- **历史前提交叉**：评审通过前 iOS `ios-v0.0.1` 只允许骨架、Mock 与设计系统，不接真实登录；现在该限制解除，但实际代码尚未实现。
+- **门禁状态**：评审通过（2026-12-22），D1–D10 全部按推荐项接受；Server 端 `feat/mobile-auth` 已实现迁移、模块、Guard/CSRF 与测试；iOS 客户端尚未开始。
+- **实现说明**：为避免 OpenAPI Bearer 契约要求 required Session，`POST /api/mobile/auth/logout` 采用 Required 而非 Optional；客户端收到 401 时应清本地 token 并回到登录页。
+- **历史前提交叉**：评审通过前 iOS `ios-v0.0.1` 只允许骨架、Mock 与设计系统，不接真实登录；现在该限制解除，但 iOS 实际代码尚未实现。
 - 评审通过后的建议实施顺序：
   1. `auth_channel` 新增 `MOBILE` 迁移 + 迁移基线；
   2. Server `mobile-auth`、Guard/CSRF/AuthService/PasswordChangeService/审计与测试；
