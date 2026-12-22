@@ -2,7 +2,7 @@
 
 | 项目 | 说明 |
 | --- | --- |
-| 状态 | 部分完成（GitHub Environment `ios-release` 已创建；App 记录、API Key 与 Secrets 待执行） |
+| 状态 | 已完成（2026-12-22 验证；App 记录、API Key、GitHub Environment 与 Secrets 已配置） |
 | 适用范围 | 首次建立 `千树DMS测试版` TestFlight 记录、App Store Connect API Key、GitHub Environment `ios-release` |
 | 相关文档 | [iOS 发版与部署](./iOS发版与部署.md)、[iOS 契约接入](./iOS契约接入.md) |
 
@@ -128,3 +128,18 @@ gh secret list --env ios-release
 - 不在 issue、PR、聊天或日志中粘贴 `.p8`、Key ID、Issuer ID；
 - 泄露时立即在 App Store Connect 撤回旧 Key 并重建，更新 GitHub Secret；
 - 该配置属于平台外部状态，仓库文件不能证明其已生效；以 App Store Connect 页面与 GitHub Environment 页面为准。
+
+## 7. 当前完成状态（2026-12-22）
+
+- App Store Connect 测试 App 记录已创建并通过 API 只读校验：
+  - Apple ID：`6850583200`
+  - 名称：`千树DMS测试版`
+  - Bundle ID：`com.liguangda.qsdms.test`
+  - SKU：`qsdms-ios-test`
+- App Store Connect API Key 已创建，Key ID 与 Issuer ID 已写入 GitHub Environment `ios-release` 的 Secrets；`.p8` 内容同样以 Secret 形式保存，未进入仓库。
+- GitHub Environment `ios-release`：Required reviewer `SilnoGM`，Deployment branches and tags 仅允许 Tag `ios-v*`；Secrets 名称为：
+  - `APP_STORE_CONNECT_API_KEY_P8`
+  - `APP_STORE_CONNECT_KEY_ID`
+  - `APP_STORE_CONNECT_ISSUER_ID`
+- 使用本地 `.p8` 以 JWT 调用 `GET https://api.appstoreconnect.apple.com/v1/apps?filter[bundleId]=com.liguangda.qsdms.test` 返回 200，匹配到上述 App 记录。
+- 尚未执行：`ios-release.yml` 落地与 `ios-v0.0.1` 首次 TestFlight 上传；移动 Bearer 鉴权评审决策。
