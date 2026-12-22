@@ -4,7 +4,7 @@
 | --- | --- |
 | 状态 | 当前有效；随移动鉴权评审与 CI 落地更新 |
 | 适用范围 | `ios/` 版本、TestFlight、App Store 发布与环境配置 |
-| 相关文档 | [iOS 架构](./iOS架构.md)、[iOS 开发规范](./iOS开发规范.md)、[iOS 契约接入](./iOS契约接入.md)、[发布与版本管理](../全局文档/发布与版本管理.md) |
+| 相关文档 | [iOS 架构](./iOS架构.md)、[iOS 开发规范](./iOS开发规范.md)、[iOS 契约接入](./iOS契约接入.md)、[移动端 Bearer 鉴权评审](./移动端Bearer鉴权评审.md)、[App Store Connect 与发布密钥配置](./AppStoreConnect与发布密钥配置.md)、[发布与版本管理](../全局文档/发布与版本管理.md) |
 
 ## 1. 版本线
 
@@ -36,6 +36,7 @@
 ## 3. 签名与密钥
 
 - 使用 Xcode 自动签名 + App Store Connect API Key；不在仓库提交证书、描述文件或 `.p8`。
+- 首次建立 `.test` App 记录、API Key 与 GitHub Environment `ios-release` 的逐步操作见 [App Store Connect 与发布密钥配置](./AppStoreConnect与发布密钥配置.md)。
 - 本地开发：Xcode 登录 GUANGDA LI 团队账号，自动签名 `.dev` / `.test` / `.qsdms` 对应 App ID。
 - CI 发布：使用 GitHub Environment（建议 `ios-release`，需人工审批）保存：
   - `APP_STORE_CONNECT_API_KEY_P8`（文件内容）

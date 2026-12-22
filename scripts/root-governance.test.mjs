@@ -1622,6 +1622,8 @@ test('文档索引只展开当前文档并通过唯一入口进入工程归档',
     './iOS文档/iOS开发规范.md',
     './iOS文档/iOS契约接入.md',
     './iOS文档/iOS发版与部署.md',
+    './iOS文档/移动端Bearer鉴权评审.md',
+    './iOS文档/AppStoreConnect与发布密钥配置.md',
   ]
   for (const link of currentLinks) {
     assert.equal(indexTargets.filter(target => target === link).length, 1)
