@@ -1,0 +1,107 @@
+import SwiftUI
+import UIKit
+
+/// 密码安全输入字段：隐藏/显示切换、密码自动填充与错误提示。
+///
+/// 默认隐藏输入；切换按钮保持 44pt 命中区域并为 VoiceOver 提供明确名称。
+public struct QsSecureField: View {
+    private let label: String
+    @Binding private var text: String
+    private let placeholder: String
+    private let helperText: String?
+    private let errorMessage: String?
+    private let isDisabled: Bool
+    private let textContentType: UITextContentType
+    private let submitLabel: SubmitLabel
+    private let onSubmit: (() -> Void)?
+    @State private var isRevealed = false
+    @FocusState private var isFocused: Bool
+
+    public init(
+        _ label: String,
+        text: Binding<String>,
+        placeholder: String = "",
+        helperText: String? = nil,
+        errorMessage: String? = nil,
+        isDisabled: Bool = false,
+        textContentType: UITextContentType = .password,
+        submitLabel: SubmitLabel = .done,
+        onSubmit: (() -> Void)? = nil
+    ) {
+        self.label = label
+        self._text = text
+        self.placeholder = placeholder
+        self.helperText = helperText
+        self.errorMessage = errorMessage
+        self.isDisabled = isDisabled
+        self.textContentType = textContentType
+        self.submitLabel = submitLabel
+        self.onSubmit = onSubmit
+    }
+
+    public var body: some View {
+        QsFieldChrome(label: label, helperText: helperText, errorMessage: errorMessage) {
+            HStack(spacing: 0) {
+                Group {
+                    if isRevealed {
+                        TextField(placeholder, text: $text)
+                    }
+                    else {
+                        SecureField(placeholder, text: $text)
+                    }
+                }
+                .font(AppTypography.body)
+                .foregroundStyle(AppColor.textPrimary)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+                .textContentType(textContentType)
+                .submitLabel(submitLabel)
+                .focused($isFocused)
+                .disabled(isDisabled)
+                .onSubmit {
+                    onSubmit?()
+                }
+                .accessibilityLabel(label)
+                .accessibilityValue(text)
+                .accessibilityHint(accessibilityHint)
+
+                Button {
+                    isRevealed.toggle()
+                    if !isDisabled {
+                        isFocused = true
+                    }
+                }
+                label: {
+                    Image(systemName: isRevealed ? "eye.slash" : "eye")
+                        .font(AppTypography.body)
+                        .foregroundStyle(AppColor.textSecondary)
+                        .frame(
+                            width: AppControlSize.minimumTouchTarget,
+                            height: AppControlSize.minimumTouchTarget
+                        )
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .disabled(isDisabled)
+                .accessibilityLabel(isRevealed ? "隐藏密码" : "显示密码")
+            }
+            .qsFieldSurface(
+                isFocused: isFocused,
+                hasError: hasError,
+                isDisabled: isDisabled
+            )
+        }
+    }
+
+    private var hasError: Bool {
+        guard let errorMessage else { return false }
+        return !errorMessage.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    private var accessibilityHint: String {
+        if hasError, let errorMessage {
+            return errorMessage
+        }
+        return helperText ?? ""
+    }
+}

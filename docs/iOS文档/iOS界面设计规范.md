@@ -285,7 +285,7 @@ v0.0.1 不进入业务模块，只提供最小已登录状态与账号操作：
 
 ## 11. DesignSystem 落地与代码边界
 
-当前 `ios/Packages/DesignSystem` 只有 `AppTheme.brand`；在 `ios-v0.0.1` UI 实现前按本规范扩展：
+`ios/Packages/DesignSystem` 已按本规范实现基础令牌与组件（2026-12-23）；`AppTheme.brand` 仅保留为骨架兼容入口并指向 `AppColor.brand`：
 
 ```text
 DesignSystem/
@@ -293,13 +293,17 @@ DesignSystem/
 ├── AppTypography.swift   # 语义字体角色（优先直接使用系统 Text Style）
 ├── AppSpacing.swift      # 间距、圆角、控件高度
 ├── Components/
+│   ├── QsFieldChrome.swift      # 表单字段共用外壳（内部）
 │   ├── QsTextField.swift
 │   ├── QsSecureField.swift
-│   ├── QsButton.swift
+│   ├── QsButton.swift           # QsButton / Primary / Secondary / Destructive
+│   ├── QsInlineError.swift
 │   ├── QsErrorBanner.swift
+│   ├── QsLoadingView.swift
 │   ├── QsEmptyState.swift
-│   └── QsSettingsRow.swift
-└── Previews/             # 亮/暗、默认/大字体、错误/禁用状态
+│   ├── QsSettingsRow.swift
+│   └── QsConfirmationDialog.swift
+└── Previews/             # 亮/暗、大字体、错误/禁用状态
 ```
 
 约束：

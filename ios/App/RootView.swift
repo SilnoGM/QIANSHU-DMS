@@ -10,7 +10,7 @@ struct RootView: View {
         VStack(spacing: 16) {
             Text("千树DMS")
                 .font(.largeTitle.bold())
-                .foregroundStyle(AppTheme.brand)
+                .foregroundStyle(AppColor.brand)
             Text(configuration.environment.displayName)
                 .font(.headline)
             if let apiBaseURL = configuration.apiBaseURL {
