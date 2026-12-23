@@ -56,7 +56,8 @@ function normalizeSections(value: unknown): ReleaseNoteSection[] {
 
 /**
  * 历史清单来自网络；只接受可安全按文本渲染的结构，并丢弃重复或非法的版本。
- * 排序在服务端已做过一次，这里再兜底一次，避免清单被改错顺序后导航错位。
+ * 显式空 sections 代表合法但没有更新条目的版本，必须保留；非空但全部条目无效的
+ * 数组仍视为损坏数据丢弃。排序在服务端已做过一次，这里再兜底一次。
  */
 export function normalizeReleaseNotesHistory(value: unknown): ReleaseNotesVersion[] {
   if (typeof value !== 'object' || value === null) {
@@ -76,8 +77,11 @@ export function normalizeReleaseNotesHistory(value: unknown): ReleaseNotesVersio
     if (typeof record.version !== 'string' || !STABLE_VERSION_PATTERN.test(record.version) || seen.has(record.version)) {
       continue
     }
+    if (!Array.isArray(record.sections)) {
+      continue
+    }
     const sections = normalizeSections(record.sections)
-    if (sections.length === 0) {
+    if (record.sections.length > 0 && sections.length === 0) {
       continue
     }
     seen.add(record.version)

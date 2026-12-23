@@ -167,6 +167,19 @@ export function loadReleaseDates(repositoryRoot: string): Map<string, string> {
   }
 }
 
+/**
+ * 判断文案是否至少具备角色头行或固定分类标题。
+ *
+ * 合法但四个分类全为「无」的版本解析后 sections 为空，仍需保留在历史清单中；
+ * 空文件或没有结构的损坏文本不能借此混入版本列表。
+ */
+function hasReleaseNotesStructure(source: string): boolean {
+  return source
+    .split(/\r?\n/u)
+    .map(line => line.trim())
+    .some(line => line.startsWith(RELEASE_NOTES_AUDIENCE_PREFIX) || isSectionTitle(line))
+}
+
 /** 读取 `release/notes/` 下全部稳定版本文案，按版本号倒序返回；非法文件名直接忽略。 */
 export function loadReleaseNotesHistory(input: {
   notesDirectory: string
@@ -191,7 +204,8 @@ export function loadReleaseNotesHistory(input: {
     try {
       const source = readFileSync(path.join(input.notesDirectory, fileName), 'utf8')
       const sections = parseReleaseNotesHistory(source)
-      if (sections.length > 0) {
+      // 全「无」也是合法发版文案：发布记录保留该版本，由页面显示空状态。
+      if (sections.length > 0 || hasReleaseNotesStructure(source)) {
         const releasedAt = input.releasedAtByVersion?.get(matched[1])
         versions.push(releasedAt === undefined
           ? { version: matched[1], sections }

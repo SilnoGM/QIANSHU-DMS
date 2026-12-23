@@ -88,4 +88,8 @@ test('版本分类与摘要使用短标签并剥离角色前缀', () => {
   assert.equal(versionPrimaryCategory(entry), '修复')
   assert.deepEqual(versionSummary(entry, 2), ['修复 A', '修复 B'])
   assert.deepEqual(versionSummary(entry, 3), ['修复 A', '修复 B', '新功能 C'])
+
+  const emptyEntry = { version: '2.2.12', sections: [] }
+  assert.equal(versionPrimaryCategory(emptyEntry), '维护')
+  assert.deepEqual(versionSummary(emptyEntry), [])
 })

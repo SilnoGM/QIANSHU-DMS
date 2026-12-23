@@ -20,17 +20,35 @@ test('历史清单只接受稳定版本并按版本号倒序', () => {
       { version: '1.10.0', sections: [{ title: '功能优化', items: ['重复'] }] },
       { version: '2.0.0-rc.1', sections: [{ title: '功能新增', items: ['预发布'] }] },
       { version: '1.3.0', sections: [] },
+      { version: '1.4.0', sections: 'bad' },
+      { version: '1.5.0', sections: [{ title: '功能新增', items: [] }] },
+      { version: '1.6.0' },
       { version: 'bad', sections: [{ title: '功能新增', items: ['非法'] }] },
     ],
   })
 
-  assert.deepEqual(history.map(entry => entry.version), ['1.10.0', '1.2.0'])
-  assert.deepEqual(history[1].sections, [{ title: '功能新增', items: ['新功能'] }])
-  assert.equal(history[1].releasedAt, '2026-11-10')
+  assert.deepEqual(history.map(entry => entry.version), ['1.10.0', '1.3.0', '1.2.0'])
+  assert.deepEqual(history[1].sections, [])
+  assert.deepEqual(history[2].sections, [{ title: '功能新增', items: ['新功能'] }])
+  assert.equal(history[2].releasedAt, '2026-11-10')
   // 非法日期只丢弃日期，不能连版本一起丢。
   assert.equal(history[0].releasedAt, undefined)
   assert.deepEqual(normalizeReleaseNotesHistory(null), [])
   assert.deepEqual(normalizeReleaseNotesHistory({ versions: 'bad' }), [])
+})
+
+test('最新版本没有更新条目时仍可被选中并显示零项', () => {
+  const versions = normalizeReleaseNotesHistory({
+    versions: [
+      { version: '2.2.12', sections: [], releasedAt: '2026-12-23' },
+      { version: '2.2.11', sections: [{ title: '功能新增', items: ['旧功能'] }] },
+    ],
+  })
+
+  assert.equal(versions[0].version, '2.2.12')
+  assert.equal(resolveSelectedVersion(versions, null), '2.2.12')
+  assert.equal(resolveSelectedVersion(versions, 'v2.2.12'), '2.2.12')
+  assert.equal(countVersionItems(versions[0].sections), 0)
 })
 
 test('深链版本缺失时退回最新版本并接受 v 前缀', () => {
@@ -78,6 +96,8 @@ test('页面采用主从阅读布局并支持深链切换版本', () => {
   assert.match(pageSource, /:loading="reloading"/u)
   assert.match(pageSource, /window\.location\.reload\(\)/u)
   assert.match(pageSource, /<QsReleaseNotesContent :sections="selectedEntry\.sections" \/>/u)
+  assert.match(pageSource, /selectedEntry\.sections\.length > 0/u)
+  assert.match(pageSource, /本版暂无更新说明/u)
   assert.match(pageSource, /aria-label="版本列表"/u)
   assert.match(pageSource, /<FaSelect/u)
   assert.match(pageSource, /route\.query\.version/u)

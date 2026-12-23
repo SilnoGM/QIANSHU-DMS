@@ -67,7 +67,7 @@ test('历史清单容错解析早期自定义分类并跳过角色头行', () =>
   assert.deepEqual(parseReleaseNotes(source), [])
 })
 
-test('历史清单按版本号倒序并过滤非法文件名与空版本', () => {
+test('历史清单按版本号倒序并保留合法全无版本，过滤非法文件名与空/损坏文件', () => {
   const directory = mkdtempSync(join(tmpdir(), 'qsmds-release-notes-'))
   try {
     writeFileSync(join(directory, 'v1.2.0.md'), '功能新增\n- 新功能\n')
@@ -75,18 +75,29 @@ test('历史清单按版本号倒序并过滤非法文件名与空版本', () =>
     writeFileSync(join(directory, 'v1.9.0.md'), '功能优化\n- 更稳\n')
     writeFileSync(join(directory, 'v2.0.0-rc.1.md'), '功能新增\n- 预发布\n')
     writeFileSync(join(directory, 'notes.md'), '功能新增\n- 干扰\n')
-    writeFileSync(join(directory, 'v1.0.0.md'), '功能新增\n- 无\n')
+    writeFileSync(
+      join(directory, 'v1.0.0.md'),
+      '本版影响角色：无\n\n功能新增\n- 无\n\n功能优化\n- 无\n\n缺陷修复\n- 无\n\n已知问题\n- 无\n',
+    )
+    writeFileSync(join(directory, 'v1.1.0.md'), '')
+    writeFileSync(join(directory, 'v1.0.1.md'), '没有分类和角色头行的损坏文案\n')
 
     const releasedAtByVersion = new Map([
       ['1.10.0', '2026-11-10'],
       ['1.9.0', '2026-09-09'],
+      ['1.0.0', '2026-08-01'],
     ])
     const history = loadReleaseNotesHistory({ notesDirectory: directory, releasedAtByVersion })
-    assert.deepEqual(history.map(entry => entry.version), ['1.10.0', '1.9.0', '1.2.0'])
+    assert.deepEqual(
+      history.map(entry => entry.version),
+      ['1.10.0', '1.9.0', '1.2.0', '1.0.0'],
+    )
     assert.equal(history[0].releasedAt, '2026-11-10')
     assert.equal(history[1].releasedAt, '2026-09-09')
     // 没有 Tag 日期的版本只省略日期，不影响清单本身。
     assert.equal(history[2].releasedAt, undefined)
+    assert.equal(history[3].releasedAt, '2026-08-01')
+    assert.deepEqual(history[3].sections, [])
     assert.equal(compareReleaseVersions('1.10.0', '1.9.0'), 1)
     assert.equal(compareReleaseVersions('1.1.0', '1.1.0'), 0)
   }
@@ -121,6 +132,8 @@ test('仓库内全部版本文案都能生成历史清单且覆盖早期版本',
     )
   }
   assert.ok(history.some(entry => entry.version === '1.6.5' && entry.sections.length > 0))
+  // 合法但四类都为「无」的版本也必须出现在清单中，页面才能保持当前版本与列表一致。
+  assert.ok(history.some(entry => entry.version === '2.2.12' && entry.sections.length === 0))
   // v0.4.0 使用的分类名不是四个固定分类，容错解析必须保留它。
   assert.equal(history.find(entry => entry.version === '0.4.0')?.sections[0]?.title, '问题修复')
   assert.ok(history.every(entry => entry.sections.every(section => section.items.length > 0)))
