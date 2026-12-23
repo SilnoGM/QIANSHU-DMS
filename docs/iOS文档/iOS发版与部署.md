@@ -191,4 +191,4 @@ iOS 发布文案与 Web/Server 的 `release/notes/vX.Y.Z.md` 分开维护；两�
 5. 生产 App Store 记录与名称查重（v1 前）。
 6. App Review 演示账号、隐私政策、支持 URL（负责人：项目负责人）。
 7. `ios-v1.0.0` 基础功能范围定义（随开发进度）。
-8. `ios-v0.0.1` 发布前需补充 `Staging.xcconfig` 测试环境 API 地址与 `ios/release-notes/ios-v0.0.1.md`。
+8. `ios-v0.0.1` 的 `Staging.xcconfig` 测试环境 API 地址与 `ios/release-notes/ios-v0.0.1.md` 已补齐；待模拟器/真机联调与 TestFlight 上传。

@@ -41,6 +41,9 @@ targets:
         SWIFT_VERSION: "6.0"
         TARGETED_DEVICE_FAMILY: "1"
         CODE_SIGN_STYLE: Automatic
+      configs:
+        Debug:
+          INFOPLIST_FILE: Config/Info-Debug.plist
     dependencies:
       - package: CoreKit
       - package: DesignSystem

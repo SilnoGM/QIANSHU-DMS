@@ -1,0 +1,410 @@
+import Auth
+import CoreKit
+import Foundation
+import Networking
+import Testing
+
+@testable import QianshuDMS
+
+@Suite("AppSession")
+@MainActor
+struct AppSessionTests {
+    @Test
+    func missingAuthServiceShowsConfigurationError() {
+        let session = AppSession(authService: nil, configuration: makeConfiguration(apiBaseURL: nil))
+
+        guard case .configurationError = session.state else {
+            Issue.record("Expected configuration error")
+            return
+        }
+    }
+
+    @Test
+    func bootstrapWithoutTokenShowsLoginOnlyOnce() async {
+        let service = FakeAuthServing()
+        service.restoreContext = nil
+        let session = AppSession(authService: service, configuration: makeConfiguration())
+
+        await session.bootstrapIfNeeded()
+        await session.bootstrapIfNeeded()
+
+        #expect(session.state == .unauthenticated)
+        #expect(service.restoreCallCount == 1)
+    }
+
+    @Test
+    func bootstrapAppliesRestoredSessionState() async {
+        let service = FakeAuthServing()
+        service.restoreContext = makeContext(mustChangePassword: false)
+        let session = AppSession(authService: service, configuration: makeConfiguration())
+
+        await session.bootstrap()
+
+        #expect(session.state == .authenticated(makeContext(mustChangePassword: false)))
+
+        service.restoreContext = makeContext(mustChangePassword: true)
+        await session.bootstrap()
+
+        #expect(session.state == .mustChangePassword(makeContext(mustChangePassword: true)))
+    }
+
+    @Test
+    func bootstrapFailureAllowsRetry() async {
+        let service = FakeAuthServing()
+        service.restoreError = AuthError.network(.transport)
+        let session = AppSession(authService: service, configuration: makeConfiguration())
+
+        await session.bootstrap()
+        #expect(session.state == .restoreFailed("网络异常，请检查后重试"))
+
+        service.restoreError = nil
+        service.restoreContext = makeContext(mustChangePassword: false)
+        await session.bootstrap()
+        #expect(session.state == .authenticated(makeContext(mustChangePassword: false)))
+    }
+
+    @Test
+    func loginUpdatesStateAndPropagatesErrors() async throws {
+        let service = FakeAuthServing()
+        service.loginContext = makeContext(mustChangePassword: false)
+        let session = AppSession(authService: service, configuration: makeConfiguration())
+
+        try await session.login(username: "operator", password: "password")
+
+        #expect(service.loginInput?.username == "operator")
+        #expect(session.state == .authenticated(makeContext(mustChangePassword: false)))
+
+        service.loginContext = makeContext(mustChangePassword: true)
+        try await session.login(username: "operator", password: "password")
+        #expect(session.state == .mustChangePassword(makeContext(mustChangePassword: true)))
+
+        let failedSession = AppSession(authService: FeedbackErrorAuthService(), configuration: makeConfiguration())
+        do {
+            try await failedSession.login(username: "operator", password: "wrong-password")
+            Issue.record("Expected login error")
+        }
+        catch let error as AuthError {
+            #expect(error.apiError?.code == "INVALID_CREDENTIALS")
+        }
+        catch {
+            Issue.record("Unexpected error: \(error)")
+        }
+        #expect(failedSession.state == .loading)
+    }
+
+    @Test
+    func changePasswordUpdatesOrClearsSession() async throws {
+        let service = FakeAuthServing()
+        service.restoreContext = makeContext(mustChangePassword: true)
+        let session = AppSession(authService: service, configuration: makeConfiguration())
+        await session.bootstrap()
+
+        service.changePasswordContext = makeContext(mustChangePassword: false)
+        try await session.changePassword(currentPassword: nil, newPassword: "new-password")
+
+        #expect(service.changePasswordInput?.currentPassword == nil)
+        #expect(session.state == .authenticated(makeContext(mustChangePassword: false)))
+
+        service.changePasswordError = AuthError.network(.api(APIErrorResponse(
+            statusCode: 401,
+            code: "AUTHENTICATION_REQUIRED",
+            message: "需要登录"
+        )))
+        do {
+            try await session.changePassword(currentPassword: "old", newPassword: "new-password")
+            Issue.record("Expected password change error")
+        }
+        catch let error as AuthError {
+            #expect(error.apiError?.statusCode == 401)
+        }
+        catch {
+            Issue.record("Unexpected error: \(error)")
+        }
+        #expect(session.state == .unauthenticated)
+    }
+
+    @Test
+    func logoutAlwaysReturnsToLogin() async {
+        let service = FakeAuthServing()
+        service.restoreContext = makeContext(mustChangePassword: false)
+        let session = AppSession(authService: service, configuration: makeConfiguration())
+        await session.bootstrap()
+
+        service.logoutError = AuthError.network(.transport)
+        await session.logout()
+
+        #expect(service.logoutCallCount == 1)
+        #expect(session.state == .unauthenticated)
+    }
+
+    @Test
+    func logoutAllHandlesUnauthorizedAndKeepsSessionOnOtherErrors() async throws {
+        let service = FakeAuthServing()
+        service.restoreContext = makeContext(mustChangePassword: false)
+        let session = AppSession(authService: service, configuration: makeConfiguration())
+        await session.bootstrap()
+
+        service.logoutAllError = AuthError.network(.transport)
+        do {
+            try await session.logoutAll()
+            Issue.record("Expected logoutAll error")
+        }
+        catch let error as AuthError {
+            #expect(error == .network(.transport))
+        }
+        catch {
+            Issue.record("Unexpected error: \(error)")
+        }
+        #expect(session.state == .authenticated(makeContext(mustChangePassword: false)))
+
+        service.logoutAllError = AuthError.network(.api(APIErrorResponse(
+            statusCode: 401,
+            code: "AUTHENTICATION_REQUIRED",
+            message: "需要登录"
+        )))
+        try await session.logoutAll()
+        #expect(session.state == .unauthenticated)
+    }
+}
+
+@Suite("登录与改密 Model")
+@MainActor
+struct AuthFormModelTests {
+    @Test
+    func loginValidatesRequiredFieldsBeforeNetwork() async {
+        let service = FakeAuthServing()
+        service.loginContext = makeContext(mustChangePassword: false)
+        let session = AppSession(authService: service, configuration: makeConfiguration())
+        let model = LoginModel()
+
+        await model.submit(session: session)
+
+        #expect(model.usernameError == "请输入用户名")
+        #expect(model.passwordError == "请输入密码")
+        #expect(service.loginInput == nil)
+    }
+
+    @Test
+    func loginTrimsUsernameAndClearsPasswordOnSuccess() async {
+        let service = FakeAuthServing()
+        service.loginContext = makeContext(mustChangePassword: false)
+        let session = AppSession(authService: service, configuration: makeConfiguration())
+        let model = LoginModel()
+        model.username = "  operator  "
+        model.password = "secret-pass"
+
+        await model.submit(session: session)
+
+        #expect(service.loginInput?.username == "operator")
+        #expect(service.loginInput?.password == "secret-pass")
+        #expect(model.password.isEmpty)
+        #expect(model.bannerMessage == nil)
+        #expect(session.state == .authenticated(makeContext(mustChangePassword: false)))
+    }
+
+    @Test
+    func loginMapsFieldErrorsAndBannerErrors() async {
+        let service = FakeAuthServing()
+        service.loginError = AuthError.network(.api(APIErrorResponse(
+            statusCode: 422,
+            code: "VALIDATION_FAILED",
+            message: "请求参数校验失败",
+            fieldErrors: ["username": ["必须是字符串"]]
+        )))
+        let session = AppSession(authService: service, configuration: makeConfiguration())
+        let model = LoginModel()
+        model.username = "operator"
+        model.password = "secret-pass"
+
+        await model.submit(session: session)
+
+        #expect(model.usernameError == "必须是字符串")
+        #expect(model.bannerMessage == nil)
+
+        service.loginError = AuthError.network(.transport)
+        await model.submit(session: session)
+        #expect(model.bannerMessage == "网络异常，请检查后重试")
+    }
+
+    @Test
+    func forcedPasswordChangeDoesNotRequireCurrentPassword() async {
+        let service = FakeAuthServing()
+        service.restoreContext = makeContext(mustChangePassword: true)
+        let session = AppSession(authService: service, configuration: makeConfiguration())
+        await session.bootstrap()
+        service.changePasswordContext = makeContext(mustChangePassword: false)
+
+        let model = PasswordChangeModel(mode: .forced)
+        model.newPassword = "new-password"
+        model.confirmPassword = "new-password"
+
+        let succeeded = await model.submit(session: session)
+
+        #expect(succeeded)
+        #expect(service.changePasswordInput?.currentPassword == nil)
+        #expect(model.newPassword.isEmpty)
+        #expect(session.state == .authenticated(makeContext(mustChangePassword: false)))
+    }
+
+    @Test
+    func normalPasswordChangeRequiresCurrentPasswordAndMatchingConfirmation() async {
+        let service = FakeAuthServing()
+        service.restoreContext = makeContext(mustChangePassword: false)
+        let session = AppSession(authService: service, configuration: makeConfiguration())
+        await session.bootstrap()
+
+        let model = PasswordChangeModel(mode: .normal)
+        model.newPassword = "new-password"
+        model.confirmPassword = "other-password"
+
+        let invalid = await model.submit(session: session)
+        #expect(invalid == false)
+        #expect(model.currentPasswordError == "请输入当前密码")
+        #expect(model.confirmPasswordError == "两次输入的新密码不一致")
+        #expect(service.changePasswordInput == nil)
+
+        service.changePasswordContext = makeContext(mustChangePassword: false)
+        model.currentPassword = "old-password"
+        model.confirmPassword = "new-password"
+        let succeeded = await model.submit(session: session)
+        #expect(succeeded)
+        #expect(service.changePasswordInput?.currentPassword == "old-password")
+    }
+
+    @Test
+    func passwordChangeMapsServerFieldErrors() async {
+        let service = FakeAuthServing()
+        service.restoreContext = makeContext(mustChangePassword: false)
+        let session = AppSession(authService: service, configuration: makeConfiguration())
+        await session.bootstrap()
+        service.changePasswordError = AuthError.network(.api(APIErrorResponse(
+            statusCode: 422,
+            code: "PASSWORD_POLICY_VIOLATION",
+            message: "密码不符合要求",
+            fieldErrors: ["newPassword": ["密码至少需要 8 位"]]
+        )))
+        let model = PasswordChangeModel(mode: .normal)
+        model.currentPassword = "old-password"
+        model.newPassword = "short"
+        model.confirmPassword = "short"
+
+        let succeeded = await model.submit(session: session)
+
+        #expect(succeeded == false)
+        #expect(model.newPasswordError == "密码至少需要 8 位")
+    }
+}
+
+private func makeConfiguration(
+    apiBaseURL: URL? = URL(string: "https://test.invalid")
+) -> AppConfiguration {
+    AppConfiguration(
+        environment: .debug,
+        apiBaseURL: apiBaseURL,
+        appVersion: "0.0.1",
+        buildNumber: "1",
+        contractVersion: "2.2.13"
+    )
+}
+
+private func makeContext(mustChangePassword: Bool) -> AuthContext {
+    let now = Date(timeIntervalSince1970: 1_767_225_600)
+    return AuthContext(
+        user: AuthUser(
+            id: "user-1",
+            username: "operator",
+            displayName: "运营测试",
+            mustChangePassword: mustChangePassword
+        ),
+        permissions: ["sales-orders:read"],
+        session: AuthSessionInfo(
+            createdAt: now,
+            lastActivityAt: now,
+            idleExpiresAt: now.addingTimeInterval(48 * 3600),
+            absoluteExpiresAt: now.addingTimeInterval(30 * 24 * 3600)
+        )
+    )
+}
+
+private final class FakeAuthServing: AuthServing, @unchecked Sendable {
+    var loginContext: AuthContext?
+    var loginError: Error?
+    var restoreContext: AuthContext?
+    var restoreError: Error?
+    var logoutError: Error?
+    var logoutAllError: Error?
+    var changePasswordContext: AuthContext?
+    var changePasswordError: Error?
+
+    private(set) var loginInput: (username: String, password: String)?
+    private(set) var restoreCallCount = 0
+    private(set) var logoutCallCount = 0
+    private(set) var logoutAllCallCount = 0
+    private(set) var changePasswordInput: (currentPassword: String?, newPassword: String)?
+
+    func login(username: String, password: String) async throws -> AuthContext {
+        loginInput = (username, password)
+        if let loginError {
+            throw loginError
+        }
+        guard let loginContext else {
+            throw AuthError.network(.transport)
+        }
+        return loginContext
+    }
+
+    func restoreSession() async throws -> AuthContext? {
+        restoreCallCount += 1
+        if let restoreError {
+            throw restoreError
+        }
+        return restoreContext
+    }
+
+    func logout() async throws {
+        logoutCallCount += 1
+        if let logoutError {
+            throw logoutError
+        }
+    }
+
+    func logoutAll() async throws {
+        logoutAllCallCount += 1
+        if let logoutAllError {
+            throw logoutAllError
+        }
+    }
+
+    func changePassword(currentPassword: String?, newPassword: String) async throws -> AuthContext {
+        changePasswordInput = (currentPassword, newPassword)
+        if let changePasswordError {
+            throw changePasswordError
+        }
+        guard let changePasswordContext else {
+            throw AuthError.network(.transport)
+        }
+        return changePasswordContext
+    }
+}
+
+private final class FeedbackErrorAuthService: AuthServing, @unchecked Sendable {
+    func login(username: String, password: String) async throws -> AuthContext {
+        throw AuthError.network(.api(APIErrorResponse(
+            statusCode: 401,
+            code: "INVALID_CREDENTIALS",
+            message: "用户名或密码错误"
+        )))
+    }
+
+    func restoreSession() async throws -> AuthContext? {
+        nil
+    }
+
+    func logout() async throws {}
+
+    func logoutAll() async throws {}
+
+    func changePassword(currentPassword: String?, newPassword: String) async throws -> AuthContext {
+        throw AuthError.missingToken
+    }
+}

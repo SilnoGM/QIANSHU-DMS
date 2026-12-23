@@ -25,6 +25,7 @@ const networkingSnapshotPath = path.join(
   'Networking',
   'openapi.json',
 )
+const sharedConfigurationPath = path.join(repositoryRoot, 'ios', 'Config', 'Shared.xcconfig')
 const tagPattern = /^v\d+\.\d+\.\d+$/u
 const shaPattern = /^[0-9a-f]{64}$/u
 
@@ -102,6 +103,18 @@ catch (error) {
 }
 if (networkingSnapshot !== expectedNetworkingSnapshot) {
   fail('Networking 生成契约与 iOS 固定快照不一致；重新运行 sync-contract.mjs')
+}
+
+let sharedConfiguration
+try {
+  sharedConfiguration = await readFile(sharedConfigurationPath, 'utf8')
+}
+catch {
+  fail('ios/Config/Shared.xcconfig 不存在')
+}
+const configuredContractVersion = /^CONTRACT_VERSION = (.+)$/mu.exec(sharedConfiguration)?.[1]?.trim()
+if (configuredContractVersion !== serverTag.slice(1)) {
+  fail(`Shared.xcconfig CONTRACT_VERSION (${String(configuredContractVersion)}) 与 serverTag (${serverTag}) 不一致`)
 }
 
 console.log(`iOS 契约校验通过：${serverTag} (${actualSha.slice(0, 12)}…)`)

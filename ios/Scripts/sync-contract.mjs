@@ -7,7 +7,7 @@
  */
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { mkdir, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import process from 'node:process'
 import { fileURLToPath } from 'node:url'
@@ -28,6 +28,7 @@ const networkingSnapshotPath = path.join(
   'Networking',
   'openapi.json',
 )
+const sharedConfigurationPath = path.join(repositoryRoot, 'ios', 'Config', 'Shared.xcconfig')
 const tagPattern = /^v\d+\.\d+\.\d+$/u
 
 function fail(message) {
@@ -90,6 +91,12 @@ await writeFile(
   serializeNetworkingContract(document),
   'utf8',
 )
+const sharedConfiguration = await readFile(sharedConfigurationPath, 'utf8')
+const contractVersionLine = `CONTRACT_VERSION = ${tag.slice(1)}`
+const nextSharedConfiguration = /^CONTRACT_VERSION = .*$/mu.test(sharedConfiguration)
+  ? sharedConfiguration.replace(/^CONTRACT_VERSION = .*$/mu, contractVersionLine)
+  : `${sharedConfiguration.trimEnd()}\n${contractVersionLine}\n`
+await writeFile(sharedConfigurationPath, nextSharedConfiguration, 'utf8')
 
 console.log(`iOS 契约已固定到 ${tag}：${path.relative(repositoryRoot, snapshotPath)}`)
 console.log(`Networking 生成契约已派生：${path.relative(repositoryRoot, networkingSnapshotPath)}`)
