@@ -164,8 +164,14 @@ public struct MobileAuthAPIClient: MobileAuthAPI, Sendable {
     }
 
     private func makeClient(token: String? = nil) -> Client {
-        Client(
+        // 服务端 ISO 8601 时间带毫秒；运行时默认解码器不带小数秒，会导致登录响应
+        // 被误判为网络传输失败，因此显式启用带小数秒的日期转码。
+        let configuration = OpenAPIRuntime.Configuration(
+            dateTranscoder: .iso8601WithFractionalSeconds
+        )
+        return Client(
             serverURL: baseURL,
+            configuration: configuration,
             transport: transport,
             middlewares: [
                 RequestHeadersMiddleware(

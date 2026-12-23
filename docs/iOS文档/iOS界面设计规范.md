@@ -313,7 +313,7 @@ DesignSystem/
 - 组件必须提供亮/暗、默认/错误/禁用预览；涉及表单的组件必须在最大 Dynamic Type 下验证。
 - 不引入第三方 UI 组件库作为 `ios-v0.0.1` 依赖；保持原生 SwiftUI 与系统行为一致。后续确有复杂组件需求时再单独评估。
 - 系统图标统一使用 SF Symbols；品牌图标/Logo 作为 Asset Catalog 资源维护，不为每个操作自造 SVG。
-- `ios/App/Assets.xcassets/AppIcon.appiconset` 当前只有占位声明，TestFlight 前需补 1024×1024 图标文件；图标、启动页和品牌资产不得含敏感信息。
+- `ios/App/Assets.xcassets/AppIcon.appiconset` 已补充 1024×1024 正式图标（纯白背景、无透明通道、Logo 约 70% 画布，系统负责裁切圆角）；替换图标时保持无透明、sRGB 与安全边距，图标、启动页和品牌资产不得含敏感信息。
 
 ## 12. 视觉验收清单
 
