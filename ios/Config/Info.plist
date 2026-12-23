@@ -30,6 +30,8 @@
 	<string>$(APP_ENVIRONMENT)</string>
 	<key>APIBaseURL</key>
 	<string>$(API_BASE_URL)</string>
+	<key>ContractVersion</key>
+	<string>$(CONTRACT_VERSION)</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>UIApplicationSceneManifest</key>

@@ -23,28 +23,48 @@ public enum AppEnvironment: String, Sendable, CaseIterable {
 ///
 /// 环境值缺失或非法时回落到 `.release`，避免调试构建因配置缺失误连测试环境；
 /// `APIBaseURL` 为空时不提供地址，由界面明确提示未配置，禁止隐式回退到生产地址。
+/// 客户端版本、构建号与契约版本只用于请求元数据和界面展示，不参与业务判断。
 public struct AppConfiguration: Sendable, Equatable {
     public let environment: AppEnvironment
     public let apiBaseURL: URL?
+    public let appVersion: String
+    public let buildNumber: String
+    public let contractVersion: String
 
-    public init(environment: AppEnvironment, apiBaseURL: URL?) {
+    public init(
+        environment: AppEnvironment,
+        apiBaseURL: URL?,
+        appVersion: String = "",
+        buildNumber: String = "",
+        contractVersion: String = ""
+    ) {
         self.environment = environment
         self.apiBaseURL = apiBaseURL
+        self.appVersion = appVersion
+        self.buildNumber = buildNumber
+        self.contractVersion = contractVersion
     }
 
-    /// 从应用 Bundle 的 `Info.plist` 读取 `AppEnvironmentName` 与 `APIBaseURL`。
+    /// 从应用 Bundle 的 `Info.plist` 读取环境、API 地址、版本与契约版本。
     public init(bundle: Bundle = .main) {
-        let rawEnvironment = (bundle.object(forInfoDictionaryKey: "AppEnvironmentName") as? String)?
-            .trimmingCharacters(in: .whitespacesAndNewlines)
+        let rawEnvironment = Self.readString(bundle, key: "AppEnvironmentName")
         self.environment = rawEnvironment.flatMap(AppEnvironment.init(rawValue:)) ?? .release
 
-        let rawBaseURL = (bundle.object(forInfoDictionaryKey: "APIBaseURL") as? String)?
-            .trimmingCharacters(in: .whitespacesAndNewlines)
+        let rawBaseURL = Self.readString(bundle, key: "APIBaseURL")
         if let rawBaseURL, !rawBaseURL.isEmpty, let url = URL(string: rawBaseURL) {
             self.apiBaseURL = url
         }
         else {
             self.apiBaseURL = nil
         }
+
+        self.appVersion = Self.readString(bundle, key: "CFBundleShortVersionString") ?? ""
+        self.buildNumber = Self.readString(bundle, key: "CFBundleVersion") ?? ""
+        self.contractVersion = Self.readString(bundle, key: "ContractVersion") ?? ""
+    }
+
+    private static func readString(_ bundle: Bundle, key: String) -> String? {
+        (bundle.object(forInfoDictionaryKey: key) as? String)?
+            .trimmingCharacters(in: .whitespacesAndNewlines)
     }
 }

@@ -35,7 +35,7 @@ node ios/Scripts/sync-contract.mjs --from-tag vX.Y.Z
 1. 通过 `git show vX.Y.Z:server/openapi/openapi.json` 读取该 Tag 的契约；
 2. 校验 `info.version` 与 Tag 一致；
 3. 写入 `ios/Contract/openapi.json` 与 `ios/Contract/version.txt`；
-4. 从固定快照派生 `ios/Packages/Networking/Sources/Networking/openapi.json`（仅 `mobile-auth` 子集）；
+4. 从固定快照派生 `ios/Packages/Networking/Sources/Networking/openapi.json`（仅 `mobile-auth` 子集），并同步 `ios/Config/Shared.xcconfig` 的 `CONTRACT_VERSION`；
 5. 不修改 `server/`、`web/` 快照。
 
 只读校验：
@@ -44,7 +44,7 @@ node ios/Scripts/sync-contract.mjs --from-tag vX.Y.Z
 node ios/Scripts/check-contract.mjs
 ```
 
-- 校验 `version.txt` 格式、快照 sha256、`info.version` 与 `serverTag` 一致，并校验 Networking 派生契约与固定快照一致；
+- 校验 `version.txt` 格式、快照 sha256、`info.version` 与 `serverTag` 一致，并校验 Networking 派生契约与固定快照一致、`Shared.xcconfig` 的 `CONTRACT_VERSION` 与 Tag 一致；
 - 快照未固定时脚本会明确失败；CI 在 `ios/Contract/openapi.json` 存在时才执行该校验。
 - 禁止手工编辑 `ios/Contract/openapi.json`；禁止手写或提交生成的客户端代码。
 

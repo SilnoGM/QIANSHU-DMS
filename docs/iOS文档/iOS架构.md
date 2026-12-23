@@ -25,7 +25,7 @@ ios/
 ├── .xcode-version            # 固定 Xcode 版本（26.6）
 ├── App/
 │   ├── QianshuDMSApp.swift   # App 入口
-│   ├── RootView.swift        # 根视图（骨架期占位）
+│   ├── RootView.swift        # 根视图（按登录状态切换）
 │   └── Assets.xcassets/      # 资源与 App 图标
 ├── Config/
 │   ├── Shared.xcconfig       # Team、版本号、Deployment Target、设备族
