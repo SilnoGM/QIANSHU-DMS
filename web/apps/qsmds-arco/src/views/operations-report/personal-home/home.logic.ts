@@ -203,6 +203,10 @@ export function versionSummary(entry: ReleaseNotesVersion, maxItems = 2): string
   return items
 }
 
+/** 版本主分类短标签；合法但没有更新条目的版本归为「维护」，避免显示误导性的「变更」。 */
 export function versionPrimaryCategory(entry: ReleaseNotesVersion): string {
+  if (entry.sections.length === 0) {
+    return '维护'
+  }
   return versionCategoryLabel(entry.sections[0]?.title ?? '')
 }

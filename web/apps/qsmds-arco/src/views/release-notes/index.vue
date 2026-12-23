@@ -251,7 +251,16 @@ onBeforeUnmount(() => {
               </span>
             </header>
             <div class="p-4 overscroll-contain flex-1 min-h-0 [scrollbar-width:none] overflow-y-auto [&::-webkit-scrollbar]:hidden">
-              <QsReleaseNotesContent :sections="selectedEntry.sections" />
+              <template v-if="selectedEntry.sections.length > 0">
+                <QsReleaseNotesContent :sections="selectedEntry.sections" />
+              </template>
+              <FaEmpty
+                v-else
+                icon="i-lucide:history"
+                title="本版暂无更新说明"
+                description="本版 Web 管理端没有界面变化。"
+                class="min-h-64"
+              />
             </div>
           </article>
         </div>
