@@ -12,7 +12,7 @@
 - 采用全原生 SwiftUI，**不使用 WebView**；业务规则、权限、状态机、编号、搜索、图片渲染与审计以 Server 为唯一真相源。
 - 最低支持 iOS 26，仅 iPhone、仅竖屏；不支持 iPad 布局与横屏；暂不做繁体中文本地化。
 - 客户端只通过 HTTP 与 `server/openapi/openapi.json` 契约协作，**不引用 `server/` 或 `web/` 源码**，也不使用跨目录依赖。
-- 移动端 Bearer 鉴权在单独评审通过前是**实施门禁**；门禁通过前只做工程骨架、设计系统、Mock 与静态页面，不接真实登录与业务接口。
+- 移动端 Bearer 鉴权已通过评审并随 v2.2.12 发布；客户端按固定契约接入，不直接依赖 Web 协议。
 - Web 管理端继续保留，用于批量导入、权限矩阵、字典/编号维护、审计检索等重管理操作；iOS 不追求与 356 个 Web 页面逐页 1:1 对应，而是按移动场景重排导航与信息架构。
 
 ## 2. 目录结构
@@ -49,7 +49,7 @@ ios/
 
 - `.xcodeproj`、`.xcworkspace`、`DerivedData/`、`.build/`、签名文件与 `.p8` 不进入 Git。
 - 生成客户端不提交；由 SPM build plugin 从 `ios/Contract/openapi.json` 生成。
-- `Contract/` 在移动鉴权评审通过前不固定“假装已支持登录”的快照；先准备同步/校验脚本与版本文件，评审后再固定真实契约。
+- `Contract/` 已固定 v2.2.12 的真实契约；更新只走显式同步/校验流程，不在每次拉取后自动覆盖。
 - 发布文案独立维护在 `ios/release-notes/ios-vX.Y.Z.md`，不写入 Web 的 `release/notes/`，不读取或复用 Web 的 `release.json` / `release-notes.json`；规则见 [iOS 发版与部署](./iOS发版与部署.md) 第 9 节。
 
 ## 3. 分层与依赖方向
@@ -83,7 +83,7 @@ App（入口、路由、DI 组合根）
 - 客户端由 `ios/Contract/openapi.json` 生成；接口变更通过契约版本升级，不手写 DTO。
 - 统一拦截器负责：鉴权头、请求 ID、语言、客户端版本、超时、重试、取消与错误归一化。
 - 错误映射为 `AppError(code, message, retryable)`；401/403/409/422 有固定处理策略。
-- 原生客户端使用移动 Bearer 会话，不复用 Web 的 Cookie + CSRF；在鉴权评审通过前不实现真实登录。
+- 原生客户端使用移动 Bearer 会话，不复用 Web 的 Cookie + CSRF。
 - 请求头统一携带 `X-Client-Version`、`X-Client-Platform`、`X-Contract-Version`（具体名称以鉴权评审和契约文档为准）。
 - 令牌只存 Keychain；日志、崩溃信息与界面不得输出令牌、密码或完整敏感请求体。
 

@@ -65,7 +65,7 @@ gh auth login -h github.com
 
 ### 4.2 创建 Environment
 
-当前状态（2026-12-22）：`ios-release` 已创建，Required reviewer 为 `SilnoGM`，Deployment branches and tags 仅允许 Tag `ios-v*`；Secrets 尚未写入。
+当前状态（2026-12-22）：`ios-release` 已创建，Required reviewer 为 `SilnoGM`，Deployment branches and tags 仅允许 Tag `ios-v*`；3 个 Secrets 已写入（名称见第 4.3 节，值不入库）。
 
 如环境丢失或需要重建，在 GitHub 仓库 Settings → Environments → New environment 创建 `ios-release`：
 
