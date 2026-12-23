@@ -87,7 +87,7 @@ jobs:
       - name: Generate Xcode project
         run: |
           cd ios
-          xcodegen generate
+          node Scripts/prepare-project.mjs
 
       - name: Run iOS tests
         run: |
@@ -97,6 +97,7 @@ jobs:
             -configuration Debug \
             -destination 'platform=iOS Simulator,name=iPhone 17,OS=26.5' \
             CODE_SIGNING_ALLOWED=NO \
+            -skipPackagePluginValidation \
             test
 
       - name: Check iOS contract pin

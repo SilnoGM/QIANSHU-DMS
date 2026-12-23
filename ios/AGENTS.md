@@ -6,7 +6,7 @@
 
 - `ios/` 是独立工具链域：XcodeGen + SPM，不引用 `server/`、`web/` 源码，不创建根 Swift 依赖。
 - 不提交 `.xcodeproj`、`.xcworkspace`、`DerivedData/`、`.build/`、`.swiftpm/`、证书、`.p8`、`.mobileprovision`、`.p12` 或生成客户端。
-- 只通过 HTTP 与 `ios/Contract/openapi.json` 契约协作；当前已固定 `v2.2.12`，更新只走显式同步流程。
+- 只通过 HTTP 与 `ios/Contract/openapi.json` 契约协作；当前已固定 `v2.2.13`，更新只走显式同步流程。
 - 移动 Bearer 鉴权评审已通过（2026-12-22），真实登录按 `ios-v0.0.1` 范围接入；不访问生产数据。
 - iOS 发布文案独立维护在 `ios/release-notes/ios-vX.Y.Z.md`，与 Web `release/notes/` 分开；不读取或复用 Web 的 `release.json` / `release-notes.json`。
 
@@ -22,8 +22,8 @@
 
 ## 验证
 
-- `cd ios && xcodegen generate`
-- `xcodebuild -project QianshuDMS.xcodeproj -scheme QianshuDMS -configuration Debug -destination 'platform=iOS Simulator,name=iPhone 17,OS=26.5' CODE_SIGNING_ALLOWED=NO test`
+- `cd ios && node Scripts/prepare-project.mjs`
+- `xcodebuild -project QianshuDMS.xcodeproj -scheme QianshuDMS -configuration Debug -destination 'platform=iOS Simulator,name=iPhone 17,OS=26.5' CODE_SIGNING_ALLOWED=NO -skipPackagePluginValidation test`
 - 契约快照存在时运行 `node ios/Scripts/check-contract.mjs`
 - 当前契约与 iOS 固定快照兼容性：`node ios/Scripts/check-contract-compat.mjs`
 - 不在提交中放入生成工程、构建产物或密钥。

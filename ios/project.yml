@@ -22,6 +22,10 @@ packages:
     path: Packages/CoreKit
   DesignSystem:
     path: Packages/DesignSystem
+  Networking:
+    path: Packages/Networking
+  Auth:
+    path: Packages/Auth
 
 targets:
   QianshuDMS:
@@ -40,6 +44,8 @@ targets:
     dependencies:
       - package: CoreKit
       - package: DesignSystem
+      - package: Networking
+      - package: Auth
 
   QianshuDMSTests:
     type: bundle.unit-test
@@ -50,6 +56,8 @@ targets:
       - target: QianshuDMS
       - package: CoreKit
       - package: DesignSystem
+      - package: Networking
+      - package: Auth
     settings:
       base:
         PRODUCT_NAME: QianshuDMSTests

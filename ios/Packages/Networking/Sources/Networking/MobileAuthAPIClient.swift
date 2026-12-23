@@ -1,0 +1,211 @@
+import Foundation
+import OpenAPIRuntime
+import OpenAPIURLSession
+
+/// 移动端鉴权接口契约，供 `Auth` 包通过协议注入并做测试替身。
+public protocol MobileAuthAPI: Sendable {
+    func login(username: String, password: String) async throws -> MobileAuthSessionResponse
+    func me(token: String) async throws -> AuthContextResponse
+    func logout(token: String) async throws
+    func logoutAll(token: String) async throws
+    func changePassword(
+        token: String,
+        currentPassword: String?,
+        newPassword: String
+    ) async throws -> MobileAuthSessionResponse
+}
+
+/// 基于生成 OpenAPI 客户端的移动端鉴权实现。
+///
+/// 每次调用按当前 token 构造短生命周期中间件，令牌不保存在长期客户端中；
+/// 服务端 `ApiError` 统一转换为 `NetworkError.api`，未知传输异常收敛为固定错误。
+public struct MobileAuthAPIClient: MobileAuthAPI, Sendable {
+    private let baseURL: URL
+    private let transport: any ClientTransport
+    private let metadata: ClientMetadata
+
+    public init(
+        baseURL: URL,
+        metadata: ClientMetadata,
+        session: URLSession = .shared
+    ) {
+        self.baseURL = baseURL
+        self.metadata = metadata
+        self.transport = URLSessionTransport(configuration: .init(session: session))
+    }
+
+    public init(
+        baseURL: URL,
+        metadata: ClientMetadata,
+        transport: any ClientTransport
+    ) {
+        self.baseURL = baseURL
+        self.metadata = metadata
+        self.transport = transport
+    }
+
+    public func login(username: String, password: String) async throws -> MobileAuthSessionResponse {
+        let output = try await send { client in
+            try await client.mobileAuthLogin(
+                .init(body: .json(.init(username: username, password: password)))
+            )
+        }
+        switch output {
+        case .ok(let response):
+            return try response.body.json
+        case .badRequest(let response):
+            throw apiError(statusCode: 400, payload: try? response.body.json, requestId: response.headers.xRequestId)
+        case .unauthorized(let response):
+            throw apiError(statusCode: 401, payload: try? response.body.json, requestId: response.headers.xRequestId)
+        case .conflict(let response):
+            throw apiError(statusCode: 409, payload: try? response.body.json, requestId: response.headers.xRequestId)
+        case .unprocessableContent(let response):
+            throw apiError(statusCode: 422, payload: try? response.body.json, requestId: response.headers.xRequestId)
+        case .tooManyRequests(let response):
+            throw apiError(statusCode: 429, payload: try? response.body.json, requestId: response.headers.xRequestId)
+        case .internalServerError(let response):
+            throw apiError(statusCode: 500, payload: try? response.body.json, requestId: response.headers.xRequestId)
+        case .serviceUnavailable(let response):
+            throw apiError(statusCode: 503, payload: try? response.body.json, requestId: response.headers.xRequestId)
+        case .undocumented(let statusCode, _):
+            throw NetworkError.invalidResponse(statusCode: statusCode)
+        }
+    }
+
+    public func me(token: String) async throws -> AuthContextResponse {
+        let output = try await send(token: token) { client in
+            try await client.mobileAuthMe(.init())
+        }
+        switch output {
+        case .ok(let response):
+            return try response.body.json
+        case .unauthorized(let response):
+            throw apiError(statusCode: 401, payload: try? response.body.json, requestId: response.headers.xRequestId)
+        case .internalServerError(let response):
+            throw apiError(statusCode: 500, payload: try? response.body.json, requestId: response.headers.xRequestId)
+        case .serviceUnavailable(let response):
+            throw apiError(statusCode: 503, payload: try? response.body.json, requestId: response.headers.xRequestId)
+        case .undocumented(let statusCode, _):
+            throw NetworkError.invalidResponse(statusCode: statusCode)
+        }
+    }
+
+    public func logout(token: String) async throws {
+        let output = try await send(token: token) { client in
+            try await client.mobileAuthLogout(.init())
+        }
+        switch output {
+        case .noContent:
+            return
+        case .unauthorized(let response):
+            throw apiError(statusCode: 401, payload: try? response.body.json, requestId: response.headers.xRequestId)
+        case .internalServerError(let response):
+            throw apiError(statusCode: 500, payload: try? response.body.json, requestId: response.headers.xRequestId)
+        case .serviceUnavailable(let response):
+            throw apiError(statusCode: 503, payload: try? response.body.json, requestId: response.headers.xRequestId)
+        case .undocumented(let statusCode, _):
+            throw NetworkError.invalidResponse(statusCode: statusCode)
+        }
+    }
+
+    public func logoutAll(token: String) async throws {
+        let output = try await send(token: token) { client in
+            try await client.mobileAuthLogoutAll(.init())
+        }
+        switch output {
+        case .noContent:
+            return
+        case .unauthorized(let response):
+            throw apiError(statusCode: 401, payload: try? response.body.json, requestId: response.headers.xRequestId)
+        case .conflict(let response):
+            throw apiError(statusCode: 409, payload: try? response.body.json, requestId: response.headers.xRequestId)
+        case .internalServerError(let response):
+            throw apiError(statusCode: 500, payload: try? response.body.json, requestId: response.headers.xRequestId)
+        case .serviceUnavailable(let response):
+            throw apiError(statusCode: 503, payload: try? response.body.json, requestId: response.headers.xRequestId)
+        case .undocumented(let statusCode, _):
+            throw NetworkError.invalidResponse(statusCode: statusCode)
+        }
+    }
+
+    public func changePassword(
+        token: String,
+        currentPassword: String?,
+        newPassword: String
+    ) async throws -> MobileAuthSessionResponse {
+        let output = try await send(token: token) { client in
+            try await client.mobileAuthPasswordChange(
+                .init(body: .json(.init(
+                    currentPassword: currentPassword,
+                    newPassword: newPassword
+                )))
+            )
+        }
+        switch output {
+        case .ok(let response):
+            return try response.body.json
+        case .badRequest(let response):
+            throw apiError(statusCode: 400, payload: try? response.body.json, requestId: response.headers.xRequestId)
+        case .unauthorized(let response):
+            throw apiError(statusCode: 401, payload: try? response.body.json, requestId: response.headers.xRequestId)
+        case .conflict(let response):
+            throw apiError(statusCode: 409, payload: try? response.body.json, requestId: response.headers.xRequestId)
+        case .unprocessableContent(let response):
+            throw apiError(statusCode: 422, payload: try? response.body.json, requestId: response.headers.xRequestId)
+        case .tooManyRequests(let response):
+            throw apiError(statusCode: 429, payload: try? response.body.json, requestId: response.headers.xRequestId)
+        case .internalServerError(let response):
+            throw apiError(statusCode: 500, payload: try? response.body.json, requestId: response.headers.xRequestId)
+        case .serviceUnavailable(let response):
+            throw apiError(statusCode: 503, payload: try? response.body.json, requestId: response.headers.xRequestId)
+        case .undocumented(let statusCode, _):
+            throw NetworkError.invalidResponse(statusCode: statusCode)
+        }
+    }
+
+    private func makeClient(token: String? = nil) -> Client {
+        Client(
+            serverURL: baseURL,
+            transport: transport,
+            middlewares: [
+                RequestHeadersMiddleware(
+                    authorizationToken: token,
+                    metadata: metadata
+                ),
+            ]
+        )
+    }
+
+    private func send<T>(
+        token: String? = nil,
+        _ operation: (Client) async throws -> T
+    ) async throws -> T {
+        do {
+            return try await operation(makeClient(token: token))
+        }
+        catch is CancellationError {
+            throw CancellationError()
+        }
+        catch let error as NetworkError {
+            throw error
+        }
+        catch {
+            // 底层 URLSession/解析异常可能包含请求细节，统一收敛为固定传输错误。
+            throw NetworkError.transport
+        }
+    }
+
+    private func apiError(
+        statusCode: Int,
+        payload: Components.Schemas.ApiError?,
+        requestId: String?
+    ) -> NetworkError {
+        NetworkError.api(APIErrorResponse(
+            statusCode: statusCode,
+            code: payload?.code ?? "HTTP_\(statusCode)",
+            message: payload?.message ?? "请求失败，请稍后重试",
+            fieldErrors: payload?.fieldErrors?.additionalProperties ?? [:],
+            requestId: payload?.requestId ?? requestId
+        ))
+    }
+}

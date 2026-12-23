@@ -80,7 +80,7 @@ jobs:
       - name: Generate Xcode project
         run: |
           cd ios
-          xcodegen generate
+          node Scripts/prepare-project.mjs
 
       - name: Run iOS tests
         run: |
@@ -90,6 +90,7 @@ jobs:
             -configuration Debug \
             -destination 'platform=iOS Simulator,name=iPhone 17,OS=26.5' \
             CODE_SIGNING_ALLOWED=NO \
+            -skipPackagePluginValidation \
             test
 
       - name: Prepare App Store Connect API key
@@ -126,6 +127,7 @@ jobs:
             -configuration "$CONFIGURATION" \
             -destination 'generic/platform=iOS' \
             -archivePath "$RUNNER_TEMP/QianshuDMS.xcarchive" \
+            -skipPackagePluginValidation \
             -allowProvisioningUpdates \
             -authenticationKeyPath "$key_path" \
             -authenticationKeyID "$KEY_ID" \
