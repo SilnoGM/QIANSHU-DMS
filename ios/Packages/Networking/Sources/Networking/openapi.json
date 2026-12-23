@@ -1,0 +1,1406 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Qianshu DMS API",
+    "description": "千树 DMS 内部管理接口。Web 默认使用 Cookie Session，小程序接口使用 Bearer 会话；错误响应统一为 ApiError 并携带 X-Request-Id。本文档由离线快照生成，不提供在线 Swagger 路由。",
+    "version": "2.2.13",
+    "contact": {}
+  },
+  "servers": [],
+  "paths": {
+    "/api/mobile/auth/login": {
+      "post": {
+        "description": "校验用户名密码并签发移动端 Bearer 会话。",
+        "operationId": "mobile_auth_login",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginRequestDto"
+              },
+              "example": {
+                "username": "example_user",
+                "password": "ExamplePass123!"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "请求成功",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MobileAuthSessionDto"
+                },
+                "example": {
+                  "user": {
+                    "id": "00000000-0000-4000-8000-000000000001",
+                    "username": "example_user",
+                    "displayName": "示例名称",
+                    "mustChangePassword": true
+                  },
+                  "permissions": [
+                    "示例文本"
+                  ],
+                  "session": {
+                    "createdAt": "2026-12-01T08:00:00.000Z",
+                    "lastActivityAt": "2026-12-01T08:00:00.000Z",
+                    "idleExpiresAt": "2026-12-01T08:00:00.000Z",
+                    "absoluteExpiresAt": "2026-12-01T08:00:00.000Z"
+                  },
+                  "token": "<opaque-session-token>",
+                  "tokenType": "Bearer"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求格式错误",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未登录或登录已失效",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "请求与当前资源状态冲突",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求参数校验失败",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "请求过于频繁",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "服务器内部错误",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "服务暂不可用",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [],
+        "summary": "移动端登录",
+        "tags": [
+          "mobile-auth"
+        ],
+        "x-qianshu-contract": {
+          "kind": "application",
+          "authentication": false,
+          "authorization": false,
+          "resourceLocator": false,
+          "conflict": false,
+          "validation": true,
+          "session": "none",
+          "csrf": false,
+          "privateNoStore": true,
+          "errors": [
+            {
+              "status": 401,
+              "codes": [
+                "INVALID_CREDENTIALS"
+              ]
+            },
+            {
+              "status": 409,
+              "codes": [
+                "AUTH_STATE_CHANGED"
+              ]
+            },
+            {
+              "status": 422,
+              "codes": [
+                "VALIDATION_FAILED"
+              ]
+            },
+            {
+              "status": 429,
+              "codes": [
+                "AUTH_RATE_LIMITED"
+              ]
+            },
+            {
+              "status": 503,
+              "codes": [
+                "AUTH_CAPACITY_UNAVAILABLE",
+                "AUTH_SERVICE_UNAVAILABLE"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "/api/mobile/auth/me": {
+      "get": {
+        "description": "返回移动端 Bearer 会话对应的用户、权限与会话时间信息。",
+        "operationId": "mobile_auth_me",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "请求成功",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthContextDto"
+                },
+                "example": {
+                  "user": {
+                    "id": "00000000-0000-4000-8000-000000000001",
+                    "username": "example_user",
+                    "displayName": "示例名称",
+                    "mustChangePassword": true
+                  },
+                  "permissions": [
+                    "示例文本"
+                  ],
+                  "session": {
+                    "createdAt": "2026-12-01T08:00:00.000Z",
+                    "lastActivityAt": "2026-12-01T08:00:00.000Z",
+                    "idleExpiresAt": "2026-12-01T08:00:00.000Z",
+                    "absoluteExpiresAt": "2026-12-01T08:00:00.000Z"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未登录或登录已失效",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "服务器内部错误",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "服务暂不可用",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerSession": []
+          }
+        ],
+        "summary": "查询移动端当前用户",
+        "tags": [
+          "mobile-auth"
+        ],
+        "x-qianshu-contract": {
+          "kind": "application",
+          "authentication": true,
+          "authorization": false,
+          "resourceLocator": false,
+          "conflict": false,
+          "validation": false,
+          "session": "required",
+          "auth": "bearer",
+          "privateNoStore": true,
+          "errors": [
+            {
+              "status": 401,
+              "codes": [
+                "AUTHENTICATION_REQUIRED"
+              ]
+            },
+            {
+              "status": 503,
+              "codes": [
+                "AUTH_SERVICE_UNAVAILABLE"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "/api/mobile/auth/logout": {
+      "post": {
+        "description": "注销当前移动端 Bearer 会话。",
+        "operationId": "mobile_auth_logout",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": "无响应内容",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未登录或登录已失效",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "服务器内部错误",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "服务暂不可用",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerSession": []
+          }
+        ],
+        "summary": "退出移动端登录",
+        "tags": [
+          "mobile-auth"
+        ],
+        "x-qianshu-contract": {
+          "kind": "application",
+          "authentication": true,
+          "authorization": false,
+          "resourceLocator": false,
+          "conflict": false,
+          "validation": false,
+          "session": "required",
+          "auth": "bearer",
+          "csrf": false,
+          "privateNoStore": true,
+          "errors": [
+            {
+              "status": 401,
+              "codes": [
+                "AUTHENTICATION_REQUIRED"
+              ]
+            },
+            {
+              "status": 503,
+              "codes": [
+                "AUTH_SERVICE_UNAVAILABLE"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "/api/mobile/auth/logout-all": {
+      "post": {
+        "description": "注销当前用户全部通道的会话。",
+        "operationId": "mobile_auth_logout_all",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": "无响应内容",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未登录或登录已失效",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "请求与当前资源状态冲突",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "服务器内部错误",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "服务暂不可用",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerSession": []
+          }
+        ],
+        "summary": "退出移动端全部登录",
+        "tags": [
+          "mobile-auth"
+        ],
+        "x-qianshu-contract": {
+          "kind": "application",
+          "authentication": true,
+          "authorization": false,
+          "resourceLocator": false,
+          "conflict": false,
+          "validation": false,
+          "session": "required",
+          "auth": "bearer",
+          "csrf": false,
+          "privateNoStore": true,
+          "errors": [
+            {
+              "status": 401,
+              "codes": [
+                "AUTHENTICATION_REQUIRED"
+              ]
+            },
+            {
+              "status": 409,
+              "codes": [
+                "AUTH_STATE_CHANGED"
+              ]
+            },
+            {
+              "status": 503,
+              "codes": [
+                "AUTH_SERVICE_UNAVAILABLE"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "/api/mobile/auth/password/change": {
+      "post": {
+        "description": "校验当前密码与新密码策略；成功后吊销全部旧会话并返回新的移动端 Bearer 会话。",
+        "operationId": "mobile_auth_password_change",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangePasswordRequestDto"
+              },
+              "example": {
+                "currentPassword": "ExamplePass123!",
+                "newPassword": "ExamplePass123!"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "请求成功",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MobileAuthSessionDto"
+                },
+                "example": {
+                  "user": {
+                    "id": "00000000-0000-4000-8000-000000000001",
+                    "username": "example_user",
+                    "displayName": "示例名称",
+                    "mustChangePassword": true
+                  },
+                  "permissions": [
+                    "示例文本"
+                  ],
+                  "session": {
+                    "createdAt": "2026-12-01T08:00:00.000Z",
+                    "lastActivityAt": "2026-12-01T08:00:00.000Z",
+                    "idleExpiresAt": "2026-12-01T08:00:00.000Z",
+                    "absoluteExpiresAt": "2026-12-01T08:00:00.000Z"
+                  },
+                  "token": "<opaque-session-token>",
+                  "tokenType": "Bearer"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求格式错误",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未登录或登录已失效",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "请求与当前资源状态冲突",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求参数校验失败",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "请求过于频繁",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "服务器内部错误",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "服务暂不可用",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerSession": []
+          }
+        ],
+        "summary": "修改移动端账号密码",
+        "tags": [
+          "mobile-auth"
+        ],
+        "x-qianshu-contract": {
+          "kind": "application",
+          "authentication": true,
+          "authorization": false,
+          "resourceLocator": false,
+          "conflict": false,
+          "validation": true,
+          "session": "required",
+          "auth": "bearer",
+          "csrf": false,
+          "privateNoStore": true,
+          "errors": [
+            {
+              "status": 401,
+              "codes": [
+                "AUTHENTICATION_REQUIRED"
+              ]
+            },
+            {
+              "status": 409,
+              "codes": [
+                "AUTH_STATE_CHANGED"
+              ]
+            },
+            {
+              "status": 422,
+              "codes": [
+                "CURRENT_PASSWORD_INVALID",
+                "PASSWORD_MUST_DIFFER",
+                "PASSWORD_POLICY_VIOLATION",
+                "VALIDATION_FAILED"
+              ]
+            },
+            {
+              "status": 429,
+              "codes": [
+                "AUTH_RATE_LIMITED"
+              ]
+            },
+            {
+              "status": 503,
+              "codes": [
+                "AUTH_CAPACITY_UNAVAILABLE",
+                "AUTH_SERVICE_UNAVAILABLE"
+              ]
+            }
+          ]
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "sessionCookie": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "__Host-qianshu_session"
+      },
+      "bearerSession": {
+        "scheme": "bearer",
+        "bearerFormat": "opaque",
+        "type": "http"
+      }
+    },
+    "schemas": {
+      "ApiError": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "错误码。",
+            "example": "INTERNAL_ERROR"
+          },
+          "message": {
+            "type": "string",
+            "description": "公开错误信息。",
+            "example": "服务器内部错误"
+          },
+          "fieldErrors": {
+            "type": "object",
+            "description": "字段校验错误映射。",
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "issues": {
+            "description": "结构化业务校验问题；客户端可据此定位渠道、消息项与字段",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ApiErrorIssue"
+            }
+          },
+          "requestId": {
+            "type": "string",
+            "description": "服务端生成的请求 ID。",
+            "example": "req_00000000-0000-4000-8000-000000000001"
+          }
+        },
+        "required": [
+          "code",
+          "message",
+          "requestId"
+        ]
+      },
+      "ApiErrorIssue": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "问题码。",
+            "example": "CHANNEL_CONTENT_INVALID"
+          },
+          "message": {
+            "type": "string",
+            "description": "问题说明。",
+            "example": "渠道内容不合法"
+          },
+          "field": {
+            "type": "string",
+            "description": "出错字段路径，例如 content 或 cover.mediaAssetId",
+            "example": "content"
+          },
+          "itemIndex": {
+            "type": "number",
+            "description": "出错项在所属集合中的 0-based 序号",
+            "example": 0
+          },
+          "channel": {
+            "type": "string",
+            "description": "业务渠道标识，例如 IN_APP 或 WECOM",
+            "example": "IN_APP"
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ]
+      },
+      "MobileAuthSessionDto": {
+        "type": "object",
+        "properties": {
+          "user": {
+            "$ref": "#/components/schemas/AuthUserDto"
+          },
+          "permissions": {
+            "type": "array",
+            "description": "权限。",
+            "example": [
+              "示例文本"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "uniqueItems": true
+          },
+          "session": {
+            "$ref": "#/components/schemas/AuthSessionDto"
+          },
+          "token": {
+            "type": "string",
+            "description": "Bearer 访问令牌；仅登录与改密响应返回，客户端必须存入 Keychain。",
+            "example": "<opaque-session-token>"
+          },
+          "tokenType": {
+            "type": "string",
+            "description": "访问令牌类型，固定为 Bearer。",
+            "enum": [
+              "Bearer"
+            ],
+            "example": "Bearer"
+          }
+        },
+        "required": [
+          "user",
+          "permissions",
+          "session",
+          "token",
+          "tokenType"
+        ]
+      },
+      "AuthSessionDto": {
+        "type": "object",
+        "properties": {
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "创建时间，ISO 8601 格式。",
+            "example": "2026-12-01T08:00:00.000Z"
+          },
+          "lastActivityAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "最后活跃时间。",
+            "example": "2026-12-01T08:00:00.000Z"
+          },
+          "idleExpiresAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "空闲到期时间。",
+            "example": "2026-12-01T08:00:00.000Z"
+          },
+          "absoluteExpiresAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "绝对到期时间。",
+            "example": "2026-12-01T08:00:00.000Z"
+          }
+        },
+        "required": [
+          "createdAt",
+          "lastActivityAt",
+          "idleExpiresAt",
+          "absoluteExpiresAt"
+        ]
+      },
+      "AuthUserDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "记录唯一标识（UUID）。",
+            "example": "00000000-0000-4000-8000-000000000001"
+          },
+          "username": {
+            "type": "string",
+            "maxLength": 128,
+            "description": "登录用户名。",
+            "example": "example_user"
+          },
+          "displayName": {
+            "type": "string",
+            "maxLength": 128,
+            "description": "展示名称。",
+            "example": "示例名称"
+          },
+          "mustChangePassword": {
+            "type": "boolean",
+            "description": "必须变更密码。",
+            "example": true
+          }
+        },
+        "required": [
+          "id",
+          "username",
+          "displayName",
+          "mustChangePassword"
+        ]
+      },
+      "ChangePasswordRequestDto": {
+        "type": "object",
+        "properties": {
+          "currentPassword": {
+            "type": "string",
+            "description": "当前密码。",
+            "example": "ExamplePass123!",
+            "format": "password",
+            "minLength": 8,
+            "maxLength": 20,
+            "writeOnly": true
+          },
+          "newPassword": {
+            "type": "string",
+            "description": "新建密码。",
+            "example": "ExamplePass123!",
+            "format": "password",
+            "minLength": 8,
+            "maxLength": 20,
+            "writeOnly": true
+          }
+        },
+        "required": [
+          "newPassword"
+        ]
+      },
+      "AuthContextDto": {
+        "type": "object",
+        "properties": {
+          "user": {
+            "$ref": "#/components/schemas/AuthUserDto"
+          },
+          "permissions": {
+            "type": "array",
+            "description": "权限。",
+            "example": [
+              "示例文本"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "uniqueItems": true
+          },
+          "session": {
+            "$ref": "#/components/schemas/AuthSessionDto"
+          }
+        },
+        "required": [
+          "user",
+          "permissions",
+          "session"
+        ]
+      },
+      "LoginRequestDto": {
+        "type": "object",
+        "properties": {
+          "username": {
+            "type": "string",
+            "description": "登录用户名。",
+            "example": "example_user",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "password": {
+            "type": "string",
+            "description": "密码。",
+            "example": "ExamplePass123!",
+            "format": "password",
+            "minLength": 8,
+            "maxLength": 20,
+            "writeOnly": true
+          }
+        },
+        "required": [
+          "username",
+          "password"
+        ]
+      }
+    }
+  }
+}

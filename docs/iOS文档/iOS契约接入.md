@@ -2,7 +2,7 @@
 
 | 项目 | 说明 |
 | --- | --- |
-| 状态 | 当前有效；已从 v2.2.12 固定真实移动契约 |
+| 状态 | 当前有效；已从 v2.2.13 固定真实移动契约 |
 | 适用范围 | `ios/Contract/`、`ios/Packages/Networking/`、Server 契约变更 |
 | 相关文档 | [iOS 架构](./iOS架构.md)、[iOS 开发规范](./iOS开发规范.md)、[移动端 Bearer 鉴权评审](./移动端Bearer鉴权评审.md)、[接口契约规范](../后端文档/接口契约规范.md) |
 
@@ -11,13 +11,14 @@
 - Server Controller、DTO 与 OpenAPI decorators 是接口定义真相源；`server/openapi/openapi.json` 是离线生成的机器契约。
 - 仓库内已有两份当前快照：`server/openapi/openapi.json` 与 `web/openapi/openapi.json`，由根入口 `node --run contract:sync` 同步并保持字节一致。
 - iOS 使用**第三份固定快照** `ios/Contract/openapi.json`，通过 `ios/Contract/version.txt` 记录其来源 `serverTag` 与 `sha256`。
+- `Networking` 的 SPM 生成插件只接受 target 源码目录内的 OpenAPI 文件，且完整契约中少量 `type: null` 会让 OpenAPIKit 解析失败；`sync-contract.mjs` 从固定快照派生仅含 `mobile-auth` tag 的 `ios/Packages/Networking/Sources/Networking/openapi.json`，`check-contract.mjs` 校验其与固定快照一致，不手改派生文件。
 - iOS 只追已发布的 server tag，不追 `main` 上的未发布 WIP 契约；快照更新是显式动作，不在每次拉取后自动覆盖。
 
 ## 2. 当前状态与门禁
 
 - 当前 Server 契约中，业务接口同时接受 Cookie Session（`WEB`）与移动端 Bearer（`MOBILE`）；Bearer 在小程序专用前缀 `/api/mp/*` 只接受 `MP` 会话。
 - 移动端 Bearer 鉴权评审已通过（D1–D10），Server 实现已落在 `feat/mobile-auth`，接口为 `/api/mobile/auth/*`；评审与实现口径见 [移动端 Bearer 鉴权评审](./移动端Bearer鉴权评审.md)。
-- 移动端 Bearer 鉴权已随 v2.2.12 发布；`ios/Contract/openapi.json` 已固定到 v2.2.12，下一步开始 iOS `ios-v0.0.1` 真实登录实现。
+- 移动端 Bearer 鉴权已随 v2.2.12 发布；`ios/Contract/openapi.json` 已固定到 v2.2.13，正在实施 iOS `ios-v0.0.1` 真实登录基础。
 - CI 的 Contract Job 运行 `node ios/Scripts/check-contract-compat.mjs`，校验当前 Server 契约相对 iOS 固定快照保持向后兼容。
 - 已实现的安全边界：登录无 Cookie/CSRF 预登录例外；其余接口只接受无 Cookie 的 Bearer 或完整 CSRF 的 Cookie；Cookie→WEB、非 mp Bearer→MOBILE、`/api/mp/*`→MP，跨通道统一 401。
 
@@ -34,7 +35,8 @@ node ios/Scripts/sync-contract.mjs --from-tag vX.Y.Z
 1. 通过 `git show vX.Y.Z:server/openapi/openapi.json` 读取该 Tag 的契约；
 2. 校验 `info.version` 与 Tag 一致；
 3. 写入 `ios/Contract/openapi.json` 与 `ios/Contract/version.txt`；
-4. 不修改 `server/`、`web/` 快照。
+4. 从固定快照派生 `ios/Packages/Networking/Sources/Networking/openapi.json`（仅 `mobile-auth` 子集）；
+5. 不修改 `server/`、`web/` 快照。
 
 只读校验：
 
@@ -42,7 +44,7 @@ node ios/Scripts/sync-contract.mjs --from-tag vX.Y.Z
 node ios/Scripts/check-contract.mjs
 ```
 
-- 校验 `version.txt` 格式、快照 sha256、`info.version` 与 `serverTag` 一致；
+- 校验 `version.txt` 格式、快照 sha256、`info.version` 与 `serverTag` 一致，并校验 Networking 派生契约与固定快照一致；
 - 快照未固定时脚本会明确失败；CI 在 `ios/Contract/openapi.json` 存在时才执行该校验。
 - 禁止手工编辑 `ios/Contract/openapi.json`；禁止手写或提交生成的客户端代码。
 

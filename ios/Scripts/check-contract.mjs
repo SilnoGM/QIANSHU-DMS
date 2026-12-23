@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * 校验 `ios/Contract/` 的固定快照是否与版本记录一致。
+ * 校验 `ios/Contract/` 的固定快照及其 Networking 派生子集是否一致。
  *
  * 只读校验，不修改任何文件；快照未固定时明确失败，避免把当前 WIP 契约当成移动端基线。
  */
@@ -10,10 +10,21 @@ import path from 'node:path'
 import process from 'node:process'
 import { fileURLToPath } from 'node:url'
 
+import { serializeNetworkingContract } from './networking-contract.mjs'
+
 const scriptsDirectory = path.dirname(fileURLToPath(import.meta.url))
 const repositoryRoot = path.resolve(scriptsDirectory, '..', '..')
 const snapshotPath = path.join(repositoryRoot, 'ios', 'Contract', 'openapi.json')
 const versionPath = path.join(repositoryRoot, 'ios', 'Contract', 'version.txt')
+const networkingSnapshotPath = path.join(
+  repositoryRoot,
+  'ios',
+  'Packages',
+  'Networking',
+  'Sources',
+  'Networking',
+  'openapi.json',
+)
 const tagPattern = /^v\d+\.\d+\.\d+$/u
 const shaPattern = /^[0-9a-f]{64}$/u
 
@@ -73,6 +84,24 @@ catch (error) {
 
 if (document?.info?.version !== serverTag.slice(1)) {
   fail(`OpenAPI info.version (${String(document?.info?.version)}) 与 serverTag (${serverTag}) 不一致`)
+}
+
+let networkingSnapshot
+try {
+  networkingSnapshot = await readFile(networkingSnapshotPath, 'utf8')
+}
+catch {
+  fail('Networking 生成契约不存在；先运行 sync-contract.mjs')
+}
+let expectedNetworkingSnapshot
+try {
+  expectedNetworkingSnapshot = serializeNetworkingContract(document)
+}
+catch (error) {
+  fail(`无法派生 Networking 契约：${error instanceof Error ? error.message : String(error)}`)
+}
+if (networkingSnapshot !== expectedNetworkingSnapshot) {
+  fail('Networking 生成契约与 iOS 固定快照不一致；重新运行 sync-contract.mjs')
 }
 
 console.log(`iOS 契约校验通过：${serverTag} (${actualSha.slice(0, 12)}…)`)

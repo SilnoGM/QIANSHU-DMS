@@ -49,7 +49,7 @@ ios/
 
 - `.xcodeproj`、`.xcworkspace`、`DerivedData/`、`.build/`、签名文件与 `.p8` 不进入 Git。
 - 生成客户端不提交；由 SPM build plugin 从 `ios/Contract/openapi.json` 生成。
-- `Contract/` 已固定 v2.2.12 的真实契约；更新只走显式同步/校验流程，不在每次拉取后自动覆盖。
+- `Contract/` 已固定 v2.2.13 的真实契约；更新只走显式同步/校验流程，不在每次拉取后自动覆盖。
 - 发布文案独立维护在 `ios/release-notes/ios-vX.Y.Z.md`，不写入 Web 的 `release/notes/`，不读取或复用 Web 的 `release.json` / `release-notes.json`；规则见 [iOS 发版与部署](./iOS发版与部署.md) 第 9 节。
 
 ## 3. 分层与依赖方向

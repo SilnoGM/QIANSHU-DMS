@@ -1,2 +1,2 @@
-serverTag=v2.2.12
-sha256=f89c73cb841a6c1f3145d85be9fc0c31a7b04ead2c1ebf833238f63d3bad79a0
+serverTag=v2.2.13
+sha256=65f6ab37753ddb54bfdf467d7c976bef7ccce5f36bcb540d7235bcca3be88003

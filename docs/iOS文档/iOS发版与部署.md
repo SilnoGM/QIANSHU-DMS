@@ -184,7 +184,7 @@ iOS 发布文案与 Web/Server 的 `release/notes/vX.Y.Z.md` 分开维护；两�
 
 ## 10. 当前待办与门禁
 
-1. 移动 Bearer 鉴权已通过评审（2026-12-22）并随 v2.2.12 发布；iOS 契约已固定到 v2.2.12，下一步开始 iOS `ios-v0.0.1` 登录实现。
+1. 移动 Bearer 鉴权已通过评审（2026-12-22）并随 v2.2.12 发布；iOS 契约已固定到 v2.2.13（无 API 变化），正在实施 iOS `ios-v0.0.1` 登录与鉴权基础。
 2. `ios/` 工程骨架、XcodeGen 配置与 `ios.yml`：已落地。
 3. `ios-release.yml` 已准备；App Store Connect API Key 与 GitHub Environment `ios-release` 已配置；首次 TestFlight 上传待 `ios-v0.0.1`。
 4. `.test` App Store Connect 测试记录：已创建（`千树DMS测试版`，`com.liguangda.qsdms.test`）。

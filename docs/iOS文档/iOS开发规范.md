@@ -24,7 +24,7 @@ iOS 无独立 lockfile 时，以 Xcode / SPM 的 `Package.resolved` 为准；提
 
 ```bash
 cd ios
-xcodegen generate
+node Scripts/prepare-project.mjs
 open QianshuDMS.xcodeproj
 ```
 
@@ -37,10 +37,12 @@ xcodebuild \
   -configuration Debug \
   -destination 'platform=iOS Simulator,name=iPhone 17,OS=26.5' \
   CODE_SIGNING_ALLOWED=NO \
+  -skipPackagePluginValidation \
   test
 ```
 
-- 修改 `project.yml` / xcconfig / 新增文件后重新运行 `xcodegen generate`。
+- 修改 `project.yml` / xcconfig / 新增文件后重新运行 `node Scripts/prepare-project.mjs`（内部执行 `xcodegen generate` 并恢复 `Package.resolved`）。
+- `swift-openapi-generator` 为 Apple 的 SPM 构建插件，CI 与本地 CLI 需要 `-skipPackagePluginValidation` 跳过 Xcode 交互式插件信任校验；包版本由 `Package.resolved` 固定，不拉取浮动的生成器。
 - 生成工程由 `.gitignore` 忽略；不要手工提交 `.xcodeproj`。
 - 本地模拟器不存在时先用 `xcrun simctl list devices available` 查看可用设备，不要硬编码不存在的设备名。
 - 生成工具未安装时，安装方式需按环境变更规则确认；不要用临时下载或全局工具绕过授权边界。
