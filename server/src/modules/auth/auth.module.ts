@@ -56,6 +56,8 @@ const passwordProviderDefinition = {
   ],
   exports: [
     AuthService,
+    AuthContextService,
+    PasswordChangeService,
     LogoutService,
     AuthSessionService,
     AuthRateLimitService,

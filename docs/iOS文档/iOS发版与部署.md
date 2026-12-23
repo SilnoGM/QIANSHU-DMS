@@ -184,7 +184,7 @@ iOS 发布文案与 Web/Server 的 `release/notes/vX.Y.Z.md` 分开维护；两�
 
 ## 10. 当前待办与门禁
 
-1. 移动 Bearer 鉴权评审：已通过（2026-12-22，D1–D10 按推荐项接受）；尚未开始 `feat/mobile-auth`。
+1. 移动 Bearer 鉴权评审已通过（2026-12-22，D1–D10 按推荐项接受）；Server 实现已完成（`feat/mobile-auth`：`AuthChannel.MOBILE`、`/api/mobile/auth/*`、Guard/CSRF/审计/契约）；待合并并发布新的 server Tag 后固定 iOS 契约，再开始 iOS `ios-v0.0.1` 登录实现。
 2. `ios/` 工程骨架、XcodeGen 配置与 `ios.yml`：已落地。
 3. `ios-release.yml` 已准备；App Store Connect API Key 与 GitHub Environment `ios-release` 已配置；首次 TestFlight 上传待 `ios-v0.0.1`。
 4. `.test` App Store Connect 测试记录：已创建（`千树DMS测试版`，`com.liguangda.qsdms.test`）。

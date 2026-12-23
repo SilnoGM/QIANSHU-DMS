@@ -293,6 +293,9 @@ export function formatAuditChannel(channel: string): string {
   if (channel === 'MP') {
     return '小程序'
   }
+  if (channel === 'MOBILE') {
+    return 'iOS App'
+  }
   return channel
 }
 

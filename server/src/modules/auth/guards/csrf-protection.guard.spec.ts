@@ -325,7 +325,38 @@ describe('CsrfProtectionGuard', () => {
     )
   })
 
-  it('does not apply the mp exception to web routes', () => {
+  it('allows mobile bearer requests on business routes without a session cookie', () => {
+    const guard = createGuard()
+
+    expect(
+      guard.canActivate(
+        createContext({
+          method: 'POST',
+          url: '/api/invoice-requests',
+          headers: { authorization: 'Bearer token-value' },
+        }),
+      ),
+    ).toBe(true)
+  })
+
+  it('does not bypass CSRF for bearer requests that also carry a session cookie', () => {
+    const guard = createGuard('session-token')
+
+    expectCsrfRejected(() =>
+      guard.canActivate(
+        createContext({
+          method: 'POST',
+          url: '/api/invoice-requests',
+          headers: {
+            authorization: 'Bearer token-value',
+            cookie: '__Host-qianshu_session=session-token',
+          },
+        }),
+      ),
+    )
+  })
+
+  it('rejects cross-site mobile bearer requests even without a session cookie', () => {
     const guard = createGuard()
 
     expectCsrfRejected(() =>
@@ -333,7 +364,52 @@ describe('CsrfProtectionGuard', () => {
         createContext({
           method: 'POST',
           url: '/api/invoice-requests',
-          headers: { authorization: 'Bearer token-value' },
+          headers: {
+            authorization: 'Bearer token-value',
+            'sec-fetch-site': 'cross-site',
+          },
+        }),
+      ),
+    )
+  })
+
+  it('allows the mobile login pre-auth endpoint without a cookie or bearer', () => {
+    const guard = createGuard()
+
+    expect(
+      guard.canActivate(
+        createContext({
+          method: 'POST',
+          url: '/api/mobile/auth/login',
+          headers: {},
+        }),
+      ),
+    ).toBe(true)
+  })
+
+  it('does not apply the mobile login pre-auth exception when a session cookie exists', () => {
+    const guard = createGuard('session-token')
+
+    expectCsrfRejected(() =>
+      guard.canActivate(
+        createContext({
+          method: 'POST',
+          url: '/api/mobile/auth/login',
+          headers: { cookie: '__Host-qianshu_session=session-token' },
+        }),
+      ),
+    )
+  })
+
+  it('does not apply the mobile login pre-auth exception to subpaths', () => {
+    const guard = createGuard()
+
+    expectCsrfRejected(() =>
+      guard.canActivate(
+        createContext({
+          method: 'POST',
+          url: '/api/mobile/auth/login/extra',
+          headers: {},
         }),
       ),
     )

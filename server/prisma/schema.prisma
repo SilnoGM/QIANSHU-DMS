@@ -26,10 +26,11 @@ enum SessionRevokedReason {
   @@map("session_revoked_reason")
 }
 
-/// 认证通道：Web 使用 Cookie Session，小程序使用 Bearer。
+/// 认证通道：Web 使用 Cookie Session，小程序与移动端使用 Bearer；通道之间隔离。
 enum AuthChannel {
   WEB
   MP
+  MOBILE
 
   @@map("auth_channel")
 }

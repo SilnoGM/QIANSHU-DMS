@@ -311,6 +311,8 @@ export class PasswordChangeService {
           mustChangePassword: false,
           authVersion: updatedUser.authVersion,
         },
+        // 改密轮换的新会话保持调用方通道：Web 仍为 WEB，移动端改密仍为 MOBILE。
+        { channel: input.auth.channel },
       )
 
       await this.audit.record(transaction, {
@@ -322,6 +324,7 @@ export class PasswordChangeService {
         targetId: lockedUser.id,
         requestId: input.requestId,
         sourceIpHash,
+        clientChannel: input.auth.channel,
       })
 
       return {

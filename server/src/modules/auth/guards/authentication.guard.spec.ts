@@ -25,6 +25,17 @@ const SESSION: AuthenticatedSession = {
   idleExpiresAt: new Date('2026-07-19T02:00:00.000Z'),
   absoluteExpiresAt: new Date('2026-08-16T01:00:00.000Z'),
 }
+const MOBILE_SESSION: AuthenticatedSession = {
+  ...SESSION,
+  id: 'e3b1f2a4-5f0d-4a9a-b4e4-2f9b5b1f7c11',
+  channel: 'MOBILE',
+}
+const MP_SESSION: AuthenticatedSession = {
+  ...SESSION,
+  id: 'b2a0e1f3-4c9d-4a8b-a3d3-1e8a4a0e6b00',
+  channel: 'MP',
+}
+const MOBILE_BEARER_HEADER = 'Bearer 772b69e5-fe77-4316-9cb0-b9ac8ac4d09a.secret'
 
 class RouteFixture {
   @Public()
@@ -214,5 +225,95 @@ describe('AuthenticationGuard', () => {
         ),
       ),
     ).rejects.toBe(unavailable)
+  })
+
+  it('authenticates a MOBILE bearer session on a required route', async () => {
+    const { guard, sessionService } = createGuard()
+    sessionService.authenticate.mockResolvedValue(MOBILE_SESSION)
+    const request = { headers: { authorization: MOBILE_BEARER_HEADER } }
+
+    await expect(
+      guard.canActivate(
+        createContext(request, RouteFixture.prototype.requiredRoute),
+      ),
+    ).resolves.toBe(true)
+    expect(sessionService.authenticate).toHaveBeenCalledWith(
+      '772b69e5-fe77-4316-9cb0-b9ac8ac4d09a.secret',
+    )
+    expect(getOptionalRequestAuthContext(request)).toMatchObject({
+      channel: 'MOBILE',
+      sessionId: MOBILE_SESSION.id,
+      userId: MOBILE_SESSION.userId,
+    })
+  })
+
+  it('validates an optional MOBILE bearer session without extending activity', async () => {
+    const { guard, sessionService } = createGuard()
+    sessionService.validateWithoutTouch.mockResolvedValue(MOBILE_SESSION)
+    const request = { headers: { authorization: MOBILE_BEARER_HEADER } }
+
+    await expect(
+      guard.canActivate(
+        createContext(request, RouteFixture.prototype.optionalRoute),
+      ),
+    ).resolves.toBe(true)
+    expect(sessionService.validateWithoutTouch).toHaveBeenCalledWith(
+      '772b69e5-fe77-4316-9cb0-b9ac8ac4d09a.secret',
+    )
+    expect(sessionService.authenticate).not.toHaveBeenCalled()
+    expect(getOptionalRequestAuthContext(request)?.channel).toBe('MOBILE')
+  })
+
+  it.each([
+    ['a WEB session', SESSION],
+    ['an MP session', MP_SESSION],
+  ])('rejects a bearer token carrying %s', async (_label, session) => {
+    const { guard, sessionService } = createGuard()
+    sessionService.authenticate.mockResolvedValue(session)
+
+    await expectAuthenticationRequired(() =>
+      guard.canActivate(
+        createContext(
+          { headers: { authorization: MOBILE_BEARER_HEADER } },
+          RouteFixture.prototype.requiredRoute,
+        ),
+      ),
+    )
+  })
+
+  it.each([
+    ['an MP session', MP_SESSION],
+    ['a MOBILE session', MOBILE_SESSION],
+  ])('rejects %s when presented through a Cookie', async (_label, session) => {
+    const { guard, sessionService } = createGuard()
+    sessionService.authenticate.mockResolvedValue(session)
+
+    await expectAuthenticationRequired(() =>
+      guard.canActivate(
+        createContext(
+          { headers: { cookie: COOKIE_HEADER } },
+          RouteFixture.prototype.requiredRoute,
+        ),
+      ),
+    )
+  })
+
+  it('does not fall back to a valid bearer token when a Session Cookie is present', async () => {
+    const { guard, sessionService } = createGuard()
+    sessionService.authenticate.mockResolvedValue(null)
+
+    await expectAuthenticationRequired(() =>
+      guard.canActivate(
+        createContext(
+          {
+            headers: {
+              cookie: COOKIE_HEADER,
+              authorization: MOBILE_BEARER_HEADER,
+            },
+          },
+          RouteFixture.prototype.requiredRoute,
+        ),
+      ),
+    )
   })
 })

@@ -73,4 +73,5 @@ export const OPENAPI_TAGS: readonly OpenApiTagDefinition[] = [
   { name: 'ad-accounts', description: '广告账户监控' },
   { name: 'proxy-node-renewals', description: '静态节点续费申请' },
   { name: 'operating-misc-expenses', description: '运营杂费与实收实付' },
+  { name: 'mobile-auth', description: '移动端 Bearer 登录与会话管理' },
 ]

@@ -291,6 +291,7 @@ describe('AuthService login', () => {
         requestId: REQUEST_ID,
         reasonCode: 'INVALID_CREDENTIALS',
         sourceIpHash: IP_HASH,
+        clientChannel: 'WEB',
       },
     )
     expect(fixture.metrics.recordLogin).toHaveBeenCalledWith('failure')
@@ -548,6 +549,49 @@ describe('AuthService login', () => {
     expect(fixture.metrics.recordSession).not.toHaveBeenCalled()
     expect(fixture.rateLimits.releaseReservation).toHaveBeenCalledWith(
       RATE_LIMIT_RESERVATION,
+    )
+  })
+
+  it('issues a MOBILE session for mobile login without browser-session checks', async () => {
+    const fixture = createFixture()
+
+    const result = await fixture.service.loginMobile(LOGIN_INPUT)
+
+    expect(result.issuedSession).toBe(ISSUED_SESSION)
+    expect(fixture.sessions.validateWithoutTouch).not.toHaveBeenCalled()
+    expect(fixture.sessions.createInTransaction).toHaveBeenCalledWith(
+      fixture.transaction,
+      {
+        id: USER_ID,
+        authVersion: USER_SNAPSHOT.authVersion,
+        username: USER_SNAPSHOT.username,
+        displayName: USER_SNAPSHOT.displayName,
+        mustChangePassword: false,
+      },
+      { channel: 'MOBILE', mpIdentityId: undefined },
+    )
+    expect(fixture.audit.record).toHaveBeenCalledWith(
+      fixture.transaction,
+      expect.objectContaining({
+        eventType: AuditEventType.AUTH_LOGIN_SUCCEEDED,
+        clientChannel: 'MOBILE',
+      }),
+    )
+  })
+
+  it('records MOBILE channel for failed mobile credential attempts', async () => {
+    const fixture = createFixture()
+    fixture.prisma.user.findUnique.mockResolvedValue(null)
+
+    const error = await captureError(fixture.service.loginMobile(LOGIN_INPUT))
+
+    expect(error.getStatus()).toBe(HttpStatus.UNAUTHORIZED)
+    expect(fixture.audit.record).toHaveBeenCalledWith(
+      fixture.transaction,
+      expect.objectContaining({
+        eventType: AuditEventType.AUTH_LOGIN_FAILED,
+        clientChannel: 'MOBILE',
+      }),
     )
   })
 })
