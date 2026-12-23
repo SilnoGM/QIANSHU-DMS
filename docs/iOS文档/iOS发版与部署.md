@@ -53,7 +53,7 @@
   - `ios-build`：仅 iOS 变化时在 `macos-26` 生成工程并运行 `xcodebuild test`；
   - `ios-gate`：始终运行的汇总 Job，作为单独的 Required Check `iOS gate`。
 - 现有 `ci.yml` 的 `ci-gate` 维持 9 个验证 Job，不因 iOS 改动；`iOS gate` 单独配置为 `main` 必需检查。
-- 现有 `contract` Job 在 iOS 契约固定后增加与 `ios/Contract/openapi.json` 的兼容性检查；未固定前不添加空检查。
+- 现有 `contract` Job 已增加与 `ios/Contract/openapi.json` 的兼容性检查（`node ios/Scripts/check-contract-compat.mjs`）。
 - 发布 Workflow `.github/workflows/ios-release.yml` 由 `ios-v*` Tag 触发，分 `verify` 与 `release` 两个 Job：
   - `verify`：校验 annotated Tag、`MARKETING_VERSION` 与 Tag 一致、`CURRENT_PROJECT_VERSION`、`ios/release-notes/ios-vX.Y.Z.md` 的 H1 与渠道必需小节、Tag 提交可从 `origin/main` 到达；`ios/Contract/openapi.json` 存在时执行 `check-contract`；
   - `release`：使用 `environment: ios-release`（人工审批，仅允许 `ios-v*` Tag），`macos-26` + Xcode 26.6；按版本选择 `Staging`（0.x）或 `Release`（1.x+），自动签名归档、导出 IPA、校验并上传 TestFlight，归档 dSYM；不进入 Web/Server 六附件。
@@ -84,7 +84,7 @@
 ```
 
 - `ios-v0.0.1` 范围：登录与鉴权（用户名密码登录、获取当前用户与权限、登出/全部登出、修改密码、Keychain 存储、401 处理、`mustChangePassword` 处理）；采用 opaque `AuthSession` token，**不提供 refresh 接口**，过期后 401 回到登录；不含业务页面。
-- 移动 Bearer 鉴权评审通过前不得开始真实登录实现。
+- 移动 Bearer 鉴权已通过评审并随 v2.2.12 发布，真实登录实现按 `ios-v0.0.1` 范围进行。
 - 测试环境地址与测试账号由测试环境提供；不得连接生产数据。
 - 每次上传 TestFlight 前，按第 9 节准备 `ios/release-notes/ios-v0.0.N.md` 的测试说明。
 
@@ -184,7 +184,7 @@ iOS 发布文案与 Web/Server 的 `release/notes/vX.Y.Z.md` 分开维护；两�
 
 ## 10. 当前待办与门禁
 
-1. 移动 Bearer 鉴权评审已通过（2026-12-22，D1–D10 按推荐项接受）；Server 实现已完成（`feat/mobile-auth`：`AuthChannel.MOBILE`、`/api/mobile/auth/*`、Guard/CSRF/审计/契约）；待合并并发布新的 server Tag 后固定 iOS 契约，再开始 iOS `ios-v0.0.1` 登录实现。
+1. 移动 Bearer 鉴权已通过评审（2026-12-22）并随 v2.2.12 发布；iOS 契约已固定到 v2.2.12，下一步开始 iOS `ios-v0.0.1` 登录实现。
 2. `ios/` 工程骨架、XcodeGen 配置与 `ios.yml`：已落地。
 3. `ios-release.yml` 已准备；App Store Connect API Key 与 GitHub Environment `ios-release` 已配置；首次 TestFlight 上传待 `ios-v0.0.1`。
 4. `.test` App Store Connect 测试记录：已创建（`千树DMS测试版`，`com.liguangda.qsdms.test`）。

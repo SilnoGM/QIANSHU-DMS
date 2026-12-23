@@ -229,6 +229,11 @@ jobs:
       - name: Check API contract
         run: node --run ci:contract
 
+      - name: Check iOS contract compatibility
+        run: |
+          node --test ios/Scripts/check-contract-compat.test.mjs
+          node ios/Scripts/check-contract-compat.mjs
+
       - name: Verify tracked files are unchanged
         run: git diff --exit-code -- .
 

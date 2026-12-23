@@ -39,6 +39,6 @@ xcodebuild \
 
 - 工程由 `project.yml` + `Config/*.xcconfig` 生成；`.xcodeproj`、`DerivedData/`、`.build/` 不提交。
 - 最低 iOS 26，仅 iPhone、竖屏；暂不做繁体中文本地化。
-- 移动 Bearer 鉴权评审通过前不实现真实登录；当前根视图只是骨架占位。
+- 移动 Bearer 鉴权已通过评审，契约已固定 `v2.2.12`；当前根视图仍为骨架占位，真实登录按 `ios-v0.0.1` 接入。
 
 规范见 [iOS 架构](../docs/iOS文档/iOS架构.md)、[iOS 开发规范](../docs/iOS文档/iOS开发规范.md)、[iOS 契约接入](../docs/iOS文档/iOS契约接入.md)、[iOS 发版与部署](../docs/iOS文档/iOS发版与部署.md)。

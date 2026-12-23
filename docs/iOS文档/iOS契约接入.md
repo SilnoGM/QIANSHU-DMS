@@ -2,7 +2,7 @@
 
 | 项目 | 说明 |
 | --- | --- |
-| 状态 | 当前有效；移动 Bearer 鉴权评审通过前不固定真实移动契约 |
+| 状态 | 当前有效；已从 v2.2.12 固定真实移动契约 |
 | 适用范围 | `ios/Contract/`、`ios/Packages/Networking/`、Server 契约变更 |
 | 相关文档 | [iOS 架构](./iOS架构.md)、[iOS 开发规范](./iOS开发规范.md)、[移动端 Bearer 鉴权评审](./移动端Bearer鉴权评审.md)、[接口契约规范](../后端文档/接口契约规范.md) |
 
@@ -17,7 +17,8 @@
 
 - 当前 Server 契约中，业务接口同时接受 Cookie Session（`WEB`）与移动端 Bearer（`MOBILE`）；Bearer 在小程序专用前缀 `/api/mp/*` 只接受 `MP` 会话。
 - 移动端 Bearer 鉴权评审已通过（D1–D10），Server 实现已落在 `feat/mobile-auth`，接口为 `/api/mobile/auth/*`；评审与实现口径见 [移动端 Bearer 鉴权评审](./移动端Bearer鉴权评审.md)。
-- 当前尚未从已发布 server Tag 固定 `ios/Contract/openapi.json`；需要先合并 `feat/mobile-auth` 并发布新 server 版本，再按第 3 节同步快照，然后开始 iOS `ios-v0.0.1` 真实登录实现。
+- 移动端 Bearer 鉴权已随 v2.2.12 发布；`ios/Contract/openapi.json` 已固定到 v2.2.12，下一步开始 iOS `ios-v0.0.1` 真实登录实现。
+- CI 的 Contract Job 运行 `node ios/Scripts/check-contract-compat.mjs`，校验当前 Server 契约相对 iOS 固定快照保持向后兼容。
 - 已实现的安全边界：登录无 Cookie/CSRF 预登录例外；其余接口只接受无 Cookie 的 Bearer 或完整 CSRF 的 Cookie；Cookie→WEB、非 mp Bearer→MOBILE、`/api/mp/*`→MP，跨通道统一 401。
 
 ## 3. 固定与同步流程
@@ -64,7 +65,7 @@ PR 阶段：
 
 1. Server PR 修改 Controller/DTO/decorator；
 2. 运行 `node --run contract:sync` 更新 server/web 快照；
-3. CI 校验契约一致性，并将当前契约与 iOS 固定快照做兼容性检查（快照固定后启用）；
+3. CI 校验契约一致性，并运行 `node ios/Scripts/check-contract-compat.mjs` 校验当前契约与 iOS 固定快照的向后兼容性；
 4. PR 模板填写 API 变更说明；破坏性变更需单独审批；
 5. 合并后按版本记录到 `release/api-changes/vX.Y.Z.md`（技术视角）。
 
