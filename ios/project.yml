@@ -49,6 +49,7 @@ targets:
     dependencies:
       - target: QianshuDMS
       - package: CoreKit
+      - package: DesignSystem
     settings:
       base:
         PRODUCT_NAME: QianshuDMSTests

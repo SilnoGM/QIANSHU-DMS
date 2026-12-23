@@ -1,10 +1,10 @@
 import SwiftUI
 
-/// 千树 DMS 品牌视觉令牌。
+/// 骨架期品牌视觉令牌兼容入口。
 ///
-/// 与 Web 主色保持一致；后续排版、间距与组件令牌统一在此扩展，
-/// 业务页面不得自行写死品牌色。
+/// 新代码统一使用 `AppColor`、`AppTypography`、`AppSpacing` 与 `Qs` 组件；
+/// 这里保留 `brand` 供既有骨架引用，值指向统一的 `AppColor.brand`。
 public enum AppTheme {
-    /// 品牌绿 `#008236`。
-    public static let brand = Color(red: 0, green: 130.0 / 255.0, blue: 54.0 / 255.0)
+    /// 品牌强调色，等价于 `AppColor.brand`。
+    public static let brand = AppColor.brand
 }
