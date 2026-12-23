@@ -17,6 +17,7 @@
 - 架构为 MVVM + `@Observable` + `ViewState`；不引入 TCA；Service 通过协议注入。
 - Swift 6；Model `@MainActor`；Service `Sendable`；禁止 `Task.detached`。
 - 金额用 `Decimal`，禁止 `Double`；时间按 ISO 8601 解析。
+- UI 实现遵循 [iOS 界面设计规范](../docs/iOS文档/iOS界面设计规范.md) 与 `DesignSystem` 语义令牌；不写死颜色、间距或字体。
 - 新增或修改的导出类型、函数、脚本入口必须有中文说明；非直观边界解释“为什么/约束”。
 
 ## 验证
