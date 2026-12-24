@@ -3,9 +3,9 @@ import UIKit
 
 /// 千树 DMS iOS 语义颜色令牌。
 ///
-/// 视觉规则来自外部 DESIGN.md（亮色为原值，暗色为同视觉语言派生值）：
-/// 页面背景统一使用 air mesh，内容卡使用近不透明 `surface`，文字使用 `ink` /
-/// `titanium`；`jade` 只表达正向数据，`ember` 只表达错误与危险操作。
+/// 视觉语言延续 air mesh + Liquid Glass 内容/控制分层；品牌绿对齐 Web 主色
+/// `#008236`（暗色使用对比度更高的 `#30D158`），用于主操作、选中态、链接、头像、图标与标签；
+/// 红/琥珀/天蓝标签对齐 Web `status-tag-tone` 的 destructive / amber / sky token。
 /// 业务 View 只消费这里的语义色，不直接写 hex、`Color(red:green:blue:)` 或 `UIColor` 常量。
 public enum AppColor {
     // MARK: - 空气背景
@@ -41,8 +41,8 @@ public enum AppColor {
     /// 禁用态与装饰性弱图标：亮色 `#9C9CA3`，暗色 `#7E7E86`；不承载正常字号关键信息。
     public static let titanium2 = dynamicColor(light: 0x9C9CA3, dark: 0x7E7E86)
 
-    /// 正常字号弱元信息（时间戳、占位符）：亮色 `#6E6E75`，暗色 `#7E7E86`，满足 4.5:1。
-    public static let titanium2Text = dynamicColor(light: 0x6E6E75, dark: 0x7E7E86)
+    /// 正常字号弱元信息（时间戳、占位符）：亮色 `#6E6E75`，暗色 `#8A8A92`，在空气底与卡片上满足 4.5:1。
+    public static let titanium2Text = dynamicColor(light: 0x6E6E75, dark: 0x8A8A92)
 
     /// 卡片内 0.5pt 分割线与默认描边：亮色 `#111114 @ 0.07`，暗色 `#FFFFFF @ 0.08`。
     public static let hair = dynamicColor(light: 0x111114, lightAlpha: 0.07, dark: 0xFFFFFF, darkAlpha: 0.08)
@@ -56,51 +56,77 @@ public enum AppColor {
     /// 内容卡轻阴影：统一黑色 5%，只允许一层，radius 18、y 8。
     public static let cardShadow = Color.black.opacity(0.05)
 
-    // MARK: - 数据与警示
+    // MARK: - 品牌绿与主操作
 
-    /// 只表达正向数据：外部原值 `#1A9E6F`，用于图末点、光晕、图标与大号数字。
-    public static let jade = dynamicColor(light: 0x1A9E6F, dark: 0x1A9E6F)
-
-    /// 正向变化胶囊底与图表底部渐变：亮色 jade @ 0.11，暗色 jade @ 0.16。
-    public static let jadeWash = dynamicColor(light: 0x1A9E6F, lightAlpha: 0.11, dark: 0x1A9E6F, darkAlpha: 0.16)
-
-    /// 小字号正向文字：亮色 `#157A56`（air 上 4.83:1），暗色 `#1A9E6F`。
-    public static let jadeText = dynamicColor(light: 0x157A56, dark: 0x1A9E6F)
-
-    /// 错误、危险与破坏性操作图形：亮色 `#D9480F`，暗色 `#FF6B3D`；不用于装饰。
-    public static let ember = dynamicColor(light: 0xD9480F, dark: 0xFF6B3D)
-
-    /// 小字号错误文案：亮色 `#C2410C`（air 上 4.71:1），暗色 `#FF6B3D`。
-    public static let emberText = dynamicColor(light: 0xC2410C, dark: 0xFF6B3D)
-
-    /// 语义错误色别名，指向可访问的 ember 文本色，供既有组件迁移使用。
-    public static let error = emberText
-
-    /// 语义成功色别名，指向 jade。
-    public static let success = jade
-
-    /// 业务状态最小扩展：警告色仅用于小面积状态文字/图标，不用于控件、图表与背景。
-    public static let warning = Color(uiColor: .systemOrange)
-
-    /// 业务状态最小扩展：信息色仅用于小面积状态文字/图标，不用于控件、图表与背景。
-    public static let info = Color(uiColor: .systemBlue)
-
-    // MARK: - 玻璃与品牌
-
-    /// ink 玻璃主操作的烟墨 tint：亮暗统一 `#111114 @ 0.86`，保留玻璃折射与深色观感。
-    public static let glassInk = dynamicColor(light: 0x111114, lightAlpha: 0.86, dark: 0x111114, darkAlpha: 0.86)
-
-    /// Reduce Transparency 下 ink 主操作的实心回退底色：亮暗统一 `#111114`。
-    public static let glassInkSolid = Color(uiColor: UIColor(red: 0x11 / 255.0, green: 0x11 / 255.0, blue: 0x14 / 255.0, alpha: 1))
-
-    /// ink 玻璃主操作上的固定白色前景（外部规范 ink glass + white label）。
-    public static let onGlassInk = Color.white
-
-    /// ink 填充/选中胶囊上的前景色：亮色白，暗色 `#111114`。
-    public static let onInk = dynamicColor(light: 0xFFFFFF, dark: 0x111114)
-
-    /// 品牌绿：仅用于 BrandMark / AppIcon 等品牌资产引用，不参与控件、链接、选中态与头像。
+    /// 品牌绿：对齐 Web 主色 `#008236`，暗色使用对比度更高的 `#30D158`。
+    /// 用于主按钮、选中态、链接、头像、图标与成功标签。
     public static let brand = dynamicColor(light: 0x008236, dark: 0x30D158)
+
+    /// 品牌绿填充上的前景色：亮色白，暗色黑，保证主按钮对比度。
+    public static let onBrand = dynamicColor(light: 0xFFFFFF, dark: 0x000000)
+
+    /// 品牌绿标签底色（对齐 Web `bg-primary/10`）。
+    public static let brandWash = dynamicColor(light: 0x008236, lightAlpha: 0.10, dark: 0x30D158, darkAlpha: 0.16)
+
+    /// 品牌绿标签描边（对齐 Web `border-primary/35`）。
+    public static let brandBorder = dynamicColor(light: 0x008236, lightAlpha: 0.35, dark: 0x30D158, darkAlpha: 0.35)
+
+    // MARK: - Web 语义色（status-tag-tone）
+
+    /// Web 危险红（`--destructive`）：亮色 `#E7000B`，暗色 `#FF6467`；用于错误文案、危险图标与红标签。
+    public static let destructive = dynamicColor(light: 0xE7000B, dark: 0xFF6467)
+
+    /// 危险标签底色（对齐 Web `bg-destructive/10`）。
+    public static let destructiveWash = dynamicColor(light: 0xE7000B, lightAlpha: 0.10, dark: 0xFF6467, darkAlpha: 0.10)
+
+    /// 危险标签描边（对齐 Web `border-destructive/35`）。
+    public static let destructiveBorder = dynamicColor(light: 0xE7000B, lightAlpha: 0.35, dark: 0xFF6467, darkAlpha: 0.35)
+
+    /// 危险按钮填充：亮色 Web 红 `#E7000B`，暗色对齐 Web `dark:bg-destructive/60`（`#FF6467 @ 0.60`）。
+    public static let destructiveButtonFill = dynamicColor(
+        light: 0xE7000B,
+        dark: 0xFF6467,
+        darkAlpha: 0.60
+    )
+
+    /// 危险按钮上的白色前景。
+    public static let onDestructive = Color.white
+
+    /// Web 琥珀警示文字（amber-700 / dark:amber-300）：亮色 `#B75000`，暗色 `#FFD236`。
+    public static let warning = dynamicColor(light: 0xB75000, dark: 0xFFD236)
+
+    /// Web 琥珀填充（amber-500）：`#F99C00`，用于标签底色/描边与实心环境胶囊。
+    public static let warningFill = dynamicColor(light: 0xF99C00, dark: 0xF99C00)
+
+    /// 警示标签底色（对齐 Web `bg-amber-500/10`）。
+    public static let warningWash = dynamicColor(light: 0xF99C00, lightAlpha: 0.10, dark: 0xF99C00, darkAlpha: 0.10)
+
+    /// 警示标签描边（对齐 Web `border-amber-500/35`）。
+    public static let warningBorder = dynamicColor(light: 0xF99C00, lightAlpha: 0.35, dark: 0xF99C00, darkAlpha: 0.35)
+
+    /// 琥珀实心填充上的深色前景。
+    public static let onWarningFill = fixedColor(0x111114)
+
+    /// Web 天蓝信息文字（sky-700 / dark:sky-300）：亮色 `#0069A4`，暗色 `#77D4FF`。
+    public static let info = dynamicColor(light: 0x0069A4, dark: 0x77D4FF)
+
+    /// Web 天蓝填充（sky-500）：`#00A5EF`，用于标签底色/描边与实心环境胶囊。
+    public static let infoFill = dynamicColor(light: 0x00A5EF, dark: 0x00A5EF)
+
+    /// 信息标签底色（对齐 Web `bg-sky-500/10`）。
+    public static let infoWash = dynamicColor(light: 0x00A5EF, lightAlpha: 0.10, dark: 0x00A5EF, darkAlpha: 0.10)
+
+    /// 信息标签描边（对齐 Web `border-sky-500/35`）。
+    public static let infoBorder = dynamicColor(light: 0x00A5EF, lightAlpha: 0.35, dark: 0x00A5EF, darkAlpha: 0.35)
+
+    /// 天蓝实心填充上的深色前景。
+    public static let onInfoFill = fixedColor(0x111114)
+
+    /// 语义错误色别名，指向 Web 危险红。
+    public static let error = destructive
+
+    /// 语义成功色别名，指向品牌绿。
+    public static let success = brand
 
     /// 生成随系统外观解析的动态颜色。
     private static func dynamicColor(
@@ -114,6 +140,11 @@ public enum AppColor {
             let alpha = traits.userInterfaceStyle == .dark ? darkAlpha : lightAlpha
             return color(hex: hex, alpha: alpha)
         })
+    }
+
+    /// 生成不随外观变化、无透明度的固定颜色。
+    private static func fixedColor(_ hex: UInt32) -> Color {
+        Color(uiColor: color(hex: hex, alpha: 1))
     }
 
     /// 将 0xRRGGBB 十六进制色值转换为 `UIColor`。

@@ -39,13 +39,14 @@ struct DesignSystemTests {
         #expect(AppControlSize.glassOrb == 64)
     }
 
-    /// 校验品牌色仍按原值解析，仅用于品牌资产。
+    /// 校验品牌绿主按钮的前景与背景在亮暗模式下都保持可读。
     @Test
     func brandColorResolvesPerAppearance() throws {
         try assertDynamicColor(AppColor.brand, light: (0x00, 0x82, 0x36), dark: (0x30, 0xD1, 0x58))
+        try assertDynamicColor(AppColor.onBrand, light: (0xFF, 0xFF, 0xFF), dark: (0x00, 0x00, 0x00))
     }
 
-    /// 校验空气底与文字令牌在亮暗模式下解析为规范约定值。
+    /// 校验空气底、文字与表面令牌在亮暗模式下解析为规范约定值。
     @Test
     func airAndInkTokensResolvePerAppearance() throws {
         try assertDynamicColor(AppColor.air, light: (0xF3, 0xF4, 0xF6), dark: (0x0E, 0x0F, 0x12))
@@ -55,46 +56,43 @@ struct DesignSystemTests {
         try assertDynamicColor(AppColor.ink, light: (0x11, 0x11, 0x14), dark: (0xF5, 0xF5, 0xF7))
         try assertDynamicColor(AppColor.titanium, light: (0x63, 0x63, 0x6A), dark: (0xA1, 0xA1, 0xA8))
         try assertDynamicColor(AppColor.titanium2, light: (0x9C, 0x9C, 0xA3), dark: (0x7E, 0x7E, 0x86))
-        try assertDynamicColor(AppColor.titanium2Text, light: (0x6E, 0x6E, 0x75), dark: (0x7E, 0x7E, 0x86))
+        try assertDynamicColor(AppColor.titanium2Text, light: (0x6E, 0x6E, 0x75), dark: (0x8A, 0x8A, 0x92))
         try assertDynamicColor(AppColor.tile, light: (0xF4, 0xF4, 0xF6), dark: (0x2C, 0x2C, 0x2E))
     }
 
-    /// 校验内容卡表面与 rim 轮廓光的透明度符合外部规范。
+    /// 校验内容卡表面与 rim 轮廓光的透明度符合规范。
     @Test
     func surfaceAndRimUseExpectedAlpha() throws {
-        let surfaceLight = UIColor(AppColor.surface)
-            .resolvedColor(with: UITraitCollection(userInterfaceStyle: .light))
-        let surfaceDark = UIColor(AppColor.surface)
-            .resolvedColor(with: UITraitCollection(userInterfaceStyle: .dark))
+        let surfaceLight = resolved(AppColor.surface, style: .light)
+        let surfaceDark = resolved(AppColor.surface, style: .dark)
         try assertColor(surfaceLight, red: 0xFF, green: 0xFF, blue: 0xFF, alpha: 0.90)
         try assertColor(surfaceDark, red: 0x1C, green: 0x1C, blue: 0x1E, alpha: 0.90)
 
-        let rimStartLight = UIColor(AppColor.rimStart)
-            .resolvedColor(with: UITraitCollection(userInterfaceStyle: .light))
-        let rimEndLight = UIColor(AppColor.rimEnd)
-            .resolvedColor(with: UITraitCollection(userInterfaceStyle: .light))
+        let rimStartLight = resolved(AppColor.rimStart, style: .light)
+        let rimEndLight = resolved(AppColor.rimEnd, style: .light)
         try assertColor(rimStartLight, red: 0xFF, green: 0xFF, blue: 0xFF, alpha: 0.90)
         try assertColor(rimEndLight, red: 0xFF, green: 0xFF, blue: 0xFF, alpha: 0.20)
-
-        let glassLight = UIColor(AppColor.glassInk)
-            .resolvedColor(with: UITraitCollection(userInterfaceStyle: .light))
-        let glassDark = UIColor(AppColor.glassInk)
-            .resolvedColor(with: UITraitCollection(userInterfaceStyle: .dark))
-        try assertColor(glassLight, red: 0x11, green: 0x11, blue: 0x14, alpha: 0.86)
-        try assertColor(glassDark, red: 0x11, green: 0x11, blue: 0x14, alpha: 0.86)
     }
 
-    /// 校验 jade、ember 与其小字号可访问文本变体。
+    /// 校验 Web 对齐的红/琥珀/天蓝语义色与危险按钮填充值。
     @Test
-    func dataAndAlertTokensResolvePerAppearance() throws {
-        try assertDynamicColor(AppColor.jade, light: (0x1A, 0x9E, 0x6F), dark: (0x1A, 0x9E, 0x6F))
-        try assertDynamicColor(AppColor.jadeText, light: (0x15, 0x7A, 0x56), dark: (0x1A, 0x9E, 0x6F))
-        try assertDynamicColor(AppColor.ember, light: (0xD9, 0x48, 0x0F), dark: (0xFF, 0x6B, 0x3D))
-        try assertDynamicColor(AppColor.emberText, light: (0xC2, 0x41, 0x0C), dark: (0xFF, 0x6B, 0x3D))
-        try assertDynamicColor(AppColor.onInk, light: (0xFF, 0xFF, 0xFF), dark: (0x11, 0x11, 0x14))
+    func webSemanticTokensResolvePerAppearance() throws {
+        try assertDynamicColor(AppColor.destructive, light: (0xE7, 0x00, 0x0B), dark: (0xFF, 0x64, 0x67))
+        try assertDynamicColor(AppColor.warning, light: (0xB7, 0x50, 0x00), dark: (0xFF, 0xD2, 0x36))
+        try assertDynamicColor(AppColor.warningFill, light: (0xF9, 0x9C, 0x00), dark: (0xF9, 0x9C, 0x00))
+        try assertDynamicColor(AppColor.info, light: (0x00, 0x69, 0xA4), dark: (0x77, 0xD4, 0xFF))
+        try assertDynamicColor(AppColor.infoFill, light: (0x00, 0xA5, 0xEF), dark: (0x00, 0xA5, 0xEF))
+        try assertDynamicColor(AppColor.onDestructive, light: (0xFF, 0xFF, 0xFF), dark: (0xFF, 0xFF, 0xFF))
+        try assertDynamicColor(AppColor.onWarningFill, light: (0x11, 0x11, 0x14), dark: (0x11, 0x11, 0x14))
+        try assertDynamicColor(AppColor.onInfoFill, light: (0x11, 0x11, 0x14), dark: (0x11, 0x11, 0x14))
+
+        let fillLight = resolved(AppColor.destructiveButtonFill, style: .light)
+        let fillDark = resolved(AppColor.destructiveButtonFill, style: .dark)
+        try assertColor(fillLight, red: 0xE7, green: 0x00, blue: 0x0B, alpha: 1)
+        try assertColor(fillDark, red: 0xFF, green: 0x64, blue: 0x67, alpha: 0.60)
     }
 
-    /// 正常字号文字令牌在亮暗空气底上必须满足 4.5:1 对比度。
+    /// 正常字号正文令牌在亮暗空气底上必须满足 4.5:1 对比度。
     @Test
     func textTokensMeetContrastOnAir() throws {
         for style in [UIUserInterfaceStyle.light, .dark] {
@@ -104,8 +102,6 @@ struct DesignSystemTests {
                 ("ink", AppColor.ink),
                 ("titanium", AppColor.titanium),
                 ("titanium2Text", AppColor.titanium2Text),
-                ("jadeText", AppColor.jadeText),
-                ("emberText", AppColor.emberText),
             ]
             for (name, token) in textTokens {
                 let foreground = resolvedRGB(token, traits: traits)
@@ -115,16 +111,61 @@ struct DesignSystemTests {
         }
     }
 
+    /// 品牌绿、Web 红、琥珀与天蓝标签文字在内容卡表面上满足 4.5:1。
+    @Test
+    func semanticToneTextMeetsContrastOnSurface() throws {
+        for style in [UIUserInterfaceStyle.light, .dark] {
+            let traits = UITraitCollection(userInterfaceStyle: style)
+            let air = resolvedTuple(AppColor.air, traits: traits)
+            let surface = resolvedTuple(AppColor.surface, traits: traits)
+            let background = composite(surface, over: air)
+            let tokens: [(String, Color)] = [
+                ("brand", AppColor.brand),
+                ("destructive", AppColor.destructive),
+                ("warning", AppColor.warning),
+                ("info", AppColor.info),
+            ]
+            for (name, token) in tokens {
+                let foreground = resolvedRGB(token, traits: traits)
+                let ratio = contrastRatio(foreground, background)
+                #expect(ratio >= 4.5, "\(name) on surface in \(style == .dark ? "dark" : "light") = \(ratio)")
+            }
+        }
+    }
+
+    /// 主操作与危险按钮的前景/填充组合满足对比度要求。
+    @Test
+    func filledButtonsMeetContrast() throws {
+        for style in [UIUserInterfaceStyle.light, .dark] {
+            let traits = UITraitCollection(userInterfaceStyle: style)
+            let brandBackground = resolvedRGB(AppColor.brand, traits: traits)
+            let brandForeground = resolvedRGB(AppColor.onBrand, traits: traits)
+            #expect(contrastRatio(brandForeground, brandBackground) >= 4.5)
+
+            let air = resolvedTuple(AppColor.air, traits: traits)
+            let surface = composite(resolvedTuple(AppColor.surface, traits: traits), over: air)
+            let destructiveFill = composite(resolvedTuple(AppColor.destructiveButtonFill, traits: traits), over: surface)
+            let destructiveForeground = resolvedRGB(AppColor.onDestructive, traits: traits)
+            #expect(contrastRatio(destructiveForeground, destructiveFill) >= 4.5)
+
+            let warningFill = resolvedRGB(AppColor.warningFill, traits: traits)
+            let warningForeground = resolvedRGB(AppColor.onWarningFill, traits: traits)
+            #expect(contrastRatio(warningForeground, warningFill) >= 4.5)
+
+            let infoFill = resolvedRGB(AppColor.infoFill, traits: traits)
+            let infoForeground = resolvedRGB(AppColor.onInfoFill, traits: traits)
+            #expect(contrastRatio(infoForeground, infoFill) >= 4.5)
+        }
+    }
+
     private func assertDynamicColor(
         _ color: Color,
         light: (UInt8, UInt8, UInt8),
         dark: (UInt8, UInt8, UInt8),
         sourceLocation: SourceLocation = #_sourceLocation
     ) throws {
-        let lightColor = UIColor(color)
-            .resolvedColor(with: UITraitCollection(userInterfaceStyle: .light))
-        let darkColor = UIColor(color)
-            .resolvedColor(with: UITraitCollection(userInterfaceStyle: .dark))
+        let lightColor = resolved(color, style: .light)
+        let darkColor = resolved(color, style: .dark)
         try assertColor(
             lightColor,
             red: light.0, green: light.1, blue: light.2,
@@ -135,6 +176,10 @@ struct DesignSystemTests {
             red: dark.0, green: dark.1, blue: dark.2,
             sourceLocation: sourceLocation
         )
+    }
+
+    private func resolved(_ color: Color, style: UIUserInterfaceStyle) -> UIColor {
+        UIColor(color).resolvedColor(with: UITraitCollection(userInterfaceStyle: style))
     }
 
     private func assertColor(
@@ -157,13 +202,42 @@ struct DesignSystemTests {
     }
 
     private func resolvedRGB(_ color: Color, traits: UITraitCollection) -> (CGFloat, CGFloat, CGFloat) {
+        let tuple = resolvedTuple(color, traits: traits)
+        return (tuple.0, tuple.1, tuple.2)
+    }
+
+    private func resolvedTuple(
+        _ color: Color,
+        traits: UITraitCollection
+    ) -> (CGFloat, CGFloat, CGFloat, CGFloat) {
         let resolved = UIColor(color).resolvedColor(with: traits)
         var red: CGFloat = 0
         var green: CGFloat = 0
         var blue: CGFloat = 0
         var alpha: CGFloat = 0
         #expect(resolved.getRed(&red, green: &green, blue: &blue, alpha: &alpha))
-        return (red, green, blue)
+        return (red, green, blue, alpha)
+    }
+
+    /// 将半透明前景色叠加到不透明背景上，得到实际显示颜色。
+    private func composite(
+        _ foreground: (CGFloat, CGFloat, CGFloat, CGFloat),
+        over background: (CGFloat, CGFloat, CGFloat, CGFloat)
+    ) -> (CGFloat, CGFloat, CGFloat) {
+        composite(foreground, over: (background.0, background.1, background.2))
+    }
+
+    /// 将半透明前景色叠加到已合成的 RGB 背景上。
+    private func composite(
+        _ foreground: (CGFloat, CGFloat, CGFloat, CGFloat),
+        over background: (CGFloat, CGFloat, CGFloat)
+    ) -> (CGFloat, CGFloat, CGFloat) {
+        let alpha = foreground.3
+        return (
+            foreground.0 * alpha + background.0 * (1 - alpha),
+            foreground.1 * alpha + background.1 * (1 - alpha),
+            foreground.2 * alpha + background.2 * (1 - alpha)
+        )
     }
 
     /// 按 WCAG 相对亮度计算对比度。

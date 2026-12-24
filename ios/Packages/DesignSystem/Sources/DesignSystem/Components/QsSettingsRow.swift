@@ -17,7 +17,7 @@ public struct QsSettingsRow: View {
         subtitle: String? = nil,
         value: String? = nil,
         systemImage: String? = nil,
-        iconTint: Color = AppColor.ink,
+        iconTint: Color = AppColor.brand,
         isDisabled: Bool = false,
         action: (() -> Void)? = nil
     ) {

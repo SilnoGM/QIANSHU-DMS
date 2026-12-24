@@ -157,13 +157,10 @@ struct PersonalCenterView: View {
     }
 
     private var permissionBadge: some View {
-        Text(permissionSummary)
-            .font(AppTypography.caption.weight(.medium))
-            .foregroundStyle(permissionTint)
-            .padding(.horizontal, AppSpacing.sm)
-            .padding(.vertical, AppSpacing.xs)
-            .background(AppColor.tile, in: Capsule())
-            .fixedSize()
+        QsStatusTag(
+            permissionSummary,
+            tone: context.permissions.isEmpty ? .neutral : .success
+        )
     }
 
     private var securitySection: some View {
@@ -172,7 +169,7 @@ struct PersonalCenterView: View {
                 "修改密码",
                 subtitle: "更新当前登录密码",
                 systemImage: "lock",
-                iconTint: AppColor.ink,
+                iconTint: AppColor.brand,
                 isDisabled: isBusy
             ) {
                 isShowingChangePassword = true
@@ -185,7 +182,7 @@ struct PersonalCenterView: View {
                 "退出当前登录",
                 subtitle: "仅退出当前设备上的登录",
                 systemImage: "rectangle.portrait.and.arrow.right",
-                iconTint: AppColor.ink,
+                iconTint: AppColor.brand,
                 isDisabled: isBusy
             ) {
                 Task {
@@ -202,7 +199,7 @@ struct PersonalCenterView: View {
                 "版本",
                 value: "v\(configuration.appVersion) (\(configuration.buildNumber))",
                 systemImage: "info.circle",
-                iconTint: AppColor.ink
+                iconTint: AppColor.brand
             )
             .padding(.horizontal, AppSpacing.lg)
         }
@@ -265,10 +262,6 @@ struct PersonalCenterView: View {
 
     private var permissionSummary: String {
         context.permissions.isEmpty ? "暂无可用权限" : "已授权 \(context.permissions.count) 项权限"
-    }
-
-    private var permissionTint: Color {
-        context.permissions.isEmpty ? AppColor.titanium : AppColor.ink
     }
 
     /// 分组卡片：26pt 内容卡、卡内标题与缩进分割线，行内容由调用方提供。
@@ -341,9 +334,9 @@ private struct AccountAvatarView: View {
     var body: some View {
         Text(initial)
             .font(AppTypography.pageTitle)
-            .foregroundStyle(AppColor.ink)
+            .foregroundStyle(AppColor.onBrand)
             .frame(width: avatarSize, height: avatarSize)
-            .background(AppColor.tile, in: Circle())
+            .background(AppColor.brand, in: Circle())
             .overlay {
                 Circle()
                     .strokeBorder(AppColor.hair, lineWidth: 0.5)

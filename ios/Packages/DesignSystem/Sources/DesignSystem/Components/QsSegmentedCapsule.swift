@@ -13,9 +13,9 @@ public struct QsSegmentedOption<Value: Hashable>: Identifiable {
     }
 }
 
-/// 40pt Liquid Glass 分段胶囊：regular glass 轨道 + 实心 ink 选中胶囊。
+/// 40pt Liquid Glass 分段胶囊：regular glass 轨道 + 实心品牌绿选中胶囊。
 ///
-/// 选中项不嵌套第二层玻璃；未选中文字使用 titanium，选中项使用 onInk。
+/// 选中项不嵌套第二层玻璃；未选中文字使用 titanium，选中项使用品牌绿底 + onBrand 文字。
 /// 选项过多时请由调用方评估可读性，避免在 40pt 轨道内塞入过长文本。
 public struct QsSegmentedCapsule<Value: Hashable>: View {
     private let options: [QsSegmentedOption<Value>]
@@ -56,13 +56,13 @@ public struct QsSegmentedCapsule<Value: Hashable>: View {
             selection = option.value
         } label: {
             Text(option.title)
-                .font(AppTypography.secondary.weight(.medium))
-                .foregroundStyle(isSelected ? AppColor.onInk : AppColor.titanium)
+                .font(AppTypography.secondary.weight(.semibold))
+                .foregroundStyle(isSelected ? AppColor.onBrand : AppColor.titanium)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
                 .frame(maxWidth: .infinity, minHeight: AppControlSize.segmentHeight - 8)
                 .background(
-                    isSelected ? AppColor.ink : Color.clear,
+                    isSelected ? AppColor.brand : Color.clear,
                     in: Capsule()
                 )
                 .contentShape(Capsule())

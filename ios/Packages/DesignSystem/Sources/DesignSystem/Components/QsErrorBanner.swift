@@ -2,7 +2,7 @@ import SwiftUI
 
 /// 表单级错误横幅，用于网络失败、限流或服务端整体错误。
 ///
-/// 使用 ember 低透明度 wash 与可访问 emberText；错误信息保持在页面内稳定展示，
+/// 使用 Web 危险红低透明度 wash 与可访问 destructive 文本；错误信息保持在页面内稳定展示，
 /// 可选提供重试与关闭动作，不默认弹出阻塞式弹窗。
 public struct QsErrorBanner: View {
     private let message: String
@@ -26,7 +26,7 @@ public struct QsErrorBanner: View {
         HStack(alignment: .top, spacing: AppSpacing.sm) {
             Image(systemName: "exclamationmark.triangle.fill")
                 .font(AppTypography.caption)
-                .foregroundStyle(AppColor.ember)
+                .foregroundStyle(AppColor.destructive)
                 .padding(.top, 2)
                 .accessibilityHidden(true)
 
@@ -40,7 +40,7 @@ public struct QsErrorBanner: View {
                     Button(action: onRetry) {
                         Text(retryTitle)
                             .font(AppTypography.caption.weight(.semibold))
-                            .foregroundStyle(AppColor.emberText)
+                            .foregroundStyle(AppColor.destructive)
                             .frame(minHeight: AppControlSize.minimumTouchTarget)
                             .contentShape(Rectangle())
                     }
@@ -67,12 +67,12 @@ public struct QsErrorBanner: View {
         }
         .padding(AppSpacing.md)
         .background(
-            AppColor.ember.opacity(0.10),
+            AppColor.destructiveWash,
             in: RoundedRectangle(cornerRadius: AppRadius.innerTileLarge, style: .continuous)
         )
         .overlay {
             RoundedRectangle(cornerRadius: AppRadius.innerTileLarge, style: .continuous)
-                .strokeBorder(AppColor.ember.opacity(0.28), lineWidth: 1)
+                .strokeBorder(AppColor.destructiveBorder, lineWidth: 1)
         }
     }
 }

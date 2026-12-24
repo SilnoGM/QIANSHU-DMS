@@ -139,7 +139,7 @@ public struct QsSecondaryButton: View {
     }
 }
 
-/// ember 语义危险操作胶囊，用于退出全部登录等需要确认的动作。
+/// Web 危险红语义胶囊，用于退出全部登录等需要确认的动作。
 public struct QsDestructiveButton: View {
     private let title: String
     private let systemImage: String?

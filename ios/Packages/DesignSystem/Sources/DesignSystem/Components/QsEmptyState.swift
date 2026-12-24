@@ -30,7 +30,7 @@ public struct QsEmptyState: View {
             QsGlassOrb {
                 Image(systemName: systemImage)
                     .font(.system(size: 24, weight: .medium))
-                    .foregroundStyle(AppColor.ink)
+                    .foregroundStyle(AppColor.brand)
             }
             .accessibilityHidden(true)
 

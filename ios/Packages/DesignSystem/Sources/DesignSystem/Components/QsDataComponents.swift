@@ -101,7 +101,7 @@ public struct QsHeroNumber: View {
     }
 }
 
-/// 极简趋势线：ink 曲线、ink→jade 面积渐变、jade 末点与光晕、3 条水平 hairline。
+/// 极简趋势线：ink 曲线、ink→brand 面积渐变、品牌绿末点与光晕、3 条水平 hairline。
 ///
 /// 仅用于小尺寸数据趋势，不绘制坐标轴与纵向网格；无数据或单点时不绘制曲线。
 public struct QsSparkline: View {
@@ -131,7 +131,7 @@ public struct QsSparkline: View {
                     areaPath(points: points, height: proxy.size.height)
                         .fill(
                             LinearGradient(
-                                colors: [AppColor.ink.opacity(0.08), AppColor.jade.opacity(0)],
+                                colors: [AppColor.ink.opacity(0.08), AppColor.brand.opacity(0)],
                                 startPoint: .top,
                                 endPoint: .bottom
                             )
@@ -149,12 +149,12 @@ public struct QsSparkline: View {
 
                     if let last = points.last {
                         Circle()
-                            .fill(AppColor.jade.opacity(0.18))
+                            .fill(AppColor.brand.opacity(0.18))
                             .frame(width: 14, height: 14)
                             .position(last)
 
                         Circle()
-                            .fill(AppColor.jade)
+                            .fill(AppColor.brand)
                             .frame(width: 6, height: 6)
                             .position(last)
                     }

@@ -117,7 +117,7 @@ struct PasswordChangeView: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text("千树DMS")
                     .font(AppTypography.sectionTitle)
-                    .foregroundStyle(AppColor.ink)
+                    .foregroundStyle(AppColor.brand)
 
                 Text("内部业务管理系统")
                     .font(AppTypography.caption)
@@ -283,7 +283,7 @@ struct PasswordChangeView: View {
             } label: {
                 Text("退出登录")
                     .font(AppTypography.secondary.weight(.medium))
-                    .foregroundStyle(AppColor.ink)
+                    .foregroundStyle(AppColor.brand)
                     .underline()
                     .frame(maxWidth: .infinity, minHeight: AppControlSize.minimumTouchTarget)
                     .contentShape(Rectangle())
@@ -304,7 +304,7 @@ struct PasswordChangeView: View {
                     QsGlassOrb {
                         Image(systemName: "checkmark")
                             .font(.system(size: 24, weight: .semibold))
-                            .foregroundStyle(AppColor.ink)
+                            .foregroundStyle(AppColor.brand)
                     }
                     .accessibilityHidden(true)
 

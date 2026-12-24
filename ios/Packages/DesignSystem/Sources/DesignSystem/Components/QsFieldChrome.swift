@@ -47,8 +47,8 @@ struct QsFieldSurfaceModifier: ViewModifier {
 
     func body(content: Content) -> some View {
         let borderColor: Color = hasError
-            ? AppColor.emberText
-            : (isFocused ? AppColor.ink : AppColor.hair)
+            ? AppColor.destructive
+            : (isFocused ? AppColor.brand : AppColor.hair)
 
         content
             .padding(.horizontal, AppSpacing.md)

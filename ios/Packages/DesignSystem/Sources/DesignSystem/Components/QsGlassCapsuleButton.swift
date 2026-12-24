@@ -1,18 +1,19 @@
 import SwiftUI
 
-/// 玻璃胶囊按钮的视觉语义类型。
+/// 胶囊按钮的视觉语义类型。
 public enum QsGlassCapsuleStyle: Sendable {
-    /// ink 玻璃主操作：深烟墨胶囊 + 白色文字，每屏最多一个。
+    /// 品牌绿主操作：54pt 品牌绿实心胶囊 + onBrand 文字，每屏最多一个。
     case primary
     /// regular glass 次操作：透明玻璃胶囊 + ink 文字。
     case secondary
-    /// 危险操作：regular glass 胶囊 + ember 文字/图标。
+    /// Web 危险红操作：52pt 实心胶囊 + 白色文字，对齐 Web `bg-destructive`。
     case destructive
 }
 
-/// 可复用的 Liquid Glass 胶囊按钮，支持加载态、禁用态与 Reduce Transparency 回退。
+/// 可复用的胶囊按钮，支持加载态、禁用态与 Reduce Transparency 回退。
 ///
-/// 主操作使用外部规范指定的 54pt ink 玻璃胶囊；次操作与危险操作使用 52pt regular glass。
+/// 主操作使用品牌绿实心胶囊（亮色 `#008236` 白字 / 暗色 `#30D158` 黑字），
+/// 次操作使用 regular glass 胶囊，危险操作使用 Web 危险红（暗色对齐 `bg-destructive/60`）。
 /// 加载时同时禁用按钮并阻止重复提交，业务页面应优先使用 `QsPrimaryButton` 等语义封装。
 public struct QsGlassCapsuleButton: View {
     private let title: String
@@ -42,6 +43,31 @@ public struct QsGlassCapsuleButton: View {
     }
 
     public var body: some View {
+        styledButton
+            .disabled(isDisabled || isLoading)
+            .opacity(isDisabled ? 0.55 : 1)
+            .accessibilityLabel(isLoading ? "\(title)，正在处理" : title)
+    }
+
+    /// 主操作与危险操作为实心语义填充，次操作保持 regular glass。
+    @ViewBuilder
+    private var styledButton: some View {
+        if style == .secondary {
+            buttonContent
+                .modifier(QsGlassShapeModifier(
+                    shape: Capsule(),
+                    fallbackFill: AppColor.tile,
+                    tint: nil,
+                    interactive: true
+                ))
+        }
+        else {
+            buttonContent
+                .background(fillColor, in: Capsule())
+        }
+    }
+
+    private var buttonContent: some View {
         Button(action: action) {
             ZStack {
                 HStack(spacing: AppSpacing.sm) {
@@ -79,15 +105,6 @@ public struct QsGlassCapsuleButton: View {
             .contentShape(Capsule())
         }
         .buttonStyle(.plain)
-        .disabled(isDisabled || isLoading)
-        .opacity(isDisabled ? 0.55 : 1)
-        .modifier(QsGlassShapeModifier(
-            shape: Capsule(),
-            fallbackFill: fallbackFill,
-            tint: tint,
-            interactive: true
-        ))
-        .accessibilityLabel(isLoading ? "\(title)，正在处理" : title)
     }
 
     /// 主操作 54pt，其余 52pt。
@@ -100,37 +117,27 @@ public struct QsGlassCapsuleButton: View {
         style == .primary ? AppTypography.button : AppTypography.secondaryButton
     }
 
-    /// 前景色按玻璃语义区分：ink 玻璃固定白字，次操作 ink，危险操作 emberText。
+    /// 前景色按语义区分：品牌绿主操作 onBrand，次操作 ink，危险操作白色。
     private var foregroundColor: Color {
         switch style {
         case .primary:
-            AppColor.onGlassInk
+            AppColor.onBrand
         case .secondary:
             AppColor.ink
         case .destructive:
-            AppColor.emberText
+            AppColor.onDestructive
         }
     }
 
-    /// Reduce Transparency 下的不透明回退填充。
-    private var fallbackFill: Color {
+    /// 实心填充色：主操作品牌绿，危险操作 Web 危险红；次操作不使用。
+    private var fillColor: Color {
         switch style {
         case .primary:
-            AppColor.glassInkSolid
-        case .secondary, .destructive:
-            AppColor.tile
-        }
-    }
-
-    /// 玻璃 tint：主操作烟墨，危险操作带低透明度 ember 提示，次操作保持 clear regular。
-    private var tint: Color? {
-        switch style {
-        case .primary:
-            AppColor.glassInk
+            AppColor.brand
         case .secondary:
-            nil
+            AppColor.tile
         case .destructive:
-            AppColor.ember.opacity(0.14)
+            AppColor.destructiveButtonFill
         }
     }
 }

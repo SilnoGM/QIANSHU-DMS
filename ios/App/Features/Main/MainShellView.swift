@@ -36,6 +36,6 @@ struct MainShellView: View {
                 CommunityTabView()
             }
         }
-        .tint(AppColor.ink)
+        .tint(AppColor.brand)
     }
 }

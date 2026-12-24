@@ -13,7 +13,7 @@ public struct QsLoadingView: View {
             QsGlassOrb {
                 ProgressView()
                     .controlSize(.regular)
-                    .tint(AppColor.ink)
+                    .tint(AppColor.brand)
                     .accessibilityHidden(true)
             }
 

@@ -63,7 +63,7 @@ struct LoginView: View {
             VStack(alignment: .leading, spacing: AppSpacing.xs) {
                 Text("千树DMS")
                     .font(AppTypography.brandTitle)
-                    .foregroundStyle(AppColor.ink)
+                    .foregroundStyle(AppColor.brand)
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
 
@@ -182,7 +182,7 @@ struct LoginView: View {
     private var rememberCheckbox: some View {
         ZStack {
             RoundedRectangle(cornerRadius: 6, style: .continuous)
-                .fill(model.remembersAccount ? AppColor.ink : Color.clear)
+                .fill(model.remembersAccount ? AppColor.brand : Color.clear)
 
             RoundedRectangle(cornerRadius: 6, style: .continuous)
                 .strokeBorder(
@@ -193,7 +193,7 @@ struct LoginView: View {
             if model.remembersAccount {
                 Image(systemName: "checkmark")
                     .font(.system(size: 12, weight: .bold))
-                    .foregroundStyle(AppColor.onInk)
+                    .foregroundStyle(AppColor.onBrand)
             }
         }
         .frame(width: 20, height: 20)
@@ -207,7 +207,7 @@ struct LoginView: View {
         label: {
             Text("联系管理员")
                 .font(AppTypography.secondary.weight(.medium))
-                .foregroundStyle(AppColor.ink)
+                .foregroundStyle(AppColor.brand)
                 .underline()
                 .frame(minHeight: AppControlSize.minimumTouchTarget)
                 .contentShape(Rectangle())

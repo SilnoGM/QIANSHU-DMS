@@ -79,6 +79,14 @@ private struct DesignSystemPreviewContent: View {
                         }
                     }
 
+                    HStack(spacing: AppSpacing.sm) {
+                        QsStatusTag("已完成", tone: .success)
+                        QsStatusTag("待处理", tone: .warning)
+                        QsStatusTag("已作废", tone: .danger)
+                        QsStatusTag("信息", tone: .info)
+                        QsStatusTag("常规", tone: .neutral)
+                    }
+
                     QsErrorBanner(
                         "网络异常，请检查后重试",
                         onRetry: {},
