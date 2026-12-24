@@ -9,6 +9,12 @@ import Testing
 @Suite("Tab 原型数据模型")
 @MainActor
 struct TabPrototypeTests {
+    /// 底部导航固定为首页/业务/社群/我的；通知不再占用 Tab。
+    @Test
+    func tabBarMatchesDecidedStructure() {
+        #expect(PrototypeTab.allCases.map(\.title) == ["首页", "业务", "社群", "我的"])
+    }
+
     /// 通知未读数随已读/未读/全部已读与归档操作正确变化，角标口径排除归档项。
     @Test
     func notificationReadAndArchiveUpdateUnreadCount() {

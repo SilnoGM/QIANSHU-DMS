@@ -5,10 +5,12 @@ import Foundation
 import Observation
 
 /// Tab 原型底部导航项；仅 Debug 原型使用，正式导航结构落地后由业务路由替换。
+///
+/// 2026-12-24 调整：通知改为首页右上角图标入口，底部第三项改为“社群”。
 enum PrototypeTab: String, Hashable, CaseIterable {
     case home
     case business
-    case notifications
+    case community
     case me
 
     /// 底部 Tab 标题。
@@ -18,8 +20,8 @@ enum PrototypeTab: String, Hashable, CaseIterable {
             "首页"
         case .business:
             "业务"
-        case .notifications:
-            "通知"
+        case .community:
+            "社群"
         case .me:
             "我的"
         }
@@ -32,8 +34,8 @@ enum PrototypeTab: String, Hashable, CaseIterable {
             "house"
         case .business:
             "square.grid.2x2"
-        case .notifications:
-            "bell"
+        case .community:
+            "bubble.left.and.bubble.right"
         case .me:
             "person.crop.circle"
         }
@@ -301,8 +303,46 @@ enum PrototypeFixtures {
     )
 
     static let communityPosts: [PrototypeCommunityPost] = [
-        PrototypeCommunityPost(id: "post-1", title: "年会节目征集，欢迎各组报名", meta: "小林 · 2 小时前 · 18 赞"),
-        PrototypeCommunityPost(id: "post-2", title: "本周外贸单证注意事项汇总", meta: "阿珍 · 昨天 · 9 赞"),
+        PrototypeCommunityPost(
+            id: "post-1",
+            title: "年会节目征集，欢迎各组报名",
+            content: "今年年会节目开始征集，形式不限，唱歌、舞蹈、小品都欢迎。请各组在本周五前把节目名字和参与人员发到群里。",
+            authorName: "小林",
+            timeText: "2 小时前",
+            category: .activity,
+            likeCount: 18,
+            commentCount: 6
+        ),
+        PrototypeCommunityPost(
+            id: "post-2",
+            title: "本周外贸单证注意事项汇总",
+            content: "整理了几条本周单证容易出错的地方：装箱单毛重单位统一用 KG、发票金额小数位保留两位、柜号核对以装柜单为准。",
+            authorName: "阿珍",
+            timeText: "昨天",
+            category: .business,
+            likeCount: 9,
+            commentCount: 3
+        ),
+        PrototypeCommunityPost(
+            id: "post-3",
+            title: "台湾维修师傅联系方式已更新",
+            content: "常用维修师傅和堆高机师傅的联系方式已重新核对，主页师傅名录同步更新，有问题可以在帖子下面留言。",
+            authorName: "老周",
+            timeText: "12-22",
+            category: .announcement,
+            likeCount: 12,
+            commentCount: 2
+        ),
+        PrototypeCommunityPost(
+            id: "post-4",
+            title: "楼下新开的咖啡店，中午可以试试",
+            content: "办公室楼下新开了一家咖啡店，午休时间去试了手冲，味道不错，同事说有会员折扣。",
+            authorName: "小美",
+            timeText: "12-21",
+            category: .life,
+            likeCount: 25,
+            commentCount: 8
+        ),
     ]
 
     static let notifications: [PrototypeNotification] = [
@@ -391,11 +431,37 @@ struct PrototypePerformanceSummary: Hashable {
     let remainingText: String
 }
 
-/// 首页社群动态原型数据。
+/// 社群帖子分类；原型用于标签文案与语义色，正式实现以服务端分类为准。
+enum PrototypeCommunityCategory: String, Hashable, CaseIterable {
+    case business
+    case announcement
+    case activity
+    case life
+
+    var title: String {
+        switch self {
+        case .business:
+            "业务交流"
+        case .announcement:
+            "公告"
+        case .activity:
+            "活动"
+        case .life:
+            "生活分享"
+        }
+    }
+}
+
+/// 社群帖子原型数据；用于社群 Tab 列表与帖子占位详情。
 struct PrototypeCommunityPost: Identifiable, Hashable {
     let id: String
     let title: String
-    let meta: String
+    let content: String
+    let authorName: String
+    let timeText: String
+    let category: PrototypeCommunityCategory
+    let likeCount: Int
+    let commentCount: Int
 }
 
 /// Tab 原型共享状态：通知读写状态驱动“通知”Tab 角标与列表筛选。
@@ -408,7 +474,7 @@ final class TabPrototypeModel {
         self.notifications = notifications
     }
 
-    /// 未读且未归档的通知数量；与通知 Tab 角标保持一致。
+    /// 未读且未归档的通知数量；与首页右上角铃铛未读提示保持一致。
     var unreadCount: Int {
         notifications.filter { !$0.isRead && !$0.isArchived }.count
     }

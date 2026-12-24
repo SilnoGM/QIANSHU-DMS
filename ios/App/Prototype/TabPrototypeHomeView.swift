@@ -3,10 +3,25 @@ import Auth
 import DesignSystem
 import SwiftUI
 
-/// 首页 Tab 原型：公告、常用入口、业绩摘要与社群动态，纵向卡片重排桌面驾驶舱。
+/// 首页 Tab 原型：公告、常用入口、业绩摘要；右上角铃铛进入站内通知。
 struct TabPrototypeHomeView: View {
     let context: AuthContext
+    let model: TabPrototypeModel
     let onShowAllModules: () -> Void
+
+    @State private var isShowingNotifications: Bool
+
+    init(
+        context: AuthContext,
+        model: TabPrototypeModel,
+        opensNotificationsInitially: Bool = false,
+        onShowAllModules: @escaping () -> Void
+    ) {
+        self.context = context
+        self.model = model
+        self.onShowAllModules = onShowAllModules
+        _isShowingNotifications = State(initialValue: opensNotificationsInitially)
+    }
 
     private var permissions: Set<String> {
         Set(context.permissions)
@@ -38,7 +53,6 @@ struct TabPrototypeHomeView: View {
                     announcementCard
                     quickActionsSection
                     performanceSection
-                    communitySection
                 }
                 .padding(.horizontal, AppSpacing.pageHorizontal)
                 .padding(.top, AppSpacing.sm)
@@ -49,6 +63,16 @@ struct TabPrototypeHomeView: View {
             }
             .navigationTitle("首页")
             .navigationBarTitleDisplayMode(.large)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    PrototypeNotificationBellButton(unreadCount: model.unreadCount) {
+                        isShowingNotifications = true
+                    }
+                }
+            }
+            .navigationDestination(isPresented: $isShowingNotifications) {
+                PrototypeNotificationsView(model: model)
+            }
         }
     }
 
@@ -284,68 +308,6 @@ struct TabPrototypeHomeView: View {
                 .foregroundStyle(AppColor.textPrimary)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    private var communitySection: some View {
-        VStack(alignment: .leading, spacing: AppSpacing.md) {
-            HStack(alignment: .center) {
-                Text("社群动态")
-                    .font(AppTypography.sectionTitle)
-                    .foregroundStyle(AppColor.textPrimary)
-
-                Spacer()
-
-                NavigationLink {
-                    PrototypeContentPlaceholderView(
-                        title: "社群动态",
-                        systemImage: "bubble.left.and.bubble.right",
-                        message: "社群帖子列表与详情将在后续版本接入。"
-                    )
-                } label: {
-                    Text("查看全部")
-                        .font(AppTypography.caption.weight(.medium))
-                        .foregroundStyle(AppColor.brand)
-                        .frame(minHeight: AppControlSize.minimumTouchTarget, alignment: .trailing)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-            }
-
-            VStack(spacing: 0) {
-                ForEach(Array(PrototypeFixtures.communityPosts.enumerated()), id: \.element.id) { index, post in
-                    if index > 0 {
-                        Divider()
-                            .overlay(AppColor.separator.opacity(0.6))
-                            .padding(.horizontal, AppSpacing.lg)
-                    }
-
-                    NavigationLink {
-                        PrototypeContentPlaceholderView(
-                            title: "社群动态",
-                            systemImage: "bubble.left.and.bubble.right",
-                            message: post.title
-                        )
-                    } label: {
-                        VStack(alignment: .leading, spacing: AppSpacing.xs) {
-                            Text(post.title)
-                                .font(AppTypography.body.weight(.medium))
-                                .foregroundStyle(AppColor.textPrimary)
-                                .multilineTextAlignment(.leading)
-
-                            Text(post.meta)
-                                .font(AppTypography.caption)
-                                .foregroundStyle(AppColor.textSecondary)
-                        }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.horizontal, AppSpacing.lg)
-                        .padding(.vertical, AppSpacing.md)
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                }
-            }
-            .cardSurface()
-        }
     }
 }
 
