@@ -24,6 +24,12 @@ public enum AppColor {
     /// 卡片、输入框等普通表面；避免在内容层叠加多层阴影或玻璃。
     public static let surface = Color(uiColor: .secondarySystemBackground)
 
+    /// 分组页面（`groupedBackground`）上的卡片与输入框表面。
+    ///
+    /// `secondarySystemBackground` 在亮色下与 `systemGroupedBackground` 同色，
+    /// 分组页面必须使用系统分组次级背景，才能保持亮暗外观下卡片与底色可区分。
+    public static let groupedSurface = Color(uiColor: .secondarySystemGroupedBackground)
+
     /// 主文字：标题、正文与关键值。
     public static let textPrimary = Color(uiColor: .label)
 

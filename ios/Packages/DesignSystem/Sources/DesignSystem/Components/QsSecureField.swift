@@ -4,6 +4,7 @@ import UIKit
 /// 密码安全输入字段：隐藏/显示切换、密码自动填充与错误提示。
 ///
 /// 默认隐藏输入；切换按钮保持 44pt 命中区域并为 VoiceOver 提供明确名称。
+/// 传入 `focus` 时由页面统一管理焦点，用于字段串联与报错后聚焦首个错误字段。
 public struct QsSecureField: View {
     private let label: String
     @Binding private var text: String
@@ -13,9 +14,10 @@ public struct QsSecureField: View {
     private let isDisabled: Bool
     private let textContentType: UITextContentType
     private let submitLabel: SubmitLabel
+    private let focus: FocusState<Bool>.Binding?
     private let onSubmit: (() -> Void)?
     @State private var isRevealed = false
-    @FocusState private var isFocused: Bool
+    @FocusState private var internalIsFocused: Bool
 
     public init(
         _ label: String,
@@ -26,6 +28,7 @@ public struct QsSecureField: View {
         isDisabled: Bool = false,
         textContentType: UITextContentType = .password,
         submitLabel: SubmitLabel = .done,
+        focus: FocusState<Bool>.Binding? = nil,
         onSubmit: (() -> Void)? = nil
     ) {
         self.label = label
@@ -36,6 +39,7 @@ public struct QsSecureField: View {
         self.isDisabled = isDisabled
         self.textContentType = textContentType
         self.submitLabel = submitLabel
+        self.focus = focus
         self.onSubmit = onSubmit
     }
 
@@ -56,7 +60,7 @@ public struct QsSecureField: View {
                 .autocorrectionDisabled()
                 .textContentType(textContentType)
                 .submitLabel(submitLabel)
-                .focused($isFocused)
+                .focused(focusBinding)
                 .disabled(isDisabled)
                 .onSubmit {
                     onSubmit?()
@@ -68,7 +72,7 @@ public struct QsSecureField: View {
                 Button {
                     isRevealed.toggle()
                     if !isDisabled {
-                        isFocused = true
+                        focusBinding.wrappedValue = true
                     }
                 }
                 label: {
@@ -96,6 +100,14 @@ public struct QsSecureField: View {
     private var hasError: Bool {
         guard let errorMessage else { return false }
         return !errorMessage.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    private var isFocused: Bool {
+        focus?.wrappedValue ?? internalIsFocused
+    }
+
+    private var focusBinding: FocusState<Bool>.Binding {
+        focus ?? $internalIsFocused
     }
 
     private var accessibilityHint: String {

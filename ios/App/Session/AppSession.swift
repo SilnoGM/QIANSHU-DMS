@@ -20,8 +20,19 @@ final class AppSession {
 
     let configuration: AppConfiguration
     private(set) var state: State
+    private(set) var loginNotice: String?
     private let authService: (any AuthServing)?
     private var hasBootstrapped = false
+
+    /// 当前受限会话对应的用户上下文；仅强制改密与已登录状态有值，供页面展示当前账号。
+    var currentContext: AuthContext? {
+        switch state {
+        case .mustChangePassword(let context), .authenticated(let context):
+            return context
+        case .loading, .unauthenticated, .restoreFailed, .configurationError:
+            return nil
+        }
+    }
 
     init(
         authService: (any AuthServing)?,
@@ -81,7 +92,10 @@ final class AppSession {
         apply(context)
     }
 
-    /// 修改密码；401 时回到未登录状态，其他错误交由调用方展示。
+    /// 修改密码；401/409 时回到未登录状态并留下登录页提示，其他错误交由调用方展示。
+    ///
+    /// 服务端在改密成功时会吊销全部旧会话并签发新 token；401 表示当前受限会话已失效，
+    /// 409 表示账号认证状态已被其他操作改变，两者都不能继续停留在改密页。
     func changePassword(currentPassword: String?, newPassword: String) async throws {
         guard let authService else {
             throw AppSessionError.notConfigured
@@ -94,11 +108,23 @@ final class AppSession {
             apply(context)
         }
         catch let error as AuthError {
-            if error.apiError?.statusCode == 401 {
+            switch error.apiError?.statusCode {
+            case 401?:
                 state = .unauthenticated
+                loginNotice = "登录已失效，请重新登录"
+            case 409?:
+                state = .unauthenticated
+                loginNotice = "登录状态已变化，请重新登录"
+            default:
+                break
             }
             throw error
         }
+    }
+
+    /// 清除一次性登录页提示。
+    func dismissLoginNotice() {
+        loginNotice = nil
     }
 
     /// 退出当前登录；本地 token 已由 AuthService 清理，无论服务端结果如何都回到登录页。
@@ -106,28 +132,39 @@ final class AppSession {
         if let authService {
             try? await authService.logout()
         }
+        loginNotice = nil
         state = .unauthenticated
     }
 
-    /// 退出全部登录；401 视为会话已失效并回到登录页，其他错误保留当前页面展示。
+    /// 退出全部登录；401/409 视为会话已失效或状态变化并回到登录页，其他错误保留当前页面展示。
     func logoutAll() async throws {
         guard let authService else {
             throw AppSessionError.notConfigured
         }
         do {
             try await authService.logoutAll()
+            loginNotice = nil
             state = .unauthenticated
         }
         catch let error as AuthError {
-            if error.apiError?.statusCode == 401 {
+            switch error.apiError?.statusCode {
+            case 401?:
                 state = .unauthenticated
+                loginNotice = "登录已失效，请重新登录"
                 return
+            case 409?:
+                state = .unauthenticated
+                loginNotice = "登录状态已变化，请重新登录"
+                return
+            default:
+                throw error
             }
-            throw error
         }
     }
 
     private func apply(_ context: AuthContext) {
+        // 成功建立新会话后，旧会话失效等一次性提示不再适用。
+        loginNotice = nil
         state = context.user.mustChangePassword
             ? .mustChangePassword(context)
             : .authenticated(context)

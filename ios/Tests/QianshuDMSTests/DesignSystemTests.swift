@@ -48,6 +48,18 @@ struct DesignSystemTests {
         try assertColor(dark, red: 0x00, green: 0x00, blue: 0x00)
     }
 
+    /// 校验分组页面表面色与系统分组次级背景一致：亮色白卡、暗色深灰卡。
+    @Test
+    func groupedSurfaceResolvesPerAppearance() throws {
+        let light = UIColor(AppColor.groupedSurface)
+            .resolvedColor(with: UITraitCollection(userInterfaceStyle: .light))
+        let dark = UIColor(AppColor.groupedSurface)
+            .resolvedColor(with: UITraitCollection(userInterfaceStyle: .dark))
+
+        try assertColor(light, red: 0xFF, green: 0xFF, blue: 0xFF)
+        try assertColor(dark, red: 0x1C, green: 0x1C, blue: 0x1E)
+    }
+
     private func assertColor(
         _ color: UIColor,
         red: UInt8,

@@ -135,6 +135,7 @@ struct AppSessionTests {
 
         #expect(service.logoutCallCount == 1)
         #expect(session.state == .unauthenticated)
+        #expect(session.loginNotice == nil)
     }
 
     @Test
@@ -164,6 +165,94 @@ struct AppSessionTests {
         )))
         try await session.logoutAll()
         #expect(session.state == .unauthenticated)
+        #expect(session.loginNotice == "登录已失效，请重新登录")
+    }
+
+    @Test
+    func logoutAllConflictReturnsToLoginWithNotice() async throws {
+        let service = FakeAuthServing()
+        service.restoreContext = makeContext(mustChangePassword: false)
+        let session = AppSession(authService: service, configuration: makeConfiguration())
+        await session.bootstrap()
+
+        service.logoutAllError = AuthError.network(.api(APIErrorResponse(
+            statusCode: 409,
+            code: "AUTH_STATE_CHANGED",
+            message: "账号状态已变化"
+        )))
+
+        try await session.logoutAll()
+
+        #expect(session.state == .unauthenticated)
+        #expect(session.loginNotice == "登录状态已变化，请重新登录")
+    }
+
+    @Test
+    func sessionSetsLoginNoticeOnUnauthorizedOrConflictingPasswordChange() async throws {
+        let service = FakeAuthServing()
+        service.restoreContext = makeContext(mustChangePassword: false)
+        let session = AppSession(authService: service, configuration: makeConfiguration())
+        await session.bootstrap()
+
+        service.changePasswordError = AuthError.network(.api(APIErrorResponse(
+            statusCode: 401,
+            code: "AUTHENTICATION_REQUIRED",
+            message: "需要登录"
+        )))
+        do {
+            try await session.changePassword(currentPassword: "old", newPassword: "new-password")
+            Issue.record("Expected password change error")
+        }
+        catch let error as AuthError {
+            #expect(error.apiError?.statusCode == 401)
+        }
+        catch {
+            Issue.record("Unexpected error: \(error)")
+        }
+        #expect(session.state == .unauthenticated)
+        #expect(session.loginNotice == "登录已失效，请重新登录")
+
+        session.dismissLoginNotice()
+        #expect(session.loginNotice == nil)
+
+        await session.bootstrap()
+        service.changePasswordError = AuthError.network(.api(APIErrorResponse(
+            statusCode: 409,
+            code: "AUTH_STATE_CHANGED",
+            message: "账号状态已变化"
+        )))
+        do {
+            try await session.changePassword(currentPassword: "old", newPassword: "new-password")
+            Issue.record("Expected password change conflict")
+        }
+        catch let error as AuthError {
+            #expect(error.apiError?.statusCode == 409)
+        }
+        catch {
+            Issue.record("Unexpected error: \(error)")
+        }
+        #expect(session.state == .unauthenticated)
+        #expect(session.loginNotice == "登录状态已变化，请重新登录")
+    }
+
+    @Test
+    func loginSuccessClearsStaleLoginNotice() async throws {
+        let service = FakeAuthServing()
+        service.restoreContext = makeContext(mustChangePassword: false)
+        let session = AppSession(authService: service, configuration: makeConfiguration())
+        await session.bootstrap()
+        service.changePasswordError = AuthError.network(.api(APIErrorResponse(
+            statusCode: 401,
+            code: "AUTHENTICATION_REQUIRED",
+            message: "需要登录"
+        )))
+        _ = try? await session.changePassword(currentPassword: "old", newPassword: "new-password")
+        #expect(session.loginNotice != nil)
+
+        service.loginContext = makeContext(mustChangePassword: false)
+        try await session.login(username: "operator", password: "password")
+
+        #expect(session.loginNotice == nil)
     }
 }
 
@@ -224,6 +313,70 @@ struct AuthFormModelTests {
         service.loginError = AuthError.network(.transport)
         await model.submit(session: session)
         #expect(model.bannerMessage == "网络异常，请检查后重试")
+        #expect(model.bannerRetryable)
+    }
+
+    @Test
+    func loginClearsPasswordAndDoesNotOfferRetryOnInvalidCredentials() async {
+        let service = FakeAuthServing()
+        service.loginError = AuthError.network(.api(APIErrorResponse(
+            statusCode: 401,
+            code: "INVALID_CREDENTIALS",
+            message: "用户名或密码错误"
+        )))
+        let session = AppSession(authService: service, configuration: makeConfiguration())
+        let model = LoginModel()
+        model.username = "operator"
+        model.password = "wrong-password"
+
+        await model.submit(session: session)
+
+        #expect(model.username == "operator")
+        #expect(model.password.isEmpty)
+        #expect(model.bannerMessage == "用户名或密码错误")
+        #expect(model.bannerRetryable == false)
+    }
+
+    @Test
+    func loginRateLimitKeepsInputWithoutRetryAction() async {
+        let service = FakeAuthServing()
+        service.loginError = AuthError.network(.api(APIErrorResponse(
+            statusCode: 429,
+            code: "AUTH_RATE_LIMITED",
+            message: "登录尝试过于频繁，请稍后重试"
+        )))
+        let session = AppSession(authService: service, configuration: makeConfiguration())
+        let model = LoginModel()
+        model.username = "operator"
+        model.password = "secret-pass"
+
+        await model.submit(session: session)
+
+        #expect(model.username == "operator")
+        #expect(model.password == "secret-pass")
+        #expect(model.bannerMessage == "登录尝试过于频繁，请稍后重试")
+        #expect(model.bannerRetryable == false)
+    }
+
+    @Test
+    func loginAggregatesUnmappedFieldErrorsIntoBanner() async {
+        let service = FakeAuthServing()
+        service.loginError = AuthError.network(.api(APIErrorResponse(
+            statusCode: 422,
+            code: "VALIDATION_FAILED",
+            message: "请求参数校验失败",
+            fieldErrors: ["other": ["未知字段错误"]]
+        )))
+        let session = AppSession(authService: service, configuration: makeConfiguration())
+        let model = LoginModel()
+        model.username = "operator"
+        model.password = "secret-pass"
+
+        await model.submit(session: session)
+
+        #expect(model.usernameError == nil)
+        #expect(model.passwordError == nil)
+        #expect(model.bannerMessage == "请求参数校验失败")
     }
 
     @Test
@@ -292,6 +445,55 @@ struct AuthFormModelTests {
 
         #expect(succeeded == false)
         #expect(model.newPasswordError == "密码至少需要 8 位")
+    }
+
+    @Test
+    func passwordChangeInvalidCurrentPasswordClearsFieldAndKeepsNewPassword() async {
+        let service = FakeAuthServing()
+        service.restoreContext = makeContext(mustChangePassword: false)
+        let session = AppSession(authService: service, configuration: makeConfiguration())
+        await session.bootstrap()
+        service.changePasswordError = AuthError.network(.api(APIErrorResponse(
+            statusCode: 422,
+            code: "CURRENT_PASSWORD_INVALID",
+            message: "当前密码不正确"
+        )))
+        let model = PasswordChangeModel(mode: .normal)
+        model.currentPassword = "wrong-password"
+        model.newPassword = "new-password"
+        model.confirmPassword = "new-password"
+
+        let succeeded = await model.submit(session: session)
+
+        #expect(succeeded == false)
+        #expect(model.currentPasswordError == "当前密码不正确")
+        #expect(model.currentPassword.isEmpty)
+        #expect(model.newPassword == "new-password")
+        #expect(model.confirmPassword == "new-password")
+        #expect(model.bannerMessage == nil)
+    }
+
+    @Test
+    func passwordChangeMapsMustDifferCodeToNewPasswordField() async {
+        let service = FakeAuthServing()
+        service.restoreContext = makeContext(mustChangePassword: false)
+        let session = AppSession(authService: service, configuration: makeConfiguration())
+        await session.bootstrap()
+        service.changePasswordError = AuthError.network(.api(APIErrorResponse(
+            statusCode: 422,
+            code: "PASSWORD_MUST_DIFFER",
+            message: "新密码不能与当前密码相同"
+        )))
+        let model = PasswordChangeModel(mode: .normal)
+        model.currentPassword = "same-password"
+        model.newPassword = "same-password"
+        model.confirmPassword = "same-password"
+
+        let succeeded = await model.submit(session: session)
+
+        #expect(succeeded == false)
+        #expect(model.newPasswordError == "新密码不能与当前密码相同")
+        #expect(model.currentPasswordError == nil)
     }
 }
 

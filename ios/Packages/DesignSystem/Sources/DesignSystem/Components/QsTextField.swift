@@ -4,6 +4,7 @@ import UIKit
 /// 标准文本输入字段：标签、输入框、辅助说明与字段级错误。
 ///
 /// 只负责输入外观与基础无障碍；校验规则、错误文案与提交逻辑由调用方注入。
+/// 传入 `focus` 时由页面统一管理焦点，用于「下一步」串联与报错后聚焦首个错误字段。
 public struct QsTextField: View {
     private let label: String
     @Binding private var text: String
@@ -15,8 +16,9 @@ public struct QsTextField: View {
     private let keyboardType: UIKeyboardType
     private let submitLabel: SubmitLabel
     private let textInputAutocapitalization: TextInputAutocapitalization
+    private let focus: FocusState<Bool>.Binding?
     private let onSubmit: (() -> Void)?
-    @FocusState private var isFocused: Bool
+    @FocusState private var internalIsFocused: Bool
 
     public init(
         _ label: String,
@@ -29,6 +31,7 @@ public struct QsTextField: View {
         keyboardType: UIKeyboardType = .default,
         submitLabel: SubmitLabel = .next,
         textInputAutocapitalization: TextInputAutocapitalization = .never,
+        focus: FocusState<Bool>.Binding? = nil,
         onSubmit: (() -> Void)? = nil
     ) {
         self.label = label
@@ -41,6 +44,7 @@ public struct QsTextField: View {
         self.keyboardType = keyboardType
         self.submitLabel = submitLabel
         self.textInputAutocapitalization = textInputAutocapitalization
+        self.focus = focus
         self.onSubmit = onSubmit
     }
 
@@ -54,7 +58,7 @@ public struct QsTextField: View {
                 .keyboardType(keyboardType)
                 .textContentType(textContentType)
                 .submitLabel(submitLabel)
-                .focused($isFocused)
+                .focused(focusBinding)
                 .disabled(isDisabled)
                 .onSubmit {
                     onSubmit?()
@@ -73,6 +77,14 @@ public struct QsTextField: View {
     private var hasError: Bool {
         guard let errorMessage else { return false }
         return !errorMessage.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    private var isFocused: Bool {
+        focus?.wrappedValue ?? internalIsFocused
+    }
+
+    private var focusBinding: FocusState<Bool>.Binding {
+        focus ?? $internalIsFocused
     }
 
     private var accessibilityHint: String {

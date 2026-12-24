@@ -43,7 +43,7 @@ struct QsFieldSurfaceModifier: ViewModifier {
             .padding(.horizontal, AppSpacing.md)
             .frame(maxWidth: .infinity, minHeight: AppControlSize.inputHeight, alignment: .leading)
             .background(
-                AppColor.surface,
+                AppColor.groupedSurface,
                 in: RoundedRectangle(cornerRadius: AppRadius.control, style: .continuous)
             )
             .overlay {

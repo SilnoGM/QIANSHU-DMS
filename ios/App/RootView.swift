@@ -18,7 +18,7 @@ struct RootView: View {
                 PasswordChangeView(mode: .forced, session: session)
 
             case .authenticated(let context):
-                AuthenticatedHomeView(session: session, context: context)
+                PersonalCenterView(session: session, context: context)
 
             case .restoreFailed(let message):
                 RestoreFailedView(message: message) {

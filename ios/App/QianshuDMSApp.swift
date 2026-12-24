@@ -9,6 +9,13 @@ struct QianshuDMSApp: App {
     @State private var session: AppSession
 
     init() {
+#if DEBUG
+        // 原型模式：仅在 Debug 构建显式传入 `-prototype-screen` / `-prototype-auth` 时启用内存 Mock 鉴权。
+        if let prototypeSession = PrototypeAuthSupport.makeSessionIfRequested() {
+            _session = State(initialValue: prototypeSession)
+            return
+        }
+#endif
         let configuration = AppConfiguration()
         let authService: (any AuthServing)?
         if let baseURL = configuration.apiBaseURL {
