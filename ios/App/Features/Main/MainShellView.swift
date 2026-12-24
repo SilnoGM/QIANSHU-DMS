@@ -37,8 +37,12 @@ struct MainShellView: View {
             }
 
             Tab(value: MainTab.community) {
-                CommunityTabView()
-                    .toolbar(.hidden, for: .tabBar)
+                CommunityTabView(
+                    session: session,
+                    context: context,
+                    isBottomBarHidden: $isBottomBarHidden
+                )
+                .toolbar(.hidden, for: .tabBar)
             } label: {
                 tabLabel(for: .community)
             }

@@ -22,7 +22,8 @@ public protocol MobileAuthAPI: Sendable {
 public struct MobileAuthAPIClient: MobileAuthAPI, Sendable {
     let baseURL: URL
     private let transport: any ClientTransport
-    private let metadata: ClientMetadata
+    let metadata: ClientMetadata
+    let uploadSession: URLSession
 
     public init(
         baseURL: URL,
@@ -32,6 +33,7 @@ public struct MobileAuthAPIClient: MobileAuthAPI, Sendable {
         self.baseURL = baseURL
         self.metadata = metadata
         self.transport = URLSessionTransport(configuration: .init(session: session))
+        self.uploadSession = session
     }
 
     public init(
@@ -42,6 +44,7 @@ public struct MobileAuthAPIClient: MobileAuthAPI, Sendable {
         self.baseURL = baseURL
         self.metadata = metadata
         self.transport = transport
+        self.uploadSession = .shared
     }
 
     public func login(username: String, password: String) async throws -> MobileAuthSessionResponse {

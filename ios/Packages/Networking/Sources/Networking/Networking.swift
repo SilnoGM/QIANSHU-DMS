@@ -57,6 +57,7 @@ public enum NetworkError: Error, Sendable, Equatable {
     case transport
     case invalidResponse(statusCode: Int)
     case invalidAvatarURL
+    case invalidCommunityImageID
     case decoding
 
     /// 面向用户的基础错误文案；具体字段错误由界面与调用方继续处理。
@@ -70,6 +71,8 @@ public enum NetworkError: Error, Sendable, Equatable {
             return "服务返回异常，请稍后重试"
         case .invalidAvatarURL:
             return "头像地址无效"
+        case .invalidCommunityImageID:
+            return "图片地址无效"
         case .decoding:
             return "服务返回数据异常，请稍后重试"
         }

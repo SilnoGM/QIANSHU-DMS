@@ -4,10 +4,10 @@
  * Swift OpenAPI Generator 的 SPM 构建插件只接受 target 目录内的 OpenAPI 文件，
  * 且会先解析整份文档；当前完整契约包含少量 OpenAPI 3.1 风格的 `type: null`，
  * 会被 OpenAPIKit 拒绝。这里只派生 iOS 当前需要的域（mobile-auth 鉴权 + profile
- * 个人资料与头像），既保持生成输入始终来自固定快照，也避免一次性生成全部业务接口
- * 造成编译负担。
+ * 个人资料与头像 + community 社群），既保持生成输入始终来自固定快照，也避免一次性
+ * 生成全部业务接口造成编译负担。
  */
-export const NETWORKING_CONTRACT_TAGS = ['mobile-auth', 'profile']
+export const NETWORKING_CONTRACT_TAGS = ['mobile-auth', 'profile', 'community']
 
 function isRecord(value) {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
