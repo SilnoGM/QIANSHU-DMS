@@ -281,7 +281,7 @@ private struct CommunityFeedScreen: View {
             }
             .frame(maxWidth: .infinity)
             .padding(.vertical, AppSpacing.md)
-            .padding(.bottom, AppSpacing.xxl + AppSpacing.sm)
+            .padding(.bottom, AppSpacing.xxl + AppSpacing.xs)
             .accessibilityLabel("正在加载更多帖子")
         }
         else if let loadMoreError = model.loadMoreErrorMessage {
@@ -292,7 +292,7 @@ private struct CommunityFeedScreen: View {
                 }
             })
             .padding(.horizontal, AppSpacing.pageHorizontal)
-            .padding(.bottom, AppSpacing.xxl + AppSpacing.sm)
+            .padding(.bottom, AppSpacing.xxl + AppSpacing.xs)
         }
         else if !model.hasMore {
             Text("已经加载全部帖子～")
@@ -300,7 +300,7 @@ private struct CommunityFeedScreen: View {
                 .foregroundStyle(AppColor.titanium2Text)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, AppSpacing.md)
-                .padding(.bottom, AppSpacing.xxl + AppSpacing.sm)
+                .padding(.bottom, AppSpacing.xxl + AppSpacing.xs)
                 .accessibilityLabel("已经加载全部帖子")
         }
     }
