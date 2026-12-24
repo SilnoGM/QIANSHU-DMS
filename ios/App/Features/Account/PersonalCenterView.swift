@@ -235,7 +235,7 @@ struct PersonalCenterView: View {
             rowDivider
 
             QsSettingsRow(
-                "版本",
+                "APP版本",
                 value: "v\(configuration.appVersion) (\(configuration.buildNumber))",
                 systemImage: "info.circle",
                 iconTint: AppColor.brand
