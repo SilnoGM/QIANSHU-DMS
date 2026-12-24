@@ -21,7 +21,7 @@ struct NotificationsTabView: View {
                 }
                 .scrollEdgeEffectStyle(.soft, for: .top)
                 .safeAreaBar(edge: .top, spacing: 0) {
-                    GlassPageHeader(caption: "站内消息", title: "通知")
+                    GlassPageHeader(title: "通知")
                 }
             }
             .toolbar(.hidden, for: .navigationBar)

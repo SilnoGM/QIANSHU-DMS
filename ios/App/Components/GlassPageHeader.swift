@@ -1,44 +1,32 @@
 import DesignSystem
 import SwiftUI
 
-/// 主页面自定义玻璃顶栏：左侧 caption + 大标题，右侧允许放 44pt 玻璃圆真实入口。
+/// 主页面自定义玻璃顶栏：左侧仅显示大标题，右侧允许放 44pt 玻璃圆真实入口。
 ///
-/// 顶栏不绘制背景与分割线，配合 ScrollView 的 `.scrollEdgeEffectStyle(.soft, for: .top)`
-/// 与 `.safeAreaBar(edge: .top)` 使用，使内容从玻璃层下方滚动穿过。
+/// 不在标题上方显示日期、环境或其他小字；顶栏不绘制背景与分割线，配合 ScrollView 的
+/// `.scrollEdgeEffectStyle(.soft, for: .top)` 与 `.safeAreaBar(edge: .top)` 使用，
+/// 使内容从玻璃层下方滚动穿过。
 struct GlassPageHeader<Trailing: View>: View {
-    private let caption: String?
     private let title: String
     private let trailing: Trailing
 
     init(
-        caption: String? = nil,
         title: String,
         @ViewBuilder trailing: () -> Trailing
     ) {
-        self.caption = caption
         self.title = title
         self.trailing = trailing()
     }
 
     var body: some View {
-        HStack(alignment: .bottom, spacing: AppSpacing.md) {
-            VStack(alignment: .leading, spacing: 2) {
-                if let caption, !caption.isEmpty {
-                    Text(caption)
-                        .font(AppTypography.caption)
-                        .foregroundStyle(AppColor.titanium)
-                        .lineLimit(2)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-
-                Text(title)
-                    .font(AppTypography.largeTitle)
-                    .foregroundStyle(AppColor.ink)
-                    .lineLimit(2)
-                    .minimumScaleFactor(0.7)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            .accessibilityAddTraits(.isHeader)
+        HStack(alignment: .center, spacing: AppSpacing.md) {
+            Text(title)
+                .font(AppTypography.largeTitle)
+                .foregroundStyle(AppColor.ink)
+                .lineLimit(2)
+                .minimumScaleFactor(0.7)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityAddTraits(.isHeader)
 
             Spacer(minLength: AppSpacing.sm)
 
@@ -53,8 +41,8 @@ struct GlassPageHeader<Trailing: View>: View {
 
 extension GlassPageHeader where Trailing == EmptyView {
     /// 无右侧操作的主页面顶栏。
-    init(caption: String? = nil, title: String) {
-        self.init(caption: caption, title: title) {
+    init(title: String) {
+        self.init(title: title) {
             EmptyView()
         }
     }

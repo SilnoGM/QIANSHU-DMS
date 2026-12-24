@@ -78,18 +78,13 @@ struct PersonalCenterView: View {
     }
 
     private var pageHeader: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text("账号与安全")
-                .font(AppTypography.caption)
-                .foregroundStyle(AppColor.titanium)
-
-            Text("个人中心")
-                .font(AppTypography.largeTitle)
-                .foregroundStyle(AppColor.ink)
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
-        }
-        .accessibilityAddTraits(.isHeader)
+        Text("个人中心")
+            .font(AppTypography.largeTitle)
+            .foregroundStyle(AppColor.ink)
+            .lineLimit(2)
+            .minimumScaleFactor(0.7)
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityAddTraits(.isHeader)
     }
 
     private var profileCard: some View {

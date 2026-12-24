@@ -21,7 +21,7 @@ struct CommunityTabView: View {
                 }
                 .scrollEdgeEffectStyle(.soft, for: .top)
                 .safeAreaBar(edge: .top, spacing: 0) {
-                    GlassPageHeader(caption: "团队交流", title: "社群")
+                    GlassPageHeader(title: "社群")
                 }
             }
             .toolbar(.hidden, for: .navigationBar)

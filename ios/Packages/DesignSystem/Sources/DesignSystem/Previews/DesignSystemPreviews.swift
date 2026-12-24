@@ -140,15 +140,9 @@ private struct DesignSystemPreviewContent: View {
 private struct GlassPageHeaderPreview: View {
     var body: some View {
         HStack(alignment: .bottom, spacing: AppSpacing.md) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text("12 月 24 日 星期四")
-                    .font(AppTypography.caption)
-                    .foregroundStyle(AppColor.titanium)
-
-                Text("首页")
-                    .font(AppTypography.largeTitle)
-                    .foregroundStyle(AppColor.ink)
-            }
+            Text("首页")
+                .font(AppTypography.largeTitle)
+                .foregroundStyle(AppColor.ink)
 
             Spacer()
 

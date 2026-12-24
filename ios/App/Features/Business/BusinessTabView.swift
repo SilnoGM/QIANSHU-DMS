@@ -29,7 +29,7 @@ struct BusinessTabView: View {
                 }
                 .scrollEdgeEffectStyle(.soft, for: .top)
                 .safeAreaBar(edge: .top, spacing: 0) {
-                    GlassPageHeader(caption: "业务中心", title: "业务")
+                    GlassPageHeader(title: "业务")
                 }
             }
             .toolbar(.hidden, for: .navigationBar)

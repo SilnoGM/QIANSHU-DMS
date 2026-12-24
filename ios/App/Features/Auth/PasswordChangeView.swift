@@ -131,16 +131,10 @@ struct PasswordChangeView: View {
     }
 
     private var sheetHeading: some View {
-        VStack(alignment: .leading, spacing: AppSpacing.xs) {
-            Text("修改密码")
-                .font(AppTypography.largeTitle)
-                .foregroundStyle(AppColor.ink)
-
-            Text("账号与安全")
-                .font(AppTypography.caption)
-                .foregroundStyle(AppColor.titanium)
-        }
-        .accessibilityAddTraits(.isHeader)
+        Text("修改密码")
+            .font(AppTypography.largeTitle)
+            .foregroundStyle(AppColor.ink)
+            .accessibilityAddTraits(.isHeader)
     }
 
     private var formCard: some View {

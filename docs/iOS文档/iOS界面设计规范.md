@@ -53,7 +53,7 @@
 - 玻璃只用于控制层，且每屏覆盖率 **≤ 15%**，始终位于边缘（顶部、底部、角落或短暂浮层）。
 - 相邻玻璃控件放入同一个 `GlassEffectContainer(spacing: 8–12)`，共享光照与形变；所有可点击玻璃加 `.interactive()`。
 - 分段胶囊的选中项使用实心品牌绿胶囊，不嵌套第二层玻璃；内容卡片、列表行、表单主体使用不透明表面。
-- 主要页面采用外部规范的自定义玻璃顶栏：左侧 caption + 大标题，右侧 44pt 玻璃圆按钮；压栈页左侧玻璃返回圆；无顶栏背景与硬分割线，滚动边缘使用 `.scrollEdgeEffectStyle(.soft, for: .top)`。
+- 主要页面采用自定义玻璃顶栏：左侧仅显示大标题，**不显示标题上方的小字**（日期、环境等 caption 一律移除），右侧 44pt 玻璃圆按钮；压栈页左侧玻璃返回圆；无顶栏背景与硬分割线，滚动边缘使用 `.scrollEdgeEffectStyle(.soft, for: .top)`。
 - 原生 `TabView`、Sheet、Alert、confirmationDialog、键盘与安全区域行为保持系统实现，不手写假系统弹窗。
 - 尊重 Reduce Transparency、Reduce Motion、Increase Contrast：关闭透明时玻璃退回不透明表面（`tile` 或 `brand`），关闭动态效果时移除自定义动画。
 
@@ -161,7 +161,7 @@
 | 角色 | 外部规格 | SwiftUI 映射 | 用途 |
 | --- | --- | --- | --- |
 | Hero 数字 | 56–64 semibold、tracking −1.5、等宽 | `QsHeroNumber`：相对 `largeTitle` 缩放 60pt，上限 72pt，`.monospacedDigit()` | 看板/详情核心数字 |
-| 页面大标题 | 32–34 bold、拉丁 −0.6、中文 0 | `.largeTitle.weight(.bold)` | 页面标题；上方可配 13pt caption |
+| 页面大标题 | 32–34 bold、拉丁 −0.6、中文 0 | `.largeTitle.weight(.bold)` | 页面标题；标题上方不放置任何小字/caption |
 | 空态/Ask 标题 | 34 bold、line spacing 4、左对齐 | `.largeTitle.weight(.bold)` 或 `.title2.weight(.semibold)`（空态卡内） | 空态/引导 |
 | 分区标题 | 20–22 semibold | `.title3.weight(.semibold)` | 看板分区、列表组标题 |
 | Feed 数字 | 26–28 semibold、−0.5 | `.title2.weight(.semibold).monospacedDigit()` | 卡片关键数值 |
@@ -177,6 +177,7 @@
 - 所有文字使用语义文本样式；除 `QsHeroNumber` 等受控展示角色外禁止写死 `.system(size:)`；布局放大使用 `@ScaledMetric`。
 - 支持 Dynamic Type 从默认到辅助功能最大字号；大字号下页面可滚动，字段标签、按钮文字、Hero 数字不截断或重叠。
 - 中文正文正常使用系统字体；仅单号、金额、日期等数据使用等宽数字/等宽字体。
+- 页面与压栈页标题上方一律不放置日期、环境或说明性小字；环境信息使用 `EnvironmentBadge`，日期/数据放在内容区或标签中。
 - CJK 规则：中文不设字距、不斜体；汉字与拉丁/数字之间保留半角空格（`11 月 25 日`、`修图 App`）；中文使用全角标点；正文行宽约 22 个汉字，说明文字可限 2 行。
 - 密码、用户名输入保持系统默认大小写与自动纠错关闭；密码字段使用安全输入。
 - 文字颜色使用 ink / titanium / titanium2Text，以及品牌绿/危险红/琥珀/天蓝标签文字；非关键弱信息才允许 titanium2。
@@ -359,7 +360,7 @@ air mesh 全屏
 - 原生 `TabView` 保留系统 Liquid Glass 浮空胶囊、选中透镜与最小化行为；`.tint(brand)`，选中态为品牌绿而非蓝色。
 - 每个 Tab 持有独立 `NavigationStack`；首页是默认落点，个人中心由首页右上角 44pt 玻璃圆压栈进入。
 - 通知 Tab 的未读角标由共享 `NotificationBadgeStore` 提供，接口接入前未读数为 0 时不显示角标；退出登录需重置。
-- 页面采用自定义玻璃顶栏：caption（日期/环境）+ 大标题、右上 44pt 玻璃圆真实入口；内容滚入 Tab Bar 下方；不为了对齐参考图添加无功能的搜索/铃铛等假按钮。
+- 页面采用自定义玻璃顶栏：仅大标题 + 右上 44pt 玻璃圆真实入口，不显示标题上方小字；内容滚入 Tab Bar 下方；不为了对齐参考图添加无功能的搜索/铃铛等假按钮。
 - 当前正式壳版本的四个 Tab 内容使用 air mesh + 玻璃圆空态（标题 + 说明），真实账号数据可用数据 Hero 卡展示；不放置模拟数据或不可点击的假入口；公告、业绩、通知、业务目录与社群帖子按数据接口分批接入。
 
 ## 8. 状态、错误与反馈

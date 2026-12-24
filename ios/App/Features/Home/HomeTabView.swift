@@ -19,14 +19,6 @@ struct HomeTabView: View {
         return trimmed.isEmpty ? context.user.username : trimmed
     }
 
-    private var dateCaption: String {
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "zh_CN")
-        formatter.dateFormat = "M 月 d 日 EEEE"
-        let date = formatter.string(from: Date())
-        return "\(date) · \(session.configuration.environment.displayName)环境"
-    }
-
     var body: some View {
         NavigationStack {
             ZStack {
@@ -43,7 +35,7 @@ struct HomeTabView: View {
                 }
                 .scrollEdgeEffectStyle(.soft, for: .top)
                 .safeAreaBar(edge: .top, spacing: 0) {
-                    GlassPageHeader(caption: dateCaption, title: "首页") {
+                    GlassPageHeader(title: "首页") {
                         QsGlassIconButton(
                             systemImage: "person.crop.circle",
                             accessibilityLabel: "个人中心"
