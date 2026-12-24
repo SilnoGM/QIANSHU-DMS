@@ -181,17 +181,12 @@ private struct CommunityFeedScreen: View {
 
     private var publishButton: some View {
         Button(action: onCreate) {
-            HStack(spacing: AppSpacing.xs) {
-                Image(systemName: "plus")
-                    .font(.system(size: 14, weight: .semibold))
-                    .accessibilityHidden(true)
-                Text("发帖")
-                    .font(AppTypography.secondary.weight(.semibold))
-            }
-            .foregroundStyle(AppColor.brand)
-            .padding(.horizontal, AppSpacing.md)
-            .frame(minHeight: AppControlSize.glassCircle)
-            .contentShape(Capsule())
+            Text("发帖")
+                .font(AppTypography.secondary.weight(.semibold))
+                .foregroundStyle(AppColor.brand)
+                .padding(.horizontal, AppSpacing.md)
+                .frame(minHeight: AppControlSize.glassCircle)
+                .contentShape(Capsule())
         }
         .buttonStyle(.plain)
         .qsGlassCapsule(interactive: true)
