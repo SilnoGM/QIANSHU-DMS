@@ -11,15 +11,15 @@ import SwiftUI
 struct TabPrototypeEntryView: View {
     @State private var session: AppSession
     private let initialTab: PrototypeTab
-    private let opensNotificationsInitially: Bool
+    private let opensProfileInitially: Bool
 
     init(
         initialTab: PrototypeTab = .home,
-        opensNotificationsInitially: Bool = false
+        opensProfileInitially: Bool = false
     ) {
         let context = PrototypeFixtures.context
         self.initialTab = initialTab
-        self.opensNotificationsInitially = opensNotificationsInitially
+        self.opensProfileInitially = opensProfileInitially
         _session = State(initialValue: AppSession(
             authService: PrototypeAuthService(context: context),
             configuration: AppConfiguration()
@@ -33,7 +33,7 @@ struct TabPrototypeEntryView: View {
                     session: session,
                     context: context,
                     initialTab: initialTab,
-                    opensNotificationsInitially: opensNotificationsInitially
+                    opensProfileInitially: opensProfileInitially
                 )
             }
             else {
@@ -46,28 +46,28 @@ struct TabPrototypeEntryView: View {
     }
 }
 
-/// 四 Tab 主壳原型：首页 / 业务 / 社群 / 我的。
+/// 四 Tab 主壳原型：首页 / 通知 / 业务 / 社群。
 ///
 /// 使用系统 `TabView` 保留 iOS 26 Liquid Glass 外观与系统手势；
-/// 各 Tab 内部各自持有 `NavigationStack`；通知改为首页右上角铃铛入口，
-/// 未读状态由共享模型驱动，通知页在首页导航栈内压栈展示。
+/// 各 Tab 内部各自持有 `NavigationStack`；通知恢复为独立 Tab 并由共享模型驱动未读角标，
+/// 个人中心改为首页右上角图标入口，在首页导航栈内压栈展示。
 struct MainTabPrototypeView: View {
     let session: AppSession
     let context: AuthContext
 
     @State private var selection: PrototypeTab
     @State private var model = TabPrototypeModel()
-    private let opensNotificationsInitially: Bool
+    private let opensProfileInitially: Bool
 
     init(
         session: AppSession,
         context: AuthContext,
         initialTab: PrototypeTab = .home,
-        opensNotificationsInitially: Bool = false
+        opensProfileInitially: Bool = false
     ) {
         self.session = session
         self.context = context
-        self.opensNotificationsInitially = opensNotificationsInitially
+        self.opensProfileInitially = opensProfileInitially
         _selection = State(initialValue: initialTab)
     }
 
@@ -75,13 +75,22 @@ struct MainTabPrototypeView: View {
         TabView(selection: $selection) {
             Tab(PrototypeTab.home.title, systemImage: PrototypeTab.home.systemImage, value: PrototypeTab.home) {
                 TabPrototypeHomeView(
+                    session: session,
                     context: context,
-                    model: model,
-                    opensNotificationsInitially: opensNotificationsInitially
+                    opensProfileInitially: opensProfileInitially
                 ) {
                     selection = .business
                 }
             }
+
+            Tab(
+                PrototypeTab.notifications.title,
+                systemImage: PrototypeTab.notifications.systemImage,
+                value: PrototypeTab.notifications
+            ) {
+                PrototypeNotificationsView(model: model)
+            }
+            .badge(model.unreadCount)
 
             Tab(PrototypeTab.business.title, systemImage: PrototypeTab.business.systemImage, value: PrototypeTab.business) {
                 TabPrototypeBusinessView(context: context)
@@ -89,10 +98,6 @@ struct MainTabPrototypeView: View {
 
             Tab(PrototypeTab.community.title, systemImage: PrototypeTab.community.systemImage, value: PrototypeTab.community) {
                 TabPrototypeCommunityView()
-            }
-
-            Tab(PrototypeTab.me.title, systemImage: PrototypeTab.me.systemImage, value: PrototypeTab.me) {
-                PersonalCenterView(session: session, context: context)
             }
         }
         .tint(AppColor.brand)
@@ -183,6 +188,10 @@ struct PrototypeContentPlaceholderView: View {
     TabPrototypeEntryView(initialTab: .home)
 }
 
+#Preview("Tab 原型 · 通知") {
+    TabPrototypeEntryView(initialTab: .notifications)
+}
+
 #Preview("Tab 原型 · 业务") {
     TabPrototypeEntryView(initialTab: .business)
 }
@@ -191,11 +200,7 @@ struct PrototypeContentPlaceholderView: View {
     TabPrototypeEntryView(initialTab: .community)
 }
 
-#Preview("Tab 原型 · 通知页") {
-    TabPrototypeEntryView(initialTab: .home, opensNotificationsInitially: true)
-}
-
-#Preview("Tab 原型 · 我的") {
-    TabPrototypeEntryView(initialTab: .me)
+#Preview("Tab 原型 · 个人中心") {
+    TabPrototypeEntryView(initialTab: .home, opensProfileInitially: true)
 }
 #endif

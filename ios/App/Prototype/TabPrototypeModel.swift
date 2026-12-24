@@ -6,24 +6,24 @@ import Observation
 
 /// Tab 原型底部导航项；仅 Debug 原型使用，正式导航结构落地后由业务路由替换。
 ///
-/// 2026-12-24 调整：通知改为首页右上角图标入口，底部第三项改为“社群”。
+/// 2026-12-24 最终调整：首页 / 通知 / 业务 / 社群；个人中心改为首页右上角图标入口。
 enum PrototypeTab: String, Hashable, CaseIterable {
     case home
+    case notifications
     case business
     case community
-    case me
 
     /// 底部 Tab 标题。
     var title: String {
         switch self {
         case .home:
             "首页"
+        case .notifications:
+            "通知"
         case .business:
             "业务"
         case .community:
             "社群"
-        case .me:
-            "我的"
         }
     }
 
@@ -32,12 +32,12 @@ enum PrototypeTab: String, Hashable, CaseIterable {
         switch self {
         case .home:
             "house"
+        case .notifications:
+            "bell"
         case .business:
             "square.grid.2x2"
         case .community:
             "bubble.left.and.bubble.right"
-        case .me:
-            "person.crop.circle"
         }
     }
 }
@@ -474,7 +474,7 @@ final class TabPrototypeModel {
         self.notifications = notifications
     }
 
-    /// 未读且未归档的通知数量；与首页右上角铃铛未读提示保持一致。
+    /// 未读且未归档的通知数量；与“通知”Tab 角标保持一致。
     var unreadCount: Int {
         notifications.filter { !$0.isRead && !$0.isArchived }.count
     }

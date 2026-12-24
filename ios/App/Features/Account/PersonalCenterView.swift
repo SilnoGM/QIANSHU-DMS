@@ -7,15 +7,28 @@ import SwiftUI
 ///
 /// 页面不发起业务请求，直接使用登录/恢复会话时拿到的 `AuthContext`；
 /// 修改密码以 Sheet 呈现，退出全部登录需要二次确认并保留错误重试入口。
+/// 默认自带 `NavigationStack` 供独立展示；作为页面被 Tab 壳压栈打开时传 `false`，复用外层导航栈。
 struct PersonalCenterView: View {
     let session: AppSession
     let context: AuthContext
+
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var isShowingChangePassword = false
     @State private var isShowingLogoutAll = false
     @State private var isLoggingOut = false
     @State private var isLoggingOutAll = false
     @State private var actionError: String?
+    private let embedsNavigationStack: Bool
+
+    init(
+        session: AppSession,
+        context: AuthContext,
+        embedsNavigationStack: Bool = true
+    ) {
+        self.session = session
+        self.context = context
+        self.embedsNavigationStack = embedsNavigationStack
+    }
 
     private var configuration: AppConfiguration {
         session.configuration
@@ -26,23 +39,15 @@ struct PersonalCenterView: View {
     }
 
     var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: AppSpacing.xl) {
-                    profileCard
-                    securitySection
-                    aboutSection
-                    logoutAllSection
-                    footer
+        Group {
+            if embedsNavigationStack {
+                NavigationStack {
+                    content
                 }
-                .padding(.horizontal, AppSpacing.pageHorizontal)
-                .padding(.vertical, AppSpacing.lg)
             }
-            .background {
-                BrandBackgroundView(intensity: 0.35)
+            else {
+                content
             }
-            .navigationTitle("个人中心")
-            .navigationBarTitleDisplayMode(.large)
         }
         .sheet(isPresented: $isShowingChangePassword) {
             PasswordChangeView(mode: .normal, session: session) {
@@ -60,6 +65,25 @@ struct PersonalCenterView: View {
                 await performLogoutAll()
             }
         }
+    }
+
+    private var content: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: AppSpacing.xl) {
+                profileCard
+                securitySection
+                aboutSection
+                logoutAllSection
+                footer
+            }
+            .padding(.horizontal, AppSpacing.pageHorizontal)
+            .padding(.vertical, AppSpacing.lg)
+        }
+        .background {
+            BrandBackgroundView(intensity: 0.35)
+        }
+        .navigationTitle("个人中心")
+        .navigationBarTitleDisplayMode(.large)
     }
 
     private var profileCard: some View {

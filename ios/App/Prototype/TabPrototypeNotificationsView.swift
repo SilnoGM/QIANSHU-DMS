@@ -2,7 +2,7 @@
 import DesignSystem
 import SwiftUI
 
-/// 通知页原型：从首页右上角铃铛进入，站内收件箱支持状态筛选、全部已读与详情操作。
+/// 通知 Tab 原型：站内收件箱列表，支持状态筛选、未读角标、全部已读与详情操作。
 struct PrototypeNotificationsView: View {
     let model: TabPrototypeModel
 
@@ -13,44 +13,46 @@ struct PrototypeNotificationsView: View {
     }
 
     var body: some View {
-        ScrollView {
-            LazyVStack(spacing: AppSpacing.md) {
-                Picker("通知状态", selection: $filter) {
-                    ForEach(PrototypeNotificationFilter.allCases, id: \.self) { item in
-                        Text(item.title).tag(item)
-                    }
-                }
-                .pickerStyle(.segmented)
-                .padding(.bottom, AppSpacing.xs)
-
-                if visibleNotifications.isEmpty {
-                    emptyState
-                }
-                else {
-                    ForEach(visibleNotifications) { item in
-                        NavigationLink {
-                            PrototypeNotificationDetailView(model: model, notificationID: item.id)
-                        } label: {
-                            PrototypeNotificationRow(item: item)
+        NavigationStack {
+            ScrollView {
+                LazyVStack(spacing: AppSpacing.md) {
+                    Picker("通知状态", selection: $filter) {
+                        ForEach(PrototypeNotificationFilter.allCases, id: \.self) { item in
+                            Text(item.title).tag(item)
                         }
-                        .buttonStyle(.plain)
+                    }
+                    .pickerStyle(.segmented)
+                    .padding(.bottom, AppSpacing.xs)
+
+                    if visibleNotifications.isEmpty {
+                        emptyState
+                    }
+                    else {
+                        ForEach(visibleNotifications) { item in
+                            NavigationLink {
+                                PrototypeNotificationDetailView(model: model, notificationID: item.id)
+                            } label: {
+                                PrototypeNotificationRow(item: item)
+                            }
+                            .buttonStyle(.plain)
+                        }
                     }
                 }
+                .padding(.horizontal, AppSpacing.pageHorizontal)
+                .padding(.top, AppSpacing.sm)
+                .padding(.bottom, AppSpacing.xxl)
             }
-            .padding(.horizontal, AppSpacing.pageHorizontal)
-            .padding(.top, AppSpacing.sm)
-            .padding(.bottom, AppSpacing.xxl)
-        }
-        .background(AppColor.groupedBackground)
-        .navigationTitle("通知")
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                Button("全部已读") {
-                    model.markAllRead()
+            .background(AppColor.groupedBackground)
+            .navigationTitle("通知")
+            .navigationBarTitleDisplayMode(.large)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("全部已读") {
+                        model.markAllRead()
+                    }
+                    .font(AppTypography.secondaryButton)
+                    .disabled(model.unreadCount == 0)
                 }
-                .font(AppTypography.secondaryButton)
-                .disabled(model.unreadCount == 0)
             }
         }
     }
@@ -84,34 +86,6 @@ struct PrototypeNotificationsView: View {
         case .archived:
             "归档后的通知会收纳在这里。"
         }
-    }
-}
-
-/// 首页右上角通知铃铛：未读时显示红点并更新无障碍文案，不依赖颜色单独表达状态。
-struct PrototypeNotificationBellButton: View {
-    let unreadCount: Int
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            Image(systemName: unreadCount > 0 ? "bell.fill" : "bell")
-                .font(.body.weight(.medium))
-                .frame(width: AppControlSize.minimumTouchTarget, height: AppControlSize.minimumTouchTarget)
-                .overlay(alignment: .topTrailing) {
-                    if unreadCount > 0 {
-                        Circle()
-                            .fill(AppColor.error)
-                            .frame(width: 9, height: 9)
-                            .overlay {
-                                Circle()
-                                    .strokeBorder(AppColor.groupedBackground, lineWidth: 1.5)
-                            }
-                            .offset(x: -8, y: 8)
-                    }
-                }
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(unreadCount > 0 ? "通知，\(unreadCount) 条未读" : "通知")
     }
 }
 
@@ -275,9 +249,7 @@ extension PrototypeNotificationDomain {
     }
 }
 
-#Preview("通知页") {
-    NavigationStack {
-        PrototypeNotificationsView(model: TabPrototypeModel())
-    }
+#Preview("通知") {
+    PrototypeNotificationsView(model: TabPrototypeModel())
 }
 #endif

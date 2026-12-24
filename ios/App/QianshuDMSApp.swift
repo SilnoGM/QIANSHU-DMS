@@ -35,7 +35,7 @@ struct QianshuDMSApp: App {
             if TabPrototypeLaunchOptions.isEnabled {
                 TabPrototypeEntryView(
                     initialTab: TabPrototypeLaunchOptions.initialTab,
-                    opensNotificationsInitially: TabPrototypeLaunchOptions.opensNotificationsInitially
+                    opensProfileInitially: TabPrototypeLaunchOptions.opensProfileInitially
                 )
             }
             else {

@@ -7,8 +7,8 @@ import Foundation
 ///
 /// 用法示例：
 /// `-prototype-tabs` 进入首页；
-/// `-prototype-tabs -prototype-tab community|business|me` 直接进入指定 Tab；
-/// `-prototype-tabs -prototype-notifications` 直接打开首页右上角的通知页（兼容旧参数 `-prototype-tab notifications`）；
+/// `-prototype-tabs -prototype-tab home|notifications|business|community` 直接进入指定 Tab；
+/// `-prototype-tabs -prototype-profile` 直接打开首页右上角的个人中心；
 /// 也兼容旧入口 `-prototype-screen tabs`。
 enum TabPrototypeLaunchOptions {
     static let isEnabled: Bool = {
@@ -20,23 +20,19 @@ enum TabPrototypeLaunchOptions {
     }()
 
     static var initialTab: PrototypeTab {
-        guard let raw = value(after: "-prototype-tab", in: ProcessInfo.processInfo.arguments) else {
-            return .home
+        let arguments = ProcessInfo.processInfo.arguments
+        if arguments.contains("-prototype-notifications") {
+            return .notifications
         }
-        // 通知不再占用 Tab；旧参数指向通知时仍落在首页，并由下面的开关自动打开通知页。
-        if raw == "notifications" {
+        guard let raw = value(after: "-prototype-tab", in: arguments) else {
             return .home
         }
         return PrototypeTab(rawValue: raw) ?? .home
     }
 
-    /// 是否在启动后自动打开首页右上角的通知页，方便直接查看原型。
-    static var opensNotificationsInitially: Bool {
-        let arguments = ProcessInfo.processInfo.arguments
-        if arguments.contains("-prototype-notifications") {
-            return true
-        }
-        return value(after: "-prototype-tab", in: arguments) == "notifications"
+    /// 是否在启动后自动打开首页右上角的个人中心，方便直接查看原型。
+    static var opensProfileInitially: Bool {
+        ProcessInfo.processInfo.arguments.contains("-prototype-profile")
     }
 
     private static func value(after flag: String, in arguments: [String]) -> String? {

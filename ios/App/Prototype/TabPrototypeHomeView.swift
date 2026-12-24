@@ -3,24 +3,24 @@ import Auth
 import DesignSystem
 import SwiftUI
 
-/// 首页 Tab 原型：公告、常用入口、业绩摘要；右上角铃铛进入站内通知。
+/// 首页 Tab 原型：公告、常用入口、业绩摘要；右上角图标进入个人中心。
 struct TabPrototypeHomeView: View {
+    let session: AppSession
     let context: AuthContext
-    let model: TabPrototypeModel
     let onShowAllModules: () -> Void
 
-    @State private var isShowingNotifications: Bool
+    @State private var isShowingProfile: Bool
 
     init(
+        session: AppSession,
         context: AuthContext,
-        model: TabPrototypeModel,
-        opensNotificationsInitially: Bool = false,
+        opensProfileInitially: Bool = false,
         onShowAllModules: @escaping () -> Void
     ) {
+        self.session = session
         self.context = context
-        self.model = model
         self.onShowAllModules = onShowAllModules
-        _isShowingNotifications = State(initialValue: opensNotificationsInitially)
+        _isShowingProfile = State(initialValue: opensProfileInitially)
     }
 
     private var permissions: Set<String> {
@@ -65,13 +65,23 @@ struct TabPrototypeHomeView: View {
             .navigationBarTitleDisplayMode(.large)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
-                    PrototypeNotificationBellButton(unreadCount: model.unreadCount) {
-                        isShowingNotifications = true
+                    Button {
+                        isShowingProfile = true
+                    } label: {
+                        Image(systemName: "person.crop.circle")
+                            .font(.title3.weight(.medium))
+                            .frame(width: AppControlSize.minimumTouchTarget, height: AppControlSize.minimumTouchTarget)
                     }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("个人中心")
                 }
             }
-            .navigationDestination(isPresented: $isShowingNotifications) {
-                PrototypeNotificationsView(model: model)
+            .navigationDestination(isPresented: $isShowingProfile) {
+                PersonalCenterView(
+                    session: session,
+                    context: context,
+                    embedsNavigationStack: false
+                )
             }
         }
     }
