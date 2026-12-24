@@ -12,6 +12,23 @@ struct MainShellTests {
         #expect(MainTab.allCases.map(\.rawValue) == ["home", "notifications", "business", "community"])
     }
 
+    /// 底部 Tab 图标固定使用定制矢量资源，未选中线框、选中实心成对映射。
+    @Test
+    func mainTabIconAssetsMatchCustomSet() {
+        #expect(MainTab.allCases.map(\.iconName) == [
+            "TabIconHome",
+            "TabIconNotifications",
+            "TabIconBusiness",
+            "TabIconCommunity",
+        ])
+        #expect(MainTab.allCases.map(\.selectedIconName) == [
+            "TabIconHomeFill",
+            "TabIconNotificationsFill",
+            "TabIconBusinessFill",
+            "TabIconCommunityFill",
+        ])
+    }
+
     /// 通知角标初始为 0，写入时收敛非负，退出登录时可重置。
     @Test
     func notificationBadgeStoreClampsAndResets() {

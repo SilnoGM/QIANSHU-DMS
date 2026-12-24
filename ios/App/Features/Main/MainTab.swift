@@ -24,37 +24,6 @@ enum MainTab: String, CaseIterable, Hashable {
         }
     }
 
-    /// 备选方案：未选中状态的线框 SF Symbol。
-    ///
-    /// 当前主壳使用定制 `iconName` 资源；SF Symbols 成对方案保留用于视觉对比与回退。
-    /// 业务使用 `briefcase` 替代四方格，社群使用 `person.2` 替代双气泡。
-    var systemImage: String {
-        switch self {
-        case .home:
-            "house"
-        case .notifications:
-            "bell"
-        case .business:
-            "briefcase"
-        case .community:
-            "person.2"
-        }
-    }
-
-    /// 选中状态的实心 SF Symbol，与未选中线框成对使用。
-    var selectedSystemImage: String {
-        switch self {
-        case .home:
-            "house.fill"
-        case .notifications:
-            "bell.fill"
-        case .business:
-            "briefcase.fill"
-        case .community:
-            "person.2.fill"
-        }
-    }
-
     /// 定制 Tab 图标的未选中线框资源名（24×24 矢量 PDF，模板渲染）。
     var iconName: String {
         switch self {
