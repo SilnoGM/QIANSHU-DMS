@@ -27,6 +27,7 @@ struct BusinessTabView: View {
                     .padding(.top, AppSpacing.lg)
                     .padding(.bottom, AppSpacing.xxl)
                 }
+                .scrollIndicators(.hidden)
                 .scrollEdgeEffectStyle(.soft, for: .top)
                 .safeAreaBar(edge: .top, spacing: 0) {
                     GlassPageHeader(title: "业务")

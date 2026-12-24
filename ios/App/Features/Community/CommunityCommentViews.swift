@@ -272,6 +272,7 @@ struct CommunityCommentComposerSheet: View {
                 .font(AppTypography.body)
                 .foregroundStyle(AppColor.ink)
                 .scrollContentBackground(.hidden)
+                .scrollIndicators(.hidden)
                 .focused($isFocused)
                 .disabled(isSubmitting)
                 .frame(minHeight: 130)

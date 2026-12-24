@@ -155,6 +155,7 @@ struct CommunityPostDetailView: View {
                     .frame(maxWidth: .infinity)
                     .padding(.top, 120)
             }
+            .scrollIndicators(.hidden)
             .scrollEdgeEffectStyle(.soft, for: .top)
         }
         else if let error = model.loadErrorMessage, model.post == nil {
@@ -171,6 +172,7 @@ struct CommunityPostDetailView: View {
                 }
                 .padding(.top, 80)
             }
+            .scrollIndicators(.hidden)
             .scrollEdgeEffectStyle(.soft, for: .top)
         }
         else if let post = model.post {
@@ -188,6 +190,7 @@ struct CommunityPostDetailView: View {
                 .padding(.top, AppSpacing.sm)
                 .padding(.bottom, AppSpacing.xxl)
             }
+            .scrollIndicators(.hidden)
             .scrollEdgeEffectStyle(.soft, for: .top)
         }
         else {

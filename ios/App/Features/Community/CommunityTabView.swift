@@ -151,6 +151,7 @@ private struct CommunityFeedScreen: View {
                     .padding(.top, AppSpacing.md)
                     .padding(.bottom, AppSpacing.xxl)
                 }
+                .scrollIndicators(.hidden)
                 .refreshable {
                     await model.refresh()
                 }

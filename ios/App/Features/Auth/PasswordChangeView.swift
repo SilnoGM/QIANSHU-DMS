@@ -72,6 +72,7 @@ struct PasswordChangeView: View {
                 .padding(.top, AppSpacing.lg)
                 .padding(.bottom, AppSpacing.xxl)
             }
+            .scrollIndicators(.hidden)
             .scrollDismissesKeyboard(.interactively)
             .scrollEdgeEffectStyle(.soft, for: .top)
             .safeAreaInset(edge: .bottom, spacing: 0) {
@@ -311,6 +312,7 @@ struct PasswordChangeView: View {
                 .padding(.horizontal, AppSpacing.pageHorizontal)
                 .padding(.vertical, AppSpacing.xxl)
             }
+            .scrollIndicators(.hidden)
         }
     }
 

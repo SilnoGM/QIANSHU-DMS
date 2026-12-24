@@ -173,6 +173,8 @@ struct CommunityRichTextEditor: UIViewRepresentable {
         textView.textContainer.lineFragmentPadding = 0
         textView.isScrollEnabled = true
         textView.alwaysBounceVertical = true
+        textView.showsVerticalScrollIndicator = false
+        textView.showsHorizontalScrollIndicator = false
         textView.keyboardDismissMode = .interactive
         textView.isEditable = !isDisabled
         textView.isSelectable = true

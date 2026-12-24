@@ -19,6 +19,7 @@ struct NotificationsTabView: View {
                     .padding(.top, AppSpacing.xxl)
                     .padding(.horizontal, AppSpacing.pageHorizontal)
                 }
+                .scrollIndicators(.hidden)
                 .scrollEdgeEffectStyle(.soft, for: .top)
                 .safeAreaBar(edge: .top, spacing: 0) {
                     GlassPageHeader(title: "通知")

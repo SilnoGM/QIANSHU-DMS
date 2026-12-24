@@ -81,6 +81,7 @@ struct PersonalCenterView: View {
                 .padding(.top, AppSpacing.sm)
                 .padding(.bottom, AppSpacing.xxl)
             }
+            .scrollIndicators(.hidden)
             .scrollEdgeEffectStyle(.soft, for: .top)
             .safeAreaBar(edge: .top, spacing: 0) {
                 if showsBackButton {

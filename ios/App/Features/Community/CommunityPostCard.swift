@@ -222,7 +222,7 @@ struct CommunityFilterBar: View {
     let onSelect: (CommunityPostFilter) -> Void
 
     var body: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
+        ScrollView(.horizontal) {
             HStack(spacing: AppSpacing.sm) {
                 ForEach(CommunityPostFilter.allCases, id: \.self) { filter in
                     filterChip(filter)
@@ -231,6 +231,7 @@ struct CommunityFilterBar: View {
             .padding(.horizontal, AppSpacing.pageHorizontal)
             .padding(.vertical, AppSpacing.sm)
         }
+        .scrollIndicators(.hidden)
         .overlay(alignment: .bottom) {
             Rectangle()
                 .fill(AppColor.hair)

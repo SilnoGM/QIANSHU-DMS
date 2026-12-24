@@ -228,6 +228,7 @@
 - 表单页面纵向单列；字段标签在上、输入框在下、错误文字紧跟字段下方；不做复杂多列表单。
 - 长内容使用 `ScrollView`；顶部使用玻璃顶栏 + soft 滚动边缘；底部主操作可放在 `safeAreaInset(edge: .bottom)` 的浮空胶囊中，内容可滚动到其下方。
 - 键盘弹出时保证当前输入框可见；支持点击空白/键盘 Done 收起；主按钮与错误提示不得被键盘遮挡。
+- **全页面隐藏滚动条**：所有 `ScrollView`、横向筛选/工具栏、`TextEditor` 与 `UITextView` 统一隐藏滚动指示器（SwiftUI `.scrollIndicators(.hidden)`、UIKit `showsVerticalScrollIndicator = false` / `showsHorizontalScrollIndicator = false`）；页面任何方向都不得出现滚动条，新页面与新增滚动容器必须遵守。
 
 ### 5.3 触控与手势
 

@@ -48,6 +48,7 @@ struct LoginView: View {
                     .padding(.bottom, AppSpacing.xl)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
+                .scrollIndicators(.hidden)
                 .scrollDismissesKeyboard(.interactively)
 
                 // 底部版权区固定在安全区之上，避开 Home Indicator。
