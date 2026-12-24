@@ -256,6 +256,8 @@ private struct CommunityFeedScreen: View {
                     } : nil
                 )
                 .padding(.horizontal, AppSpacing.pageHorizontal)
+                // 最后一项底部额外留出悬浮底部导航的高度，滚动到底时卡片可以完整露出在导航上方。
+                .padding(.bottom, post.id == model.posts.last?.id ? AppControlSize.glassOrb + AppSpacing.xxl : 0)
                 .task {
                     await model.loadMoreIfNeeded(after: post)
                 }
