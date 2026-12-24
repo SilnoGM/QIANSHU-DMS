@@ -358,7 +358,7 @@ air mesh 全屏
 
 - 登录后固定四个一级 Tab，顺序为 **首页 / 通知 / 业务 / 社群**；不在客户端按角色增删 Tab，内容可见性与能力由权限决定。
 - 原生 `TabView` 保留系统 Liquid Glass 浮空胶囊、选中透镜与最小化行为；`.tint(brand)`，选中态为品牌绿而非蓝色。
-- Tab 图标使用成对 SF Symbols：未选中线框、选中实心（首页 `house`/`house.fill`、通知 `bell`/`bell.fill`、业务 `briefcase`/`briefcase.fill`、社群 `person.2`/`person.2.fill`）；业务不使用四方格、社群不使用双气泡，以保持四图标轮廓与视觉重量统一。
+- Tab 图标使用项目定制 `TabIcon*` 24×24 矢量模板资源（线框/实心各 4 个，1.9pt 圆头描边，整体 1.08 视觉缩放）：首页房屋、通知铃铛、业务公文包、社群双人；未选中线框、选中实心品牌绿。SF Symbols 成对方案（`house`/`bell`/`briefcase`/`person.2`）保留为备选，不在主壳使用。
 - 每个 Tab 持有独立 `NavigationStack`；首页是默认落点，个人中心由首页右上角 44pt 玻璃圆压栈进入。
 - 通知 Tab 的未读角标由共享 `NotificationBadgeStore` 提供，接口接入前未读数为 0 时不显示角标；退出登录需重置。
 - 页面采用自定义玻璃顶栏：仅大标题 + 右上 44pt 玻璃圆真实入口，不显示标题上方小字；内容滚入 Tab Bar 下方；不为了对齐参考图添加无功能的搜索/铃铛等假按钮。
@@ -447,7 +447,7 @@ DesignSystem/
 - 业务 View 不得写死颜色、圆角、间距或自定义字体；只组合 `Qs` 组件与系统控件。
 - 组件必须提供亮/暗、默认/错误/禁用预览；涉及表单的组件必须在最大 Dynamic Type 下验证；玻璃组件必须验证 Reduce Transparency 回退。
 - 不引入第三方 UI 组件库；保持原生 SwiftUI 与系统行为一致。后续确有复杂组件需求时再单独评估。
-- 系统图标统一使用 SF Symbols；品牌图标/Logo 作为 Asset Catalog 资源维护，不为每个操作自造 SVG。
+- 系统图标统一使用 SF Symbols；底部 Tab 图标为项目定制 `TabIcon*` 矢量模板资源（`ios/App/Assets.xcassets/TabIcon*.imageset`，线框/实心成对）；品牌图标/Logo 作为 Asset Catalog 资源维护，不为每个操作自造 SVG。
 - `ios/App/Assets.xcassets/AppIcon.appiconset` 保持 1024×1024 正式图标（纯白背景、无透明通道、Logo 约 70% 画布，系统负责裁切圆角）；替换图标时保持无透明、sRGB 与安全边距，图标、启动页和品牌资产不得含敏感信息。
 
 ## 12. 视觉验收清单

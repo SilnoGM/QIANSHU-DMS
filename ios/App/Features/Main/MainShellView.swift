@@ -1,7 +1,6 @@
 import Auth
 import DesignSystem
 import SwiftUI
-import UIKit
 
 /// 登录后主界面：固定四 Tab（首页 / 通知 / 业务 / 社群），各 Tab 持有独立 `NavigationStack`。
 ///
@@ -44,19 +43,14 @@ struct MainShellView: View {
         .tint(AppColor.brand)
     }
 
-    /// 选中态实心、未选中线框的 Tab 标签，保持系统 Liquid Glass Tab Bar 外观。
+    /// 选中态实心、未选中线框的定制 Tab 图标，保持系统 Liquid Glass Tab Bar 外观。
     private func tabLabel(for tab: MainTab) -> some View {
         let isSelected = selection == tab
         return Label {
             Text(tab.title)
         } icon: {
-            // iOS 26 TabView 会把 SwiftUI Image(systemName:) 自动换成实心变体；
-            // 通过 UIImage(systemName:) 保留未选中线框、选中实心的视觉区分。
-            Image(
-                uiImage: UIImage(systemName: isSelected ? tab.selectedSystemImage : tab.systemImage)
-                    ?? UIImage()
-            )
-            .renderingMode(.template)
+            Image(isSelected ? tab.selectedIconName : tab.iconName)
+                .renderingMode(.template)
         }
     }
 }
