@@ -32,7 +32,7 @@ public enum AppSpacing {
     public static let cardPaddingHero: CGFloat = 20
 
     /// 登录/改密等表单卡内边距，增大垂直呼吸感。
-    public static let cardPaddingForm: CGFloat = 24
+    public static let cardPaddingForm: CGFloat = 28
 
     /// 卡片之间的垂直间距。
     public static let cardGap: CGFloat = 12

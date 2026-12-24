@@ -5,8 +5,8 @@ import UIKit
 
 /// 登录页：用户名密码登录，不提供注册、第三方登录或找回密码入口。
 ///
-/// 视觉采用 air mesh + 26pt 内容卡 + 12pt 内嵌 tile 字段 + 底部浮空 ink 玻璃胶囊主操作；
-/// 页面逻辑、校验、错误映射与记住账号行为保持不变。
+/// 视觉采用 air mesh + 26pt 内容卡 + 12pt 内嵌 tile 字段 + 卡内品牌绿胶囊主操作；
+/// 环境胶囊与版本号固定在页面底部；页面逻辑、校验、错误映射与记住账号行为保持不变。
 struct LoginView: View {
     let session: AppSession
     @State private var model = LoginModel()
@@ -28,25 +28,27 @@ struct LoginView: View {
         ZStack {
             AirBackground()
 
-            ScrollView {
-                VStack(alignment: .leading, spacing: 0) {
-                    brandHeader
-                    welcomeCard
-                        .padding(.top, headerToCardSpacing)
-                    helperCaption
-                        .padding(.top, AppSpacing.lg)
-                    footer
-                        .padding(.top, AppSpacing.sectionGap)
+            GeometryReader { proxy in
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 0) {
+                        brandHeader
+                        welcomeCard
+                            .padding(.top, headerToCardSpacing)
+                            // 在统一页边距 16pt 基础上再加 4pt，让登录卡外边距略宽于其他页面。
+                            .padding(.horizontal, AppSpacing.xs)
+                        Spacer(minLength: AppSpacing.xl)
+                        footer
+                    }
+                    .padding(.horizontal, AppSpacing.pageHorizontal)
+                    .padding(.top, AppSpacing.xxl)
+                    .padding(.bottom, AppSpacing.xl)
+                    // 内容不足一屏时由 Spacer 把环境胶囊与版本号推到底部。
+                    .frame(
+                        minHeight: max(proxy.size.height - AppSpacing.xxl - AppSpacing.xl, 0),
+                        alignment: .top
+                    )
                 }
-                .padding(.horizontal, AppSpacing.pageHorizontal)
-                .padding(.top, AppSpacing.xxl)
-                .padding(.bottom, AppSpacing.xl)
-            }
-            .scrollDismissesKeyboard(.interactively)
-            .safeAreaInset(edge: .bottom, spacing: 0) {
-                submitButton
-                    .padding(.horizontal, AppSpacing.cardPaddingHero)
-                    .padding(.vertical, AppSpacing.sm)
+                .scrollDismissesKeyboard(.interactively)
             }
         }
         .alert("联系管理员", isPresented: $isShowingContactAlert) {
@@ -93,6 +95,7 @@ struct LoginView: View {
                 passwordField
                 optionsRow
                 errorBanner
+                submitButton
             }
         }
     }
@@ -232,15 +235,6 @@ struct LoginView: View {
         ) {
             submit()
         }
-    }
-
-    private var helperCaption: some View {
-        Text("账号由管理员分配，如无法登录请联系系统管理员")
-            .font(AppTypography.caption)
-            .foregroundStyle(AppColor.titanium2Text)
-            .multilineTextAlignment(.center)
-            .frame(maxWidth: .infinity)
-            .fixedSize(horizontal: false, vertical: true)
     }
 
     private var footer: some View {
