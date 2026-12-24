@@ -301,7 +301,7 @@
 
 ```text
 air mesh 全屏
-  ├─ 品牌头部：BrandMark / 千树DMS（品牌绿大标题）/ 内部业务管理系统（titanium 说明）
+  ├─ 品牌头部：BrandMark / 千树DMS（品牌绿大标题）/ 千树内部数据管理系统（titanium 说明）
   ├─ 登录内容卡（26pt surface 卡，28pt 内边距，外边距 20pt）
   │   ├─ 欢迎登录标题与简短说明
   │   ├─ 用户名输入（12pt 内嵌 tile，前置 person 图标）

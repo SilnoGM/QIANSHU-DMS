@@ -119,7 +119,7 @@ struct PasswordChangeView: View {
                     .font(AppTypography.sectionTitle)
                     .foregroundStyle(AppColor.brand)
 
-                Text("内部业务管理系统")
+                Text("千树内部数据管理系统")
                     .font(AppTypography.caption)
                     .foregroundStyle(AppColor.titanium)
             }

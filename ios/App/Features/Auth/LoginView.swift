@@ -75,7 +75,7 @@ struct LoginView: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
 
-                Text("内部业务管理系统")
+                Text("千树内部数据管理系统")
                     .font(AppTypography.secondary)
                     .foregroundStyle(AppColor.titanium)
             }
