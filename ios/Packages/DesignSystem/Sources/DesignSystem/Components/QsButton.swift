@@ -1,18 +1,20 @@
 import SwiftUI
 
-/// 按钮视觉语义类型。
+/// 按钮视觉语义类型；映射到 `QsGlassCapsuleButton` 的玻璃胶囊风格。
 public enum QsButtonKind: Sendable {
     case primary
     case secondary
     case destructive
 }
 
-/// 千树 DMS 通用操作按钮，支持加载态、禁用态与统一触控高度。
+/// 千树 DMS 通用操作按钮封装，保持既有调用方式并内部使用玻璃胶囊实现。
 ///
-/// 加载中会同时禁用按钮与阻止重复提交；业务页面应优先使用 `QsPrimaryButton` 等语义封装。
+/// 业务页面应优先使用 `QsPrimaryButton` / `QsSecondaryButton` / `QsDestructiveButton`；
+/// 本类型保留给需要按 `QsButtonKind` 动态选择语义的内部场景。
 public struct QsButton: View {
     private let title: String
     private let systemImage: String?
+    private let trailingSystemImage: String?
     private let kind: QsButtonKind
     private let isLoading: Bool
     private let isDisabled: Bool
@@ -21,6 +23,7 @@ public struct QsButton: View {
     public init(
         _ title: String,
         systemImage: String? = nil,
+        trailingSystemImage: String? = nil,
         kind: QsButtonKind = .primary,
         isLoading: Bool = false,
         isDisabled: Bool = false,
@@ -28,6 +31,7 @@ public struct QsButton: View {
     ) {
         self.title = title
         self.systemImage = systemImage
+        self.trailingSystemImage = trailingSystemImage
         self.kind = kind
         self.isLoading = isLoading
         self.isDisabled = isDisabled
@@ -35,93 +39,35 @@ public struct QsButton: View {
     }
 
     public var body: some View {
-        Button(action: action) {
-            HStack(spacing: AppSpacing.sm) {
-                if isLoading {
-                    ProgressView()
-                        .controlSize(.small)
-                        .tint(foregroundColor)
-                        .accessibilityHidden(true)
-                }
-                else if let systemImage {
-                    Image(systemName: systemImage)
-                        .font(AppTypography.button)
-                        .accessibilityHidden(true)
-                }
-
-                Text(title)
-                    .font(font)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.85)
-            }
-            .foregroundStyle(foregroundColor)
-            .frame(maxWidth: .infinity, minHeight: AppControlSize.primaryButtonHeight)
-            .padding(.horizontal, AppSpacing.lg)
-            .background(
-                backgroundColor,
-                in: RoundedRectangle(cornerRadius: AppRadius.control, style: .continuous)
-            )
-            .overlay {
-                if let borderColor {
-                    RoundedRectangle(cornerRadius: AppRadius.control, style: .continuous)
-                        .strokeBorder(borderColor, lineWidth: 1)
-                }
-            }
-            .contentShape(RoundedRectangle(cornerRadius: AppRadius.control, style: .continuous))
-        }
-        .buttonStyle(.plain)
-        .disabled(isDisabled || isLoading)
-        .opacity(isDisabled ? 0.55 : 1)
-        .accessibilityLabel(isLoading ? "\(title)，正在处理" : title)
+        QsGlassCapsuleButton(
+            title,
+            systemImage: systemImage,
+            trailingSystemImage: trailingSystemImage,
+            style: style,
+            isLoading: isLoading,
+            isDisabled: isDisabled,
+            action: action
+        )
     }
 
-    private var font: Font {
+    /// 将旧按钮语义映射到玻璃胶囊风格。
+    private var style: QsGlassCapsuleStyle {
         switch kind {
         case .primary:
-            AppTypography.button
-        case .secondary, .destructive:
-            AppTypography.secondaryButton
-        }
-    }
-
-    private var foregroundColor: Color {
-        switch kind {
-        case .primary:
-            AppColor.onBrand
+            .primary
         case .secondary:
-            AppColor.textPrimary
+            .secondary
         case .destructive:
-            AppColor.error
-        }
-    }
-
-    private var backgroundColor: Color {
-        switch kind {
-        case .primary:
-            AppColor.brand
-        case .secondary:
-            AppColor.surface
-        case .destructive:
-            AppColor.error.opacity(0.12)
-        }
-    }
-
-    private var borderColor: Color? {
-        switch kind {
-        case .primary:
-            nil
-        case .secondary:
-            AppColor.separator
-        case .destructive:
-            AppColor.error.opacity(0.35)
+            .destructive
         }
     }
 }
 
-/// 全宽主操作按钮；每屏只保留一个视觉主按钮。
+/// ink 玻璃主操作胶囊；每屏只保留一个视觉主按钮。
 public struct QsPrimaryButton: View {
     private let title: String
     private let systemImage: String?
+    private let trailingSystemImage: String?
     private let isLoading: Bool
     private let isDisabled: Bool
     private let action: () -> Void
@@ -129,22 +75,25 @@ public struct QsPrimaryButton: View {
     public init(
         _ title: String,
         systemImage: String? = nil,
+        trailingSystemImage: String? = nil,
         isLoading: Bool = false,
         isDisabled: Bool = false,
         action: @escaping () -> Void
     ) {
         self.title = title
         self.systemImage = systemImage
+        self.trailingSystemImage = trailingSystemImage
         self.isLoading = isLoading
         self.isDisabled = isDisabled
         self.action = action
     }
 
     public var body: some View {
-        QsButton(
+        QsGlassCapsuleButton(
             title,
             systemImage: systemImage,
-            kind: .primary,
+            trailingSystemImage: trailingSystemImage,
+            style: .primary,
             isLoading: isLoading,
             isDisabled: isDisabled,
             action: action
@@ -152,10 +101,11 @@ public struct QsPrimaryButton: View {
     }
 }
 
-/// 次级操作按钮。
+/// regular glass 次级操作胶囊。
 public struct QsSecondaryButton: View {
     private let title: String
     private let systemImage: String?
+    private let trailingSystemImage: String?
     private let isLoading: Bool
     private let isDisabled: Bool
     private let action: () -> Void
@@ -163,22 +113,25 @@ public struct QsSecondaryButton: View {
     public init(
         _ title: String,
         systemImage: String? = nil,
+        trailingSystemImage: String? = nil,
         isLoading: Bool = false,
         isDisabled: Bool = false,
         action: @escaping () -> Void
     ) {
         self.title = title
         self.systemImage = systemImage
+        self.trailingSystemImage = trailingSystemImage
         self.isLoading = isLoading
         self.isDisabled = isDisabled
         self.action = action
     }
 
     public var body: some View {
-        QsButton(
+        QsGlassCapsuleButton(
             title,
             systemImage: systemImage,
-            kind: .secondary,
+            trailingSystemImage: trailingSystemImage,
+            style: .secondary,
             isLoading: isLoading,
             isDisabled: isDisabled,
             action: action
@@ -186,10 +139,11 @@ public struct QsSecondaryButton: View {
     }
 }
 
-/// 危险操作按钮，用于退出全部登录等需要确认的动作。
+/// Web 危险红语义胶囊，用于退出全部登录等需要确认的动作。
 public struct QsDestructiveButton: View {
     private let title: String
     private let systemImage: String?
+    private let trailingSystemImage: String?
     private let isLoading: Bool
     private let isDisabled: Bool
     private let action: () -> Void
@@ -197,22 +151,25 @@ public struct QsDestructiveButton: View {
     public init(
         _ title: String,
         systemImage: String? = nil,
+        trailingSystemImage: String? = nil,
         isLoading: Bool = false,
         isDisabled: Bool = false,
         action: @escaping () -> Void
     ) {
         self.title = title
         self.systemImage = systemImage
+        self.trailingSystemImage = trailingSystemImage
         self.isLoading = isLoading
         self.isDisabled = isDisabled
         self.action = action
     }
 
     public var body: some View {
-        QsButton(
+        QsGlassCapsuleButton(
             title,
             systemImage: systemImage,
-            kind: .destructive,
+            trailingSystemImage: trailingSystemImage,
+            style: .destructive,
             isLoading: isLoading,
             isDisabled: isDisabled,
             action: action

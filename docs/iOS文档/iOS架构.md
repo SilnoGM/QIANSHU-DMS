@@ -38,6 +38,7 @@ ios/
 │   ├── DesignSystem/         # 品牌色、排版、基础组件
 │   ├── Networking/           # OpenAPI 生成客户端封装、拦截器、重试
 │   ├── Auth/                 # Keychain、令牌刷新、本地门禁
+│   ├── Community/            # 社群领域模型、服务、富文本白名单编解码
 │   └── Domain/               # 按业务域拆分的领域层
 ├── Contract/                 # 固定版本的 OpenAPI 快照与版本记录
 ├── Scripts/                  # 契约同步/校验、版本检查等 Node 脚本
@@ -74,7 +75,8 @@ App（入口、路由、DI 组合根）
 
 - 采用 MVVM + 单向状态机：View 持有 `@Observable @MainActor` Model；状态用 `ViewState` 枚举表达；Service 通过协议注入；不引入 TCA。
 - 简单页面使用方法（`load()`、`submit()`）；多步骤流程（批量付款、采购创建等）在 feature 内部使用 `Event` 枚举与 `reduce`，不扩散为全局状态机。
-- 共享状态单独建模：`AppSession`（当前用户/权限/令牌状态）、`ReferenceDataStore`（字典、币种、地区）、`BadgeStore`（角标）、`AppRouter`（类型化路由与深链）。
+- 共享状态单独建模：`AppSession`（当前用户/权限/令牌状态）、`ReferenceDataStore`（字典、币种、地区）、`NotificationBadgeStore`（通知角标）、`AppRouter`（类型化路由与深链）。
+- 登录后主壳底部为 3 Tab 玻璃胶囊（首页 / 业务 / 社群）+ 右侧独立圆形「通知」按钮，各入口持有独立 `NavigationStack`；个人中心由首页右上角头像+用户名椭圆入口压栈进入，进入后隐藏底部导航；社群页已接入 Web 社群板块的普通用户完整流程（信息流、详情、评论、发布/编辑/删除本人帖子与评论，不含管理端与分享），详情与编辑压栈后同样隐藏底部导航；首页内容已清空、业务/通知为空态，其他数据接口后续分批接入。
 - 导航按角色与权限动态生成，不照搬 Web 菜单树；`AppRouter` 负责路由与深链映射，未登录时暂存目标路由，登录后跳转。
 - 服务端返回的状态与 `allowedActions` 是流转依据；客户端不自行复制状态机，409 冲突时回滚并刷新。
 
@@ -83,7 +85,7 @@ App（入口、路由、DI 组合根）
 - 客户端由 `ios/Contract/openapi.json` 生成；接口变更通过契约版本升级，不手写 DTO。
 - 统一拦截器负责：鉴权头、请求 ID、语言、客户端版本、超时、重试、取消与错误归一化。
 - 错误映射为 `AppError(code, message, retryable)`；401/403/409/422 有固定处理策略。
-- 原生客户端使用移动 Bearer 会话，不复用 Web 的 Cookie + CSRF。
+- 原生客户端使用移动 Bearer 会话，不复用 Web 的 Cookie + CSRF；契约要求写操作携带的 `X-Qianshu-CSRF: 1` 固定头由 Networking 自动注入。
 - 请求头统一携带 `X-Client-Version`、`X-Client-Platform`、`X-Contract-Version`（具体名称以鉴权评审和契约文档为准）。
 - 令牌只存 Keychain；日志、崩溃信息与界面不得输出令牌、密码或完整敏感请求体。
 

@@ -1,4 +1,5 @@
 import Auth
+import Community
 import CoreKit
 import Foundation
 import Observation
@@ -20,15 +21,45 @@ final class AppSession {
 
     let configuration: AppConfiguration
     private(set) var state: State
+    private(set) var loginNotice: String?
     private let authService: (any AuthServing)?
+    private let profileService: (any ProfileServing)?
+    private let communityService: (any CommunityServing)?
+    let communityImages: CommunityImageStore
     private var hasBootstrapped = false
+
+    /// 当前受限会话对应的用户上下文；仅强制改密与已登录状态有值，供页面展示当前账号。
+    var currentContext: AuthContext? {
+        switch state {
+        case .mustChangePassword(let context), .authenticated(let context):
+            return context
+        case .loading, .unauthenticated, .restoreFailed, .configurationError:
+            return nil
+        }
+    }
 
     init(
         authService: (any AuthServing)?,
+        profileService: (any ProfileServing)? = nil,
+        communityService: (any CommunityServing)? = nil,
         configuration: AppConfiguration
     ) {
         self.authService = authService
+        self.profileService = profileService
+        self.communityService = communityService
         self.configuration = configuration
+        let imageStore = CommunityImageStore()
+        if let profileService {
+            imageStore.configureAvatarLoader { [profileService] avatarURL in
+                try await profileService.fetchAvatarData(avatarURL: avatarURL)
+            }
+        }
+        if let communityService {
+            imageStore.configureImageLoader { [communityService] assetID in
+                try await communityService.imageData(assetID: assetID)
+            }
+        }
+        self.communityImages = imageStore
         if authService == nil {
             self.state = .configurationError("API 地址未配置，请检查当前环境的 API_BASE_URL")
         }
@@ -81,7 +112,10 @@ final class AppSession {
         apply(context)
     }
 
-    /// 修改密码；401 时回到未登录状态，其他错误交由调用方展示。
+    /// 修改密码；401/409 时回到未登录状态并留下登录页提示，其他错误交由调用方展示。
+    ///
+    /// 服务端在改密成功时会吊销全部旧会话并签发新 token；401 表示当前受限会话已失效，
+    /// 409 表示账号认证状态已被其他操作改变，两者都不能继续停留在改密页。
     func changePassword(currentPassword: String?, newPassword: String) async throws {
         guard let authService else {
             throw AppSessionError.notConfigured
@@ -94,11 +128,55 @@ final class AppSession {
             apply(context)
         }
         catch let error as AuthError {
-            if error.apiError?.statusCode == 401 {
+            switch error.apiError?.statusCode {
+            case 401?:
+                communityImages.clear()
                 state = .unauthenticated
+                loginNotice = "登录已失效，请重新登录"
+            case 409?:
+                communityImages.clear()
+                state = .unauthenticated
+                loginNotice = "登录状态已变化，请重新登录"
+            default:
+                break
             }
             throw error
         }
+    }
+
+    /// 读取当前用户资料；未注入资料服务（预览或测试替身）时返回 nil。
+    func loadProfile() async throws -> UserProfileSummary? {
+        guard let profileService else {
+            return nil
+        }
+        return try await profileService.fetchProfile()
+    }
+
+    /// 读取当前用户头像内容；未注入资料服务时返回 nil。
+    func loadAvatarData(avatarURL: String) async throws -> Data? {
+        guard let profileService else {
+            return nil
+        }
+        return try await profileService.fetchAvatarData(avatarURL: avatarURL)
+    }
+
+    /// 社群服务入口；未注入时返回 nil，由社群页面展示配置错误。
+    var community: (any CommunityServing)? {
+        communityService
+    }
+
+    /// 处理社群请求的登录失效：清空会话相关缓存并回到登录页。
+    func handleCommunitySessionExpiry() {
+        // 401 表示当前会话已失效：先清除 Keychain 中的旧 token，避免下次启动继续携带。
+        try? authService?.clearLocalSession()
+        communityImages.clear()
+        loginNotice = "登录已失效，请重新登录"
+        state = .unauthenticated
+    }
+
+    /// 清除一次性登录页提示。
+    func dismissLoginNotice() {
+        loginNotice = nil
     }
 
     /// 退出当前登录；本地 token 已由 AuthService 清理，无论服务端结果如何都回到登录页。
@@ -106,28 +184,43 @@ final class AppSession {
         if let authService {
             try? await authService.logout()
         }
+        communityImages.clear()
+        loginNotice = nil
         state = .unauthenticated
     }
 
-    /// 退出全部登录；401 视为会话已失效并回到登录页，其他错误保留当前页面展示。
+    /// 退出全部登录；401/409 视为会话已失效或状态变化并回到登录页，其他错误保留当前页面展示。
     func logoutAll() async throws {
         guard let authService else {
             throw AppSessionError.notConfigured
         }
         do {
             try await authService.logoutAll()
+            communityImages.clear()
+            loginNotice = nil
             state = .unauthenticated
         }
         catch let error as AuthError {
-            if error.apiError?.statusCode == 401 {
+            switch error.apiError?.statusCode {
+            case 401?:
+                communityImages.clear()
                 state = .unauthenticated
+                loginNotice = "登录已失效，请重新登录"
                 return
+            case 409?:
+                communityImages.clear()
+                state = .unauthenticated
+                loginNotice = "登录状态已变化，请重新登录"
+                return
+            default:
+                throw error
             }
-            throw error
         }
     }
 
     private func apply(_ context: AuthContext) {
+        // 成功建立新会话后，旧会话失效等一次性提示不再适用。
+        loginNotice = nil
         state = context.user.mustChangePassword
             ? .mustChangePassword(context)
             : .authenticated(context)

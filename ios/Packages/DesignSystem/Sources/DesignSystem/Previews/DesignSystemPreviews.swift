@@ -16,82 +16,116 @@ import UIKit
         .dynamicTypeSize(.accessibility3)
 }
 
+#Preview("DesignSystem 玻璃与数据组件") {
+    GlassAndDataPreviewContent()
+}
+
 private struct DesignSystemPreviewContent: View {
     @State private var username = ""
     @State private var password = ""
     @State private var showConfirmation = false
+    @State private var selectedSegment = "动态"
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: AppSpacing.lg) {
-                Text("千树DMS")
-                    .font(AppTypography.brandTitle)
-                    .foregroundStyle(AppColor.brand)
+        ZStack {
+            AirBackground()
 
-                Text("界面令牌与基础组件预览")
-                    .font(AppTypography.secondary)
-                    .foregroundStyle(AppColor.textSecondary)
+            ScrollView {
+                VStack(alignment: .leading, spacing: AppSpacing.lg) {
+                    GlassPageHeaderPreview()
 
-                QsTextField(
-                    "用户名",
-                    text: $username,
-                    placeholder: "请输入用户名",
-                    helperText: "使用测试环境账号",
-                    textContentType: .username
-                )
+                    QsSegmentedCapsule(
+                        options: [
+                            QsSegmentedOption(title: "动态", value: "动态"),
+                            QsSegmentedOption(title: "关注", value: "关注"),
+                            QsSegmentedOption(title: "推荐", value: "推荐"),
+                        ],
+                        selection: $selectedSegment
+                    )
 
-                QsSecureField(
-                    "密码",
-                    text: $password,
-                    placeholder: "请输入密码",
-                    errorMessage: "用户名或密码错误",
-                    textContentType: .password
-                )
+                    QsContentCard(padding: AppSpacing.cardPaddingHero) {
+                        VStack(alignment: .leading, spacing: AppSpacing.lg) {
+                            Text("内容卡片")
+                                .font(AppTypography.accountName)
+                                .foregroundStyle(AppColor.ink)
 
-                QsPrimaryButton("登录") {}
+                            Text("26pt continuous 表面、rim 轮廓光与单层轻阴影；卡片永远不做玻璃。")
+                                .font(AppTypography.secondary)
+                                .foregroundStyle(AppColor.titanium)
 
-                QsPrimaryButton("登录中", isLoading: true) {}
+                            QsTextField(
+                                "用户名",
+                                text: $username,
+                                placeholder: "请输入用户名",
+                                helperText: "使用测试环境账号",
+                                textContentType: .username
+                            )
 
-                QsPrimaryButton("不可用", isDisabled: true) {}
+                            QsSecureField(
+                                "密码",
+                                text: $password,
+                                placeholder: "请输入密码",
+                                errorMessage: "用户名或密码错误",
+                                textContentType: .password
+                            )
 
-                QsSecondaryButton("次要操作") {}
+                            QsPrimaryButton("登录") {}
 
-                QsDestructiveButton("退出全部登录") {
-                    showConfirmation = true
+                            QsSecondaryButton("次要操作") {}
+
+                            QsDestructiveButton("退出全部登录") {
+                                showConfirmation = true
+                            }
+                        }
+                    }
+
+                    HStack(spacing: AppSpacing.sm) {
+                        QsStatusTag("已完成", tone: .success)
+                        QsStatusTag("待处理", tone: .warning)
+                        QsStatusTag("已作废", tone: .danger)
+                        QsStatusTag("信息", tone: .info)
+                        QsStatusTag("常规", tone: .neutral)
+                    }
+
+                    QsErrorBanner(
+                        "网络异常，请检查后重试",
+                        onRetry: {},
+                        onDismiss: {}
+                    )
+
+                    QsLoadingView("正在恢复会话…")
+
+                    QsEmptyState(
+                        title: "暂无数据",
+                        message: "这里会显示后续加载的内容。",
+                        systemImage: "tray",
+                        actionTitle: "重试",
+                        action: {}
+                    )
+
+                    QsContentCard {
+                        VStack(spacing: 0) {
+                            QsSettingsRow(
+                                "修改密码",
+                                subtitle: "定期更新登录密码",
+                                systemImage: "lock",
+                                action: {}
+                            )
+
+                            Divider()
+
+                            QsSettingsRow(
+                                "当前版本",
+                                value: "0.0.2",
+                                systemImage: "info.circle"
+                            )
+                        }
+                    }
                 }
-
-                QsErrorBanner(
-                    "网络异常，请检查后重试",
-                    onRetry: {},
-                    onDismiss: {}
-                )
-
-                QsEmptyState(
-                    title: "暂无数据",
-                    message: "这里会显示后续加载的内容。",
-                    systemImage: "tray",
-                    actionTitle: "重试",
-                    action: {}
-                )
-
-                QsSettingsRow(
-                    "修改密码",
-                    subtitle: "定期更新登录密码",
-                    systemImage: "lock",
-                    action: {}
-                )
-
-                QsSettingsRow(
-                    "当前版本",
-                    value: "0.0.1",
-                    systemImage: "info.circle"
-                )
-
-                QsLoadingView("正在恢复会话…")
+                .padding(AppSpacing.pageHorizontal)
+                .padding(.vertical, AppSpacing.xl)
             }
-            .padding(AppSpacing.pageHorizontal)
         }
-        .background(AppColor.groupedBackground)
         .qsConfirmationDialog(
             isPresented: $showConfirmation,
             title: "退出全部登录？",
@@ -100,5 +134,73 @@ private struct DesignSystemPreviewContent: View {
             isDestructive: true,
             onConfirm: {}
         )
+    }
+}
+
+private struct GlassPageHeaderPreview: View {
+    var body: some View {
+        HStack(alignment: .bottom, spacing: AppSpacing.md) {
+            Text("首页")
+                .font(AppTypography.largeTitle)
+                .foregroundStyle(AppColor.ink)
+
+            Spacer()
+
+            GlassEffectContainer(spacing: 8) {
+                HStack(spacing: 8) {
+                    QsGlassIconButton(systemImage: "magnifyingglass", accessibilityLabel: "搜索") {}
+                    QsGlassIconButton(systemImage: "bell", accessibilityLabel: "通知") {}
+                }
+            }
+        }
+    }
+}
+
+private struct GlassAndDataPreviewContent: View {
+    var body: some View {
+        ZStack {
+            AirBackground()
+
+            ScrollView {
+                VStack(alignment: .leading, spacing: AppSpacing.lg) {
+                    QsContentCard(
+                        padding: AppSpacing.cardPaddingHero,
+                        cornerRadius: AppRadius.cardHero
+                    ) {
+                        VStack(alignment: .leading, spacing: AppSpacing.lg) {
+                            QsHeroNumber(caption: "单日安装", value: "2,580", unit: "次")
+
+                            HStack(spacing: AppSpacing.md) {
+                                QsStatTile("起点", value: "3")
+                                QsStatTile("今日", value: "258")
+                            }
+
+                            QsSparkline(values: [12, 18, 15, 24, 21, 32, 28, 40, 46])
+                                .frame(height: 90)
+                        }
+                    }
+
+                    GlassEffectContainer(spacing: 10) {
+                        HStack(spacing: 10) {
+                            QsGlassIconButton(systemImage: "bookmark", accessibilityLabel: "收藏") {}
+
+                            QsGlassCapsuleButton(
+                                "问 AI 拆解打法",
+                                systemImage: "sparkles"
+                            ) {}
+                        }
+                    }
+
+                    QsGlassOrb {
+                        Image(systemName: "sparkles")
+                            .font(.system(size: 24, weight: .medium))
+                            .foregroundStyle(AppColor.ink)
+                    }
+                    .frame(maxWidth: .infinity)
+                }
+                .padding(AppSpacing.pageHorizontal)
+                .padding(.vertical, AppSpacing.xl)
+            }
+        }
     }
 }

@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// 页面级加载状态：展示进度与明确文案，避免出现空白页。
+/// 页面级加载状态：64pt 玻璃圆进度 + 明确文案，避免出现空白页。
 public struct QsLoadingView: View {
     private let message: String
 
@@ -9,15 +9,17 @@ public struct QsLoadingView: View {
     }
 
     public var body: some View {
-        VStack(spacing: AppSpacing.md) {
-            ProgressView()
-                .controlSize(.regular)
-                .tint(AppColor.brand)
-                .accessibilityHidden(true)
+        VStack(spacing: AppSpacing.lg) {
+            QsGlassOrb {
+                ProgressView()
+                    .controlSize(.regular)
+                    .tint(AppColor.brand)
+                    .accessibilityHidden(true)
+            }
 
             Text(message)
                 .font(AppTypography.secondary)
-                .foregroundStyle(AppColor.textSecondary)
+                .foregroundStyle(AppColor.titanium)
                 .multilineTextAlignment(.center)
         }
         .frame(maxWidth: .infinity)

@@ -11,7 +11,7 @@
 | 版本线 | 标签 | 渠道 | 说明 |
 | --- | --- | --- | --- |
 | 产品版本 | `vX.Y.Z` | Web / Server | 沿用现有六附件发布流程 |
-| iOS 开发期 | `ios-v0.0.N` | TestFlight（`.test`） | 仅内部测试，不提交 App Store |
+| iOS 开发期 | `ios-v0.x.y`（如 `ios-v0.0.1`、`ios-v0.1.0`） | TestFlight（`.test`） | 仅内部测试，不提交 App Store |
 | iOS 正式期 | `ios-v1.0.0` 起 | TestFlight → App Store（`.qsdms`） | 基础功能完成后开始 |
 
 - iOS 版本独立于产品版本，不要求与 `v2.2.9` 等一一对应。
@@ -143,7 +143,7 @@ iOS 发布文案与 Web/Server 的 `release/notes/vX.Y.Z.md` 分开维护；两�
 
 ### 9.2 iOS 文案文件结构
 
-每个 iOS 版本一个文件 `ios/release-notes/ios-vX.Y.Z.md`（开发期为 `ios-v0.0.N.md`），首个 iOS 版本文案落地时创建目录，按渠道分节：
+每个 iOS 版本一个文件 `ios/release-notes/ios-vX.Y.Z.md`（开发期为 `ios-v0.x.y.md`，如 `ios-v0.0.1.md`、`ios-v0.1.0.md`），首个 iOS 版本文案落地时创建目录，按渠道分节：
 
 ```markdown
 # ios-vX.Y.Z
@@ -179,7 +179,7 @@ iOS 发布文案与 Web/Server 的 `release/notes/vX.Y.Z.md` 分开维护；两�
 
 - Web 的更新方式为页面轮询同源 `release.json` 后刷新页面，提示文案使用“立即刷新/稍后提醒”；iOS 更新只能通过 TestFlight 或 App Store 完成，App 内提示必须使用 iOS 动作语义（如“前往 App Store 更新”“请更新后继续使用”“稍后提醒”），不得复用 Web 的“立即刷新”。
 - iOS 的更新检查与强制/软更新由后续 `/api/mobile/app-config` 提供最低支持版本、最新版本、功能开关与维护状态；强制更新通过 `minSupportedVersion` 控制，提示文案需区分强制更新与可选更新；该接口在移动鉴权评审后定义，当前尚未实现。
-- 打 `ios-v*` Tag 前应提交 `ios/release-notes/ios-vX.Y.Z.md`；`ios-release.yml` 的 `verify` Job 已调用 `ios/Scripts/release-check.mjs` 校验对应文件存在、非空并包含当前渠道必需的小节（0.0.x 的测试说明，1.0.0 起的测试说明与 App Store 更新说明）；校验失败时停止上传并保持安全失败。
+- 打 `ios-v*` Tag 前应提交 `ios/release-notes/ios-vX.Y.Z.md`；`ios-release.yml` 的 `verify` Job 已调用 `ios/Scripts/release-check.mjs` 校验对应文件存在、非空并包含当前渠道必需的小节（0.x 的测试说明，1.0.0 起的测试说明与 App Store 更新说明）；校验失败时停止上传并保持安全失败。
 - 现有 `release:check` 的用户文案校验只检查 `release/notes/vX.Y.Z.md`，不检查 `ios/release-notes/`；不要把 iOS 文案并入 Web 文案，也不要为 iOS 复用 Web 的四分类校验。
 
 ## 10. 当前待办与门禁

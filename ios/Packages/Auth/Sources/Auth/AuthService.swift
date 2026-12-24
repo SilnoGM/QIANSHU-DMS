@@ -8,6 +8,14 @@ public protocol AuthServing: Sendable {
     func logout() async throws
     func logoutAll() async throws
     func changePassword(currentPassword: String?, newPassword: String) async throws -> AuthContext
+
+    /// 仅清理本地凭据（不请求服务端）；业务接口返回 401 时调用，避免旧 token 残留在 Keychain。
+    func clearLocalSession() throws
+}
+
+public extension AuthServing {
+    /// 测试替身默认无需本地凭据存储。
+    func clearLocalSession() throws {}
 }
 
 /// 移动端登录、会话恢复、登出与改密服务。
@@ -58,6 +66,10 @@ public struct AuthService: AuthServing, Sendable {
                 try await api.logout(token: token)
             }
         }
+    }
+
+    public func clearLocalSession() throws {
+        try tokenStore.delete()
     }
 
     public func logoutAll() async throws {

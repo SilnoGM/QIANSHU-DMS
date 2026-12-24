@@ -1,7 +1,9 @@
 import DesignSystem
 import SwiftUI
 
-/// 根视图：根据 AppSession 状态在启动恢复、登录、强制改密、已登录占位页之间切换。
+/// 根视图：根据 AppSession 状态在启动恢复、登录、强制改密与四 Tab 主界面之间切换。
+///
+/// 未登录、强制改密与主界面页面各自声明 air mesh 背景；启动加载与失败态在本文件补齐。
 struct RootView: View {
     let session: AppSession
 
@@ -9,7 +11,9 @@ struct RootView: View {
         Group {
             switch session.state {
             case .loading:
-                QsLoadingView("正在恢复登录状态…")
+                stateScreen {
+                    QsLoadingView("正在恢复登录状态…")
+                }
 
             case .unauthenticated:
                 LoginView(session: session)
@@ -18,42 +22,45 @@ struct RootView: View {
                 PasswordChangeView(mode: .forced, session: session)
 
             case .authenticated(let context):
-                AuthenticatedHomeView(session: session, context: context)
+                MainShellView(session: session, context: context)
 
             case .restoreFailed(let message):
-                RestoreFailedView(message: message) {
-                    Task {
-                        await session.bootstrap()
-                    }
+                stateScreen {
+                    QsEmptyState(
+                        title: "无法恢复登录状态",
+                        message: message,
+                        systemImage: "exclamationmark.triangle",
+                        actionTitle: "重试",
+                        action: {
+                            Task {
+                                await session.bootstrap()
+                            }
+                        }
+                    )
                 }
 
             case .configurationError(let message):
-                QsEmptyState(
-                    title: "无法启动",
-                    message: message,
-                    systemImage: "exclamationmark.triangle"
-                )
+                stateScreen {
+                    QsEmptyState(
+                        title: "无法启动",
+                        message: message,
+                        systemImage: "exclamationmark.triangle"
+                    )
+                }
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(AppColor.groupedBackground.ignoresSafeArea())
         .task {
             await session.bootstrapIfNeeded()
         }
     }
-}
 
-private struct RestoreFailedView: View {
-    let message: String
-    let retry: () -> Void
-
-    var body: some View {
-        QsEmptyState(
-            title: "无法恢复登录状态",
-            message: message,
-            systemImage: "exclamationmark.triangle",
-            actionTitle: "重试",
-            action: retry
-        )
+    /// 启动加载与失败态的统一 air mesh 容器，内容垂直居中。
+    private func stateScreen<Content: View>(@ViewBuilder content: () -> Content) -> some View {
+        ZStack {
+            AirBackground()
+            content()
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
     }
 }

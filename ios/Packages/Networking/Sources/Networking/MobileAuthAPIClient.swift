@@ -20,9 +20,10 @@ public protocol MobileAuthAPI: Sendable {
 /// 每次调用按当前 token 构造短生命周期中间件，令牌不保存在长期客户端中；
 /// 服务端 `ApiError` 统一转换为 `NetworkError.api`，未知传输异常收敛为固定错误。
 public struct MobileAuthAPIClient: MobileAuthAPI, Sendable {
-    private let baseURL: URL
+    let baseURL: URL
     private let transport: any ClientTransport
-    private let metadata: ClientMetadata
+    let metadata: ClientMetadata
+    let uploadSession: URLSession
 
     public init(
         baseURL: URL,
@@ -32,6 +33,7 @@ public struct MobileAuthAPIClient: MobileAuthAPI, Sendable {
         self.baseURL = baseURL
         self.metadata = metadata
         self.transport = URLSessionTransport(configuration: .init(session: session))
+        self.uploadSession = session
     }
 
     public init(
@@ -42,6 +44,7 @@ public struct MobileAuthAPIClient: MobileAuthAPI, Sendable {
         self.baseURL = baseURL
         self.metadata = metadata
         self.transport = transport
+        self.uploadSession = .shared
     }
 
     public func login(username: String, password: String) async throws -> MobileAuthSessionResponse {
@@ -182,7 +185,7 @@ public struct MobileAuthAPIClient: MobileAuthAPI, Sendable {
         )
     }
 
-    private func send<T>(
+    func send<T>(
         token: String? = nil,
         _ operation: (Client) async throws -> T
     ) async throws -> T {
@@ -201,7 +204,7 @@ public struct MobileAuthAPIClient: MobileAuthAPI, Sendable {
         }
     }
 
-    private func apiError(
+    func apiError(
         statusCode: Int,
         payload: Components.Schemas.ApiError?,
         requestId: String?
