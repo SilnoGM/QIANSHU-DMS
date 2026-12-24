@@ -11,19 +11,24 @@ struct QianshuDMSApp: App {
     init() {
         let configuration = AppConfiguration()
         let authService: (any AuthServing)?
+        let profileService: (any ProfileServing)?
         if let baseURL = configuration.apiBaseURL {
             let metadata = ClientMetadata(
                 clientVersion: configuration.appVersion,
                 contractVersion: configuration.contractVersion
             )
             let api = MobileAuthAPIClient(baseURL: baseURL, metadata: metadata)
-            authService = AuthService(api: api, tokenStore: KeychainTokenStore())
+            let tokenStore = KeychainTokenStore()
+            authService = AuthService(api: api, tokenStore: tokenStore)
+            profileService = ProfileService(api: api, tokenStore: tokenStore)
         }
         else {
             authService = nil
+            profileService = nil
         }
         _session = State(initialValue: AppSession(
             authService: authService,
+            profileService: profileService,
             configuration: configuration
         ))
     }

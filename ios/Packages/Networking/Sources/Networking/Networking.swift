@@ -6,6 +6,9 @@ public typealias MobileAuthSessionResponse = Components.Schemas.MobileAuthSessio
 /// 移动端当前用户上下文类型别名。
 public typealias AuthContextResponse = Components.Schemas.AuthContextDto
 
+/// 当前登录用户的个人资料响应类型别名。
+public typealias UserProfileResponse = Components.Schemas.CurrentUserProfileDto
+
 /// 随请求发送的客户端元数据。
 ///
 /// 版本号与契约版本由 App 组合根从配置注入，网络层不自行读取 Bundle 或硬编码版本。
@@ -53,6 +56,7 @@ public enum NetworkError: Error, Sendable, Equatable {
     case api(APIErrorResponse)
     case transport
     case invalidResponse(statusCode: Int)
+    case invalidAvatarURL
     case decoding
 
     /// 面向用户的基础错误文案；具体字段错误由界面与调用方继续处理。
@@ -64,6 +68,8 @@ public enum NetworkError: Error, Sendable, Equatable {
             return "网络异常，请检查后重试"
         case .invalidResponse:
             return "服务返回异常，请稍后重试"
+        case .invalidAvatarURL:
+            return "头像地址无效"
         case .decoding:
             return "服务返回数据异常，请稍后重试"
         }

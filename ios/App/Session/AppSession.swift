@@ -22,6 +22,7 @@ final class AppSession {
     private(set) var state: State
     private(set) var loginNotice: String?
     private let authService: (any AuthServing)?
+    private let profileService: (any ProfileServing)?
     private var hasBootstrapped = false
 
     /// 当前受限会话对应的用户上下文；仅强制改密与已登录状态有值，供页面展示当前账号。
@@ -36,9 +37,11 @@ final class AppSession {
 
     init(
         authService: (any AuthServing)?,
+        profileService: (any ProfileServing)? = nil,
         configuration: AppConfiguration
     ) {
         self.authService = authService
+        self.profileService = profileService
         self.configuration = configuration
         if authService == nil {
             self.state = .configurationError("API 地址未配置，请检查当前环境的 API_BASE_URL")
@@ -120,6 +123,22 @@ final class AppSession {
             }
             throw error
         }
+    }
+
+    /// 读取当前用户资料；未注入资料服务（预览或测试替身）时返回 nil。
+    func loadProfile() async throws -> UserProfileSummary? {
+        guard let profileService else {
+            return nil
+        }
+        return try await profileService.fetchProfile()
+    }
+
+    /// 读取当前用户头像内容；未注入资料服务时返回 nil。
+    func loadAvatarData(avatarURL: String) async throws -> Data? {
+        guard let profileService else {
+            return nil
+        }
+        return try await profileService.fetchAvatarData(avatarURL: avatarURL)
     }
 
     /// 清除一次性登录页提示。

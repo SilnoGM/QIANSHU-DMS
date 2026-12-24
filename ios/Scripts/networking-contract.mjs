@@ -3,10 +3,11 @@
  *
  * Swift OpenAPI Generator 的 SPM 构建插件只接受 target 目录内的 OpenAPI 文件，
  * 且会先解析整份文档；当前完整契约包含少量 OpenAPI 3.1 风格的 `type: null`，
- * 会被 OpenAPIKit 拒绝。这里按 mobile-auth tag 派生最小契约，既保持生成输入
- * 始终来自固定快照，也避免一次性生成全部业务接口造成编译负担。
+ * 会被 OpenAPIKit 拒绝。这里只派生 iOS 当前需要的域（mobile-auth 鉴权 + profile
+ * 个人资料与头像），既保持生成输入始终来自固定快照，也避免一次性生成全部业务接口
+ * 造成编译负担。
  */
-export const NETWORKING_CONTRACT_TAG = 'mobile-auth'
+export const NETWORKING_CONTRACT_TAGS = ['mobile-auth', 'profile']
 
 function isRecord(value) {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -70,7 +71,7 @@ export function deriveNetworkingContract(document) {
       if (
         isRecord(operation)
         && Array.isArray(operation.tags)
-        && operation.tags.includes(NETWORKING_CONTRACT_TAG)
+        && operation.tags.some(tag => NETWORKING_CONTRACT_TAGS.includes(tag))
       ) {
         selected[method] = operation
       }
@@ -83,7 +84,7 @@ export function deriveNetworkingContract(document) {
     }
   }
   if (Object.keys(paths).length === 0) {
-    throw new Error(`No operations tagged ${NETWORKING_CONTRACT_TAG} found`)
+    throw new Error(`No operations tagged ${NETWORKING_CONTRACT_TAGS.join('/')} found`)
   }
 
   const components = {}

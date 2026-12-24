@@ -1,4 +1,4 @@
-# 仅生成移动端鉴权域客户端；后续业务域按需增加过滤/目标，避免一次性生成全部契约。
+# 生成移动端鉴权与个人资料域客户端；后续业务域按需增加过滤/目标，避免一次性生成全部契约。
 generate:
   - types
   - client
@@ -7,3 +7,4 @@ namingStrategy: idiomatic
 filter:
   tags:
     - mobile-auth
+    - profile
