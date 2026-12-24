@@ -266,7 +266,7 @@ private struct CommunityFeedScreen: View {
     }
 
     /// 列表底部：懒加载中 / 加载失败重试 / 全部加载完成提示。
-    /// 底部额外留出悬浮底部导航的高度，滚动到底时最后一张卡片与结束提示完整露出在导航上方。
+    /// 底部保留适度留白，滚动到底时最后一张卡片与结束提示贴近悬浮底部导航上方。
     @ViewBuilder
     private var listFooter: some View {
         if model.isLoadingMore {
@@ -280,7 +280,7 @@ private struct CommunityFeedScreen: View {
             }
             .frame(maxWidth: .infinity)
             .padding(.vertical, AppSpacing.md)
-            .padding(.bottom, AppControlSize.glassOrb + AppSpacing.xxl)
+            .padding(.bottom, AppSpacing.xxl + AppSpacing.sm)
             .accessibilityLabel("正在加载更多帖子")
         }
         else if let loadMoreError = model.loadMoreErrorMessage {
@@ -291,7 +291,7 @@ private struct CommunityFeedScreen: View {
                 }
             })
             .padding(.horizontal, AppSpacing.pageHorizontal)
-            .padding(.bottom, AppControlSize.glassOrb + AppSpacing.xxl)
+            .padding(.bottom, AppSpacing.xxl + AppSpacing.sm)
         }
         else if !model.hasMore {
             Text("已经加载全部帖子～")
@@ -299,7 +299,7 @@ private struct CommunityFeedScreen: View {
                 .foregroundStyle(AppColor.titanium2Text)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, AppSpacing.md)
-                .padding(.bottom, AppControlSize.glassOrb + AppSpacing.xxl)
+                .padding(.bottom, AppSpacing.xxl + AppSpacing.sm)
                 .accessibilityLabel("已经加载全部帖子")
         }
     }

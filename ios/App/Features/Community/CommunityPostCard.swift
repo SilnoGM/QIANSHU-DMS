@@ -89,16 +89,6 @@ struct CommunityPostCard: View {
     private var articleButton: some View {
         Button(action: onOpen) {
             VStack(alignment: .leading, spacing: AppSpacing.sm) {
-                if post.isFeatured {
-                    HStack(spacing: AppSpacing.xs) {
-                        Image(systemName: "star.fill")
-                            .font(AppTypography.captionSmall)
-                            .foregroundStyle(AppColor.warning)
-                            .accessibilityHidden(true)
-                        QsStatusTag("精选", tone: .warning)
-                    }
-                }
-
                 Text(post.title)
                     .font(AppTypography.accountName)
                     .foregroundStyle(AppColor.ink)
@@ -125,6 +115,17 @@ struct CommunityPostCard: View {
 
     private var footer: some View {
         HStack(spacing: AppSpacing.sm) {
+            if post.isFeatured {
+                // 精选标签与分类标签并排在底部左侧，顺序为精选在左、分类在右。
+                HStack(spacing: AppSpacing.xs) {
+                    Image(systemName: "star.fill")
+                        .font(AppTypography.captionSmall)
+                        .foregroundStyle(AppColor.warning)
+                        .accessibilityHidden(true)
+                    QsStatusTag("精选", tone: .warning)
+                }
+            }
+
             QsStatusTag(post.category.title, tone: CommunityFormat.categoryTone(post.category))
 
             Spacer(minLength: AppSpacing.sm)
