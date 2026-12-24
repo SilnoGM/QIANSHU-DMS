@@ -6,7 +6,7 @@ import UIKit
 /// 登录页：用户名密码登录，不提供注册、第三方登录或找回密码入口。
 ///
 /// 视觉采用 air mesh + 26pt 内容卡 + 12pt 内嵌 tile 字段 + 卡内品牌绿胶囊主操作；
-/// 环境胶囊与版本号固定在页面底部；页面逻辑、校验、错误映射与记住账号行为保持不变。
+/// 环境胶囊、版本号与版权信息固定在页面底部安全区上方；页面逻辑、校验、错误映射与记住账号行为保持不变。
 struct LoginView: View {
     let session: AppSession
     @State private var model = LoginModel()
@@ -19,16 +19,22 @@ struct LoginView: View {
         session.configuration
     }
 
-    /// 品牌区与登录卡片的间距：默认按参考稿保留约 96pt 顶部呼吸空间，大字号下收紧避免首屏看不到表单。
+    /// 品牌区与登录卡片的间距：默认保留约 64pt 顶部呼吸空间，大字号下收紧避免首屏看不到表单。
     private var headerToCardSpacing: CGFloat {
-        dynamicTypeSize.isAccessibilitySize ? AppSpacing.xxl : AppSpacing.xxl * 3
+        dynamicTypeSize.isAccessibilitySize ? AppSpacing.xxl : AppSpacing.xxl * 2
+    }
+
+    /// 版权年份：起始年 2023 固定，结束年取当前年份，跨年后自动更新。
+    private var copyrightText: String {
+        let currentYear = Calendar.current.component(.year, from: Date())
+        return "© 2023-\(currentYear) Liaocheng Qianshu Culture Media Co., Ltd."
     }
 
     var body: some View {
         ZStack {
             AirBackground()
 
-            GeometryReader { proxy in
+            VStack(spacing: 0) {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 0) {
                         brandHeader
@@ -36,19 +42,19 @@ struct LoginView: View {
                             .padding(.top, headerToCardSpacing)
                             // 在统一页边距 16pt 基础上再加 4pt，让登录卡外边距略宽于其他页面。
                             .padding(.horizontal, AppSpacing.xs)
-                        Spacer(minLength: AppSpacing.xl)
-                        footer
                     }
                     .padding(.horizontal, AppSpacing.pageHorizontal)
                     .padding(.top, AppSpacing.xxl)
                     .padding(.bottom, AppSpacing.xl)
-                    // 内容不足一屏时由 Spacer 把环境胶囊与版本号推到底部。
-                    .frame(
-                        minHeight: max(proxy.size.height - AppSpacing.xxl - AppSpacing.xl, 0),
-                        alignment: .top
-                    )
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 .scrollDismissesKeyboard(.interactively)
+
+                // 底部版权区固定在安全区之上，避开 Home Indicator。
+                footer
+                    .padding(.horizontal, AppSpacing.pageHorizontal)
+                    .padding(.top, AppSpacing.sm)
+                    .padding(.bottom, AppSpacing.sm)
             }
         }
         .alert("联系管理员", isPresented: $isShowingContactAlert) {
@@ -238,15 +244,23 @@ struct LoginView: View {
     }
 
     private var footer: some View {
-        HStack(spacing: AppSpacing.sm) {
-            EnvironmentBadge(
-                environment: configuration.environment,
-                style: .solid
-            )
+        VStack(spacing: AppSpacing.sm) {
+            HStack(spacing: AppSpacing.sm) {
+                EnvironmentBadge(
+                    environment: configuration.environment,
+                    style: .solid
+                )
 
-            Text("v\(configuration.appVersion) (\(configuration.buildNumber))")
-                .font(AppTypography.captionData)
-                .foregroundStyle(AppColor.titanium)
+                Text("v\(configuration.appVersion) (\(configuration.buildNumber))")
+                    .font(AppTypography.captionData)
+                    .foregroundStyle(AppColor.titanium)
+            }
+
+            Text(copyrightText)
+                .font(AppTypography.captionSmall)
+                .foregroundStyle(AppColor.titanium2Text)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity)
     }
