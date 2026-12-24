@@ -4,15 +4,16 @@ import DesignSystem
 import SwiftUI
 import UIKit
 
-/// 个人中心：展示当前账号资料、环境与登录安全操作，由首页右上角玻璃圆压栈进入。
+/// 个人中心：作为底部最右侧「我的」Tab 的根页面，展示当前账号资料、环境与登录安全操作。
 ///
 /// 页面基础信息来自登录/恢复会话的 `AuthContext`，手机号、邮箱、别名与真实头像
 /// 通过 `ProfileService` 读取 `/api/profile` 补充；字段为空或加载失败时显示「未设置」
 /// 与首字头像占位。修改密码以 Sheet 呈现，退出全部登录需要二次确认并保留错误重试入口。
-/// 导航容器由调用方提供，本页面隐藏系统导航栏并使用自定义玻璃返回圆。
+/// 作为 Tab 根页面不显示返回按钮；`showsBackButton` 仅保留给后续压栈场景。
 struct PersonalCenterView: View {
     let session: AppSession
     let context: AuthContext
+    private let showsBackButton: Bool
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -23,6 +24,16 @@ struct PersonalCenterView: View {
     @State private var actionError: String?
     @State private var profile: UserProfileSummary?
     @State private var avatarImage: UIImage?
+
+    init(
+        session: AppSession,
+        context: AuthContext,
+        showsBackButton: Bool = false
+    ) {
+        self.session = session
+        self.context = context
+        self.showsBackButton = showsBackButton
+    }
 
     private var configuration: AppConfiguration {
         session.configuration
@@ -72,8 +83,10 @@ struct PersonalCenterView: View {
             }
             .scrollEdgeEffectStyle(.soft, for: .top)
             .safeAreaBar(edge: .top, spacing: 0) {
-                GlassBackBar(backLabel: "返回") {
-                    dismiss()
+                if showsBackButton {
+                    GlassBackBar(backLabel: "返回") {
+                        dismiss()
+                    }
                 }
             }
         }

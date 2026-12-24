@@ -2,10 +2,10 @@ import Auth
 import DesignSystem
 import SwiftUI
 
-/// 登录后主界面：固定四 Tab（首页 / 通知 / 业务 / 社群），各 Tab 持有独立 `NavigationStack`。
+/// 登录后主界面：固定五 Tab（首页 / 业务 / 通知 / 社群 / 我的），各 Tab 持有独立 `NavigationStack`。
 ///
-/// 使用系统 `TabView` 保留 iOS 26 Liquid Glass 外观与系统手势；当前为正式导航壳，
-/// 四个 Tab 的业务内容与真实数据接口在后续版本分批接入，不在壳内放置模拟数据。
+/// 使用系统 `TabView` 保留 iOS 26 Liquid Glass 外观与系统手势；「我的」Tab 直接承载个人中心，
+/// 首页不再提供右上角入口。当前为正式导航壳，业务内容与真实数据接口在后续版本分批接入。
 struct MainShellView: View {
     let session: AppSession
     let context: AuthContext
@@ -21,6 +21,12 @@ struct MainShellView: View {
                 tabLabel(for: .home)
             }
 
+            Tab(value: MainTab.business) {
+                BusinessTabView(context: context)
+            } label: {
+                tabLabel(for: .business)
+            }
+
             Tab(value: MainTab.notifications) {
                 NotificationsTabView()
             } label: {
@@ -28,16 +34,18 @@ struct MainShellView: View {
             }
             .badge(notificationBadge.unreadCount)
 
-            Tab(value: MainTab.business) {
-                BusinessTabView(context: context)
-            } label: {
-                tabLabel(for: .business)
-            }
-
             Tab(value: MainTab.community) {
                 CommunityTabView()
             } label: {
                 tabLabel(for: .community)
+            }
+
+            Tab(value: MainTab.profile) {
+                NavigationStack {
+                    PersonalCenterView(session: session, context: context)
+                }
+            } label: {
+                tabLabel(for: .profile)
             }
         }
         .tint(AppColor.brand)

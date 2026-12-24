@@ -5,11 +5,11 @@ import Testing
 @Suite("主导航壳")
 @MainActor
 struct MainShellTests {
-    /// 底部导航固定为首页/通知/业务/社群；个人中心不占 Tab。
+    /// 底部导航固定为首页/业务/通知/社群/我的；「我的」即个人中心。
     @Test
     func mainTabsMatchDecidedOrder() {
-        #expect(MainTab.allCases.map(\.title) == ["首页", "通知", "业务", "社群"])
-        #expect(MainTab.allCases.map(\.rawValue) == ["home", "notifications", "business", "community"])
+        #expect(MainTab.allCases.map(\.title) == ["首页", "业务", "通知", "社群", "我的"])
+        #expect(MainTab.allCases.map(\.rawValue) == ["home", "business", "notifications", "community", "profile"])
     }
 
     /// 底部 Tab 图标固定使用定制矢量资源，未选中线框、选中实心成对映射。
@@ -17,15 +17,17 @@ struct MainShellTests {
     func mainTabIconAssetsMatchCustomSet() {
         #expect(MainTab.allCases.map(\.iconName) == [
             "TabIconHome",
-            "TabIconNotifications",
             "TabIconBusiness",
+            "TabIconNotifications",
             "TabIconCommunity",
+            "TabIconProfile",
         ])
         #expect(MainTab.allCases.map(\.selectedIconName) == [
             "TabIconHomeFill",
-            "TabIconNotificationsFill",
             "TabIconBusinessFill",
+            "TabIconNotificationsFill",
             "TabIconCommunityFill",
+            "TabIconProfileFill",
         ])
     }
 

@@ -6,13 +6,13 @@ import SwiftUI
 /// 首页 Tab：air mesh + 自定义玻璃顶栏 + 真实账号权限 Hero 卡 + 后续内容空态。
 ///
 /// 当前为正式导航壳版本，公告、业绩与常用入口等待业务接口接入后补充；
-/// 页面仅使用登录/恢复会话拿到的 `AuthContext`，不发起网络请求，不放置模拟数据。
+/// 页面仅使用登录/恢复会话拿到的 `AuthContext`，不发起网络请求，不放置模拟数据；
+/// 个人中心已迁移至底部最右侧「我的」Tab，首页不再提供右上角入口。
 struct HomeTabView: View {
     let session: AppSession
     let context: AuthContext
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @State private var isShowingProfile = false
 
     private var displayName: String {
         let trimmed = context.user.displayName.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -35,20 +35,10 @@ struct HomeTabView: View {
                 }
                 .scrollEdgeEffectStyle(.soft, for: .top)
                 .safeAreaBar(edge: .top, spacing: 0) {
-                    GlassPageHeader(title: "首页") {
-                        QsGlassIconButton(
-                            systemImage: "person.crop.circle",
-                            accessibilityLabel: "个人中心"
-                        ) {
-                            isShowingProfile = true
-                        }
-                    }
+                    GlassPageHeader(title: "首页")
                 }
             }
             .toolbar(.hidden, for: .navigationBar)
-            .navigationDestination(isPresented: $isShowingProfile) {
-                PersonalCenterView(session: session, context: context)
-            }
         }
     }
 
