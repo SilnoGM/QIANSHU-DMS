@@ -40,6 +40,6 @@ xcodebuild \
 
 - 工程由 `project.yml` + `Config/*.xcconfig` 生成；`.xcodeproj`、`DerivedData/`、`.build/` 不提交。
 - 最低 iOS 26，仅 iPhone、竖屏；暂不做繁体中文本地化。
-- 移动 Bearer 鉴权已通过评审，契约已固定 `v2.2.13`；`ios-v0.0.1` 提供登录、强制改密、会话恢复、退出与已登录占位页。
+- 移动 Bearer 鉴权已通过评审，契约已固定 `v2.2.13`；当前提供登录、强制改密、会话恢复、退出与四 Tab 主壳（首页 / 通知 / 业务 / 社群，个人中心由首页右上角进入）；各 Tab 内容与数据接口在后续版本分批接入。
 
 规范见 [iOS 架构](../docs/iOS文档/iOS架构.md)、[iOS 开发规范](../docs/iOS文档/iOS开发规范.md)、[iOS 界面设计规范](../docs/iOS文档/iOS界面设计规范.md)、[iOS 契约接入](../docs/iOS文档/iOS契约接入.md)、[iOS 发版与部署](../docs/iOS文档/iOS发版与部署.md)。

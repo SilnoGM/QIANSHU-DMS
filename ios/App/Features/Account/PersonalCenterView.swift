@@ -3,11 +3,11 @@ import CoreKit
 import DesignSystem
 import SwiftUI
 
-/// 个人中心：展示当前账号、环境与登录安全操作，替代 ios-v0.0.1 的已登录占位页。
+/// 个人中心：展示当前账号、环境与登录安全操作，由首页右上角入口压栈进入。
 ///
 /// 页面不发起业务请求，直接使用登录/恢复会话时拿到的 `AuthContext`；
 /// 修改密码以 Sheet 呈现，退出全部登录需要二次确认并保留错误重试入口。
-/// 默认自带 `NavigationStack` 供独立展示；作为页面被 Tab 壳压栈打开时传 `false`，复用外层导航栈。
+/// 导航容器由调用方提供，本页面不自建 `NavigationStack`，避免嵌套导航栏。
 struct PersonalCenterView: View {
     let session: AppSession
     let context: AuthContext
@@ -18,17 +18,6 @@ struct PersonalCenterView: View {
     @State private var isLoggingOut = false
     @State private var isLoggingOutAll = false
     @State private var actionError: String?
-    private let embedsNavigationStack: Bool
-
-    init(
-        session: AppSession,
-        context: AuthContext,
-        embedsNavigationStack: Bool = true
-    ) {
-        self.session = session
-        self.context = context
-        self.embedsNavigationStack = embedsNavigationStack
-    }
 
     private var configuration: AppConfiguration {
         session.configuration
@@ -39,32 +28,23 @@ struct PersonalCenterView: View {
     }
 
     var body: some View {
-        Group {
-            if embedsNavigationStack {
-                NavigationStack {
-                    content
+        content
+            .sheet(isPresented: $isShowingChangePassword) {
+                PasswordChangeView(mode: .normal, session: session) {
+                    isShowingChangePassword = false
                 }
             }
-            else {
-                content
+            .qsConfirmationDialog(
+                isPresented: $isShowingLogoutAll,
+                title: "退出全部登录？",
+                message: "此操作会使当前账号在所有设备上的登录失效，包括 Web 端与小程序。",
+                confirmTitle: "退出全部登录",
+                isDestructive: true
+            ) {
+                Task {
+                    await performLogoutAll()
+                }
             }
-        }
-        .sheet(isPresented: $isShowingChangePassword) {
-            PasswordChangeView(mode: .normal, session: session) {
-                isShowingChangePassword = false
-            }
-        }
-        .qsConfirmationDialog(
-            isPresented: $isShowingLogoutAll,
-            title: "退出全部登录？",
-            message: "此操作会使当前账号在所有设备上的登录失效，包括 Web 端与小程序。",
-            confirmTitle: "退出全部登录",
-            isDestructive: true
-        ) {
-            Task {
-                await performLogoutAll()
-            }
-        }
     }
 
     private var content: some View {

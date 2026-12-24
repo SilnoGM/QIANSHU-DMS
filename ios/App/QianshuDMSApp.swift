@@ -30,20 +30,7 @@ struct QianshuDMSApp: App {
 
     var body: some Scene {
         WindowGroup {
-#if DEBUG
-            // Tab 原型仅在 Debug 构建显式传入 `-prototype-tabs` 时启用，不改变真实登录流程。
-            if TabPrototypeLaunchOptions.isEnabled {
-                TabPrototypeEntryView(
-                    initialTab: TabPrototypeLaunchOptions.initialTab,
-                    opensProfileInitially: TabPrototypeLaunchOptions.opensProfileInitially
-                )
-            }
-            else {
-                RootView(session: session)
-            }
-#else
             RootView(session: session)
-#endif
         }
     }
 }

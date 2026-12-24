@@ -1,7 +1,7 @@
 import DesignSystem
 import SwiftUI
 
-/// 根视图：根据 AppSession 状态在启动恢复、登录、强制改密、已登录占位页之间切换。
+/// 根视图：根据 AppSession 状态在启动恢复、登录、强制改密与四 Tab 主界面之间切换。
 struct RootView: View {
     let session: AppSession
 
@@ -18,7 +18,7 @@ struct RootView: View {
                 PasswordChangeView(mode: .forced, session: session)
 
             case .authenticated(let context):
-                PersonalCenterView(session: session, context: context)
+                MainShellView(session: session, context: context)
 
             case .restoreFailed(let message):
                 RestoreFailedView(message: message) {
