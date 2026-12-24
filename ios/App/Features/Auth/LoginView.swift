@@ -151,7 +151,7 @@ struct LoginView: View {
     @ViewBuilder
     private var optionsRow: some View {
         if dynamicTypeSize.isAccessibilitySize {
-            // 大字号下「记住账号」与「联系管理员」改为纵向排列，避免文字被挤压断行。
+            // 大字号下「记住账号」与「忘记密码」改为纵向排列，避免文字被挤压断行。
             VStack(alignment: .leading, spacing: 0) {
                 rememberAccountButton
                 contactAdminButton
@@ -212,7 +212,7 @@ struct LoginView: View {
             isShowingContactAlert = true
         }
         label: {
-            Text("联系管理员")
+            Text("忘记密码")
                 .font(AppTypography.secondary.weight(.medium))
                 .foregroundStyle(AppColor.brand)
                 .underline()
