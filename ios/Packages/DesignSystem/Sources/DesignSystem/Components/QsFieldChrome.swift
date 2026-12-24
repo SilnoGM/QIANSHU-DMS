@@ -3,26 +3,16 @@ import SwiftUI
 /// 表单字段共用外壳：标签、输入区域、错误或辅助说明的纵向排列。
 struct QsFieldChrome<Content: View>: View {
     let label: String
-    let labelSystemImage: String?
     let helperText: String?
     let errorMessage: String?
     @ViewBuilder let content: () -> Content
 
     var body: some View {
-        VStack(alignment: .leading, spacing: AppSpacing.sm) {
-            HStack(spacing: AppSpacing.xs) {
-                if let labelSystemImage {
-                    Image(systemName: labelSystemImage)
-                        // 字段图标固定 15pt，与外部规范图标槽一致；避免最大辅助字号下挤压标签文字。
-                        .font(.system(size: 15, weight: .medium))
-                        .foregroundStyle(AppColor.titanium)
-                        .accessibilityHidden(true)
-                }
-
-                Text(label)
-                    .font(AppTypography.fieldLabel)
-                    .foregroundStyle(AppColor.titanium)
-            }
+        VStack(alignment: .leading, spacing: AppSpacing.md) {
+            // 标签只保留文字；字段图标统一放在输入框内，避免与前置图标重复。
+            Text(label)
+                .font(AppTypography.fieldLabel)
+                .foregroundStyle(AppColor.titanium)
 
             content()
 

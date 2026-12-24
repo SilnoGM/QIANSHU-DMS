@@ -18,6 +18,7 @@ struct DesignSystemTests {
         #expect(AppSpacing.pageHorizontal == 16)
         #expect(AppSpacing.cardPaddingCompact == 14)
         #expect(AppSpacing.cardPaddingHero == 20)
+        #expect(AppSpacing.cardPaddingForm == 24)
         #expect(AppSpacing.cardGap == 12)
         #expect(AppSpacing.sectionGap == 28)
         #expect(AppRadius.small == 8)

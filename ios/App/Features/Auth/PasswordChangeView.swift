@@ -144,8 +144,8 @@ struct PasswordChangeView: View {
     }
 
     private var formCard: some View {
-        QsContentCard(padding: AppSpacing.cardPaddingHero) {
-            VStack(alignment: .leading, spacing: AppSpacing.lg) {
+        QsContentCard(padding: AppSpacing.cardPaddingForm) {
+            VStack(alignment: .leading, spacing: AppSpacing.xl) {
                 cardHeading
                 fields
                 errorBanner
@@ -203,7 +203,6 @@ struct PasswordChangeView: View {
             "当前密码",
             text: $model.currentPassword,
             placeholder: "请输入当前密码",
-            labelSystemImage: "key",
             leadingSystemImage: "lock",
             errorMessage: model.currentPasswordError,
             isDisabled: model.isSubmitting,
@@ -221,7 +220,6 @@ struct PasswordChangeView: View {
             "新密码",
             text: $model.newPassword,
             placeholder: "请输入新密码",
-            labelSystemImage: "key",
             leadingSystemImage: "lock",
             helperText: "请设置符合系统安全要求的新密码",
             errorMessage: model.newPasswordError,
@@ -240,7 +238,6 @@ struct PasswordChangeView: View {
             "确认新密码",
             text: $model.confirmPassword,
             placeholder: "请再次输入新密码",
-            labelSystemImage: "key",
             leadingSystemImage: "lock",
             errorMessage: model.confirmPasswordError,
             isDisabled: model.isSubmitting,

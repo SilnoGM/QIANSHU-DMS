@@ -9,7 +9,6 @@ public struct QsTextField: View {
     private let label: String
     @Binding private var text: String
     private let placeholder: String
-    private let labelSystemImage: String?
     private let leadingSystemImage: String?
     private let helperText: String?
     private let errorMessage: String?
@@ -26,7 +25,6 @@ public struct QsTextField: View {
         _ label: String,
         text: Binding<String>,
         placeholder: String = "",
-        labelSystemImage: String? = nil,
         leadingSystemImage: String? = nil,
         helperText: String? = nil,
         errorMessage: String? = nil,
@@ -41,7 +39,6 @@ public struct QsTextField: View {
         self.label = label
         self._text = text
         self.placeholder = placeholder
-        self.labelSystemImage = labelSystemImage
         self.leadingSystemImage = leadingSystemImage
         self.helperText = helperText
         self.errorMessage = errorMessage
@@ -57,7 +54,6 @@ public struct QsTextField: View {
     public var body: some View {
         QsFieldChrome(
             label: label,
-            labelSystemImage: labelSystemImage,
             helperText: helperText,
             errorMessage: errorMessage
         ) {

@@ -28,8 +28,11 @@ public enum AppSpacing {
     /// 列表/Feed 内容卡内边距（26pt 卡片配 14pt 内边距）。
     public static let cardPaddingCompact: CGFloat = 14
 
-    /// 数据 Hero 卡与表单卡内边距。
+    /// 数据 Hero 卡与普通表单卡内边距。
     public static let cardPaddingHero: CGFloat = 20
+
+    /// 登录/改密等表单卡内边距，增大垂直呼吸感。
+    public static let cardPaddingForm: CGFloat = 24
 
     /// 卡片之间的垂直间距。
     public static let cardGap: CGFloat = 12

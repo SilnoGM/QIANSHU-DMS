@@ -210,7 +210,8 @@
 | `spacing.xl` | 24pt | 页面主要分区间距 |
 | `spacing.xxl` | 32pt | 大区块间距、登录品牌区呼吸空间 |
 | `cardPaddingCompact` | 14pt | 列表/Feed 卡内边距 |
-| `cardPaddingHero` | 20pt | 数据 Hero/表单卡内边距 |
+| `cardPaddingHero` | 20pt | 数据 Hero/普通表单卡内边距 |
+| `cardPaddingForm` | 24pt | 登录/改密等表单卡内边距（增加垂直呼吸感） |
 | `cardGap` | 12pt | 卡片之间 |
 | `sectionGap` | 28pt | 分区之间（28–32pt） |
 | 页面水平边距 | 16pt（自由文本 20pt） | 所有 iPhone 页面 |
@@ -267,6 +268,7 @@
 ### 6.2 表单与输入规则
 
 - 所有输入框必须有可见标签或可访问标签；占位符不能替代标签。
+- 字段标签不放图标，图标只保留在输入框内（前置图标与密码显隐），避免与标签图标重复；标签与输入框间距 12pt，字段之间 24pt。
 - 输入框视觉为 12pt 内嵌 tile（`tile` 填充、hair 描边）；聚焦时 1.5pt 品牌绿描边，错误时 1.5pt Web 危险红描边；禁用透明度 0.55。
 - 用户名：`.textContentType(.username)`、关闭自动大写/自动纠错、`submitLabel(.next)`。
 - 密码：`.textContentType(.password)`（登录）或 `.newPassword`（改密）；安全输入默认隐藏，显示/隐藏按钮带可访问名称。
@@ -284,7 +286,7 @@
 
 ### 6.4 卡片与数据组件
 
-- 内容卡片：`surface` 表面、26pt（Hero 28pt）连续圆角、rim 渐变描边、单层 `cardShadow`；卡片内部 padding 14/20。
+- 内容卡片：`surface` 表面、26pt（Hero 28pt）连续圆角、rim 渐变描边、单层 `cardShadow`；卡片内部 padding 14pt（列表/Feed）、20pt（Hero/普通表单）、24pt（登录/改密表单卡）。
 - 内嵌块：`tile` 填充，12/16pt 连续圆角；用于统计块、图标槽、图表井、输入框，不与外层卡片同为玻璃。
 - 图表：曲线 ink 1.6–2pt、圆头圆角、Catmull-Rom 平滑；面积渐变 ink 0.08 → brand 0；末点 6pt 品牌绿圆 + 14pt 品牌绿 @ 0.18 光晕；仅 3 条水平 hairline，无纵向网格与轴线；轴说明 11pt titanium2Text。
 - 多序列业务图表使用 ink 明度层次与 Web 语义色（品牌绿/危险红/琥珀/天蓝小面积），不使用彩虹色板；天蓝不用于主序列。

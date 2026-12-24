@@ -75,11 +75,11 @@ struct LoginView: View {
     }
 
     private var welcomeCard: some View {
-        QsContentCard(padding: AppSpacing.cardPaddingHero) {
-            VStack(alignment: .leading, spacing: AppSpacing.lg) {
+        QsContentCard(padding: AppSpacing.cardPaddingForm) {
+            VStack(alignment: .leading, spacing: AppSpacing.xl) {
                 loginNoticeBanner
 
-                VStack(alignment: .leading, spacing: AppSpacing.xs) {
+                VStack(alignment: .leading, spacing: AppSpacing.sm) {
                     Text("欢迎登录")
                         .font(AppTypography.pageTitle)
                         .foregroundStyle(AppColor.ink)
@@ -112,7 +112,6 @@ struct LoginView: View {
             "用户名",
             text: $model.username,
             placeholder: "请输入用户名",
-            labelSystemImage: "person",
             leadingSystemImage: "person",
             errorMessage: model.usernameError,
             isDisabled: model.isSubmitting,
@@ -130,7 +129,6 @@ struct LoginView: View {
             "密码",
             text: $model.password,
             placeholder: "请输入密码",
-            labelSystemImage: "key",
             leadingSystemImage: "lock",
             errorMessage: model.passwordError,
             isDisabled: model.isSubmitting,
