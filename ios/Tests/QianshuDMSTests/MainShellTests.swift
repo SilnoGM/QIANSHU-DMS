@@ -5,12 +5,12 @@ import Testing
 @Suite("主导航壳")
 @MainActor
 struct MainShellTests {
-    /// 底部导航固定为首页/业务/通知/社群/我的；「我的」即个人中心。
+    /// 底部左侧固定首页/业务/社群三个 Tab；通知为右下角独立按钮。
     @Test
     func mainTabsMatchDecidedOrder() {
-        #expect(MainTab.allCases.map(\.title) == ["首页", "业务", "通知", "社群", "我的"])
-        #expect(MainTab.allCases.map(\.rawValue) == ["home", "business", "notifications", "community", "profile"])
-        #expect(MainTab.bottomTabs.map(\.title) == ["首页", "业务", "通知", "社群"])
+        #expect(MainTab.allCases.map(\.title) == ["首页", "业务", "社群", "通知"])
+        #expect(MainTab.allCases.map(\.rawValue) == ["home", "business", "community", "notifications"])
+        #expect(MainTab.bottomTabs.map(\.title) == ["首页", "业务", "社群"])
     }
 
     /// 底部 Tab 图标固定使用定制矢量资源，未选中线框、选中实心成对映射。
@@ -19,16 +19,14 @@ struct MainShellTests {
         #expect(MainTab.allCases.map(\.iconName) == [
             "TabIconHome",
             "TabIconBusiness",
-            "TabIconNotifications",
             "TabIconCommunity",
-            "TabIconProfile",
+            "TabIconNotifications",
         ])
         #expect(MainTab.allCases.map(\.selectedIconName) == [
             "TabIconHomeFill",
             "TabIconBusinessFill",
-            "TabIconNotificationsFill",
             "TabIconCommunityFill",
-            "TabIconProfileFill",
+            "TabIconNotificationsFill",
         ])
     }
 

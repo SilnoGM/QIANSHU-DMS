@@ -2,17 +2,20 @@ import Auth
 import CoreKit
 import DesignSystem
 import SwiftUI
+import UIKit
 
 /// 首页 Tab：air mesh + 自定义玻璃顶栏 + 真实账号权限 Hero 卡 + 后续内容空态。
 ///
 /// 当前为正式导航壳版本，公告、业绩与常用入口等待业务接口接入后补充；
 /// 页面仅使用登录/恢复会话拿到的 `AuthContext`，不发起网络请求，不放置模拟数据；
-/// 个人中心已迁移至底部最右侧「我的」Tab，首页不再提供右上角入口。
+/// 首页右上角椭圆玻璃入口显示头像+用户名，点击压栈进入个人中心。
 struct HomeTabView: View {
     let session: AppSession
     let context: AuthContext
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @State private var isShowingProfile = false
+    @State private var avatarImage: UIImage?
 
     private var displayName: String {
         let trimmed = context.user.displayName.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -35,10 +38,64 @@ struct HomeTabView: View {
                 }
                 .scrollEdgeEffectStyle(.soft, for: .top)
                 .safeAreaBar(edge: .top, spacing: 0) {
-                    GlassPageHeader(title: "首页")
+                    GlassPageHeader(title: "首页") {
+                        profileEntryButton
+                    }
                 }
             }
             .toolbar(.hidden, for: .navigationBar)
+            .navigationDestination(isPresented: $isShowingProfile) {
+                PersonalCenterView(session: session, context: context, showsBackButton: true)
+            }
+            .task {
+                await loadAvatar()
+            }
+        }
+    }
+
+    /// 首页右上角椭圆玻璃入口：头像 + 用户名，压栈进入个人中心。
+    private var profileEntryButton: some View {
+        Button {
+            isShowingProfile = true
+        } label: {
+            HStack(spacing: AppSpacing.sm) {
+                AccountAvatarView(
+                    displayName: context.user.displayName,
+                    username: context.user.username,
+                    image: avatarImage,
+                    size: 28
+                )
+
+                Text(displayName)
+                    .font(AppTypography.secondary.weight(.medium))
+                    .foregroundStyle(AppColor.ink)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
+                    .frame(maxWidth: 110, alignment: .leading)
+            }
+            .padding(.leading, AppSpacing.xs)
+            .padding(.trailing, AppSpacing.md)
+            .frame(minHeight: 44)
+            .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .qsGlassCapsule(interactive: true)
+        .accessibilityLabel("我的，\(displayName)")
+    }
+
+    /// 读取资料头像用于首页入口；无头像或失败时回退品牌绿首字。
+    @MainActor
+    private func loadAvatar() async {
+        do {
+            guard let loaded = try await session.loadProfile(), let avatarURL = loaded.avatarUrl else {
+                return
+            }
+            if let data = try? await session.loadAvatarData(avatarURL: avatarURL), let image = UIImage(data: data) {
+                avatarImage = image
+            }
+        }
+        catch {
+            // 头像属于增强信息，失败时保留首字头像。
         }
     }
 

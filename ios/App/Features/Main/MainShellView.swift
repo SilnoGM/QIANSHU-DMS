@@ -2,11 +2,11 @@ import Auth
 import DesignSystem
 import SwiftUI
 
-/// 登录后主界面：五个一级入口（首页 / 业务 / 通知 / 社群 / 我的），各页面持有独立 `NavigationStack`。
+/// 登录后主界面：三个底部 Tab（首页 / 业务 / 社群）+ 右下角独立通知按钮，通知即第四个页面。
 ///
-/// 底部导航采用自绘 Liquid Glass 控制层：四个 Tab 放在 regular glass 胶囊中，
-/// 「我的」拆为胶囊右侧的独立 64pt 圆形玻璃按钮；原生 TabView 保留页面状态但隐藏系统 Tab Bar。
-/// 首页不再提供右上角个人中心入口。当前为正式导航壳，业务内容与接口在后续版本分批接入。
+/// 底部导航采用自绘 Liquid Glass 控制层：三个 Tab 放在 regular glass 胶囊中，
+/// 通知为胶囊右侧独立 64pt 圆形玻璃按钮；原生 TabView 保留页面状态但隐藏系统 Tab Bar。
+/// 个人中心不占底部导航，由首页右上角头像+用户名椭圆入口压栈进入。
 struct MainShellView: View {
     let session: AppSession
     let context: AuthContext
@@ -30,13 +30,6 @@ struct MainShellView: View {
                 tabLabel(for: .business)
             }
 
-            Tab(value: MainTab.notifications) {
-                NotificationsTabView()
-                    .toolbar(.hidden, for: .tabBar)
-            } label: {
-                tabLabel(for: .notifications)
-            }
-
             Tab(value: MainTab.community) {
                 CommunityTabView()
                     .toolbar(.hidden, for: .tabBar)
@@ -44,13 +37,11 @@ struct MainShellView: View {
                 tabLabel(for: .community)
             }
 
-            Tab(value: MainTab.profile) {
-                NavigationStack {
-                    PersonalCenterView(session: session, context: context)
-                }
-                .toolbar(.hidden, for: .tabBar)
+            Tab(value: MainTab.notifications) {
+                NotificationsTabView()
+                    .toolbar(.hidden, for: .tabBar)
             } label: {
-                tabLabel(for: .profile)
+                tabLabel(for: .notifications)
             }
         }
         .tint(AppColor.brand)
@@ -70,7 +61,7 @@ struct MainShellView: View {
         }
     }
 
-    /// 自绘底部导航：4 个 Tab 的玻璃胶囊 + 右侧独立圆形「我的」玻璃按钮。
+    /// 自绘底部导航：3 个 Tab 的玻璃胶囊 + 右侧独立圆形通知玻璃按钮。
     private var bottomBar: some View {
         GlassEffectContainer(spacing: 10) {
             HStack(alignment: .center, spacing: 10) {
@@ -83,7 +74,7 @@ struct MainShellView: View {
                 .frame(maxWidth: .infinity, minHeight: 64)
                 .qsGlassCapsule()
 
-                profileCircleButton
+                notificationCircleButton
             }
             .padding(.horizontal, AppSpacing.pageHorizontal)
             .padding(.top, AppSpacing.xs)
@@ -93,7 +84,6 @@ struct MainShellView: View {
 
     private func tabBarButton(_ tab: MainTab) -> some View {
         let isSelected = selection == tab
-        let badgeCount = tab == .notifications ? notificationBadge.unreadCount : 0
         return Button {
             selection = tab
         } label: {
@@ -101,17 +91,6 @@ struct MainShellView: View {
                 Image(isSelected ? tab.selectedIconName : tab.iconName)
                     .renderingMode(.template)
                     .frame(width: 24, height: 24)
-                    .overlay(alignment: .topTrailing) {
-                        if badgeCount > 0 {
-                            Text(badgeCount > 99 ? "99+" : "\(badgeCount)")
-                                .font(.system(size: 10, weight: .bold))
-                                .foregroundStyle(AppColor.onDestructive)
-                                .padding(.horizontal, 4)
-                                .frame(minWidth: 16, minHeight: 16)
-                                .background(AppColor.destructive, in: Capsule())
-                                .offset(x: 10, y: -6)
-                        }
-                    }
 
                 Text(tab.title)
                     .font(AppTypography.captionSmall.weight(isSelected ? .semibold : .medium))
@@ -123,25 +102,39 @@ struct MainShellView: View {
             .contentShape(Capsule())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(accessibilityLabel(for: tab, badgeCount: badgeCount))
+        .accessibilityLabel(tab.title)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
-    private var profileCircleButton: some View {
-        let isSelected = selection == .profile
+    /// 通知独立圆形玻璃按钮：右下角，显示铃铛图标与未读角标。
+    private var notificationCircleButton: some View {
+        let isSelected = selection == .notifications
+        let badgeCount = notificationBadge.unreadCount
         return Button {
-            selection = .profile
+            selection = .notifications
         } label: {
-            Image(isSelected ? MainTab.profile.selectedIconName : MainTab.profile.iconName)
+            Image(isSelected ? MainTab.notifications.selectedIconName : MainTab.notifications.iconName)
                 .renderingMode(.template)
                 .frame(width: 26, height: 26)
                 .foregroundStyle(isSelected ? AppColor.brand : AppColor.ink)
                 .frame(width: 64, height: 64)
+                .overlay(alignment: .topTrailing) {
+                    if badgeCount > 0 {
+                        Text(badgeCount > 99 ? "99+" : "\(badgeCount)")
+                            .font(.system(size: 10, weight: .bold))
+                            .foregroundStyle(AppColor.onDestructive)
+                            .padding(.horizontal, 4)
+                            .frame(minWidth: 16, minHeight: 16)
+                            .background(AppColor.destructive, in: Capsule())
+                            .padding(.top, 8)
+                            .padding(.trailing, 8)
+                    }
+                }
                 .contentShape(Circle())
         }
         .buttonStyle(.plain)
         .qsGlassCircle(interactive: true)
-        .accessibilityLabel("我的")
+        .accessibilityLabel(accessibilityLabel(for: .notifications, badgeCount: badgeCount))
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 

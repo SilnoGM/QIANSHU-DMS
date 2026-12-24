@@ -4,12 +4,12 @@ import DesignSystem
 import SwiftUI
 import UIKit
 
-/// 个人中心：作为底部最右侧「我的」Tab 的根页面，展示当前账号资料、环境与登录安全操作。
+/// 个人中心：由首页右上角头像+用户名椭圆入口压栈进入，展示当前账号资料与登录安全操作。
 ///
 /// 页面基础信息来自登录/恢复会话的 `AuthContext`，手机号、邮箱、别名与真实头像
 /// 通过 `ProfileService` 读取 `/api/profile` 补充；字段为空或加载失败时显示「未设置」
 /// 与首字头像占位。修改密码以 Sheet 呈现，退出全部登录需要二次确认并保留错误重试入口。
-/// 作为 Tab 根页面不显示返回按钮；`showsBackButton` 仅保留给后续压栈场景。
+/// 压栈页面显示自定义玻璃返回圆并保留边缘右滑返回。
 struct PersonalCenterView: View {
     let session: AppSession
     let context: AuthContext
@@ -28,7 +28,7 @@ struct PersonalCenterView: View {
     init(
         session: AppSession,
         context: AuthContext,
-        showsBackButton: Bool = false
+        showsBackButton: Bool = true
     ) {
         self.session = session
         self.context = context
@@ -204,7 +204,8 @@ struct PersonalCenterView: View {
         AccountAvatarView(
             displayName: context.user.displayName,
             username: context.user.username,
-            image: avatarImage
+            image: avatarImage,
+            size: 64
         )
     }
 
@@ -390,54 +391,5 @@ struct PersonalCenterView: View {
             actionError = "退出失败，请稍后重试"
             announceAccessibility(actionError ?? "")
         }
-    }
-}
-
-/// 个人中心头像：有真实头像图片时显示图片，否则回退到姓名首字品牌绿圆形底。
-///
-/// 头像位于内容卡内，按“内容卡不做玻璃”规则使用圆形裁切而非玻璃圆。
-private struct AccountAvatarView: View {
-    let displayName: String
-    let username: String
-    let image: UIImage?
-
-    // 个人中心头部头像固定 64pt，与外部参考的 52–64pt 头像比例保持一致。
-    private let avatarSize: CGFloat = 64
-
-    var body: some View {
-        Group {
-            if let image {
-                Image(uiImage: image)
-                    .resizable()
-                    .scaledToFill()
-                    .frame(width: avatarSize, height: avatarSize)
-                    .clipShape(Circle())
-                    .overlay {
-                        Circle()
-                            .strokeBorder(AppColor.hair, lineWidth: 0.5)
-                    }
-            }
-            else {
-                Text(initial)
-                    .font(AppTypography.pageTitle)
-                    .foregroundStyle(AppColor.onBrand)
-                    .frame(width: avatarSize, height: avatarSize)
-                    .background(AppColor.brand, in: Circle())
-                    .overlay {
-                        Circle()
-                            .strokeBorder(AppColor.hair, lineWidth: 0.5)
-                    }
-            }
-        }
-        .accessibilityHidden(true)
-    }
-
-    private var initial: String {
-        let trimmedName = displayName.trimmingCharacters(in: .whitespacesAndNewlines)
-        let source = trimmedName.isEmpty ? username : trimmedName
-        guard let first = source.trimmingCharacters(in: .whitespacesAndNewlines).first else {
-            return "?"
-        }
-        return String(first).uppercased()
     }
 }
