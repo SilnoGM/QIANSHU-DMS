@@ -13,7 +13,8 @@ struct QsFieldChrome<Content: View>: View {
             HStack(spacing: AppSpacing.xs) {
                 if let labelSystemImage {
                     Image(systemName: labelSystemImage)
-                        .font(AppTypography.secondary.weight(.medium))
+                        // 字段图标固定 15pt，与外部规范图标槽一致；避免最大辅助字号下挤压标签文字。
+                        .font(.system(size: 15, weight: .medium))
                         .foregroundStyle(AppColor.titanium)
                         .accessibilityHidden(true)
                 }

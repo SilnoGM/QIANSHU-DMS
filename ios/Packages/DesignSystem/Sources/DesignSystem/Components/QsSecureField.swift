@@ -59,7 +59,8 @@ public struct QsSecureField: View {
             HStack(spacing: 0) {
                 if let leadingSystemImage {
                     Image(systemName: leadingSystemImage)
-                        .font(AppTypography.body)
+                        // 输入框前置图标固定 17pt，避免最大辅助字号下撑开或遮挡输入文字。
+                        .font(.system(size: 17, weight: .regular))
                         .foregroundStyle(AppColor.titanium2Text)
                         .padding(.trailing, AppSpacing.sm)
                         .accessibilityHidden(true)
@@ -96,7 +97,8 @@ public struct QsSecureField: View {
                 }
                 label: {
                     Image(systemName: isRevealed ? "eye.slash" : "eye")
-                        .font(AppTypography.body)
+                        // 显隐图标固定 17pt，保持在 44pt 触控区内不侵入输入区域。
+                        .font(.system(size: 17, weight: .regular))
                         .foregroundStyle(AppColor.titanium)
                         .frame(
                             width: AppControlSize.minimumTouchTarget,

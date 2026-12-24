@@ -64,7 +64,8 @@ public struct QsTextField: View {
             HStack(spacing: AppSpacing.sm) {
                 if let leadingSystemImage {
                     Image(systemName: leadingSystemImage)
-                        .font(AppTypography.body)
+                        // 输入框前置图标固定 17pt，避免最大辅助字号下撑开或遮挡输入文字。
+                        .font(.system(size: 17, weight: .regular))
                         .foregroundStyle(AppColor.titanium2Text)
                         .accessibilityHidden(true)
                 }
