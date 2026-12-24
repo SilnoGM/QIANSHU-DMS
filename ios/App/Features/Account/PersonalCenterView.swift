@@ -2,11 +2,13 @@ import Auth
 import CoreKit
 import DesignSystem
 import SwiftUI
+import UIKit
 
-/// 个人中心：展示当前账号、环境与登录安全操作，由首页右上角玻璃圆压栈进入。
+/// 个人中心：展示当前账号资料、环境与登录安全操作，由首页右上角玻璃圆压栈进入。
 ///
-/// 页面不发起业务请求，直接使用登录/恢复会话时拿到的 `AuthContext`；
-/// 修改密码以 Sheet 呈现，退出全部登录需要二次确认并保留错误重试入口。
+/// 页面基础信息来自登录/恢复会话的 `AuthContext`，手机号、邮箱、别名与真实头像
+/// 通过 `ProfileService` 读取 `/api/profile` 补充；字段为空或加载失败时显示「未设置」
+/// 与首字头像占位。修改密码以 Sheet 呈现，退出全部登录需要二次确认并保留错误重试入口。
 /// 导航容器由调用方提供，本页面隐藏系统导航栏并使用自定义玻璃返回圆。
 struct PersonalCenterView: View {
     let session: AppSession
@@ -19,6 +21,8 @@ struct PersonalCenterView: View {
     @State private var isLoggingOut = false
     @State private var isLoggingOutAll = false
     @State private var actionError: String?
+    @State private var profile: UserProfileSummary?
+    @State private var avatarImage: UIImage?
 
     private var configuration: AppConfiguration {
         session.configuration
@@ -30,6 +34,9 @@ struct PersonalCenterView: View {
 
     var body: some View {
         content
+            .task {
+                await loadProfile()
+            }
             .sheet(isPresented: $isShowingChangePassword) {
                 PasswordChangeView(mode: .normal, session: session) {
                     isShowingChangePassword = false
@@ -56,10 +63,8 @@ struct PersonalCenterView: View {
                 VStack(alignment: .leading, spacing: AppSpacing.xl) {
                     pageHeader
                     profileCard
-                    securitySection
-                    aboutSection
-                    logoutAllSection
-                    footer
+                    settingsSection
+                    logoutActionsSection
                 }
                 .padding(.horizontal, AppSpacing.pageHorizontal)
                 .padding(.top, AppSpacing.sm)
@@ -89,7 +94,15 @@ struct PersonalCenterView: View {
 
     private var profileCard: some View {
         QsContentCard(padding: AppSpacing.cardPaddingHero) {
-            profileCardContent
+            VStack(alignment: .leading, spacing: AppSpacing.lg) {
+                profileCardContent
+
+                Rectangle()
+                    .fill(AppColor.hair)
+                    .frame(height: 0.5)
+
+                profileFields
+            }
         }
     }
 
@@ -128,10 +141,57 @@ struct PersonalCenterView: View {
         }
     }
 
+    /// 资料字段：手机号、邮箱、别名；值来自 `/api/profile`，为空或未加载时展示占位。
+    private var profileFields: some View {
+        VStack(alignment: .leading, spacing: AppSpacing.md) {
+            profileFieldRow("手机号", value: profile?.mobileE164)
+            profileFieldRow("邮箱", value: profile?.email)
+            profileFieldRow("别名", value: profile?.issuerPrefix)
+        }
+    }
+
+    @ViewBuilder
+    private func profileFieldRow(_ label: String, value: String?) -> some View {
+        let normalized = value?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let hasValue = !normalized.isEmpty
+
+        if dynamicTypeSize.isAccessibilitySize {
+            VStack(alignment: .leading, spacing: 2) {
+                profileFieldLabel(label)
+                profileFieldValue(normalized, hasValue: hasValue)
+            }
+        }
+        else {
+            HStack(alignment: .firstTextBaseline, spacing: AppSpacing.md) {
+                profileFieldLabel(label)
+                    .frame(width: 56, alignment: .leading)
+                profileFieldValue(normalized, hasValue: hasValue)
+                Spacer(minLength: 0)
+            }
+        }
+    }
+
+    private func profileFieldLabel(_ label: String) -> some View {
+        Text(label)
+            .font(AppTypography.secondary)
+            .foregroundStyle(AppColor.titanium)
+            .lineLimit(1)
+    }
+
+    private func profileFieldValue(_ value: String, hasValue: Bool) -> some View {
+        Text(hasValue ? value : "未设置")
+            .font(AppTypography.body)
+            .foregroundStyle(hasValue ? AppColor.ink : AppColor.titanium2Text)
+            .lineLimit(2)
+            .fixedSize(horizontal: false, vertical: true)
+            .textSelection(.enabled)
+    }
+
     private var avatarView: some View {
         AccountAvatarView(
             displayName: context.user.displayName,
-            username: context.user.username
+            username: context.user.username,
+            image: avatarImage
         )
     }
 
@@ -158,8 +218,9 @@ struct PersonalCenterView: View {
         )
     }
 
-    private var securitySection: some View {
-        sectionCard("登录与安全") {
+    /// 合并后的设置区块：修改密码与版本号放在同一张内容卡内。
+    private var settingsSection: some View {
+        sectionCard("账号设置") {
             QsSettingsRow(
                 "修改密码",
                 subtitle: "更新当前登录密码",
@@ -174,23 +235,6 @@ struct PersonalCenterView: View {
             rowDivider
 
             QsSettingsRow(
-                "退出当前登录",
-                subtitle: "仅退出当前设备上的登录",
-                systemImage: "rectangle.portrait.and.arrow.right",
-                iconTint: AppColor.brand,
-                isDisabled: isBusy
-            ) {
-                Task {
-                    await performLogout()
-                }
-            }
-            .padding(.horizontal, AppSpacing.lg)
-        }
-    }
-
-    private var aboutSection: some View {
-        sectionCard("应用信息") {
-            QsSettingsRow(
                 "版本",
                 value: "v\(configuration.appVersion) (\(configuration.buildNumber))",
                 systemImage: "info.circle",
@@ -200,8 +244,20 @@ struct PersonalCenterView: View {
         }
     }
 
-    private var logoutAllSection: some View {
-        VStack(alignment: .leading, spacing: AppSpacing.sm) {
+    /// 两个退出按钮统一放在页面最下方的操作区。
+    private var logoutActionsSection: some View {
+        VStack(alignment: .leading, spacing: AppSpacing.md) {
+            QsSecondaryButton(
+                "退出当前登录",
+                systemImage: "rectangle.portrait.and.arrow.right",
+                isLoading: isLoggingOut,
+                isDisabled: isLoggingOutAll
+            ) {
+                Task {
+                    await performLogout()
+                }
+            }
+
             QsDestructiveButton(
                 "退出全部登录",
                 systemImage: "rectangle.portrait.and.arrow.right",
@@ -211,12 +267,6 @@ struct PersonalCenterView: View {
                 actionError = nil
                 isShowingLogoutAll = true
             }
-
-            Text("退出后，当前账号在所有设备（含 Web 端与小程序）上的登录都会失效。")
-                .font(AppTypography.caption)
-                .foregroundStyle(AppColor.titanium)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.horizontal, AppSpacing.xs)
 
             if let actionError {
                 QsErrorBanner(
@@ -230,15 +280,6 @@ struct PersonalCenterView: View {
                 )
             }
         }
-    }
-
-    private var footer: some View {
-        Text("千树DMS · 仅限授权人员使用")
-            .font(AppTypography.caption)
-            .foregroundStyle(AppColor.titanium2Text)
-            .frame(maxWidth: .infinity)
-            .multilineTextAlignment(.center)
-            .padding(.top, AppSpacing.xs)
     }
 
     /// 分组卡内分割线：缩进到文字列（16pt 卡片边距 + 32pt 图标槽 + 12pt 间距）。
@@ -284,6 +325,29 @@ struct PersonalCenterView: View {
         }
     }
 
+    /// 读取 `/api/profile` 补全手机号、邮箱、别名与头像；失败时保留占位，不阻塞退出/改密。
+    @MainActor
+    private func loadProfile() async {
+        do {
+            guard let loaded = try await session.loadProfile() else {
+                return
+            }
+            profile = loaded
+            guard let avatarURL = loaded.avatarUrl else {
+                return
+            }
+            if
+                let data = try? await session.loadAvatarData(avatarURL: avatarURL),
+                let image = UIImage(data: data)
+            {
+                avatarImage = image
+            }
+        }
+        catch {
+            // 资料属于增强信息：请求失败或取消时保持「未设置」与首字头像占位。
+        }
+    }
+
     private func performLogout() async {
         guard !isBusy else {
             return
@@ -316,27 +380,43 @@ struct PersonalCenterView: View {
     }
 }
 
-/// 个人中心头像：无后端头像资源时使用姓名/用户名首字符，tile 圆形底 + ink 字。
+/// 个人中心头像：有真实头像图片时显示图片，否则回退到姓名首字品牌绿圆形底。
 ///
-/// 头像位于内容卡内，按“内容卡不做玻璃”规则使用 tile 表面而非玻璃圆。
+/// 头像位于内容卡内，按“内容卡不做玻璃”规则使用圆形裁切而非玻璃圆。
 private struct AccountAvatarView: View {
     let displayName: String
     let username: String
+    let image: UIImage?
 
     // 个人中心头部头像固定 64pt，与外部参考的 52–64pt 头像比例保持一致。
     private let avatarSize: CGFloat = 64
 
     var body: some View {
-        Text(initial)
-            .font(AppTypography.pageTitle)
-            .foregroundStyle(AppColor.onBrand)
-            .frame(width: avatarSize, height: avatarSize)
-            .background(AppColor.brand, in: Circle())
-            .overlay {
-                Circle()
-                    .strokeBorder(AppColor.hair, lineWidth: 0.5)
+        Group {
+            if let image {
+                Image(uiImage: image)
+                    .resizable()
+                    .scaledToFill()
+                    .frame(width: avatarSize, height: avatarSize)
+                    .clipShape(Circle())
+                    .overlay {
+                        Circle()
+                            .strokeBorder(AppColor.hair, lineWidth: 0.5)
+                    }
             }
-            .accessibilityHidden(true)
+            else {
+                Text(initial)
+                    .font(AppTypography.pageTitle)
+                    .foregroundStyle(AppColor.onBrand)
+                    .frame(width: avatarSize, height: avatarSize)
+                    .background(AppColor.brand, in: Circle())
+                    .overlay {
+                        Circle()
+                            .strokeBorder(AppColor.hair, lineWidth: 0.5)
+                    }
+            }
+        }
+        .accessibilityHidden(true)
     }
 
     private var initial: String {
