@@ -58,11 +58,6 @@ struct MainShellView: View {
         .safeAreaInset(edge: .bottom, spacing: 0) {
             if !isBottomBarHidden {
                 bottomBar
-                    // 底部导航区域使用不透明 air mesh 背景，列表滚到底部栏后方时不会透出卡片文字。
-                    .background {
-                        AirBackground()
-                            .ignoresSafeArea(edges: .bottom)
-                    }
                     .transition(.move(edge: .bottom).combined(with: .opacity))
             }
         }
