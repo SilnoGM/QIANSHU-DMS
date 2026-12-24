@@ -9,7 +9,6 @@ struct LoginView: View {
     @State private var model = LoginModel()
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var isShowingContactAlert = false
-    @State private var didApplyPrototypePreset = false
     @FocusState private var isUsernameFocused: Bool
     @FocusState private var isPasswordFocused: Bool
 
@@ -49,9 +48,6 @@ struct LoginView: View {
             Button("知道了", role: .cancel) {}
         } message: {
             Text("如无法登录或忘记密码，请联系系统管理员为您重置密码或处理账号问题。")
-        }
-        .onAppear {
-            applyPrototypePresetIfNeeded()
         }
     }
 
@@ -295,18 +291,5 @@ struct LoginView: View {
             }
             announceAccessibility(banner)
         }
-    }
-
-    /// 原型启动参数预设：自动提交一组无效凭据用于验收 401 Banner；正式运行不启用。
-    private func applyPrototypePresetIfNeeded() {
-#if DEBUG
-        guard PrototypeLaunchOptions.autofillsLoginError, !didApplyPrototypePreset else {
-            return
-        }
-        didApplyPrototypePreset = true
-        model.username = "error"
-        model.password = "wrong"
-        submit()
-#endif
     }
 }

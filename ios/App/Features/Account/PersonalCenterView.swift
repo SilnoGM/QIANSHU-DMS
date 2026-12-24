@@ -16,7 +16,6 @@ struct PersonalCenterView: View {
     @State private var isLoggingOut = false
     @State private var isLoggingOutAll = false
     @State private var actionError: String?
-    @State private var didApplyPrototypePreset = false
 
     private var configuration: AppConfiguration {
         session.configuration
@@ -60,9 +59,6 @@ struct PersonalCenterView: View {
             Task {
                 await performLogoutAll()
             }
-        }
-        .onAppear {
-            applyPrototypePresetIfNeeded()
         }
     }
 
@@ -288,22 +284,6 @@ struct PersonalCenterView: View {
             actionError = "退出失败，请稍后重试"
             announceAccessibility(actionError ?? "")
         }
-    }
-
-    /// 原型启动参数预设：直接打开修改密码 Sheet 或退出全部确认弹窗，便于截图验收。
-    private func applyPrototypePresetIfNeeded() {
-#if DEBUG
-        guard !didApplyPrototypePreset else {
-            return
-        }
-        didApplyPrototypePreset = true
-        if PrototypeLaunchOptions.opensChangePasswordSheet {
-            isShowingChangePassword = true
-        }
-        else if PrototypeLaunchOptions.opensLogoutAllDialog {
-            isShowingLogoutAll = true
-        }
-#endif
     }
 }
 

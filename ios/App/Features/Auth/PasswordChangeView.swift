@@ -8,7 +8,6 @@ struct PasswordChangeView: View {
     let onSuccess: (() -> Void)?
     @State private var model: PasswordChangeModel
     @State private var didSucceed = false
-    @State private var didApplyPrototypePreset = false
     @FocusState private var isCurrentPasswordFocused: Bool
     @FocusState private var isNewPasswordFocused: Bool
     @FocusState private var isConfirmPasswordFocused: Bool
@@ -21,12 +20,6 @@ struct PasswordChangeView: View {
         self.session = session
         self.onSuccess = onSuccess
         self._model = State(initialValue: PasswordChangeModel(mode: mode))
-#if DEBUG
-        // 原型启动参数：直接展示正常改密的成功态，便于验收截图；正式运行不启用。
-        if mode == .normal, PrototypeLaunchOptions.startsInPasswordSuccess {
-            self._didSucceed = State(initialValue: true)
-        }
-#endif
     }
 
     var body: some View {
@@ -84,9 +77,6 @@ struct PasswordChangeView: View {
             else {
                 AppColor.groupedBackground.ignoresSafeArea()
             }
-        }
-        .onAppear {
-            applyPrototypePresetIfNeeded()
         }
     }
 
@@ -363,19 +353,5 @@ struct PasswordChangeView: View {
         else if let banner = model.bannerMessage {
             announceAccessibility(banner)
         }
-    }
-
-    /// 原型启动参数预设：自动提交一条不合规的新密码用于验收字段错误态；正式运行不启用。
-    private func applyPrototypePresetIfNeeded() {
-#if DEBUG
-        guard PrototypeLaunchOptions.autofillsPasswordChangeError, !didApplyPrototypePreset else {
-            return
-        }
-        didApplyPrototypePreset = true
-        model.currentPassword = "old-password"
-        model.newPassword = "short"
-        model.confirmPassword = "short"
-        submit()
-#endif
     }
 }

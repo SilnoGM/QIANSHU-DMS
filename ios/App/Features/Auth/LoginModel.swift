@@ -8,7 +8,7 @@ import Observation
 final class LoginModel {
     var username = ""
     var password = ""
-    /// 记住账号复选框状态；原型阶段仅保留页面状态，不持久化用户名。
+    /// 记住账号复选框状态；登录成功后按该状态持久化用户名。
     var remembersAccount = true
     var usernameError: String?
     var passwordError: String?
@@ -16,6 +16,18 @@ final class LoginModel {
     /// 表单级错误是否提供「重试」动作；401/429/校验失败需要用户修改输入，不提供重试。
     var bannerRetryable = false
     private(set) var isSubmitting = false
+    private let rememberedAccountStore: any RememberedAccountStoring
+
+    init(
+        rememberedAccountStore: any RememberedAccountStoring = UserDefaultsRememberedAccountStore()
+    ) {
+        self.rememberedAccountStore = rememberedAccountStore
+        let remembered = rememberedAccountStore.load()
+        remembersAccount = remembered.remembersAccount
+        if remembered.remembersAccount {
+            username = remembered.username
+        }
+    }
 
     func submit(session: AppSession) async {
         guard !isSubmitting else {
@@ -44,6 +56,11 @@ final class LoginModel {
 
         do {
             try await session.login(username: normalizedUsername, password: password)
+            // 只有在登录成功后才更新本地记住状态，避免失败尝试覆盖之前保存的账号。
+            rememberedAccountStore.save(RememberedAccount(
+                username: remembersAccount ? normalizedUsername : "",
+                remembersAccount: remembersAccount
+            ))
             password = ""
         }
         catch is CancellationError {
