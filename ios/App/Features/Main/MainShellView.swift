@@ -13,6 +13,7 @@ struct MainShellView: View {
 
     @State private var selection: MainTab = .home
     @State private var notificationBadge = NotificationBadgeStore()
+    @Namespace private var selectionNamespace
 
     var body: some View {
         TabView(selection: $selection) {
@@ -85,12 +86,10 @@ struct MainShellView: View {
     private func tabBarButton(_ tab: MainTab) -> some View {
         let isSelected = selection == tab
         return Button {
-            selection = tab
+            select(tab)
         } label: {
             VStack(spacing: 3) {
-                Image(isSelected ? tab.selectedIconName : tab.iconName)
-                    .renderingMode(.template)
-                    .frame(width: 24, height: 24)
+                tabIcon(tab, isSelected: isSelected, size: 24)
 
                 Text(tab.title)
                     .font(AppTypography.captionSmall.weight(isSelected ? .semibold : .medium))
@@ -98,7 +97,17 @@ struct MainShellView: View {
             }
             .foregroundStyle(isSelected ? AppColor.brand : AppColor.ink)
             .frame(maxWidth: .infinity, minHeight: 52)
-            .background(isSelected ? AppColor.brandWash : Color.clear, in: Capsule())
+            .background {
+                if isSelected {
+                    Capsule()
+                        .fill(AppColor.brandWash)
+                        .overlay {
+                            Capsule()
+                                .strokeBorder(AppColor.brandBorder.opacity(0.55), lineWidth: 0.5)
+                        }
+                        .matchedGeometryEffect(id: "bottomTabSelection", in: selectionNamespace)
+                }
+            }
             .contentShape(Capsule())
         }
         .buttonStyle(.plain)
@@ -111,31 +120,64 @@ struct MainShellView: View {
         let isSelected = selection == .notifications
         let badgeCount = notificationBadge.unreadCount
         return Button {
-            selection = .notifications
+            select(.notifications)
         } label: {
-            Image(isSelected ? MainTab.notifications.selectedIconName : MainTab.notifications.iconName)
-                .renderingMode(.template)
-                .frame(width: 26, height: 26)
-                .foregroundStyle(isSelected ? AppColor.brand : AppColor.ink)
-                .frame(width: 64, height: 64)
-                .overlay(alignment: .topTrailing) {
-                    if badgeCount > 0 {
-                        Text(badgeCount > 99 ? "99+" : "\(badgeCount)")
-                            .font(.system(size: 10, weight: .bold))
-                            .foregroundStyle(AppColor.onDestructive)
-                            .padding(.horizontal, 4)
-                            .frame(minWidth: 16, minHeight: 16)
-                            .background(AppColor.destructive, in: Capsule())
-                            .padding(.top, 8)
-                            .padding(.trailing, 8)
-                    }
+            ZStack {
+                Circle()
+                    .fill(AppColor.brandWash)
+                    .opacity(isSelected ? 1 : 0)
+                    .scaleEffect(isSelected ? 1 : 0.78)
+
+                tabIcon(.notifications, isSelected: isSelected, size: 26)
+                    .foregroundStyle(isSelected ? AppColor.brand : AppColor.ink)
+            }
+            .frame(width: 64, height: 64)
+            .overlay(alignment: .topTrailing) {
+                if badgeCount > 0 {
+                    Text(badgeCount > 99 ? "99+" : "\(badgeCount)")
+                        .font(.system(size: 10, weight: .bold))
+                        .foregroundStyle(AppColor.onDestructive)
+                        .padding(.horizontal, 4)
+                        .frame(minWidth: 16, minHeight: 16)
+                        .background(AppColor.destructive, in: Capsule())
+                        .padding(.top, 8)
+                        .padding(.trailing, 8)
                 }
-                .contentShape(Circle())
+            }
+            .animation(.spring(response: 0.32, dampingFraction: 0.8), value: isSelected)
+            .contentShape(Circle())
         }
         .buttonStyle(.plain)
         .qsGlassCircle(interactive: true)
         .accessibilityLabel(accessibilityLabel(for: .notifications, badgeCount: badgeCount))
         .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+
+    /// 线框/实心图标交叉淡入并轻微缩放，模拟原生 Tab 的 Liquid Glass 切换反馈。
+    private func tabIcon(_ tab: MainTab, isSelected: Bool, size: CGFloat) -> some View {
+        ZStack {
+            Image(tab.iconName)
+                .renderingMode(.template)
+                .opacity(isSelected ? 0 : 1)
+                .scaleEffect(isSelected ? 0.86 : 1)
+
+            Image(tab.selectedIconName)
+                .renderingMode(.template)
+                .opacity(isSelected ? 1 : 0)
+                .scaleEffect(isSelected ? 1 : 0.86)
+        }
+        .frame(width: size, height: size)
+        .animation(.spring(response: 0.28, dampingFraction: 0.78), value: isSelected)
+    }
+
+    /// 统一驱动自绘底部栏的选中切换动画（品牌 wash 胶囊滑动 + 圆形按钮缩放）。
+    private func select(_ tab: MainTab) {
+        guard selection != tab else {
+            return
+        }
+        withAnimation(.spring(response: 0.32, dampingFraction: 0.82)) {
+            selection = tab
+        }
     }
 
     private func accessibilityLabel(for tab: MainTab, badgeCount: Int) -> String {

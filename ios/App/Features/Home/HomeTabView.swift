@@ -22,6 +22,16 @@ struct HomeTabView: View {
         return trimmed.isEmpty ? context.user.username : trimmed
     }
 
+    /// 入口名称宽度：按实际文字宽度显示，最大不超过 5 个汉字的宽度。
+    private var profileEntryTextWidth: CGFloat {
+        let baseFont = UIFont.systemFont(ofSize: 15, weight: .medium)
+        let font = UIFontMetrics(forTextStyle: .subheadline).scaledFont(for: baseFont)
+        let attributes: [NSAttributedString.Key: Any] = [.font: font]
+        let actualWidth = (displayName as NSString).size(withAttributes: attributes).width
+        let maxWidth = (String(repeating: "国", count: 5) as NSString).size(withAttributes: attributes).width
+        return ceil(min(actualWidth, maxWidth)) + 1
+    }
+
     var body: some View {
         NavigationStack {
             ZStack {
@@ -58,7 +68,7 @@ struct HomeTabView: View {
         Button {
             isShowingProfile = true
         } label: {
-            HStack(spacing: AppSpacing.sm) {
+            HStack(spacing: AppSpacing.xs) {
                 AccountAvatarView(
                     displayName: context.user.displayName,
                     username: context.user.username,
@@ -70,11 +80,11 @@ struct HomeTabView: View {
                     .font(AppTypography.secondary.weight(.medium))
                     .foregroundStyle(AppColor.ink)
                     .lineLimit(1)
-                    .minimumScaleFactor(0.75)
-                    .frame(maxWidth: 110, alignment: .leading)
+                    .truncationMode(.tail)
+                    .frame(width: profileEntryTextWidth, alignment: .leading)
             }
             .padding(.leading, AppSpacing.xs)
-            .padding(.trailing, AppSpacing.md)
+            .padding(.trailing, AppSpacing.sm)
             .frame(minHeight: 44)
             .contentShape(Capsule())
         }
