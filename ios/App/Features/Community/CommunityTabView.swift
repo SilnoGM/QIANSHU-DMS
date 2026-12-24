@@ -256,33 +256,51 @@ private struct CommunityFeedScreen: View {
                     } : nil
                 )
                 .padding(.horizontal, AppSpacing.pageHorizontal)
-                // 最后一项底部额外留出悬浮底部导航的高度，滚动到底时卡片可以完整露出在导航上方。
-                .padding(.bottom, post.id == model.posts.last?.id ? AppControlSize.glassOrb + AppSpacing.xxl : 0)
                 .task {
                     await model.loadMoreIfNeeded(after: post)
                 }
             }
 
-            if model.isLoadingMore {
-                HStack(spacing: AppSpacing.sm) {
-                    ProgressView()
-                        .controlSize(.small)
-                        .tint(AppColor.titanium)
-                    Text("加载更多…")
-                        .font(AppTypography.caption)
-                        .foregroundStyle(AppColor.titanium)
+            listFooter
+        }
+    }
+
+    /// 列表底部：懒加载中 / 加载失败重试 / 全部加载完成提示。
+    /// 底部额外留出悬浮底部导航的高度，滚动到底时最后一张卡片与结束提示完整露出在导航上方。
+    @ViewBuilder
+    private var listFooter: some View {
+        if model.isLoadingMore {
+            HStack(spacing: AppSpacing.sm) {
+                ProgressView()
+                    .controlSize(.small)
+                    .tint(AppColor.titanium)
+                Text("加载更多…")
+                    .font(AppTypography.caption)
+                    .foregroundStyle(AppColor.titanium)
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, AppSpacing.md)
+            .padding(.bottom, AppControlSize.glassOrb + AppSpacing.xxl)
+            .accessibilityLabel("正在加载更多帖子")
+        }
+        else if let loadMoreError = model.loadMoreErrorMessage {
+            QsErrorBanner(loadMoreError, onRetry: {
+                model.clearLoadMoreError()
+                Task {
+                    await model.loadMore()
                 }
+            })
+            .padding(.horizontal, AppSpacing.pageHorizontal)
+            .padding(.bottom, AppControlSize.glassOrb + AppSpacing.xxl)
+        }
+        else if !model.hasMore {
+            Text("已经加载全部帖子～")
+                .font(AppTypography.caption)
+                .foregroundStyle(AppColor.titanium2Text)
+                .frame(maxWidth: .infinity)
                 .padding(.vertical, AppSpacing.md)
-            }
-            else if let loadMoreError = model.loadMoreErrorMessage {
-                QsErrorBanner(loadMoreError, onRetry: {
-                    model.clearLoadMoreError()
-                    Task {
-                        await model.loadMore()
-                    }
-                })
-                .padding(.horizontal, AppSpacing.pageHorizontal)
-            }
+                .padding(.bottom, AppControlSize.glassOrb + AppSpacing.xxl)
+                .accessibilityLabel("已经加载全部帖子")
         }
     }
 
