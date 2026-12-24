@@ -1,0 +1,61 @@
+#if DEBUG
+import Auth
+import CoreKit
+import Foundation
+
+/// Tab 原型启动参数（仅 Debug 构建生效）。
+///
+/// 用法示例：
+/// `-prototype-tabs` 进入首页；
+/// `-prototype-tabs -prototype-tab notifications` 直接进入指定 Tab；
+/// 也兼容旧入口 `-prototype-screen tabs`。
+enum TabPrototypeLaunchOptions {
+    static let isEnabled: Bool = {
+        let arguments = ProcessInfo.processInfo.arguments
+        if arguments.contains("-prototype-tabs") {
+            return true
+        }
+        return value(after: "-prototype-screen", in: arguments) == "tabs"
+    }()
+
+    static var initialTab: PrototypeTab {
+        guard let raw = value(after: "-prototype-tab", in: ProcessInfo.processInfo.arguments),
+              let tab = PrototypeTab(rawValue: raw)
+        else {
+            return .home
+        }
+        return tab
+    }
+
+    private static func value(after flag: String, in arguments: [String]) -> String? {
+        guard let index = arguments.firstIndex(of: flag), arguments.indices.contains(index + 1) else {
+            return nil
+        }
+        return arguments[index + 1]
+    }
+}
+
+/// Debug 原型用内存鉴权服务：不读写 Keychain、不发起网络请求。
+///
+/// 原型入口从 `PrototypeFixtures.context` 恢复会话；登录、改密与登出均返回固定上下文，
+/// 方便查看 Tab 主壳、修改密码 Sheet 与退出后回到登录页的原型流程。
+struct PrototypeAuthService: AuthServing, Sendable {
+    let context: AuthContext
+
+    func login(username: String, password: String) async throws -> AuthContext {
+        context
+    }
+
+    func restoreSession() async throws -> AuthContext? {
+        context
+    }
+
+    func logout() async throws {}
+
+    func logoutAll() async throws {}
+
+    func changePassword(currentPassword: String?, newPassword: String) async throws -> AuthContext {
+        context
+    }
+}
+#endif
