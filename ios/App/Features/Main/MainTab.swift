@@ -11,6 +11,9 @@ enum MainTab: String, CaseIterable, Hashable {
     case community
     case profile
 
+    /// 底部玻璃胶囊内的四个 Tab；「我的」拆为胶囊右侧的独立圆形按钮。
+    static let bottomTabs: [MainTab] = [.home, .business, .notifications, .community]
+
     /// 底部 Tab 标题。
     var title: String {
         switch self {

@@ -10,6 +10,7 @@ struct MainShellTests {
     func mainTabsMatchDecidedOrder() {
         #expect(MainTab.allCases.map(\.title) == ["首页", "业务", "通知", "社群", "我的"])
         #expect(MainTab.allCases.map(\.rawValue) == ["home", "business", "notifications", "community", "profile"])
+        #expect(MainTab.bottomTabs.map(\.title) == ["首页", "业务", "通知", "社群"])
     }
 
     /// 底部 Tab 图标固定使用定制矢量资源，未选中线框、选中实心成对映射。

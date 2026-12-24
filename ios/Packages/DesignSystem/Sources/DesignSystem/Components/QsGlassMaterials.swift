@@ -37,3 +37,25 @@ struct QsGlassShapeModifier<S: InsettableShape>: ViewModifier {
         return glass
     }
 }
+
+extension View {
+    /// 将内容包裹为 regular glass 胶囊控制层，自动处理 Reduce Transparency 回退。
+    public func qsGlassCapsule(interactive: Bool = false) -> some View {
+        modifier(QsGlassShapeModifier(
+            shape: Capsule(),
+            fallbackFill: AppColor.tile,
+            tint: nil,
+            interactive: interactive
+        ))
+    }
+
+    /// 将内容包裹为 regular glass 圆形控制层，自动处理 Reduce Transparency 回退。
+    public func qsGlassCircle(interactive: Bool = true) -> some View {
+        modifier(QsGlassShapeModifier(
+            shape: Circle(),
+            fallbackFill: AppColor.tile,
+            tint: nil,
+            interactive: interactive
+        ))
+    }
+}

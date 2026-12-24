@@ -75,7 +75,7 @@ App（入口、路由、DI 组合根）
 - 采用 MVVM + 单向状态机：View 持有 `@Observable @MainActor` Model；状态用 `ViewState` 枚举表达；Service 通过协议注入；不引入 TCA。
 - 简单页面使用方法（`load()`、`submit()`）；多步骤流程（批量付款、采购创建等）在 feature 内部使用 `Event` 枚举与 `reduce`，不扩散为全局状态机。
 - 共享状态单独建模：`AppSession`（当前用户/权限/令牌状态）、`ReferenceDataStore`（字典、币种、地区）、`NotificationBadgeStore`（通知角标）、`AppRouter`（类型化路由与深链）。
-- 登录后主壳固定五个一级 Tab：首页 / 业务 / 通知 / 社群 / 我的，各 Tab 持有独立 `NavigationStack`；「我的」直接承载个人中心，首页不再提供右上角入口；当前壳内容以空态占位，数据接口后续分批接入。
+- 登录后主壳固定五个一级入口：首页 / 业务 / 通知 / 社群 / 我的，各入口持有独立 `NavigationStack`；底部为 4 Tab 玻璃胶囊 + 右侧独立圆形「我的」按钮，「我的」直接承载个人中心，首页不再提供右上角入口；当前壳内容以空态占位，数据接口后续分批接入。
 - 导航按角色与权限动态生成，不照搬 Web 菜单树；`AppRouter` 负责路由与深链映射，未登录时暂存目标路由，登录后跳转。
 - 服务端返回的状态与 `allowedActions` 是流转依据；客户端不自行复制状态机，409 冲突时回滚并刷新。
 
