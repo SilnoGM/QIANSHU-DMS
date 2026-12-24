@@ -2,24 +2,50 @@ import Auth
 import DesignSystem
 import SwiftUI
 
-/// 业务 Tab 的正式壳占位页：展示当前账号权限摘要，业务目录与模块页面后续分批接入。
+/// 业务 Tab 的正式壳占位页：air mesh + 玻璃顶栏 + 真实权限 Hero 卡 + 玻璃圆空态。
+///
+/// 业务目录与模块页面后续分批接入；当前只展示登录上下文中的真实权限数量，不展示模拟入口。
 struct BusinessTabView: View {
     let context: AuthContext
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                QsEmptyState(
-                    title: "业务模块将在后续版本提供",
-                    message: permissionMessage,
-                    systemImage: "square.grid.2x2"
-                )
-                .padding(.top, AppSpacing.xxl)
-                .padding(.horizontal, AppSpacing.pageHorizontal)
+            ZStack {
+                AirBackground()
+
+                ScrollView {
+                    VStack(alignment: .leading, spacing: AppSpacing.sectionGap) {
+                        permissionCard
+
+                        QsEmptyState(
+                            title: "业务模块将在后续版本提供",
+                            message: permissionMessage,
+                            systemImage: "square.grid.2x2"
+                        )
+                    }
+                    .padding(.horizontal, AppSpacing.pageHorizontal)
+                    .padding(.top, AppSpacing.lg)
+                    .padding(.bottom, AppSpacing.xxl)
+                }
+                .scrollEdgeEffectStyle(.soft, for: .top)
+                .safeAreaBar(edge: .top, spacing: 0) {
+                    GlassPageHeader(caption: "业务中心", title: "业务")
+                }
             }
-            .background(AppColor.groupedBackground)
-            .navigationTitle("业务")
-            .navigationBarTitleDisplayMode(.large)
+            .toolbar(.hidden, for: .navigationBar)
+        }
+    }
+
+    private var permissionCard: some View {
+        QsContentCard(
+            padding: AppSpacing.cardPaddingHero,
+            cornerRadius: AppRadius.cardHero
+        ) {
+            QsHeroNumber(
+                caption: "已授权权限",
+                value: "\(context.permissions.count)",
+                unit: "项"
+            )
         }
     }
 

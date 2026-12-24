@@ -2,10 +2,10 @@ import CoreKit
 import DesignSystem
 import SwiftUI
 
-/// 环境标识胶囊：始终同时展示文字与语义色。
+/// 环境标识胶囊：始终同时展示文字，颜色退居 ink/titanium，不再使用品牌色或蓝/橙大色块。
 ///
-/// `.subtle` 用于个人中心资料卡（浅色底 + 语义色文字）；
-/// `.solid` 用于登录页底部（实心语义色 + 填充上的前景色），提高环境辨识度。
+/// `.subtle` 用于个人中心与首页资料区（tile 底 + ink 文字）；
+/// `.solid` 用于登录页底部（ink 底 + onInk 文字），提高环境辨识度。
 struct EnvironmentBadge: View {
     enum Style {
         case subtle
@@ -18,7 +18,7 @@ struct EnvironmentBadge: View {
     var body: some View {
         Text("\(environment.displayName)环境")
             .font(AppTypography.caption.weight(.medium))
-            .foregroundStyle(foregroundColor)
+            .foregroundStyle(style == .solid ? AppColor.onInk : AppColor.ink)
             .padding(.horizontal, AppSpacing.sm)
             .padding(.vertical, AppSpacing.xs)
             .background(backgroundColor, in: Capsule())
@@ -26,33 +26,12 @@ struct EnvironmentBadge: View {
             .accessibilityLabel("当前环境：\(environment.displayName)环境")
     }
 
-    private var tintColor: Color {
-        switch environment {
-        case .debug:
-            AppColor.warning
-        case .staging:
-            AppColor.info
-        case .release:
-            AppColor.textSecondary
-        }
-    }
-
     private var backgroundColor: Color {
         switch style {
         case .subtle:
-            tintColor.opacity(0.14)
+            AppColor.tile
         case .solid:
-            tintColor
-        }
-    }
-
-    private var foregroundColor: Color {
-        switch style {
-        case .subtle:
-            tintColor
-        case .solid:
-            // 实心胶囊使用与品牌填充一致的前景色，亮暗模式都与系统语义色保持对比。
-            AppColor.onBrand
+            AppColor.ink
         }
     }
 }

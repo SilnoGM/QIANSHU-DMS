@@ -65,13 +65,13 @@ public struct QsTextField: View {
                 if let leadingSystemImage {
                     Image(systemName: leadingSystemImage)
                         .font(AppTypography.body)
-                        .foregroundStyle(AppColor.textTertiary)
+                        .foregroundStyle(AppColor.titanium2Text)
                         .accessibilityHidden(true)
                 }
 
                 TextField(placeholder, text: $text)
                     .font(AppTypography.body)
-                    .foregroundStyle(AppColor.textPrimary)
+                    .foregroundStyle(AppColor.ink)
                     .textInputAutocapitalization(textInputAutocapitalization)
                     .autocorrectionDisabled()
                     .keyboardType(keyboardType)

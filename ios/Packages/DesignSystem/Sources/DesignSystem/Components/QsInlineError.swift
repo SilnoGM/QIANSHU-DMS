@@ -13,12 +13,12 @@ public struct QsInlineError: View {
             HStack(alignment: .firstTextBaseline, spacing: AppSpacing.xs) {
                 Image(systemName: "exclamationmark.circle.fill")
                     .font(AppTypography.caption)
-                    .foregroundStyle(AppColor.error)
+                    .foregroundStyle(AppColor.ember)
                     .accessibilityHidden(true)
 
                 Text(message)
                     .font(AppTypography.error)
-                    .foregroundStyle(AppColor.error)
+                    .foregroundStyle(AppColor.emberText)
                     .fixedSize(horizontal: false, vertical: true)
                     .multilineTextAlignment(.leading)
             }

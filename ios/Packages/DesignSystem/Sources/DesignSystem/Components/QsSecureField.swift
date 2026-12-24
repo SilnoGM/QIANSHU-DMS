@@ -60,7 +60,7 @@ public struct QsSecureField: View {
                 if let leadingSystemImage {
                     Image(systemName: leadingSystemImage)
                         .font(AppTypography.body)
-                        .foregroundStyle(AppColor.textTertiary)
+                        .foregroundStyle(AppColor.titanium2Text)
                         .padding(.trailing, AppSpacing.sm)
                         .accessibilityHidden(true)
                 }
@@ -74,7 +74,7 @@ public struct QsSecureField: View {
                     }
                 }
                 .font(AppTypography.body)
-                .foregroundStyle(AppColor.textPrimary)
+                .foregroundStyle(AppColor.ink)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
                 .textContentType(textContentType)
@@ -97,7 +97,7 @@ public struct QsSecureField: View {
                 label: {
                     Image(systemName: isRevealed ? "eye.slash" : "eye")
                         .font(AppTypography.body)
-                        .foregroundStyle(AppColor.textSecondary)
+                        .foregroundStyle(AppColor.titanium)
                         .frame(
                             width: AppControlSize.minimumTouchTarget,
                             height: AppControlSize.minimumTouchTarget

@@ -4,6 +4,9 @@ import SwiftUI
 import UIKit
 
 /// 登录页：用户名密码登录，不提供注册、第三方登录或找回密码入口。
+///
+/// 视觉采用 air mesh + 26pt 内容卡 + 12pt 内嵌 tile 字段 + 底部浮空 ink 玻璃胶囊主操作；
+/// 页面逻辑、校验、错误映射与记住账号行为保持不变。
 struct LoginView: View {
     let session: AppSession
     @State private var model = LoginModel()
@@ -23,25 +26,27 @@ struct LoginView: View {
 
     var body: some View {
         ZStack {
-            BrandBackgroundView()
+            AirBackground()
 
-            GeometryReader { proxy in
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 0) {
-                        brandHeader
-                        welcomeCard
-                            .padding(.top, headerToCardSpacing)
-                        helperCaption
-                            .padding(.top, AppSpacing.lg)
-                        Spacer(minLength: AppSpacing.xl)
-                        footer
-                    }
-                    .padding(.horizontal, AppSpacing.pageHorizontal)
-                    .padding(.top, AppSpacing.xxl)
-                    .padding(.bottom, AppSpacing.md)
-                    .frame(minHeight: proxy.size.height, alignment: .top)
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
+                    brandHeader
+                    welcomeCard
+                        .padding(.top, headerToCardSpacing)
+                    helperCaption
+                        .padding(.top, AppSpacing.lg)
+                    footer
+                        .padding(.top, AppSpacing.sectionGap)
                 }
-                .scrollDismissesKeyboard(.interactively)
+                .padding(.horizontal, AppSpacing.pageHorizontal)
+                .padding(.top, AppSpacing.xxl)
+                .padding(.bottom, AppSpacing.xl)
+            }
+            .scrollDismissesKeyboard(.interactively)
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                submitButton
+                    .padding(.horizontal, AppSpacing.cardPaddingHero)
+                    .padding(.vertical, AppSpacing.sm)
             }
         }
         .alert("联系管理员", isPresented: $isShowingContactAlert) {
@@ -58,40 +63,38 @@ struct LoginView: View {
             VStack(alignment: .leading, spacing: AppSpacing.xs) {
                 Text("千树DMS")
                     .font(AppTypography.brandTitle)
-                    .foregroundStyle(AppColor.brand)
+                    .foregroundStyle(AppColor.ink)
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
 
                 Text("内部业务管理系统")
                     .font(AppTypography.secondary)
-                    .foregroundStyle(AppColor.textSecondary)
+                    .foregroundStyle(AppColor.titanium)
             }
         }
     }
 
     private var welcomeCard: some View {
-        VStack(alignment: .leading, spacing: AppSpacing.lg) {
-            loginNoticeBanner
+        QsContentCard(padding: AppSpacing.cardPaddingHero) {
+            VStack(alignment: .leading, spacing: AppSpacing.lg) {
+                loginNoticeBanner
 
-            VStack(alignment: .leading, spacing: AppSpacing.xs) {
-                Text("欢迎登录")
-                    .font(AppTypography.pageTitle)
-                    .foregroundStyle(AppColor.textPrimary)
+                VStack(alignment: .leading, spacing: AppSpacing.xs) {
+                    Text("欢迎登录")
+                        .font(AppTypography.pageTitle)
+                        .foregroundStyle(AppColor.ink)
 
-                Text("请使用管理员分配的账号登录")
-                    .font(AppTypography.secondary)
-                    .foregroundStyle(AppColor.textSecondary)
+                    Text("请使用管理员分配的账号登录")
+                        .font(AppTypography.secondary)
+                        .foregroundStyle(AppColor.titanium)
+                }
+
+                usernameField
+                passwordField
+                optionsRow
+                errorBanner
             }
-
-            usernameField
-            passwordField
-            optionsRow
-            errorBanner
-            submitButton
         }
-        .padding(AppSpacing.xl)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .cardSurface()
     }
 
     @ViewBuilder
@@ -166,7 +169,7 @@ struct LoginView: View {
 
                 Text("记住账号")
                     .font(AppTypography.secondary)
-                    .foregroundStyle(AppColor.textSecondary)
+                    .foregroundStyle(AppColor.titanium)
             }
             .frame(minHeight: AppControlSize.minimumTouchTarget)
             .contentShape(Rectangle())
@@ -178,19 +181,19 @@ struct LoginView: View {
 
     private var rememberCheckbox: some View {
         ZStack {
-            RoundedRectangle(cornerRadius: 5, style: .continuous)
-                .fill(model.remembersAccount ? AppColor.brand.opacity(0.55) : Color.clear)
+            RoundedRectangle(cornerRadius: 6, style: .continuous)
+                .fill(model.remembersAccount ? AppColor.ink : Color.clear)
 
-            RoundedRectangle(cornerRadius: 5, style: .continuous)
+            RoundedRectangle(cornerRadius: 6, style: .continuous)
                 .strokeBorder(
-                    model.remembersAccount ? Color.clear : AppColor.separator,
+                    model.remembersAccount ? Color.clear : AppColor.titanium,
                     lineWidth: 1.5
                 )
 
             if model.remembersAccount {
                 Image(systemName: "checkmark")
-                    .font(AppTypography.caption.weight(.bold))
-                    .foregroundStyle(AppColor.onBrand)
+                    .font(.system(size: 12, weight: .bold))
+                    .foregroundStyle(AppColor.onInk)
             }
         }
         .frame(width: 20, height: 20)
@@ -203,8 +206,9 @@ struct LoginView: View {
         }
         label: {
             Text("联系管理员")
-                .font(AppTypography.secondary)
-                .foregroundStyle(AppColor.textSecondary)
+                .font(AppTypography.secondary.weight(.medium))
+                .foregroundStyle(AppColor.ink)
+                .underline()
                 .frame(minHeight: AppControlSize.minimumTouchTarget)
                 .contentShape(Rectangle())
         }
@@ -235,29 +239,24 @@ struct LoginView: View {
     private var helperCaption: some View {
         Text("账号由管理员分配，如无法登录请联系系统管理员")
             .font(AppTypography.caption)
-            .foregroundStyle(AppColor.textTertiary)
+            .foregroundStyle(AppColor.titanium2Text)
             .multilineTextAlignment(.center)
             .frame(maxWidth: .infinity)
             .fixedSize(horizontal: false, vertical: true)
     }
 
     private var footer: some View {
-        VStack(spacing: AppSpacing.lg) {
-            Divider()
-                .overlay(AppColor.separator.opacity(0.5))
+        HStack(spacing: AppSpacing.sm) {
+            EnvironmentBadge(
+                environment: configuration.environment,
+                style: .solid
+            )
 
-            HStack(spacing: AppSpacing.sm) {
-                EnvironmentBadge(
-                    environment: configuration.environment,
-                    style: .solid
-                )
-
-                Text("v\(configuration.appVersion) (\(configuration.buildNumber))")
-                    .font(AppTypography.captionData)
-                    .foregroundStyle(AppColor.textSecondary)
-            }
-            .frame(maxWidth: .infinity)
+            Text("v\(configuration.appVersion) (\(configuration.buildNumber))")
+                .font(AppTypography.captionData)
+                .foregroundStyle(AppColor.titanium)
         }
+        .frame(maxWidth: .infinity)
     }
 
     private var retryAction: (() -> Void)? {

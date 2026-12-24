@@ -14,13 +14,13 @@ struct QsFieldChrome<Content: View>: View {
                 if let labelSystemImage {
                     Image(systemName: labelSystemImage)
                         .font(AppTypography.secondary.weight(.medium))
-                        .foregroundStyle(AppColor.textSecondary)
+                        .foregroundStyle(AppColor.titanium)
                         .accessibilityHidden(true)
                 }
 
                 Text(label)
                     .font(AppTypography.fieldLabel)
-                    .foregroundStyle(AppColor.textPrimary)
+                    .foregroundStyle(AppColor.titanium)
             }
 
             content()
@@ -31,14 +31,14 @@ struct QsFieldChrome<Content: View>: View {
             else if let helperText, !helperText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                 Text(helperText)
                     .font(AppTypography.caption)
-                    .foregroundStyle(AppColor.textSecondary)
+                    .foregroundStyle(AppColor.titanium)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
     }
 }
 
-/// 输入容器统一表面、边框与聚焦/错误反馈；组件内部复用，避免每个字段重复写样式。
+/// 输入容器统一 12pt 内嵌 tile 表面与聚焦/错误反馈；组件内部复用，避免每个字段重复写样式。
 struct QsFieldSurfaceModifier: ViewModifier {
     let isFocused: Bool
     let hasError: Bool
@@ -46,14 +46,14 @@ struct QsFieldSurfaceModifier: ViewModifier {
 
     func body(content: Content) -> some View {
         let borderColor: Color = hasError
-            ? AppColor.error
-            : (isFocused ? AppColor.brand : AppColor.separator)
+            ? AppColor.emberText
+            : (isFocused ? AppColor.ink : AppColor.hair)
 
         content
             .padding(.horizontal, AppSpacing.md)
             .frame(maxWidth: .infinity, minHeight: AppControlSize.inputHeight, alignment: .leading)
             .background(
-                AppColor.groupedSurface,
+                AppColor.tile,
                 in: RoundedRectangle(cornerRadius: AppRadius.control, style: .continuous)
             )
             .overlay {

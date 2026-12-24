@@ -3,6 +3,9 @@ import SwiftUI
 import UIKit
 
 /// 修改密码页：强制模式不要求当前密码；正常模式以全屏 Sheet 呈现并要求校验当前密码。
+///
+/// 视觉采用 air mesh + 26pt 表单卡 + 12pt 内嵌 tile 字段 + 底部 ink 玻璃胶囊主操作；
+/// 提交、错误映射、焦点切换、取消禁用与成功态行为保持不变。
 struct PasswordChangeView: View {
     let session: AppSession
     let onSuccess: (() -> Void)?
@@ -27,16 +30,10 @@ struct PasswordChangeView: View {
             if model.mode == .normal {
                 NavigationStack {
                     content
-                        .navigationTitle("修改密码")
-                        .navigationBarTitleDisplayMode(.inline)
-                        .toolbar {
+                        .toolbar(.hidden, for: .navigationBar)
+                        .safeAreaBar(edge: .top, spacing: 0) {
                             if !didSucceed {
-                                ToolbarItem(placement: .cancellationAction) {
-                                    Button("取消") {
-                                        onSuccess?()
-                                    }
-                                    .disabled(model.isSubmitting)
-                                }
+                                sheetTopBar
                             }
                         }
                 }
@@ -62,22 +59,45 @@ struct PasswordChangeView: View {
     }
 
     private var formContent: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: AppSpacing.xl) {
-                header
-                formCard
+        ZStack {
+            AirBackground()
+
+            ScrollView {
+                VStack(alignment: .leading, spacing: AppSpacing.xl) {
+                    header
+                    formCard
+                    forcedLogoutLink
+                }
+                .padding(.horizontal, AppSpacing.pageHorizontal)
+                .padding(.top, AppSpacing.lg)
+                .padding(.bottom, AppSpacing.xxl)
             }
-            .padding(.horizontal, AppSpacing.pageHorizontal)
-            .padding(.vertical, AppSpacing.xl)
+            .scrollDismissesKeyboard(.interactively)
+            .scrollEdgeEffectStyle(.soft, for: .top)
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                submitButton
+                    .padding(.horizontal, AppSpacing.cardPaddingHero)
+                    .padding(.vertical, AppSpacing.sm)
+            }
         }
-        .background {
-            if model.mode == .forced {
-                BrandBackgroundView(intensity: 0.7)
+    }
+
+    /// 正常模式的玻璃关闭顶栏：提交中禁用关闭，避免请求在途丢失反馈。
+    private var sheetTopBar: some View {
+        HStack(spacing: AppSpacing.sm) {
+            QsGlassIconButton(
+                systemImage: "xmark",
+                accessibilityLabel: "取消",
+                isDisabled: model.isSubmitting
+            ) {
+                onSuccess?()
             }
-            else {
-                AppColor.groupedBackground.ignoresSafeArea()
-            }
+
+            Spacer(minLength: 0)
         }
+        .padding(.horizontal, AppSpacing.pageHorizontal)
+        .padding(.vertical, AppSpacing.sm)
+        .frame(maxWidth: .infinity)
     }
 
     @ViewBuilder
@@ -86,7 +106,7 @@ struct PasswordChangeView: View {
         case .forced:
             forcedHeader
         case .normal:
-            EmptyView()
+            sheetHeading
         }
     }
 
@@ -94,14 +114,14 @@ struct PasswordChangeView: View {
         HStack(alignment: .center, spacing: AppSpacing.md) {
             BrandMarkView(size: 48)
 
-            VStack(alignment: .leading, spacing: AppSpacing.xs) {
+            VStack(alignment: .leading, spacing: 2) {
                 Text("千树DMS")
                     .font(AppTypography.sectionTitle)
-                    .foregroundStyle(AppColor.brand)
+                    .foregroundStyle(AppColor.ink)
 
                 Text("内部业务管理系统")
                     .font(AppTypography.caption)
-                    .foregroundStyle(AppColor.textSecondary)
+                    .foregroundStyle(AppColor.titanium)
             }
 
             Spacer(minLength: AppSpacing.sm)
@@ -110,17 +130,27 @@ struct PasswordChangeView: View {
         }
     }
 
-    private var formCard: some View {
-        VStack(alignment: .leading, spacing: AppSpacing.lg) {
-            cardHeading
-            fields
-            errorBanner
-            submitButton
-            forcedLogoutButton
+    private var sheetHeading: some View {
+        VStack(alignment: .leading, spacing: AppSpacing.xs) {
+            Text("修改密码")
+                .font(AppTypography.largeTitle)
+                .foregroundStyle(AppColor.ink)
+
+            Text("账号与安全")
+                .font(AppTypography.caption)
+                .foregroundStyle(AppColor.titanium)
         }
-        .padding(AppSpacing.xl)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .cardSurface()
+        .accessibilityAddTraits(.isHeader)
+    }
+
+    private var formCard: some View {
+        QsContentCard(padding: AppSpacing.cardPaddingHero) {
+            VStack(alignment: .leading, spacing: AppSpacing.lg) {
+                cardHeading
+                fields
+                errorBanner
+            }
+        }
     }
 
     @ViewBuilder
@@ -137,17 +167,17 @@ struct PasswordChangeView: View {
         VStack(alignment: .leading, spacing: AppSpacing.sm) {
             Text("设置新密码")
                 .font(AppTypography.pageTitle)
-                .foregroundStyle(AppColor.textPrimary)
+                .foregroundStyle(AppColor.ink)
 
             Text("首次登录需要先修改初始密码，修改成功后即可进入应用。修改后，其他设备上的登录将失效。")
                 .font(AppTypography.secondary)
-                .foregroundStyle(AppColor.textSecondary)
+                .foregroundStyle(AppColor.titanium)
                 .fixedSize(horizontal: false, vertical: true)
 
             if let accountSummary {
                 Text("当前账号  \(accountSummary)")
                     .font(AppTypography.caption)
-                    .foregroundStyle(AppColor.textSecondary)
+                    .foregroundStyle(AppColor.titanium)
             }
         }
     }
@@ -155,7 +185,7 @@ struct PasswordChangeView: View {
     private var normalHeading: some View {
         Text("修改后，当前账号在其他设备上的登录将失效。")
             .font(AppTypography.secondary)
-            .foregroundStyle(AppColor.textSecondary)
+            .foregroundStyle(AppColor.titanium)
             .fixedSize(horizontal: false, vertical: true)
     }
 
@@ -242,58 +272,69 @@ struct PasswordChangeView: View {
         }
     }
 
+    /// 强制模式下的退出登录次要操作：使用 ink 下划线链接，不占用主操作视觉。
     @ViewBuilder
-    private var forcedLogoutButton: some View {
+    private var forcedLogoutLink: some View {
         if model.mode == .forced {
-            QsSecondaryButton("退出登录") {
+            Button {
                 Task {
                     await session.logout()
                 }
+            } label: {
+                Text("退出登录")
+                    .font(AppTypography.secondary.weight(.medium))
+                    .foregroundStyle(AppColor.ink)
+                    .underline()
+                    .frame(maxWidth: .infinity, minHeight: AppControlSize.minimumTouchTarget)
+                    .contentShape(Rectangle())
             }
+            .buttonStyle(.plain)
             .disabled(model.isSubmitting)
+            .opacity(model.isSubmitting ? 0.55 : 1)
+            .accessibilityLabel("退出登录")
         }
     }
 
     private var successContent: some View {
-        ScrollView {
-            VStack(spacing: AppSpacing.xl) {
-                successIcon
-                successMessage
-                successButton
-            }
-            .frame(maxWidth: .infinity)
-            .padding(.horizontal, AppSpacing.pageHorizontal)
-            .padding(.vertical, AppSpacing.xxl)
-        }
-        .background(AppColor.groupedBackground.ignoresSafeArea())
-    }
+        ZStack {
+            AirBackground()
 
-    private var successIcon: some View {
-        Image(systemName: "checkmark.circle.fill")
-            .font(.largeTitle)
-            .foregroundStyle(AppColor.success)
-            .accessibilityHidden(true)
+            ScrollView {
+                VStack(spacing: AppSpacing.xl) {
+                    QsGlassOrb {
+                        Image(systemName: "checkmark")
+                            .font(.system(size: 24, weight: .semibold))
+                            .foregroundStyle(AppColor.ink)
+                    }
+                    .accessibilityHidden(true)
+
+                    successMessage
+
+                    QsPrimaryButton("完成") {
+                        onSuccess?()
+                    }
+                    .frame(maxWidth: 240)
+                    .padding(.top, AppSpacing.sm)
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.horizontal, AppSpacing.pageHorizontal)
+                .padding(.vertical, AppSpacing.xxl)
+            }
+        }
     }
 
     private var successMessage: some View {
         VStack(spacing: AppSpacing.sm) {
             Text("密码已修改")
                 .font(AppTypography.pageTitle)
-                .foregroundStyle(AppColor.textPrimary)
+                .foregroundStyle(AppColor.ink)
 
             Text("其他设备上的登录已失效，请使用新密码重新登录其他设备。")
                 .font(AppTypography.secondary)
-                .foregroundStyle(AppColor.textSecondary)
+                .foregroundStyle(AppColor.titanium)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
         }
-    }
-
-    private var successButton: some View {
-        QsPrimaryButton("完成") {
-            onSuccess?()
-        }
-        .padding(.top, AppSpacing.sm)
     }
 
     private var primaryTitle: String {

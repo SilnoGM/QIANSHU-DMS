@@ -3,15 +3,16 @@ import CoreKit
 import DesignSystem
 import SwiftUI
 
-/// 个人中心：展示当前账号、环境与登录安全操作，由首页右上角入口压栈进入。
+/// 个人中心：展示当前账号、环境与登录安全操作，由首页右上角玻璃圆压栈进入。
 ///
 /// 页面不发起业务请求，直接使用登录/恢复会话时拿到的 `AuthContext`；
 /// 修改密码以 Sheet 呈现，退出全部登录需要二次确认并保留错误重试入口。
-/// 导航容器由调用方提供，本页面不自建 `NavigationStack`，避免嵌套导航栏。
+/// 导航容器由调用方提供，本页面隐藏系统导航栏并使用自定义玻璃返回圆。
 struct PersonalCenterView: View {
     let session: AppSession
     let context: AuthContext
 
+    @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var isShowingChangePassword = false
     @State private var isShowingLogoutAll = false
@@ -48,29 +49,53 @@ struct PersonalCenterView: View {
     }
 
     private var content: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: AppSpacing.xl) {
-                profileCard
-                securitySection
-                aboutSection
-                logoutAllSection
-                footer
+        ZStack {
+            AirBackground()
+
+            ScrollView {
+                VStack(alignment: .leading, spacing: AppSpacing.xl) {
+                    pageHeader
+                    profileCard
+                    securitySection
+                    aboutSection
+                    logoutAllSection
+                    footer
+                }
+                .padding(.horizontal, AppSpacing.pageHorizontal)
+                .padding(.top, AppSpacing.sm)
+                .padding(.bottom, AppSpacing.xxl)
             }
-            .padding(.horizontal, AppSpacing.pageHorizontal)
-            .padding(.vertical, AppSpacing.lg)
+            .scrollEdgeEffectStyle(.soft, for: .top)
+            .safeAreaBar(edge: .top, spacing: 0) {
+                GlassBackBar(backLabel: "返回") {
+                    dismiss()
+                }
+            }
         }
-        .background {
-            BrandBackgroundView(intensity: 0.35)
+        .toolbar(.hidden, for: .navigationBar)
+        .navigationBarBackButtonHidden(true)
+        .qsEnablesInteractivePopGesture()
+    }
+
+    private var pageHeader: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text("账号与安全")
+                .font(AppTypography.caption)
+                .foregroundStyle(AppColor.titanium)
+
+            Text("个人中心")
+                .font(AppTypography.largeTitle)
+                .foregroundStyle(AppColor.ink)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
         }
-        .navigationTitle("个人中心")
-        .navigationBarTitleDisplayMode(.large)
+        .accessibilityAddTraits(.isHeader)
     }
 
     private var profileCard: some View {
-        profileCardContent
-            .padding(AppSpacing.lg)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .cardSurface()
+        QsContentCard(padding: AppSpacing.cardPaddingHero) {
+            profileCardContent
+        }
     }
 
     /// 辅助功能大字号下把环境与权限摘要换到姓名下方，避免横向挤压出现单字换行。
@@ -119,15 +144,15 @@ struct PersonalCenterView: View {
         VStack(alignment: .leading, spacing: AppSpacing.xs) {
             Text(displayName)
                 .font(AppTypography.accountName)
-                .foregroundStyle(AppColor.textPrimary)
+                .foregroundStyle(AppColor.ink)
                 .lineLimit(2)
                 .fixedSize(horizontal: false, vertical: true)
 
             Text("@\(context.user.username)")
-                .font(AppTypography.body)
-                .foregroundStyle(AppColor.textSecondary)
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
+                .font(AppTypography.secondary)
+                .foregroundStyle(AppColor.titanium)
+                .lineLimit(2)
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 
@@ -137,7 +162,7 @@ struct PersonalCenterView: View {
             .foregroundStyle(permissionTint)
             .padding(.horizontal, AppSpacing.sm)
             .padding(.vertical, AppSpacing.xs)
-            .background(permissionTint.opacity(0.14), in: Capsule())
+            .background(AppColor.tile, in: Capsule())
             .fixedSize()
     }
 
@@ -147,22 +172,20 @@ struct PersonalCenterView: View {
                 "修改密码",
                 subtitle: "更新当前登录密码",
                 systemImage: "lock",
-                iconTint: AppColor.brand,
+                iconTint: AppColor.ink,
                 isDisabled: isBusy
             ) {
                 isShowingChangePassword = true
             }
             .padding(.horizontal, AppSpacing.lg)
 
-            Divider()
-                .overlay(AppColor.separator.opacity(0.6))
-                .padding(.horizontal, AppSpacing.lg)
+            rowDivider
 
             QsSettingsRow(
                 "退出当前登录",
                 subtitle: "仅退出当前设备上的登录",
                 systemImage: "rectangle.portrait.and.arrow.right",
-                iconTint: AppColor.brand,
+                iconTint: AppColor.ink,
                 isDisabled: isBusy
             ) {
                 Task {
@@ -179,7 +202,7 @@ struct PersonalCenterView: View {
                 "版本",
                 value: "v\(configuration.appVersion) (\(configuration.buildNumber))",
                 systemImage: "info.circle",
-                iconTint: AppColor.brand
+                iconTint: AppColor.ink
             )
             .padding(.horizontal, AppSpacing.lg)
         }
@@ -199,8 +222,9 @@ struct PersonalCenterView: View {
 
             Text("退出后，当前账号在所有设备（含 Web 端与小程序）上的登录都会失效。")
                 .font(AppTypography.caption)
-                .foregroundStyle(AppColor.textSecondary)
+                .foregroundStyle(AppColor.titanium)
                 .fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, AppSpacing.xs)
 
             if let actionError {
                 QsErrorBanner(
@@ -219,10 +243,19 @@ struct PersonalCenterView: View {
     private var footer: some View {
         Text("千树DMS · 仅限授权人员使用")
             .font(AppTypography.caption)
-            .foregroundStyle(AppColor.textTertiary)
+            .foregroundStyle(AppColor.titanium2Text)
             .frame(maxWidth: .infinity)
             .multilineTextAlignment(.center)
             .padding(.top, AppSpacing.xs)
+    }
+
+    /// 分组卡内分割线：缩进到文字列（16pt 卡片边距 + 32pt 图标槽 + 12pt 间距）。
+    private var rowDivider: some View {
+        Rectangle()
+            .fill(AppColor.hair)
+            .frame(height: 0.5)
+            .padding(.leading, AppSpacing.lg + AppControlSize.iconWell + AppSpacing.md)
+            .padding(.trailing, AppSpacing.lg)
     }
 
     private var displayName: String {
@@ -235,28 +268,32 @@ struct PersonalCenterView: View {
     }
 
     private var permissionTint: Color {
-        context.permissions.isEmpty ? AppColor.textSecondary : AppColor.brand
+        context.permissions.isEmpty ? AppColor.titanium : AppColor.ink
     }
 
-    /// 分区卡片：标题与分隔线位于卡片内部，行内容由调用方提供。
+    /// 分组卡片：26pt 内容卡、卡内标题与缩进分割线，行内容由调用方提供。
     private func sectionCard<Content: View>(
         _ title: String,
         @ViewBuilder content: () -> Content
     ) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Text(title)
-                .font(AppTypography.sectionTitle)
-                .foregroundStyle(AppColor.textPrimary)
-                .padding(.horizontal, AppSpacing.lg)
-                .padding(.vertical, AppSpacing.md)
+        QsContentCard(padding: 0, cornerRadius: AppRadius.card) {
+            VStack(alignment: .leading, spacing: 0) {
+                Text(title)
+                    .font(AppTypography.accountName)
+                    .foregroundStyle(AppColor.ink)
+                    .padding(.horizontal, AppSpacing.lg)
+                    .padding(.top, AppSpacing.lg)
+                    .padding(.bottom, AppSpacing.sm)
 
-            Divider()
-                .overlay(AppColor.separator.opacity(0.6))
+                Rectangle()
+                    .fill(AppColor.hair)
+                    .frame(height: 0.5)
+                    .padding(.horizontal, AppSpacing.lg)
 
-            content()
+                content()
+                    .padding(.vertical, AppSpacing.xs)
+            }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .cardSurface()
     }
 
     private func performLogout() async {
@@ -291,20 +328,26 @@ struct PersonalCenterView: View {
     }
 }
 
-/// 个人中心头像：无后端头像资源时使用姓名/用户名首字符，品牌色圆形底。
+/// 个人中心头像：无后端头像资源时使用姓名/用户名首字符，tile 圆形底 + ink 字。
+///
+/// 头像位于内容卡内，按“内容卡不做玻璃”规则使用 tile 表面而非玻璃圆。
 private struct AccountAvatarView: View {
     let displayName: String
     let username: String
 
-    // 个人中心头部头像固定 64pt，与界面设计稿保持一致。
+    // 个人中心头部头像固定 64pt，与外部参考的 52–64pt 头像比例保持一致。
     private let avatarSize: CGFloat = 64
 
     var body: some View {
         Text(initial)
             .font(AppTypography.pageTitle)
-            .foregroundStyle(AppColor.onBrand)
+            .foregroundStyle(AppColor.ink)
             .frame(width: avatarSize, height: avatarSize)
-            .background(AppColor.brand, in: Circle())
+            .background(AppColor.tile, in: Circle())
+            .overlay {
+                Circle()
+                    .strokeBorder(AppColor.hair, lineWidth: 0.5)
+            }
             .accessibilityHidden(true)
     }
 
