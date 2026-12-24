@@ -17,6 +17,11 @@ struct LoginView: View {
         session.configuration
     }
 
+    /// 品牌区与登录卡片的间距：默认按参考稿保留约 96pt 顶部呼吸空间，大字号下收紧避免首屏看不到表单。
+    private var headerToCardSpacing: CGFloat {
+        dynamicTypeSize.isAccessibilitySize ? AppSpacing.xxl : AppSpacing.xxl * 3
+    }
+
     var body: some View {
         ZStack {
             BrandBackgroundView()
@@ -26,14 +31,14 @@ struct LoginView: View {
                     VStack(alignment: .leading, spacing: 0) {
                         brandHeader
                         welcomeCard
-                            .padding(.top, AppSpacing.xxl)
+                            .padding(.top, headerToCardSpacing)
                         helperCaption
                             .padding(.top, AppSpacing.lg)
                         Spacer(minLength: AppSpacing.xl)
                         footer
                     }
                     .padding(.horizontal, AppSpacing.pageHorizontal)
-                    .padding(.top, AppSpacing.xl)
+                    .padding(.top, AppSpacing.xxl)
                     .padding(.bottom, AppSpacing.md)
                     .frame(minHeight: proxy.size.height, alignment: .top)
                 }
