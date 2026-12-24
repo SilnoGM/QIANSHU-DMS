@@ -58,8 +58,8 @@ struct MainShellView: View {
         .safeAreaInset(edge: .bottom, spacing: 0) {
             if !isBottomBarHidden {
                 bottomBar
-                    // 整体向屏幕底部安全区下调，缩小底部导航与屏幕底边的空白。
-                    .offset(y: 12)
+                    // 整体向屏幕底部安全区再微调下移，贴近屏幕底边。
+                    .offset(y: 16)
                     .transition(.move(edge: .bottom).combined(with: .opacity))
             }
         }
