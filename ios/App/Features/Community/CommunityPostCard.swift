@@ -230,7 +230,6 @@ struct CommunityFilterBar: View {
             .padding(.horizontal, AppSpacing.pageHorizontal)
             .padding(.vertical, AppSpacing.sm)
         }
-        .background(.ultraThinMaterial)
         .overlay(alignment: .bottom) {
             Rectangle()
                 .fill(AppColor.hair)

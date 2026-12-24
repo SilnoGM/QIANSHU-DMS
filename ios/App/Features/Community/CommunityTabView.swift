@@ -134,26 +134,26 @@ private struct CommunityFeedScreen: View {
         ZStack {
             AirBackground()
 
-            ScrollView {
-                LazyVStack(spacing: AppSpacing.cardGap, pinnedViews: [.sectionHeaders]) {
-                    Section {
-                        feedContent
-                    } header: {
-                        CommunityFilterBar(selected: model.filter) { filter in
-                            model.selectFilter(filter)
-                        }
-                    }
+            // 标题、筛选条与列表分区固定：滚动内容不会透到顶栏/筛选条后方产生重影。
+            VStack(spacing: 0) {
+                GlassPageHeader(title: "社群") {
+                    publishButton
                 }
-                .padding(.bottom, AppSpacing.xxl)
-            }
-            .scrollEdgeEffectStyle(.soft, for: .top)
-            .refreshable {
-                await model.refresh()
-            }
-        }
-        .safeAreaBar(edge: .top, spacing: 0) {
-            GlassPageHeader(title: "社群") {
-                publishButton
+
+                CommunityFilterBar(selected: model.filter) { filter in
+                    model.selectFilter(filter)
+                }
+
+                ScrollView {
+                    LazyVStack(spacing: AppSpacing.cardGap) {
+                        feedContent
+                    }
+                    .padding(.top, AppSpacing.md)
+                    .padding(.bottom, AppSpacing.xxl)
+                }
+                .refreshable {
+                    await model.refresh()
+                }
             }
         }
         .toolbar(.hidden, for: .navigationBar)
