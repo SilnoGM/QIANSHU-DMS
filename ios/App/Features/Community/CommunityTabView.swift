@@ -185,7 +185,7 @@ private struct CommunityFeedScreen: View {
                 Image(systemName: "plus")
                     .font(.system(size: 14, weight: .semibold))
                     .accessibilityHidden(true)
-                Text("发布")
+                Text("发帖")
                     .font(AppTypography.secondary.weight(.semibold))
             }
             .foregroundStyle(AppColor.brand)
@@ -195,7 +195,7 @@ private struct CommunityFeedScreen: View {
         }
         .buttonStyle(.plain)
         .qsGlassCapsule(interactive: true)
-        .accessibilityLabel("发布帖子")
+        .accessibilityLabel("发帖")
     }
 
     @ViewBuilder
