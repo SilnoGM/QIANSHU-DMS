@@ -8,6 +8,7 @@ public struct QsSettingsRow: View {
     private let subtitle: String?
     private let value: String?
     private let systemImage: String?
+    private let iconTint: Color
     private let isDisabled: Bool
     private let action: (() -> Void)?
 
@@ -16,6 +17,7 @@ public struct QsSettingsRow: View {
         subtitle: String? = nil,
         value: String? = nil,
         systemImage: String? = nil,
+        iconTint: Color = AppColor.textSecondary,
         isDisabled: Bool = false,
         action: (() -> Void)? = nil
     ) {
@@ -23,6 +25,7 @@ public struct QsSettingsRow: View {
         self.subtitle = subtitle
         self.value = value
         self.systemImage = systemImage
+        self.iconTint = iconTint
         self.isDisabled = isDisabled
         self.action = action
     }
@@ -48,7 +51,7 @@ public struct QsSettingsRow: View {
             if let systemImage {
                 Image(systemName: systemImage)
                     .font(AppTypography.body)
-                    .foregroundStyle(AppColor.textSecondary)
+                    .foregroundStyle(iconTint)
                     .frame(width: 24)
                     .accessibilityHidden(true)
             }

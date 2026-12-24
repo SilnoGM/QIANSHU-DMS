@@ -58,7 +58,7 @@ final class MockAuthService: AuthServing, @unchecked Sendable {
             currentUser = ("lisi", "李四")
         }
         else {
-            currentUser = ("zhangsan", "张三")
+            currentUser = ("superadmin", "superadmin")
         }
     }
 

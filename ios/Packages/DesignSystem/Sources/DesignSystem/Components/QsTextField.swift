@@ -9,6 +9,8 @@ public struct QsTextField: View {
     private let label: String
     @Binding private var text: String
     private let placeholder: String
+    private let labelSystemImage: String?
+    private let leadingSystemImage: String?
     private let helperText: String?
     private let errorMessage: String?
     private let isDisabled: Bool
@@ -24,6 +26,8 @@ public struct QsTextField: View {
         _ label: String,
         text: Binding<String>,
         placeholder: String = "",
+        labelSystemImage: String? = nil,
+        leadingSystemImage: String? = nil,
         helperText: String? = nil,
         errorMessage: String? = nil,
         isDisabled: Bool = false,
@@ -37,6 +41,8 @@ public struct QsTextField: View {
         self.label = label
         self._text = text
         self.placeholder = placeholder
+        self.labelSystemImage = labelSystemImage
+        self.leadingSystemImage = leadingSystemImage
         self.helperText = helperText
         self.errorMessage = errorMessage
         self.isDisabled = isDisabled
@@ -49,28 +55,42 @@ public struct QsTextField: View {
     }
 
     public var body: some View {
-        QsFieldChrome(label: label, helperText: helperText, errorMessage: errorMessage) {
-            TextField(placeholder, text: $text)
-                .font(AppTypography.body)
-                .foregroundStyle(AppColor.textPrimary)
-                .textInputAutocapitalization(textInputAutocapitalization)
-                .autocorrectionDisabled()
-                .keyboardType(keyboardType)
-                .textContentType(textContentType)
-                .submitLabel(submitLabel)
-                .focused(focusBinding)
-                .disabled(isDisabled)
-                .onSubmit {
-                    onSubmit?()
+        QsFieldChrome(
+            label: label,
+            labelSystemImage: labelSystemImage,
+            helperText: helperText,
+            errorMessage: errorMessage
+        ) {
+            HStack(spacing: AppSpacing.sm) {
+                if let leadingSystemImage {
+                    Image(systemName: leadingSystemImage)
+                        .font(AppTypography.body)
+                        .foregroundStyle(AppColor.textTertiary)
+                        .accessibilityHidden(true)
                 }
-                .qsFieldSurface(
-                    isFocused: isFocused,
-                    hasError: hasError,
-                    isDisabled: isDisabled
-                )
-                .accessibilityLabel(label)
-                .accessibilityValue(text)
-                .accessibilityHint(accessibilityHint)
+
+                TextField(placeholder, text: $text)
+                    .font(AppTypography.body)
+                    .foregroundStyle(AppColor.textPrimary)
+                    .textInputAutocapitalization(textInputAutocapitalization)
+                    .autocorrectionDisabled()
+                    .keyboardType(keyboardType)
+                    .textContentType(textContentType)
+                    .submitLabel(submitLabel)
+                    .focused(focusBinding)
+                    .disabled(isDisabled)
+                    .onSubmit {
+                        onSubmit?()
+                    }
+                    .accessibilityLabel(label)
+                    .accessibilityValue(text)
+                    .accessibilityHint(accessibilityHint)
+            }
+            .qsFieldSurface(
+                isFocused: isFocused,
+                hasError: hasError,
+                isDisabled: isDisabled
+            )
         }
     }
 

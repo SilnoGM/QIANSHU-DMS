@@ -13,12 +13,13 @@ struct BrandMarkView: View {
             .resizable()
             .scaledToFit()
             .frame(width: size, height: size)
-            // 与 iOS 系统图标圆角比例保持一致（约 22%）。
-            .clipShape(RoundedRectangle(cornerRadius: size * 0.22, style: .continuous))
+            // 与 iOS 系统图标圆角比例保持一致（约 24%）。
+            .clipShape(RoundedRectangle(cornerRadius: size * 0.24, style: .continuous))
             .overlay {
-                RoundedRectangle(cornerRadius: size * 0.22, style: .continuous)
-                    .strokeBorder(AppColor.separator.opacity(0.6), lineWidth: 0.5)
+                RoundedRectangle(cornerRadius: size * 0.24, style: .continuous)
+                    .strokeBorder(AppColor.separator.opacity(0.5), lineWidth: 0.5)
             }
+            .shadow(color: AppColor.cardShadow, radius: 12, x: 0, y: 6)
             .accessibilityHidden(true)
     }
 }

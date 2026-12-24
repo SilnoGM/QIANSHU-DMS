@@ -3,15 +3,25 @@ import SwiftUI
 /// 表单字段共用外壳：标签、输入区域、错误或辅助说明的纵向排列。
 struct QsFieldChrome<Content: View>: View {
     let label: String
+    let labelSystemImage: String?
     let helperText: String?
     let errorMessage: String?
     @ViewBuilder let content: () -> Content
 
     var body: some View {
         VStack(alignment: .leading, spacing: AppSpacing.sm) {
-            Text(label)
-                .font(AppTypography.fieldLabel)
-                .foregroundStyle(AppColor.textSecondary)
+            HStack(spacing: AppSpacing.xs) {
+                if let labelSystemImage {
+                    Image(systemName: labelSystemImage)
+                        .font(AppTypography.secondary.weight(.medium))
+                        .foregroundStyle(AppColor.textSecondary)
+                        .accessibilityHidden(true)
+                }
+
+                Text(label)
+                    .font(AppTypography.fieldLabel)
+                    .foregroundStyle(AppColor.textPrimary)
+            }
 
             content()
 

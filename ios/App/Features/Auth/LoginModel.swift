@@ -8,6 +8,8 @@ import Observation
 final class LoginModel {
     var username = ""
     var password = ""
+    /// 记住账号复选框状态；原型阶段仅保留页面状态，不持久化用户名。
+    var remembersAccount = true
     var usernameError: String?
     var passwordError: String?
     var bannerMessage: String?

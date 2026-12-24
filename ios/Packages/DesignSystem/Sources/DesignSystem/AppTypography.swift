@@ -11,6 +11,9 @@ public enum AppTypography {
     /// 页面标题（改密页、账号页）。
     public static let pageTitle = Font.title2.weight(.semibold)
 
+    /// 账号显示名（个人中心资料卡）。
+    public static let accountName = Font.title3.weight(.semibold)
+
     /// 分区或表单组标题。
     public static let sectionTitle = Font.headline.weight(.semibold)
 

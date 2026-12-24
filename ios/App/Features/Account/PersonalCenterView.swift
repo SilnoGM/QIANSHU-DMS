@@ -39,7 +39,9 @@ struct PersonalCenterView: View {
                 .padding(.horizontal, AppSpacing.pageHorizontal)
                 .padding(.vertical, AppSpacing.lg)
             }
-            .background(AppColor.groupedBackground.ignoresSafeArea())
+            .background {
+                BrandBackgroundView(intensity: 0.35)
+            }
             .navigationTitle("个人中心")
             .navigationBarTitleDisplayMode(.large)
         }
@@ -68,10 +70,7 @@ struct PersonalCenterView: View {
         profileCardContent
             .padding(AppSpacing.lg)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(
-                AppColor.groupedSurface,
-                in: RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous)
-            )
+            .cardSurface()
     }
 
     /// 辅助功能大字号下把环境与权限摘要换到姓名下方，避免横向挤压出现单字换行。
@@ -87,7 +86,7 @@ struct PersonalCenterView: View {
 
                 VStack(alignment: .leading, spacing: AppSpacing.sm) {
                     EnvironmentBadge(environment: configuration.environment)
-                    permissionLine
+                    permissionBadge
                 }
             }
         }
@@ -95,12 +94,12 @@ struct PersonalCenterView: View {
             HStack(alignment: .center, spacing: AppSpacing.lg) {
                 avatarView
 
-                VStack(alignment: .leading, spacing: AppSpacing.xs) {
+                VStack(alignment: .leading, spacing: AppSpacing.sm) {
                     nameBlock
 
                     HStack(spacing: AppSpacing.sm) {
                         EnvironmentBadge(environment: configuration.environment)
-                        permissionLine
+                        permissionBadge
                     }
                 }
 
@@ -119,7 +118,7 @@ struct PersonalCenterView: View {
     private var nameBlock: some View {
         VStack(alignment: .leading, spacing: AppSpacing.xs) {
             Text(displayName)
-                .font(AppTypography.sectionTitle)
+                .font(AppTypography.accountName)
                 .foregroundStyle(AppColor.textPrimary)
                 .lineLimit(2)
                 .fixedSize(horizontal: false, vertical: true)
@@ -132,51 +131,57 @@ struct PersonalCenterView: View {
         }
     }
 
-    private var permissionLine: some View {
+    private var permissionBadge: some View {
         Text(permissionSummary)
-            .font(AppTypography.caption)
-            .foregroundStyle(AppColor.textSecondary)
-            .fixedSize(horizontal: false, vertical: true)
+            .font(AppTypography.caption.weight(.medium))
+            .foregroundStyle(permissionTint)
+            .padding(.horizontal, AppSpacing.sm)
+            .padding(.vertical, AppSpacing.xs)
+            .background(permissionTint.opacity(0.14), in: Capsule())
+            .fixedSize()
     }
 
     private var securitySection: some View {
-        section("登录与安全") {
-            card {
-                QsSettingsRow(
-                    "修改密码",
-                    subtitle: "更新当前登录密码",
-                    systemImage: "lock",
-                    isDisabled: isBusy
-                ) {
-                    isShowingChangePassword = true
-                }
+        sectionCard("登录与安全") {
+            QsSettingsRow(
+                "修改密码",
+                subtitle: "更新当前登录密码",
+                systemImage: "lock",
+                iconTint: AppColor.brand,
+                isDisabled: isBusy
+            ) {
+                isShowingChangePassword = true
+            }
+            .padding(.horizontal, AppSpacing.lg)
 
-                Divider()
-                    .overlay(AppColor.separator)
+            Divider()
+                .overlay(AppColor.separator.opacity(0.6))
+                .padding(.horizontal, AppSpacing.lg)
 
-                QsSettingsRow(
-                    "退出当前登录",
-                    subtitle: "仅退出当前设备上的登录",
-                    systemImage: "rectangle.portrait.and.arrow.right",
-                    isDisabled: isBusy
-                ) {
-                    Task {
-                        await performLogout()
-                    }
+            QsSettingsRow(
+                "退出当前登录",
+                subtitle: "仅退出当前设备上的登录",
+                systemImage: "rectangle.portrait.and.arrow.right",
+                iconTint: AppColor.brand,
+                isDisabled: isBusy
+            ) {
+                Task {
+                    await performLogout()
                 }
             }
+            .padding(.horizontal, AppSpacing.lg)
         }
     }
 
     private var aboutSection: some View {
-        section("应用信息") {
-            card {
-                QsSettingsRow(
-                    "版本",
-                    value: "v\(configuration.appVersion) (\(configuration.buildNumber))",
-                    systemImage: "info.circle"
-                )
-            }
+        sectionCard("应用信息") {
+            QsSettingsRow(
+                "版本",
+                value: "v\(configuration.appVersion) (\(configuration.buildNumber))",
+                systemImage: "info.circle",
+                iconTint: AppColor.brand
+            )
+            .padding(.horizontal, AppSpacing.lg)
         }
     }
 
@@ -184,6 +189,7 @@ struct PersonalCenterView: View {
         VStack(alignment: .leading, spacing: AppSpacing.sm) {
             QsDestructiveButton(
                 "退出全部登录",
+                systemImage: "rectangle.portrait.and.arrow.right",
                 isLoading: isLoggingOutAll,
                 isDisabled: isLoggingOut
             ) {
@@ -228,30 +234,29 @@ struct PersonalCenterView: View {
         context.permissions.isEmpty ? "暂无可用权限" : "已授权 \(context.permissions.count) 项权限"
     }
 
-    private func section<Content: View>(
+    private var permissionTint: Color {
+        context.permissions.isEmpty ? AppColor.textSecondary : AppColor.brand
+    }
+
+    /// 分区卡片：标题与分隔线位于卡片内部，行内容由调用方提供。
+    private func sectionCard<Content: View>(
         _ title: String,
         @ViewBuilder content: () -> Content
     ) -> some View {
-        VStack(alignment: .leading, spacing: AppSpacing.sm) {
+        VStack(alignment: .leading, spacing: 0) {
             Text(title)
                 .font(AppTypography.sectionTitle)
                 .foregroundStyle(AppColor.textPrimary)
+                .padding(.horizontal, AppSpacing.lg)
+                .padding(.vertical, AppSpacing.md)
+
+            Divider()
+                .overlay(AppColor.separator.opacity(0.6))
 
             content()
         }
-    }
-
-    private func card<Content: View>(
-        @ViewBuilder content: () -> Content
-    ) -> some View {
-        VStack(spacing: 0) {
-            content()
-        }
-        .padding(.horizontal, AppSpacing.lg)
-        .background(
-            AppColor.groupedSurface,
-            in: RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous)
-        )
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .cardSurface()
     }
 
     private func performLogout() async {

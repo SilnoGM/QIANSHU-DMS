@@ -53,7 +53,6 @@ struct PasswordChangeView: View {
                 content
             }
         }
-        .background(AppColor.groupedBackground.ignoresSafeArea())
         .scrollDismissesKeyboard(.interactively)
         // 提交中禁止下滑关闭，避免请求在途丢失反馈；取消按钮同样禁用。
         .interactiveDismissDisabled(model.isSubmitting)
@@ -73,10 +72,18 @@ struct PasswordChangeView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: AppSpacing.xl) {
                 header
-                formBody
+                formCard
             }
             .padding(.horizontal, AppSpacing.pageHorizontal)
             .padding(.vertical, AppSpacing.xl)
+        }
+        .background {
+            if model.mode == .forced {
+                BrandBackgroundView(intensity: 0.7)
+            }
+            else {
+                AppColor.groupedBackground.ignoresSafeArea()
+            }
         }
         .onAppear {
             applyPrototypePresetIfNeeded()
@@ -89,55 +96,77 @@ struct PasswordChangeView: View {
         case .forced:
             forcedHeader
         case .normal:
-            normalHeader
+            EmptyView()
         }
     }
 
     private var forcedHeader: some View {
-        VStack(alignment: .leading, spacing: AppSpacing.lg) {
-            HStack(spacing: AppSpacing.sm) {
+        HStack(alignment: .center, spacing: AppSpacing.md) {
+            BrandMarkView(size: 48)
+
+            VStack(alignment: .leading, spacing: AppSpacing.xs) {
                 Text("千树DMS")
                     .font(AppTypography.sectionTitle)
                     .foregroundStyle(AppColor.brand)
 
-                Spacer(minLength: AppSpacing.sm)
-
-                EnvironmentBadge(environment: session.configuration.environment)
-            }
-
-            VStack(alignment: .leading, spacing: AppSpacing.sm) {
-                Text("设置新密码")
-                    .font(AppTypography.pageTitle)
-                    .foregroundStyle(AppColor.textPrimary)
-
-                Text("首次登录需要先修改初始密码，修改成功后即可进入应用。修改后，其他设备上的登录将失效。")
-                    .font(AppTypography.secondary)
+                Text("内部业务管理系统")
+                    .font(AppTypography.caption)
                     .foregroundStyle(AppColor.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
-
-                if let accountSummary {
-                    Text("当前账号  \(accountSummary)")
-                        .font(AppTypography.caption)
-                        .foregroundStyle(AppColor.textSecondary)
-                }
             }
+
+            Spacer(minLength: AppSpacing.sm)
+
+            EnvironmentBadge(environment: session.configuration.environment)
         }
     }
 
-    private var normalHeader: some View {
-        Text("修改后，当前账号在其他设备上的登录将失效。")
-            .font(AppTypography.secondary)
-            .foregroundStyle(AppColor.textSecondary)
-            .fixedSize(horizontal: false, vertical: true)
-    }
-
-    private var formBody: some View {
+    private var formCard: some View {
         VStack(alignment: .leading, spacing: AppSpacing.lg) {
+            cardHeading
             fields
             errorBanner
             submitButton
             forcedLogoutButton
         }
+        .padding(AppSpacing.xl)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .cardSurface()
+    }
+
+    @ViewBuilder
+    private var cardHeading: some View {
+        switch model.mode {
+        case .forced:
+            forcedHeading
+        case .normal:
+            normalHeading
+        }
+    }
+
+    private var forcedHeading: some View {
+        VStack(alignment: .leading, spacing: AppSpacing.sm) {
+            Text("设置新密码")
+                .font(AppTypography.pageTitle)
+                .foregroundStyle(AppColor.textPrimary)
+
+            Text("首次登录需要先修改初始密码，修改成功后即可进入应用。修改后，其他设备上的登录将失效。")
+                .font(AppTypography.secondary)
+                .foregroundStyle(AppColor.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+
+            if let accountSummary {
+                Text("当前账号  \(accountSummary)")
+                    .font(AppTypography.caption)
+                    .foregroundStyle(AppColor.textSecondary)
+            }
+        }
+    }
+
+    private var normalHeading: some View {
+        Text("修改后，当前账号在其他设备上的登录将失效。")
+            .font(AppTypography.secondary)
+            .foregroundStyle(AppColor.textSecondary)
+            .fixedSize(horizontal: false, vertical: true)
     }
 
     @ViewBuilder
@@ -154,6 +183,8 @@ struct PasswordChangeView: View {
             "当前密码",
             text: $model.currentPassword,
             placeholder: "请输入当前密码",
+            labelSystemImage: "key",
+            leadingSystemImage: "lock",
             errorMessage: model.currentPasswordError,
             isDisabled: model.isSubmitting,
             textContentType: .password,
@@ -170,6 +201,8 @@ struct PasswordChangeView: View {
             "新密码",
             text: $model.newPassword,
             placeholder: "请输入新密码",
+            labelSystemImage: "key",
+            leadingSystemImage: "lock",
             helperText: "请设置符合系统安全要求的新密码",
             errorMessage: model.newPasswordError,
             isDisabled: model.isSubmitting,
@@ -187,6 +220,8 @@ struct PasswordChangeView: View {
             "确认新密码",
             text: $model.confirmPassword,
             placeholder: "请再次输入新密码",
+            labelSystemImage: "key",
+            leadingSystemImage: "lock",
             errorMessage: model.confirmPasswordError,
             isDisabled: model.isSubmitting,
             textContentType: .newPassword,
@@ -208,7 +243,11 @@ struct PasswordChangeView: View {
     }
 
     private var submitButton: some View {
-        QsPrimaryButton(primaryTitle, isLoading: model.isSubmitting) {
+        QsPrimaryButton(
+            primaryTitle,
+            trailingSystemImage: "arrow.right",
+            isLoading: model.isSubmitting
+        ) {
             submit()
         }
     }
@@ -236,6 +275,7 @@ struct PasswordChangeView: View {
             .padding(.horizontal, AppSpacing.pageHorizontal)
             .padding(.vertical, AppSpacing.xxl)
         }
+        .background(AppColor.groupedBackground.ignoresSafeArea())
     }
 
     private var successIcon: some View {

@@ -9,6 +9,8 @@ public struct QsSecureField: View {
     private let label: String
     @Binding private var text: String
     private let placeholder: String
+    private let labelSystemImage: String?
+    private let leadingSystemImage: String?
     private let helperText: String?
     private let errorMessage: String?
     private let isDisabled: Bool
@@ -23,6 +25,8 @@ public struct QsSecureField: View {
         _ label: String,
         text: Binding<String>,
         placeholder: String = "",
+        labelSystemImage: String? = nil,
+        leadingSystemImage: String? = nil,
         helperText: String? = nil,
         errorMessage: String? = nil,
         isDisabled: Bool = false,
@@ -34,6 +38,8 @@ public struct QsSecureField: View {
         self.label = label
         self._text = text
         self.placeholder = placeholder
+        self.labelSystemImage = labelSystemImage
+        self.leadingSystemImage = leadingSystemImage
         self.helperText = helperText
         self.errorMessage = errorMessage
         self.isDisabled = isDisabled
@@ -44,8 +50,21 @@ public struct QsSecureField: View {
     }
 
     public var body: some View {
-        QsFieldChrome(label: label, helperText: helperText, errorMessage: errorMessage) {
+        QsFieldChrome(
+            label: label,
+            labelSystemImage: labelSystemImage,
+            helperText: helperText,
+            errorMessage: errorMessage
+        ) {
             HStack(spacing: 0) {
+                if let leadingSystemImage {
+                    Image(systemName: leadingSystemImage)
+                        .font(AppTypography.body)
+                        .foregroundStyle(AppColor.textTertiary)
+                        .padding(.trailing, AppSpacing.sm)
+                        .accessibilityHidden(true)
+                }
+
                 Group {
                     if isRevealed {
                         TextField(placeholder, text: $text)

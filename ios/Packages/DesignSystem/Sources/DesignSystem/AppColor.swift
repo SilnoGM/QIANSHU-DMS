@@ -54,6 +54,9 @@ public enum AppColor {
     /// 中性信息提示语义色。
     public static let info = Color(uiColor: .systemBlue)
 
+    /// 卡片轻阴影：亮暗外观统一使用低透明度黑色，避免深色模式出现白色泛光。
+    public static let cardShadow = Color.black.opacity(0.08)
+
     private static func dynamicColor(light: UInt32, dark: UInt32) -> Color {
         Color(uiColor: UIColor { traits in
             color(hex: traits.userInterfaceStyle == .dark ? dark : light)

@@ -10,9 +10,11 @@ public enum QsButtonKind: Sendable {
 /// 千树 DMS 通用操作按钮，支持加载态、禁用态与统一触控高度。
 ///
 /// 加载中会同时禁用按钮与阻止重复提交；业务页面应优先使用 `QsPrimaryButton` 等语义封装。
+/// 传入 `trailingSystemImage` 时标题居中、图标贴近右侧，用于表单主操作（如「登录 →」）。
 public struct QsButton: View {
     private let title: String
     private let systemImage: String?
+    private let trailingSystemImage: String?
     private let kind: QsButtonKind
     private let isLoading: Bool
     private let isDisabled: Bool
@@ -21,6 +23,7 @@ public struct QsButton: View {
     public init(
         _ title: String,
         systemImage: String? = nil,
+        trailingSystemImage: String? = nil,
         kind: QsButtonKind = .primary,
         isLoading: Bool = false,
         isDisabled: Bool = false,
@@ -28,6 +31,7 @@ public struct QsButton: View {
     ) {
         self.title = title
         self.systemImage = systemImage
+        self.trailingSystemImage = trailingSystemImage
         self.kind = kind
         self.isLoading = isLoading
         self.isDisabled = isDisabled
@@ -36,23 +40,35 @@ public struct QsButton: View {
 
     public var body: some View {
         Button(action: action) {
-            HStack(spacing: AppSpacing.sm) {
-                if isLoading {
-                    ProgressView()
-                        .controlSize(.small)
-                        .tint(foregroundColor)
-                        .accessibilityHidden(true)
-                }
-                else if let systemImage {
-                    Image(systemName: systemImage)
-                        .font(AppTypography.button)
-                        .accessibilityHidden(true)
+            ZStack {
+                HStack(spacing: AppSpacing.sm) {
+                    if isLoading {
+                        ProgressView()
+                            .controlSize(.small)
+                            .tint(foregroundColor)
+                            .accessibilityHidden(true)
+                    }
+                    else if let systemImage {
+                        Image(systemName: systemImage)
+                            .font(AppTypography.button)
+                            .accessibilityHidden(true)
+                    }
+
+                    Text(title)
+                        .font(font)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.85)
                 }
 
-                Text(title)
-                    .font(font)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.85)
+                if let trailingSystemImage, !isLoading {
+                    HStack {
+                        Spacer(minLength: 0)
+
+                        Image(systemName: trailingSystemImage)
+                            .font(AppTypography.button)
+                            .accessibilityHidden(true)
+                    }
+                }
             }
             .foregroundStyle(foregroundColor)
             .frame(maxWidth: .infinity, minHeight: AppControlSize.primaryButtonHeight)
@@ -100,7 +116,7 @@ public struct QsButton: View {
         case .primary:
             AppColor.brand
         case .secondary:
-            AppColor.surface
+            AppColor.groupedSurface
         case .destructive:
             AppColor.error.opacity(0.12)
         }
@@ -108,12 +124,10 @@ public struct QsButton: View {
 
     private var borderColor: Color? {
         switch kind {
-        case .primary:
+        case .primary, .destructive:
             nil
         case .secondary:
             AppColor.separator
-        case .destructive:
-            AppColor.error.opacity(0.35)
         }
     }
 }
@@ -122,6 +136,7 @@ public struct QsButton: View {
 public struct QsPrimaryButton: View {
     private let title: String
     private let systemImage: String?
+    private let trailingSystemImage: String?
     private let isLoading: Bool
     private let isDisabled: Bool
     private let action: () -> Void
@@ -129,12 +144,14 @@ public struct QsPrimaryButton: View {
     public init(
         _ title: String,
         systemImage: String? = nil,
+        trailingSystemImage: String? = nil,
         isLoading: Bool = false,
         isDisabled: Bool = false,
         action: @escaping () -> Void
     ) {
         self.title = title
         self.systemImage = systemImage
+        self.trailingSystemImage = trailingSystemImage
         self.isLoading = isLoading
         self.isDisabled = isDisabled
         self.action = action
@@ -144,6 +161,7 @@ public struct QsPrimaryButton: View {
         QsButton(
             title,
             systemImage: systemImage,
+            trailingSystemImage: trailingSystemImage,
             kind: .primary,
             isLoading: isLoading,
             isDisabled: isDisabled,
@@ -156,6 +174,7 @@ public struct QsPrimaryButton: View {
 public struct QsSecondaryButton: View {
     private let title: String
     private let systemImage: String?
+    private let trailingSystemImage: String?
     private let isLoading: Bool
     private let isDisabled: Bool
     private let action: () -> Void
@@ -163,12 +182,14 @@ public struct QsSecondaryButton: View {
     public init(
         _ title: String,
         systemImage: String? = nil,
+        trailingSystemImage: String? = nil,
         isLoading: Bool = false,
         isDisabled: Bool = false,
         action: @escaping () -> Void
     ) {
         self.title = title
         self.systemImage = systemImage
+        self.trailingSystemImage = trailingSystemImage
         self.isLoading = isLoading
         self.isDisabled = isDisabled
         self.action = action
@@ -178,6 +199,7 @@ public struct QsSecondaryButton: View {
         QsButton(
             title,
             systemImage: systemImage,
+            trailingSystemImage: trailingSystemImage,
             kind: .secondary,
             isLoading: isLoading,
             isDisabled: isDisabled,
@@ -190,6 +212,7 @@ public struct QsSecondaryButton: View {
 public struct QsDestructiveButton: View {
     private let title: String
     private let systemImage: String?
+    private let trailingSystemImage: String?
     private let isLoading: Bool
     private let isDisabled: Bool
     private let action: () -> Void
@@ -197,12 +220,14 @@ public struct QsDestructiveButton: View {
     public init(
         _ title: String,
         systemImage: String? = nil,
+        trailingSystemImage: String? = nil,
         isLoading: Bool = false,
         isDisabled: Bool = false,
         action: @escaping () -> Void
     ) {
         self.title = title
         self.systemImage = systemImage
+        self.trailingSystemImage = trailingSystemImage
         self.isLoading = isLoading
         self.isDisabled = isDisabled
         self.action = action
@@ -212,6 +237,7 @@ public struct QsDestructiveButton: View {
         QsButton(
             title,
             systemImage: systemImage,
+            trailingSystemImage: trailingSystemImage,
             kind: .destructive,
             isLoading: isLoading,
             isDisabled: isDisabled,
