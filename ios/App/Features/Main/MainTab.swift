@@ -24,7 +24,10 @@ enum MainTab: String, CaseIterable, Hashable {
         }
     }
 
-    /// 与 Tab 标题一一对应的系统图标。
+    /// 未选中状态的线框 SF Symbol。
+    ///
+    /// 业务使用 `briefcase` 替代四方格，社群使用 `person.2` 替代双气泡，
+    /// 让四个图标的轮廓与视觉重量更统一。
     var systemImage: String {
         switch self {
         case .home:
@@ -32,9 +35,23 @@ enum MainTab: String, CaseIterable, Hashable {
         case .notifications:
             "bell"
         case .business:
-            "square.grid.2x2"
+            "briefcase"
         case .community:
-            "bubble.left.and.bubble.right"
+            "person.2"
+        }
+    }
+
+    /// 选中状态的实心 SF Symbol，与未选中线框成对使用。
+    var selectedSystemImage: String {
+        switch self {
+        case .home:
+            "house.fill"
+        case .notifications:
+            "bell.fill"
+        case .business:
+            "briefcase.fill"
+        case .community:
+            "person.2.fill"
         }
     }
 }

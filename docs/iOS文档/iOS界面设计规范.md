@@ -358,6 +358,7 @@ air mesh 全屏
 
 - 登录后固定四个一级 Tab，顺序为 **首页 / 通知 / 业务 / 社群**；不在客户端按角色增删 Tab，内容可见性与能力由权限决定。
 - 原生 `TabView` 保留系统 Liquid Glass 浮空胶囊、选中透镜与最小化行为；`.tint(brand)`，选中态为品牌绿而非蓝色。
+- Tab 图标使用成对 SF Symbols：未选中线框、选中实心（首页 `house`/`house.fill`、通知 `bell`/`bell.fill`、业务 `briefcase`/`briefcase.fill`、社群 `person.2`/`person.2.fill`）；业务不使用四方格、社群不使用双气泡，以保持四图标轮廓与视觉重量统一。
 - 每个 Tab 持有独立 `NavigationStack`；首页是默认落点，个人中心由首页右上角 44pt 玻璃圆压栈进入。
 - 通知 Tab 的未读角标由共享 `NotificationBadgeStore` 提供，接口接入前未读数为 0 时不显示角标；退出登录需重置。
 - 页面采用自定义玻璃顶栏：仅大标题 + 右上 44pt 玻璃圆真实入口，不显示标题上方小字；内容滚入 Tab Bar 下方；不为了对齐参考图添加无功能的搜索/铃铛等假按钮。
