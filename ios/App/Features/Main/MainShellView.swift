@@ -13,13 +13,18 @@ struct MainShellView: View {
 
     @State private var selection: MainTab = .home
     @State private var notificationBadge = NotificationBadgeStore()
+    @State private var isBottomBarHidden = false
     @Namespace private var selectionNamespace
 
     var body: some View {
         TabView(selection: $selection) {
             Tab(value: MainTab.home) {
-                HomeTabView(session: session, context: context)
-                    .toolbar(.hidden, for: .tabBar)
+                HomeTabView(
+                    session: session,
+                    context: context,
+                    isBottomBarHidden: $isBottomBarHidden
+                )
+                .toolbar(.hidden, for: .tabBar)
             } label: {
                 tabLabel(for: .home)
             }
@@ -47,8 +52,12 @@ struct MainShellView: View {
         }
         .tint(AppColor.brand)
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            bottomBar
+            if !isBottomBarHidden {
+                bottomBar
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+            }
         }
+        .animation(.easeInOut(duration: 0.22), value: isBottomBarHidden)
     }
 
     /// 原生 Tab 仍保留页面状态与无障碍信息，选中态图标由自绘底部栏呈现。

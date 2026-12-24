@@ -12,6 +12,7 @@ import UIKit
 struct HomeTabView: View {
     let session: AppSession
     let context: AuthContext
+    @Binding var isBottomBarHidden: Bool
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var isShowingProfile = false
@@ -56,6 +57,13 @@ struct HomeTabView: View {
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(isPresented: $isShowingProfile) {
                 PersonalCenterView(session: session, context: context, showsBackButton: true)
+            }
+            .onChange(of: isShowingProfile) { _, isPresented in
+                // 个人中心是首页子页面：进入时隐藏底部导航，返回首页后恢复。
+                isBottomBarHidden = isPresented
+            }
+            .onAppear {
+                isBottomBarHidden = isShowingProfile
             }
             .task {
                 await loadAvatar()
