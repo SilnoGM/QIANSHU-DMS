@@ -4,7 +4,8 @@ import Observation
 
 /// 首页业绩排行榜模型：管理月度/年度周期切换、加载、下拉刷新与 60 秒静默刷新。
 ///
-/// 周期切换会取消旧请求并丢弃过期响应；静默轮询失败不覆盖当前榜单与错误态。
+/// 周期切换会取消旧请求并丢弃过期响应；已加载过的周期优先复用缓存快照并后台刷新，
+/// 避免切换时卡片高度塌缩导致首页滚动跳位；静默轮询失败不覆盖当前榜单与错误态。
 @MainActor
 @Observable
 final class LeaderboardModel {
@@ -18,6 +19,8 @@ final class LeaderboardModel {
     private var hasLoaded = false
     private var loadTask: Task<Void, Never>?
     private var generation = 0
+    /// 两个周期各自最近一次成功快照；只用于切换时立即还原内容与高度，不作为持久化缓存。
+    private var snapshotCache: [SalesPerformancePeriod: LeaderboardSnapshot] = [:]
 
     init(
         service: (any HomeServing)?,
@@ -48,13 +51,22 @@ final class LeaderboardModel {
         await performLoad(generation: currentGeneration)
     }
 
-    /// 切换周期：清空旧榜单、显示骨架并重新加载。
+    /// 切换周期：有缓存时立即展示缓存并后台刷新，首次进入的周期清空旧榜单后加载。
+    ///
+    /// 不清空另一周期的缓存，列表高度由缓存或视图层的最小高度占位保持，避免外层滚动跳动。
     func selectPeriod(_ next: SalesPerformancePeriod) {
         guard next != period else {
             return
         }
+        loadTask?.cancel()
+        loadTask = nil
+        generation += 1
         period = next
-        let currentGeneration = beginLoad(clearSnapshot: true)
+        errorMessage = nil
+        isLoading = true
+        // 未缓存周期必须清掉当前快照，防止把月榜数据挂在年度标签下。
+        snapshot = snapshotCache[next]
+        let currentGeneration = generation
         loadTask = Task { [weak self] in
             guard let self else {
                 return
@@ -76,6 +88,7 @@ final class LeaderboardModel {
                 return
             }
             snapshot = next
+            snapshotCache[targetPeriod] = next
             errorMessage = nil
         }
         catch is CancellationError {
@@ -122,6 +135,7 @@ final class LeaderboardModel {
                 return
             }
             snapshot = next
+            snapshotCache[targetPeriod] = next
             errorMessage = nil
             hasLoaded = true
         }
