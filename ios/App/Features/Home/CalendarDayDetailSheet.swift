@@ -60,7 +60,8 @@ struct CalendarDayDetailSheet: View {
             detailCard
         }
         .padding(.horizontal, AppSpacing.pageHorizontal)
-        .padding(.top, AppSpacing.md)
+        // 顶部留白避开 Sheet 圆角与拖拽指示条，日期标题不再贴近左上角。
+        .padding(.top, AppSpacing.xl)
         .padding(.bottom, AppSpacing.xl)
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -109,15 +110,33 @@ struct CalendarDayDetailSheet: View {
 
     private var metrics: some View {
         HStack(spacing: AppSpacing.sm) {
-            QsStatTile(
+            metricTile(
                 "有效订单",
                 value: HomeFormatting.formatOrderCount(model.selectedDaySummary.orderCount)
             )
-            QsStatTile(
+            metricTile(
                 "销售额",
                 value: HomeFormatting.formatCalendarAmount(model.selectedDaySummary.salesAmount, compact: true)
             )
         }
+    }
+
+    /// 明细指标块：数值字号放大到 22pt 等宽半粗，作为弹窗内的核心数字突出显示。
+    private func metricTile(_ title: String, value: String) -> some View {
+        QsInnerTile(padding: AppSpacing.md, cornerRadius: AppRadius.innerTile) {
+            VStack(alignment: .leading, spacing: AppSpacing.xs) {
+                Text(title)
+                    .font(AppTypography.caption)
+                    .foregroundStyle(AppColor.titanium)
+                    .lineLimit(1)
+                Text(value)
+                    .font(AppTypography.pageTitle.monospacedDigit())
+                    .foregroundStyle(AppColor.ink)
+                    .lineLimit(1)
+            }
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("\(title) \(value)")
     }
 
     @ViewBuilder
