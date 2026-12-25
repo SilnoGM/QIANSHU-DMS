@@ -159,6 +159,42 @@ struct DesignSystemTests {
         }
     }
 
+    /// 公告紫与领奖台强调色按约定亮暗值解析。
+    @Test
+    func homeAccentTokensResolvePerAppearance() throws {
+        try assertDynamicColor(AppColor.accentViolet, light: (0x6D, 0x28, 0xD9), dark: (0xA7, 0x8B, 0xFA))
+        try assertDynamicColor(AppColor.podiumGold, light: (0xD9, 0x77, 0x06), dark: (0xFB, 0xBF, 0x24))
+        try assertDynamicColor(AppColor.podiumSilver, light: (0x64, 0x74, 0x8B), dark: (0xCB, 0xD5, 0xE1))
+        try assertDynamicColor(AppColor.podiumBronze, light: (0xC2, 0x41, 0x0C), dark: (0xFD, 0xBA, 0x74))
+    }
+
+    /// 热力五档按档位映射到表面、描边与金额前景色，金档金额使用深金前景。
+    @Test
+    func heatPaletteMapsLevelsToTokens() throws {
+        #expect(AppHeatLevel.allCases == [.none, .low, .mid, .high, .gold])
+
+        let none = AppHeatPalette.style(for: .none)
+        try assertDynamicColor(none.background, light: (0xFF, 0xFF, 0xFF), dark: (0x24, 0x24, 0x28))
+        try assertDynamicColor(none.border, light: (0xE8, 0xEB, 0xE9), dark: (0x3A, 0x3A, 0x3F))
+
+        let low = AppHeatPalette.style(for: .low)
+        try assertDynamicColor(low.background, light: (0xFE, 0xF2, 0xF2), dark: (0x3A, 0x1D, 0x1F))
+        try assertDynamicColor(low.border, light: (0xFE, 0xCA, 0xCA), dark: (0x7F, 0x2A, 0x2E))
+
+        let mid = AppHeatPalette.style(for: .mid)
+        try assertDynamicColor(mid.background, light: (0xFF, 0xFB, 0xEB), dark: (0x3A, 0x2E, 0x16))
+        try assertDynamicColor(mid.border, light: (0xFD, 0xE6, 0x8A), dark: (0x7A, 0x5B, 0x1A))
+
+        let high = AppHeatPalette.style(for: .high)
+        try assertDynamicColor(high.background, light: (0xD9, 0xF1, 0xE2), dark: (0x16, 0x3A, 0x2A))
+        try assertDynamicColor(high.border, light: (0xA9, 0xD8, 0xBD), dark: (0x2F, 0x6B, 0x4F))
+
+        let gold = AppHeatPalette.style(for: .gold)
+        try assertDynamicColor(gold.background, light: (0xFE, 0xF3, 0xC7), dark: (0x3D, 0x31, 0x16))
+        try assertDynamicColor(gold.border, light: (0xFB, 0xBF, 0x24), dark: (0xB8, 0x8A, 0x22))
+        try assertDynamicColor(gold.amountForeground, light: (0xA1, 0x62, 0x07), dark: (0xFC, 0xD3, 0x4D))
+    }
+
     private func assertDynamicColor(
         _ color: Color,
         light: (UInt8, UInt8, UInt8),

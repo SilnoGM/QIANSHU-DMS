@@ -28,6 +28,8 @@ packages:
     path: Packages/Auth
   Community:
     path: Packages/Community
+  Home:
+    path: Packages/Home
   swift-openapi-runtime:
     url: https://github.com/apple/swift-openapi-runtime
     exactVersion: 1.13.4
@@ -58,6 +60,7 @@ targets:
       - package: Networking
       - package: Auth
       - package: Community
+      - package: Home
 
   QianshuDMSTests:
     type: bundle.unit-test
@@ -71,6 +74,7 @@ targets:
       - package: Networking
       - package: Auth
       - package: Community
+      - package: Home
       - package: swift-openapi-runtime
         product: OpenAPIRuntime
       - package: swift-http-types
