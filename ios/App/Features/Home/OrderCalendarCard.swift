@@ -143,6 +143,7 @@ struct OrderCalendarCard: View {
                 summaryTile(calendar.summary)
                 weekdayHeader
                 calendarGrid(calendar)
+                selectedDaySummaryBar
                 footer(calendar.summary)
             }
         }
@@ -286,6 +287,44 @@ struct OrderCalendarCard: View {
                 }
             }
         }
+    }
+
+    /// 选中日出单概况：位于日期方格下方，随点选日期实时切换单量与销售额。
+    private var selectedDaySummaryBar: some View {
+        let day = model.selectedDaySummary
+        let dateText = HomeCalendarLogic.monthDayLabel(forDayKey: model.selectedDate) ?? model.selectedDate
+        let salesText = HomeFormatting.formatTwdAmount(day.salesAmount)
+        return HStack(alignment: .firstTextBaseline, spacing: 0) {
+            Text("\(dateText) 出单概况")
+                .font(AppTypography.accountName)
+                .foregroundStyle(AppColor.ink)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+
+            Spacer(minLength: AppSpacing.sm)
+
+            HStack(alignment: .firstTextBaseline, spacing: AppSpacing.sm) {
+                Text(HomeFormatting.formatOrderCount(day.orderCount))
+                    .font(AppTypography.secondary)
+                    .foregroundStyle(AppColor.titanium)
+                Text(salesText)
+                    .font(AppTypography.accountName.monospacedDigit())
+                    .foregroundStyle(day.salesAmount > 0 ? AppColor.brand : AppColor.titanium2Text)
+            }
+            .lineLimit(1)
+            .minimumScaleFactor(0.8)
+            .layoutPriority(1)
+        }
+        .padding(.horizontal, AppSpacing.md)
+        .frame(maxWidth: .infinity, minHeight: AppControlSize.minimumTouchTarget)
+        .background(
+            AppColor.tile,
+            in: RoundedRectangle(cornerRadius: AppRadius.innerTile, style: .continuous)
+        )
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(
+            "\(dateText) 出单概况，\(HomeFormatting.formatOrderCount(day.orderCount))，\(salesText)"
+        )
     }
 
     /// 卡片底部信息栏：左侧折叠为可点击「图例说明」，右侧右对齐展示同比 / 环比 / 同期环比。

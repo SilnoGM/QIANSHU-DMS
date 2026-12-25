@@ -197,6 +197,14 @@ public enum HomeCalendarLogic {
         index == 5 || index == 6
     }
 
+    /// 将 `YYYY-MM-DD` 格式化为「M月D日」（不补零）；非法日期返回 nil。
+    public static func monthDayLabel(forDayKey date: String) -> String? {
+        guard let parsed = parseDay(date) else {
+            return nil
+        }
+        return "\(parsed.month)月\(parsed.day)日"
+    }
+
     /// 当前周期已过去的时间比例（0…1），用于业绩进度条上的时间进度刻度线。
     ///
     /// 月周期按「业务今天日号 ÷ 当月天数」，年周期按「当年第几日 ÷ 当年天数」，
