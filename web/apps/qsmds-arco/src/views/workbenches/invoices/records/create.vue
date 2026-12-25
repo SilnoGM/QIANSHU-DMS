@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { InvoiceFormLine } from '../invoice-form.logic'
+import type { InvoiceSalesOrderSelection } from '../invoice-sales-order.logic'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
@@ -16,6 +17,7 @@ import { buildCompanyLookupUrl } from '../invoice-company-lookup.logic'
 import { calculateEstimatedCostCny, INVOICE_MAILING_FEE_CNY, INVOICE_SERVICE_FEE_RATE } from '../invoice-cost.logic'
 import { resolveDuplicateFieldErrors, resolveInvoiceFailureKey } from '../invoice-failure.logic'
 import { buildInvoiceSubmitPayload, calculateInvoiceTotals, emptyInvoiceFormLine, INVOICE_QUANTITY_MAX, INVOICE_REQUEST_LINE_LIMIT, parsePositiveInteger, stepQuantityValue } from '../invoice-form.logic'
+import InvoiceSalesOrderSelectorModal from '../invoice-sales-order-selector-modal.vue'
 import { parseDuplicateSuspects } from '../invoice-status.logic'
 
 /**
@@ -28,6 +30,7 @@ import { parseDuplicateSuspects } from '../invoice-status.logic'
 const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
+const account = useAppAccountStore()
 const currencyCatalog = useCurrencyCatalog()
 
 const editingId = computed(() => (typeof route.query.id === 'string' ? route.query.id : null))
@@ -40,6 +43,10 @@ const recipientName = ref('')
 const recipientPhone = ref('')
 const recipientAddress = ref('')
 const lines = ref<InvoiceFormLine[]>([emptyInvoiceFormLine()])
+const salesOrderId = ref<string | null>(null)
+const salesOrder = ref<InvoiceSalesOrderSelection | null>(null)
+const salesOrderSelectorOpen = ref(false)
+const salesOrderOwnerUserId = computed(() => account.userId || null)
 /** 票面含税总计：null 表示按明细自动计算；手填后不再被明细覆盖。 */
 const totalAmount = ref<string | null>(null)
 const totalDirty = ref(false)
@@ -204,7 +211,25 @@ function currentPayload(): ReturnType<typeof buildInvoiceSubmitPayload> {
     lines: lines.value,
     totalAmount: totalAmount.value ?? '',
     buyerVerified: buyerVerified.value,
+    salesOrderId: salesOrderId.value,
   })
+}
+
+function chooseSalesOrder(selection: InvoiceSalesOrderSelection): void {
+  salesOrderId.value = selection.id
+  salesOrder.value = selection
+  salesOrderSelectorOpen.value = false
+  markDirty()
+}
+
+function clearSalesOrder(): void {
+  if (salesOrderId.value === null && salesOrder.value === null) {
+    return
+  }
+  salesOrderId.value = null
+  salesOrder.value = null
+  salesOrderSelectorOpen.value = false
+  markDirty()
 }
 
 async function loadForRefill(id: string): Promise<void> {
@@ -220,6 +245,16 @@ async function loadForRefill(id: string): Promise<void> {
     recipientPhone.value = data.recipientPhone
     recipientAddress.value = data.recipientAddress
     lines.value = data.lines.map(line => ({ productName: line.productName, quantity: String(line.quantity), unitPrice: line.unitPrice }))
+    const linkedSalesOrderId = data.salesOrderId ?? null
+    salesOrderId.value = linkedSalesOrderId
+    salesOrder.value = linkedSalesOrderId === null
+      ? null
+      : {
+          id: linkedSalesOrderId,
+          orderNo: data.salesOrderNo ?? '',
+          customerName: data.salesOrderCustomerName ?? '',
+          orderStatus: data.salesOrderStatus ?? '',
+        }
     // 退回重填：票面总计必须回填并锁定，否则按 5% 重算会把舍入差改回去。
     totalAmount.value = data.totalAmount
     totalDirty.value = true
@@ -431,6 +466,36 @@ const pageTitle = computed(() => editingId.value === null ? t('invoiceRequest.cr
               {{ t('invoiceRequest.error.buyerVerifyRequired') }}
             </p>
           </FaFormItem>
+        </FaCard>
+
+        <FaCard :title="t('invoiceRequest.form.salesOrderSection')" :description="t('invoiceRequest.form.salesOrderHint')" content-class="space-y-3">
+          <div v-if="salesOrder !== null" class="p-4 border border-border rounded-xl bg-muted/30 flex flex-wrap gap-3 items-center justify-between">
+            <div class="min-w-0 space-y-1">
+              <p class="qs-type-body-medium m-0 break-all">
+                {{ salesOrder.orderNo }}
+              </p>
+              <p class="qs-type-meta m-0 break-words">
+                {{ salesOrder.customerName }}
+                <template v-if="salesOrder.orderStatus !== ''">
+                  · {{ t(`invoiceRequest.salesOrderStatus.${salesOrder.orderStatus}`) }}
+                </template>
+              </p>
+            </div>
+            <div class="flex flex-wrap gap-2 items-center">
+              <FaButton type="button" variant="outline" class="min-h-11 sm:min-h-9" :disabled="submitting" @click="salesOrderSelectorOpen = true">
+                {{ t('invoiceRequest.form.salesOrderChange') }}
+              </FaButton>
+              <FaButton type="button" variant="outline" class="min-h-11 sm:min-h-9" :disabled="submitting" @click="clearSalesOrder">
+                {{ t('invoiceRequest.form.salesOrderClear') }}
+              </FaButton>
+            </div>
+          </div>
+          <div v-else class="p-4 border border-dashed border-border rounded-xl bg-muted/20 flex flex-wrap gap-3 items-center justify-between">
+            <span class="qs-type-description">{{ t('invoiceRequest.form.salesOrderNone') }}</span>
+            <FaButton type="button" variant="outline" class="min-h-11 sm:min-h-9" :disabled="submitting" @click="salesOrderSelectorOpen = true">
+              <FaIcon name="i-lucide:link-2" aria-hidden="true" />{{ t('invoiceRequest.form.salesOrderSelect') }}
+            </FaButton>
+          </div>
         </FaCard>
 
         <FaCard :title="t('invoiceRequest.form.linesSection')" :description="t('invoiceRequest.form.lineLimit')" content-class="space-y-4">
@@ -773,6 +838,15 @@ const pageTitle = computed(() => editingId.value === null ? t('invoiceRequest.cr
       </template>
     </QsGenericModal>
   </div>
+  <InvoiceSalesOrderSelectorModal
+    v-model="salesOrderSelectorOpen"
+    :owner-user-id="salesOrderOwnerUserId"
+    :selected-order-id="salesOrderId"
+    :allow-clear="salesOrderId !== null"
+    :submitting="submitting"
+    @confirm="chooseSalesOrder"
+    @clear="clearSalesOrder"
+  />
   <QsGenericModal
     v-model="verifyOpen"
     :title="t('invoiceRequest.form.buyerVerifyTitle')"

@@ -71,6 +71,7 @@ function createFixture(options: {
   packaging?: unknown[]
   selectedIssuer?: unknown
   actor?: unknown
+  invoices?: unknown[]
 } = {}) {
   const prisma = {
     salesOrder: {
@@ -108,6 +109,9 @@ function createFixture(options: {
       findMany: jest.fn().mockResolvedValue(options.packaging ?? [
         { shipmentId: PART_A, amount: D('500.00'), status: 'PENDING_PAYMENT' },
       ]),
+    },
+    invoiceRequest: {
+      findMany: jest.fn().mockResolvedValue(options.invoices ?? []),
     },
     user: {
       findFirst: jest.fn().mockResolvedValue(options.selectedIssuer ?? { displayName: '运营甲' }),
@@ -199,7 +203,7 @@ describe('OrderProfitReportQueryService', () => {
       grossMarginPercent: '54.00',
     })
     expect(overview.trend).toHaveLength(31)
-    expect(overview.costStructure).toHaveLength(5)
+    expect(overview.costStructure).toHaveLength(6)
     expect(overview.marginDistribution).toHaveLength(6)
     expect(overview.issuerRanking).toEqual([
       expect.objectContaining({
@@ -209,6 +213,28 @@ describe('OrderProfitReportQueryService', () => {
         grossProfitCny: '5400.00',
       }),
     ])
+  })
+
+  it('includes linked settled invoice cost in profit rows and overview', async () => {
+    const { service, prisma } = createFixture({
+      scope: 'ALL',
+      invoices: [
+        { salesOrderId: ORDER_A, status: 'SETTLED', settleAmountCny: D('100.40') },
+        { salesOrderId: ORDER_A, status: 'SETTLED', settleAmountCny: D('30.00') },
+        { salesOrderId: ORDER_B, status: 'SETTLED', settleAmountCny: D('12.00') },
+      ],
+    })
+    const overview = await service.overview(baseQuery, ACTOR_ID)
+    expect(overview.kpis.costBreakdown.invoiceCostCny).toBe('130.40')
+    expect(overview.kpis.costCny).toBe('4730.40')
+    expect(overview.kpis.grossProfitCny).toBe('5269.60')
+    const page = await service.orders({ ...baseQuery, page: 1, pageSize: 20 }, ACTOR_ID)
+    const orderA = page.items.find(item => item.salesOrderId === ORDER_A)
+    const orderB = page.items.find(item => item.salesOrderId === ORDER_B)
+    expect(orderA?.invoiceCostCny).toBe('130.40')
+    expect(orderB?.invoiceCostCny).toBe('12.00')
+    const invoiceCall = prisma.invoiceRequest.findMany.mock.calls[0] as [{ where: Record<string, unknown> }]
+    expect(invoiceCall[0].where).toEqual({ salesOrderId: { in: [ORDER_A, ORDER_B] }, status: 'SETTLED' })
   })
 
   it('supports issuer selection for full-scope accounts and rejects invalid issuers', async () => {

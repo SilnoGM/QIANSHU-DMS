@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { OceanContainerChangeRequest, OceanContainerItemsRequest, OceanContainerLine, OceanContainerListProps, OceanContainerSourceRequest } from './types'
+import type { OceanContainerChangeRequest, OceanContainerItemsRequest, OceanContainerLine, OceanContainerListProps, OceanContainerReportPackagingRequest, OceanContainerSourceRequest } from './types'
 import OceanContainerCard from './OceanContainerCard.vue'
 import { useOceanContainerList } from './use-ocean-container-list'
 
@@ -12,6 +12,7 @@ const props = withDefaults(defineProps<OceanContainerListProps>(), {
   canViewSales: false,
   canViewPurchase: false,
   canModify: false,
+  canReportPackaging: false,
   detailScope: 'mine',
   measureScope: 'mine',
   restrictLineActions: false,
@@ -25,6 +26,7 @@ const emit = defineEmits<{
   viewLine: [value: { containerId: string, line: OceanContainerLine }]
   viewSource: [value: OceanContainerSourceRequest]
   changeLine: [value: OceanContainerChangeRequest]
+  reportPackaging: [value: OceanContainerReportPackagingRequest]
 }>()
 const expandedIds = defineModel<string[]>('expandedIds', { default: () => [] })
 const { t } = useI18n()
@@ -69,12 +71,14 @@ function changePage(page: number, pageSize = props.pageSize) {
           :item="item" :detail="details[item.id]" :currencies="currencies"
           :expanded="expandedIds.includes(item.id)"
           :can-view-sales="canViewSales" :can-view-purchase="canViewPurchase" :can-modify="canModify"
+          :can-report-packaging="canReportPackaging"
           :detail-scope="detailScope" :measure-scope="measureScope" :restrict-line-actions="restrictLineActions"
           :show-source="showSource"
           @toggle="state.toggle(item.id, $event)" @retry="state.retry(item.id)" @page-change="state.paginate(item.id, $event)"
           @view-line="emit('viewLine', { containerId: item.id, line: $event })"
           @view-source="emit('viewSource', { containerId: item.id, ...$event })"
           @change-line="emit('changeLine', { containerId: item.id, ...$event })"
+          @report-packaging="emit('reportPackaging', { containerId: item.id, ...$event })"
         />
       </div>
       <nav v-if="total > 0" :aria-label="t('qsOceanContainer.pagination')" class="mt-5 overflow-x-auto">

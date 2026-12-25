@@ -18,6 +18,15 @@ export const SALES_ORDER_CLOSEOUT_SETTLEMENT_STATUSES = [
   'SUPERSEDED',
 ] as const
 
+export const SALES_ORDER_CLOSEOUT_INVOICE_STATUSES = [
+  'PENDING_REVIEW',
+  'RETURNED',
+  'NOTIFIED',
+  'ISSUED',
+  'SETTLED',
+  'CANCELLED',
+] as const
+
 export const SALES_ORDER_CLOSEOUT_RATE_SOURCES = [
   'SYSTEM',
   'EMBEDDED',
@@ -248,6 +257,32 @@ export class SalesOrderCloseoutSettlementsDto {
   readonly paymentFeeOnceCny!: string
 }
 
+export class SalesOrderCloseoutInvoiceDto {
+  @ApiProperty({ type: 'string', format: 'uuid', description: '开票申请唯一标识（UUID）。', example: '00000000-0000-4000-8000-000000000001' }) readonly id!: string
+  @ApiProperty({ type: 'string', description: '开票申请单号。', example: 'INV/20261201-0001' }) readonly invoiceNo!: string
+  @ApiProperty({ enum: SALES_ORDER_CLOSEOUT_INVOICE_STATUSES, description: '开票申请状态。', example: 'SETTLED' }) readonly status!: string
+  @ApiProperty({ type: 'string', description: '票面含税总计（整数台币）。', example: '283500' }) readonly totalAmount!: string
+  @ApiProperty({ type: 'string', nullable: true, description: '入账成本（人民币，两位小数）；未结算为 null。', example: '3302.00' }) readonly settleAmountCny!: string | null
+  @ApiProperty({ type: 'string', format: 'date-time', nullable: true, description: '结算入账时间；未结算为 null。', example: '2026-12-01T08:00:00.000Z' }) readonly settledAt!: string | null
+  @ApiProperty({ type: 'string', format: 'date-time', description: '提交时间，ISO 8601。', example: '2026-12-01T08:00:00.000Z' }) readonly submittedAt!: string
+  @ApiProperty({ type: 'string', description: '提交人名称。', example: '示例名称' }) readonly creatorName!: string
+}
+
+export class SalesOrderCloseoutInvoiceTotalsDto {
+  @ApiProperty({ type: 'string', description: '关联且已结算发票的入账成本合计（人民币）。', example: '3302.00' }) readonly invoiceCostCny!: string
+  @ApiProperty({ type: 'integer', minimum: 0, description: '关联发票总数。', example: 1 }) readonly linkedCount!: number
+  @ApiProperty({ type: 'integer', minimum: 0, description: '已结算入账数量。', example: 1 }) readonly settledCount!: number
+  @ApiProperty({ type: 'integer', minimum: 0, description: '未结算数量（审核中、已退回、已通知、已开出）。', example: 0 }) readonly unsettledCount!: number
+  @ApiProperty({ type: 'integer', minimum: 0, description: '已取消数量。', example: 0 }) readonly cancelledCount!: number
+}
+
+export class SalesOrderCloseoutInvoicesDto {
+  @ApiProperty({ type: () => [SalesOrderCloseoutInvoiceDto], description: '关联开票申请列表。' })
+  readonly items!: readonly SalesOrderCloseoutInvoiceDto[]
+  @ApiProperty({ type: () => SalesOrderCloseoutInvoiceTotalsDto })
+  readonly totals!: SalesOrderCloseoutInvoiceTotalsDto
+}
+
 export class SalesOrderCloseoutProfitDto {
   @ApiProperty({ type: 'boolean', description: '是否具备折算与核算条件（台币单且有有效结算汇率）。', example: true })
   readonly convertible!: boolean
@@ -263,6 +298,8 @@ export class SalesOrderCloseoutProfitDto {
   @ApiProperty({ type: 'string', description: '台币附加费人民币。', example: '示例文本' }) readonly ntdSurchargeCny!: string
   @ApiProperty({ type: 'string', description: '整单只计提一次的金流费（CNY）。', example: '3680.00' })
   readonly paymentFeeCny!: string
+  @ApiPropertyOptional({ type: 'string', description: '开发票成本（CNY）＝关联且已结算发票的入账成本合计。', example: '0.00' })
+  readonly invoiceCostCny?: string
   @ApiProperty({ type: 'string', description: '毛毛利人民币。', example: '示例文本' }) readonly grossProfitCny!: string
   @ApiProperty({
     example: '示例文本',
@@ -285,4 +322,6 @@ export class SalesOrderCloseoutDto {
   readonly settlements!: SalesOrderCloseoutSettlementsDto
   @ApiPropertyOptional({ type: () => SalesOrderCloseoutProfitDto, description: '缺少采购权限或不可折算时不返回。' })
   readonly closeout?: SalesOrderCloseoutProfitDto
+  @ApiPropertyOptional({ type: () => SalesOrderCloseoutInvoicesDto, description: '调用者缺少开票申请读取权限时不返回。' })
+  readonly invoices?: SalesOrderCloseoutInvoicesDto
 }

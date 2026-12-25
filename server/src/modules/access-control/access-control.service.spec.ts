@@ -155,6 +155,7 @@ describe('permission constants', () => {
       'proxy-node-renewals:read',
       'proxy-node-renewals:pay',
       'operating-misc-expenses:read',
+      'operating-misc-expenses:read-self',
       'operating-misc-expenses:create',
       'operating-misc-expenses:void',
       'machine-viewings:read',
@@ -193,7 +194,7 @@ describe('permission constants', () => {
       'slh-reconciliation:fix-loading-item',
       'slh-reconciliation:adjust-sales-amount',
     ])
-    expect(new Set(MANAGEMENT_PERMISSION_CODES)).toHaveProperty('size', 161)
+    expect(new Set(MANAGEMENT_PERMISSION_CODES)).toHaveProperty('size', 162)
   })
 })
 

@@ -1,0 +1,86 @@
+{
+  "dailyOperationsReport": {
+    "title": "日常运营报表",
+    "description": "按人民币（CNY）统计开发票、广告费、静态节点续费与各种杂费。",
+    "noPermission": "当前账号没有查看日常运营报表的权限",
+    "loadFailed": "日常运营报表加载失败",
+    "retry": "重试",
+    "filter": {
+      "title": "统计条件",
+      "basis": "按费用发生日期",
+      "timeRangeLabel": "时间范围",
+      "dateRangeLabel": "统计日期范围",
+      "dateRangePlaceholder": "选择日期范围",
+      "dimensionLabel": "统计维度",
+      "granularityLabel": "时间粒度",
+      "viewLabel": "数据视图",
+      "viewLabelShort": "视图",
+      "disabledIssuer": "（已禁用）",
+      "presets": {
+        "thisMonth": "本月",
+        "lastMonth": "上月",
+        "last30Days": "近30天",
+        "thisQuarter": "本季度",
+        "lastQuarter": "上季度",
+        "thisYear": "本年",
+        "custom": "自定义"
+      },
+      "granularity": {
+        "day": "日",
+        "week": "周",
+        "month": "月",
+        "quarter": "季",
+        "year": "年"
+      }
+    },
+    "kpi": {
+      "sectionLabel": "费用指标",
+      "total": "总费用",
+      "totalHint": "公司承担 {company} · 个人承担 {user} · 共 {count} 笔",
+      "invoiceHint": "{count} 张 · 票面 {face}",
+      "categoryHint": "{count} 笔 · 公司 {company} · 个人 {user}"
+    },
+    "categories": {
+      "INVOICE": "开发票",
+      "ADVERTISING": "广告费",
+      "PROXY_NODE": "静态节点",
+      "MISC": "各种杂费"
+    },
+    "miscCategories": {
+      "AD_ACCOUNT_OPENING": "广告开户",
+      "ACCOUNT_PAGE_BM_LINE": "个号/主页/BM/LINE",
+      "UNBAN_CERTIFICATION": "解封解限认证",
+      "REPAIR": "维修费",
+      "RENT_PROPERTY": "房租物业",
+      "UTILITY_AIRCON_HEAT": "水电空调暖气",
+      "OFFICE_DRINKING_WATER": "办公室饮用水",
+      "PUBLIC_VPN": "公共VPN",
+      "TAIWAN_ACCOUNT_TRANSFER": "台湾账户转账",
+      "MACHINE_VIEWING_SHARED": "展机看机均摊",
+      "DMS_DEVELOPMENT_MAINTENANCE": "千树DMS开发维护",
+      "OTHER": "其他"
+    },
+    "charts": {
+      "empty": "暂无数据",
+      "scopeAll": "全部运营",
+      "scopeSelf": "本人",
+      "total": "合计",
+      "company": "公司承担",
+      "user": "个人承担",
+      "count": "笔数",
+      "trendTitle": "费用趋势",
+      "trendDescription": "按费用发生日期 · {range} · {scope} · CNY",
+      "trendAria": "日常运营费用趋势，{range}，币种人民币",
+      "compositionTitle": "费用构成",
+      "compositionDescription": "四类费用构成 · {range} · {scope} · CNY",
+      "compositionAria": "日常运营费用构成，{range}，币种人民币",
+      "compositionCenter": "总费用",
+      "companySplitTitle": "各分类公司/个人承担",
+      "companySplitDescription": "按入账资金分录口径 · {range} · {scope} · CNY",
+      "companySplitAria": "各分类公司个人承担构成，{range}",
+      "miscCategoryTitle": "杂费类别分布",
+      "miscCategoryDescription": "杂费按类别分布 · {range} · {scope} · CNY；公司全担不归属具体运营",
+      "miscCategoryAria": "杂费类别分布，{range}，币种人民币"
+    }
+  }
+}

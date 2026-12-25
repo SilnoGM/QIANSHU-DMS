@@ -177,7 +177,12 @@ const SLH_BATCH_ROWS = [
   { id: 'batch-origin-side', businessId: 'other-settlement', postingTypeCodeSnapshot: 'ORDER_SETTLEMENT', metadata: { allocationTarget: 'ORIGIN_ORDER', allocationOrderNo: 'SO-20261209-0001' } },
 ]
 
-function createFixture(options: { permissions?: string[], order?: unknown } = {}) {
+function createFixture(options: {
+  permissions?: string[]
+  order?: unknown
+  invoiceRequests?: unknown[]
+  extraBatches?: ReturnType<typeof batchRow>[]
+} = {}) {
   const prisma = {
     salesOrder: {
       findFirst: jest.fn().mockResolvedValue(options.order === undefined
@@ -299,10 +304,13 @@ function createFixture(options: { permissions?: string[], order?: unknown } = {}
     youjiSeaExpressSettlement: {
       findMany: jest.fn().mockResolvedValue([]),
     },
+    invoiceRequest: {
+      findMany: jest.fn().mockResolvedValue(options.invoiceRequests ?? []),
+    },
     fundPostingBatch: {
       findMany: jest.fn().mockImplementation((args: { select?: Record<string, unknown>, where?: Record<string, unknown> }) => {
         if (args.select?.['entries'] !== undefined) {
-          return Promise.resolve(FINAL_BATCHES)
+          return Promise.resolve([...FINAL_BATCHES, ...(options.extraBatches ?? [])])
         }
         if (args.where?.['reversalOfBatchId'] !== undefined) {
           return Promise.resolve([
@@ -326,6 +334,8 @@ function createFixture(options: { permissions?: string[], order?: unknown } = {}
       'purchase-orders:read',
       'packaging-costs:read',
       'shipment-storage:read',
+      'invoice-requests:read',
+      'invoice-requests:read-all',
     ]),
   }
   const service = new SalesOrderFundChangeQueryService(
@@ -361,6 +371,7 @@ describe('SalesOrderFundChangeQueryService', () => {
       STORAGE: 1,
       SLH_SETTLEMENT: 4,
       SEA_EXPRESS: 1,
+      INVOICE_COST: 0,
       OTHER: 0,
     })
     expect(result.totals).toEqual({
@@ -442,14 +453,66 @@ describe('SalesOrderFundChangeQueryService', () => {
     const { prisma, service } = createFixture({ permissions: ['sales-orders:read'] })
     const result = await service.get(SALES_ORDER_ID, {}, ACTOR_ID)
 
-    expect(result.hiddenCategories).toEqual(['PURCHASE', 'PACKAGING', 'STORAGE'])
+    expect(result.hiddenCategories).toEqual(['PURCHASE', 'PACKAGING', 'STORAGE', 'INVOICE_COST'])
     expect(result.categoryCounts.PURCHASE).toBe(0)
     expect(result.categoryCounts.PACKAGING).toBe(0)
     expect(result.categoryCounts.STORAGE).toBe(0)
+    expect(result.categoryCounts.INVOICE_COST).toBe(0)
     expect(result.references.sharedPurchases).toEqual([])
     expect(prisma.purchaseOrderPayment.findMany).not.toHaveBeenCalled()
     expect(prisma.packagingCostRequest.findMany).not.toHaveBeenCalled()
     expect(prisma.shipmentStorageRecord.findMany).not.toHaveBeenCalled()
+  })
+
+  it('把关联已结算发票的资金批次归入开发票成本并参与净额', async () => {
+    const { service } = createFixture({
+      invoiceRequests: [{ fundPostingBatchId: 'batch-invoice' }],
+      extraBatches: [batchRow({
+        id: 'batch-invoice',
+        summary: '开票服务费及邮寄费',
+        businessNo: 'INV/20261201-0001',
+        sourceSnapshot: {
+          headline: '测试公司 · 开票服务费及邮寄费',
+          subjectName: '测试公司',
+          actionLabel: '开票服务费及邮寄费',
+          documentNo: 'INV/20261201-0001',
+          linkKind: 'INVOICE_REQUEST',
+          linkId: 'invoice-1',
+          detail: [{ label: '发票金额', value: '283500' }],
+        },
+        entries: [
+          { id: 'e-inv1', lineNo: 1, accountTarget: 'USER', direction: 'DEBIT', amount: '6.00', userId: ISSUER_ID },
+          { id: 'e-inv2', lineNo: 2, accountTarget: 'COMPANY', direction: 'DEBIT', amount: '4.00' },
+        ],
+      })],
+    })
+    const result = await service.get(SALES_ORDER_ID, {}, ACTOR_ID)
+
+    expect(result.total).toBe(11)
+    expect(result.categoryCounts.INVOICE_COST).toBe(1)
+    const invoice = result.items.find(item => item.batchId === 'batch-invoice')
+    expect(invoice).toMatchObject({
+      category: 'INVOICE_COST',
+      sourceRole: 'CURRENT_ORDER',
+      signedAmountCny: '-10.00',
+      direction: 'OUT',
+      accountSummary: 'CURRENT_AND_COMPANY',
+    })
+    expect(result.totals.business).toEqual({ inflowCny: '317.00', outflowCny: '139.00', netCny: '178.00' })
+    expect(result.totals.personal).toEqual({ inflowCny: '270.00', outflowCny: '103.00', netCny: '167.00', hasEntries: true })
+  })
+
+  it('缺少发票读取权限时不查询也不展示开发票成本类别', async () => {
+    const { prisma, service } = createFixture({ permissions: [
+      'sales-orders:read',
+      'purchase-orders:read',
+      'packaging-costs:read',
+      'shipment-storage:read',
+    ] })
+    const result = await service.get(SALES_ORDER_ID, {}, ACTOR_ID)
+    expect(result.hiddenCategories).toContain('INVOICE_COST')
+    expect(result.categoryCounts.INVOICE_COST).toBe(0)
+    expect(prisma.invoiceRequest.findMany).not.toHaveBeenCalled()
   })
 
   it('订单不在数据范围时返回 404', async () => {

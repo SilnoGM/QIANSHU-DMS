@@ -1739,6 +1739,7 @@ test('真实 Chrome 覆盖管理员用户、角色、权限与审计 UI', {
     'numbering-rules:update',
     'operating-misc-expenses:create',
     'operating-misc-expenses:read',
+    'operating-misc-expenses:read-self',
     'operating-misc-expenses:void',
     'packaging-costs:create',
     'packaging-costs:pay',

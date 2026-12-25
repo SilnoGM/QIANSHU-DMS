@@ -371,7 +371,7 @@ onBeforeUnmount(() => activated.value = false)
     <ShipmentDetailDrawer v-model="shipmentVisible" :detail="detail" :loading="detailLoading" :error="detailError" @reload="loadDetail" @view-order="viewOrderFromShipment" @closed="shipmentClosed" />
     <QsPurchaseOrderDrawer v-model="orderVisible" :order="null" :detail="orderDetail" :currencies="currencyCatalog.currencies.value" :loading="detailLoading" :error="detailError" action-error="" :busy="false" :can-attach-document="false" @reload="loadDetail" />
     <QsSalesOrderDrawer v-model="salesOrderVisible" :order="null" :detail="salesOrderDetail" :currencies="currencyCatalog.currencies.value" :loading="salesOrderLoading" :error="salesOrderError" @reload="reloadSalesOrder" />
-    <PackagingCostAction v-if="packagingShipment" :shipment="packagingShipment" :enabled="enabled && canCreatePackaging" @close="packagingShipment = null" @submitted="refresh" />
+    <PackagingCostAction v-if="packagingShipment" :shipment-id="packagingShipment.id" :shipment-no="packagingShipment.shipmentNo" :shipping-mark-text="packagingShipment.shippingMarkText" :purchase-order-no="packagingShipment.purchaseOrder.orderNo" :sales-order-no="packagingShipment.salesSource?.orderNo ?? null" :enabled="enabled && canCreatePackaging" @close="packagingShipment = null" @submitted="refresh" />
     <ShippingInfoModal v-model="shippingInfoVisible" :shipment="shippingInfoShipment" :sales-order="shippingInfoSalesOrder" :loading="shippingInfoLoading" :error="shippingInfoError" @retry="loadShippingInfo" />
     <SeaExpressDispatchModal v-model="seaExpressVisible" :shipment="seaExpressTarget" :active="enabled && canDispatchSeaExpress" @dispatched="seaExpressDispatched" />
   </div>

@@ -28,6 +28,7 @@ import type {
   InvoiceRequestNotifyDto,
   InvoiceRequestResubmitDto,
   InvoiceRequestReturnDto,
+  InvoiceRequestSalesOrderLinkDto,
   InvoiceRequestSettleDto,
   InvoiceRequestSubmitDto,
 } from './invoice-request.dto'
@@ -79,6 +80,7 @@ interface NormalizedSubmit {
   readonly recipientName: string
   readonly recipientPhone: string
   readonly salesAmount: bigint
+  readonly salesOrderId: string | null
   readonly taxAmount: bigint
   readonly totalAmount: bigint
   /** 税额由票面总计倒推（与 5% 公式不同）时为 true，进审计 metadata。 */
@@ -94,6 +96,7 @@ interface LockedInvoiceRequest {
   readonly id: string
   readonly invoiceNo: string
   readonly invoiceRemark: string | null
+  readonly salesOrderId: string | null
   readonly status: InvoiceRequestStatusValue
   readonly submittedOnBehalfByUserId: string | null
   readonly taxAmount: Prisma.Decimal
@@ -117,6 +120,7 @@ const LOCKED_REQUEST_SELECT = {
   id: true,
   invoiceNo: true,
   invoiceRemark: true,
+  salesOrderId: true,
   status: true,
   submittedOnBehalfByUserId: true,
   taxAmount: true,
@@ -169,6 +173,7 @@ function normalizeSubmit(input: InvoiceRequestSubmitDto): NormalizedSubmit {
     recipientName: input.recipientName.trim(),
     recipientPhone: input.recipientPhone.trim(),
     recipientAddress: input.recipientAddress.trim(),
+    salesOrderId: input.salesOrderId ?? null,
     lines,
     salesAmount: amounts.salesAmount,
     taxAmount: amounts.taxAmount,
@@ -197,6 +202,7 @@ function submitFingerprint(payload: NormalizedSubmit): string {
     recipientName: payload.recipientName,
     recipientPhone: payload.recipientPhone,
     recipientAddress: payload.recipientAddress,
+    salesOrderId: payload.salesOrderId,
   })
 }
 
@@ -274,6 +280,7 @@ export class InvoiceRequestService {
           return previous.id
         }
         const viewer = await resolveInvoiceRequestViewer(tx, context.actorUserId)
+        await this.assertSalesOrderOwner(tx, payload.salesOrderId, context.actorUserId)
         if (!payload.duplicateAcknowledged) {
           // 运营只能在本人的单据池里查重，避免用重复提示探测他人单据。
           await this.assertNoDuplicate(tx, payload, viewer.canManageOthers
@@ -300,6 +307,7 @@ export class InvoiceRequestService {
             recipientName: payload.recipientName,
             recipientPhone: payload.recipientPhone,
             recipientAddress: payload.recipientAddress,
+            salesOrderId: payload.salesOrderId,
             lastSubmittedAt: new Date(),
             requestKeyHash: digest(requestKey),
             createdById: context.actorUserId,
@@ -318,7 +326,7 @@ export class InvoiceRequestService {
         await this.audit.record(tx, {
           eventType: 'INVOICE_REQUEST_CREATED', outcome: 'SUCCESS', actorType: 'USER', actorUserId: context.actorUserId,
           requestId: context.requestId, targetType: 'INVOICE_REQUEST', targetId: created.id,
-          metadata: { invoiceNo: created.invoiceNo, lineCount: payload.lines.length, totalAmount: payload.totalAmount.toString(), taxAdjusted: payload.taxAdjusted, autoReview: autoReviewEnabled },
+          metadata: { invoiceNo: created.invoiceNo, lineCount: payload.lines.length, totalAmount: payload.totalAmount.toString(), taxAdjusted: payload.taxAdjusted, autoReview: autoReviewEnabled, salesOrderId: payload.salesOrderId },
         })
         await this.notifications.publish({
           eventType: 'INVOICE_REQUEST_REVIEW_PENDING',
@@ -354,6 +362,7 @@ export class InvoiceRequestService {
         this.assertOwner(row.createdById, viewer)
         this.assertStatus(row.status, ['RETURNED'], '只有已退回的申请单可以重新提交')
         this.assertVersion(row.version, input.expectedVersion)
+        await this.assertSalesOrderOwner(tx, payload.salesOrderId, row.createdById)
         if (!payload.duplicateAcknowledged) {
           await this.assertNoDuplicate(tx, payload, {
             excludeId: id,
@@ -379,6 +388,7 @@ export class InvoiceRequestService {
             recipientName: payload.recipientName,
             recipientPhone: payload.recipientPhone,
             recipientAddress: payload.recipientAddress,
+            salesOrderId: payload.salesOrderId,
             version: { increment: 1 },
           },
         })
@@ -394,7 +404,7 @@ export class InvoiceRequestService {
         await this.audit.record(tx, {
           eventType: 'INVOICE_REQUEST_RESUBMITTED', outcome: 'SUCCESS', actorType: 'USER', actorUserId: context.actorUserId,
           requestId: context.requestId, targetType: 'INVOICE_REQUEST', targetId: id,
-          metadata: { invoiceNo: row.invoiceNo, lineCount: payload.lines.length, totalAmount: payload.totalAmount.toString(), taxAdjusted: payload.taxAdjusted, autoReview: autoReviewEnabled },
+          metadata: { invoiceNo: row.invoiceNo, lineCount: payload.lines.length, totalAmount: payload.totalAmount.toString(), taxAdjusted: payload.taxAdjusted, autoReview: autoReviewEnabled, salesOrderId: payload.salesOrderId },
         })
         await this.notifications.publish({
           eventType: 'INVOICE_REQUEST_REVIEW_PENDING',
@@ -408,6 +418,43 @@ export class InvoiceRequestService {
           requestedByUserId: context.actorUserId,
         }, { transaction: tx })
       }, { timeout: 60_000 })
+      return await this.queries.get(context.actorUserId, id)
+    }
+    catch (error) {
+      return mapInvoiceRequestError(error)
+    }
+  }
+
+  /**
+   * 后补或修改关联销售单：运营只能改本人单，财务可跨提交人；仅校验销售单出单人等于申请单申请人，
+   * 不比较任何金额。取消后的单据不再允许关联，已结算单据允许补关联以便成本归集。
+   */
+  async linkSalesOrder(context: InvoiceRequestCommandContext, id: string, input: InvoiceRequestSalesOrderLinkDto): Promise<InvoiceRequestDto> {
+    try {
+      await this.prisma.$transaction(async (tx) => {
+        const viewer = await resolveInvoiceRequestViewer(tx, context.actorUserId)
+        const row = await this.lockRequest(tx, id)
+        assertInvoiceRequestVisible(row, viewer)
+        if (row.status === 'CANCELLED') {
+          invoiceRequestFailure(INVOICE_REQUEST_ERROR_CODES.STATUS_NOT_ALLOWED, '已取消的申请单不能关联销售单', 409)
+        }
+        this.assertVersion(row.version, input.expectedVersion)
+        const nextSalesOrderId = input.salesOrderId ?? null
+        if (nextSalesOrderId === row.salesOrderId) {
+          return
+        }
+        await this.assertSalesOrderOwner(tx, nextSalesOrderId, row.createdById)
+        await tx.invoiceRequest.update({
+          where: { id },
+          data: { salesOrderId: nextSalesOrderId, version: { increment: 1 } },
+        })
+        const action = nextSalesOrderId === null ? 'UNLINK' : row.salesOrderId === null ? 'LINK' : 'CHANGE'
+        await this.audit.record(tx, {
+          eventType: 'INVOICE_REQUEST_SALES_ORDER_UPDATED', outcome: 'SUCCESS', actorType: 'USER', actorUserId: context.actorUserId,
+          requestId: context.requestId, targetType: 'INVOICE_REQUEST', targetId: id,
+          metadata: { invoiceNo: row.invoiceNo, action, previousSalesOrderId: row.salesOrderId, salesOrderId: nextSalesOrderId },
+        })
+      }, { timeout: 30_000 })
       return await this.queries.get(context.actorUserId, id)
     }
     catch (error) {
@@ -884,6 +931,29 @@ export class InvoiceRequestService {
       invoiceRequestFailure(INVOICE_REQUEST_ERROR_CODES.RATE_UNAVAILABLE, '新台币当前缺少有效汇率，请先在货币管理中配置', 409)
     }
     return { id: rate.id, foreignUnitsPerCny: rate.rate, version: rate.version }
+  }
+
+  /**
+   * 关联销售单归属校验：只能关联开票申请人本人出单的销售单，不比较任何金额。
+   * 同一校验同时服务提交、重提与后补关联；数据库触发器另有同等约束兜底。
+   */
+  private async assertSalesOrderOwner(
+    tx: Prisma.TransactionClient,
+    salesOrderId: string | null,
+    ownerUserId: string,
+  ): Promise<void> {
+    if (salesOrderId === null) return
+    const order = await tx.salesOrder.findFirst({
+      where: { id: salesOrderId, issuerUserId: ownerUserId },
+      select: { id: true },
+    })
+    if (order === null) {
+      invoiceRequestFailure(
+        INVOICE_REQUEST_ERROR_CODES.SALES_ORDER_INVALID,
+        '只能关联开票申请人本人出单的销售单',
+        422,
+      )
+    }
   }
 
   /**

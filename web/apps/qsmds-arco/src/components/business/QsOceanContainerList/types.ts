@@ -11,6 +11,8 @@ export interface OceanContainerSummary {
   containerBatchName: string
   /** YYYY-MM-DD 日历日期，沿用柜次数据口径，不进行时区转换。 */
   loadingDate: string
+  /** 装柜仓库稳定值；正式列表由接口返回，用于判断是否开放木架补报。 */
+  warehouseValue?: string | null
   warehouseName: string
   itemCount: number
   myItemCount: number
@@ -21,6 +23,8 @@ export interface OceanContainerSummary {
 /** 一行对应一条装柜明细，不按包装件数或关联货件合并、拆分。 */
 export interface OceanContainerLine {
   id: string
+  /** 关联货件标识；仅本人可操作明细返回，用于包装费用补报。 */
+  shipmentId?: string | null
   oceanShippingMarkText: string | null
   goodsName: string
   shipmentNo: string | null
@@ -65,6 +69,12 @@ export interface OceanContainerChangeRequest {
   kind: 'RECIPIENT' | 'COD' | 'CANCEL_COD'
 }
 
+/** 木架补报入口只通知所点柜次与明细，调用方复验仓库、归属与货件标识后再打开提报弹窗。 */
+export interface OceanContainerReportPackagingRequest {
+  containerId: string
+  lineId: string
+}
+
 export interface OceanContainerListProps {
   items: readonly OceanContainerSummary[]
   details: Readonly<Record<string, OceanContainerDetailPage | undefined>>
@@ -77,6 +87,8 @@ export interface OceanContainerListProps {
   canViewSales?: boolean
   canViewPurchase?: boolean
   canModify?: boolean
+  /** 具有包装费用提报权限且柜次仓库为 B5 时显示“木架补报”；逐行归属与货件标识由组件和调用方校验。 */
+  canReportPackaging?: boolean
   detailScope?: OceanContainerDetailScope
   measureScope?: OceanContainerMeasureScope
   /** 全部柜次页按每行 mine 逐行禁用操作；个人页保持 false。 */

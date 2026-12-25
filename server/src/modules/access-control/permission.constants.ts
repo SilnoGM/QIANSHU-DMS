@@ -271,10 +271,12 @@ export const PROXY_NODE_RENEWAL_PERMISSION_CODES = [
 /**
  * 运营杂费：财务在实收实付录入并立即入账，查看、录入并入账、作废分别授权。
  *
- * 仅财务角色持有；运营使用者通过资金账户扣款与站内通知感知，不进入该页面。
+ * 财务持有全量读取；运营持有 `:read-self` 仅用于日常运营报表读取本人的杂费分摊，
+ * 不因此获得财务杂费列表/详情页的全量读取权限。
  */
 export const OPERATING_MISC_EXPENSE_PERMISSION_CODES = [
   'operating-misc-expenses:read',
+  'operating-misc-expenses:read-self',
   'operating-misc-expenses:create',
   'operating-misc-expenses:void',
 ] as const

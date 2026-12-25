@@ -10,6 +10,7 @@ export const SALES_ORDER_FUND_CHANGE_CATEGORIES = [
   'STORAGE',
   'SLH_SETTLEMENT',
   'SEA_EXPRESS',
+  'INVOICE_COST',
   'OTHER',
 ] as const
 export type SalesOrderFundChangeCategory = typeof SALES_ORDER_FUND_CHANGE_CATEGORIES[number]
@@ -51,6 +52,7 @@ const CATEGORY_PRIORITY: Readonly<Record<SalesOrderFundChangeCategory, number>> 
   RECEIPT: 50,
   PURCHASE: 40,
   PACKAGING: 30,
+  INVOICE_COST: 25,
   STORAGE: 20,
   OTHER: 10,
 }

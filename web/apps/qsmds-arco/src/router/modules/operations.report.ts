@@ -74,5 +74,16 @@ export const operationsReportWorkbench: RouteRecordMainRaw = {
         singleMenu: true,
       },
     },
+    {
+      path: '/qs-operations-report/daily-operations-report',
+      name: 'qsOperationsReportDailyOperationsReport',
+      component: () => import('@/views/operations-report/daily-operations-report/index.vue'),
+      meta: {
+        title: '日常运营报表',
+        icon: 'qs-daily-operations-report',
+        auth: OPERATIONS_REPORT_PERMISSION,
+        singleMenu: true,
+      },
+    },
   ],
 }

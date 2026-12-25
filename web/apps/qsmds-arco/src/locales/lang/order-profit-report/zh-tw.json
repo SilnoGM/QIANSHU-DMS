@@ -1,6 +1,6 @@
 {
   "orderProfitReport": {
-    "description": "統計已完成訂單的收入、五項全流程成本與毛利。",
+    "description": "統計已完成訂單的收入、六項全流程成本與毛利。",
     "noPermission": "目前帳號沒有查看訂單利潤報表的權限",
     "loadFailed": "訂單利潤報表載入失敗",
     "ordersLoadFailed": "訂單利潤列表載入失敗",
@@ -49,7 +49,7 @@
       "revenue": "收入合計",
       "revenueHint": "單均收入 {average} · 按結算匯率逐單折算",
       "cost": "成本合計",
-      "costHint": "成本率 {rate} · 含採購、包裝、海運、台幣雜費與金流費",
+      "costHint": "成本率 {rate} · 含採購、包裝、海運、台幣雜費、金流費與開發票成本",
       "grossProfit": "毛利合計",
       "grossProfitHint": "單均毛利 {average} · 虧損 {loss} 單",
       "grossMargin": "綜合毛利率",
@@ -61,6 +61,7 @@
       "FREIGHT": "海運應付",
       "NTD_SURCHARGE": "台幣雜費",
       "PAYMENT_FEE": "金流費",
+      "INVOICE_COST": "開發票成本",
       "PROFIT": "毛利"
     },
     "charts": {
@@ -72,13 +73,13 @@
       "trendDescription": "按訂單日期 · {range} · {scope}",
       "trendAria": "收入、成本與毛利率趨勢，{range}",
       "costStructureTitle": "成本結構",
-      "costStructureDescription": "可核算訂單五項成本構成 · {range} · {scope}",
+      "costStructureDescription": "可核算訂單六項成本構成 · {range} · {scope}",
       "costStructureAria": "成本結構，{range}",
       "costStructureCenter": "成本合計",
       "costShare": "佔成本",
       "revenueShare": "佔收入",
       "costRateTitle": "成本費用率趨勢",
-      "costRateDescription": "五項成本佔收入比例與毛利率 · {range} · {scope}",
+      "costRateDescription": "六項成本佔收入比例與毛利率 · {range} · {scope}",
       "costRateAria": "成本費用率趨勢，{range}",
       "costTotalRate": "成本率",
       "marginTitle": "毛利率區間分布",
@@ -110,7 +111,7 @@
     },
     "list": {
       "title": "訂單利潤明細",
-      "description": "共 {total} 單 · 每單一行展示收入、五項成本與毛利",
+      "description": "共 {total} 單 · 每單一行展示收入、六項成本與毛利",
       "searchPlaceholder": "搜尋客戶名或銷售單號",
       "filterAll": "全部",
       "filterIssues": "僅異常",

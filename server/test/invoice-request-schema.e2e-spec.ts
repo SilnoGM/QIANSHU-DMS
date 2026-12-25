@@ -7,6 +7,7 @@ import {
   insertInvoiceRequest,
   insertInvoiceRequestIssuance,
   insertInvoiceRequestLine,
+  insertSalesOrder,
   insertStatusHistory,
   insertUser,
 } from './fixtures/invoice-request.fixture'
@@ -120,6 +121,7 @@ describe('invoice request schema constraints with isolated PostgreSQL', () => {
       'INVOICE_REQUEST_SETTLED',
       'INVOICE_REQUEST_CANCELLED',
       'INVOICE_REQUEST_AUTO_REVIEW_FAILED',
+      'INVOICE_REQUEST_SALES_ORDER_UPDATED',
     ])
   })
 
@@ -372,6 +374,73 @@ describe('invoice request schema constraints with isolated PostgreSQL', () => {
         [invoiceNo],
       )
       expect(numbers.rows[0].count).toBe(1)
+    }
+    finally {
+      await client.query('ROLLBACK')
+    }
+  })
+
+  it('allows only linking sales orders owned by the request creator and permits post-issue link updates before cancel', async () => {
+    await client.query('BEGIN')
+    try {
+      const actorUserId = await insertUser(client, 'link-owner')
+      const otherUserId = await insertUser(client, 'link-other')
+      const ownOrder = await insertSalesOrder(client, actorUserId)
+      const otherOrder = await insertSalesOrder(client, otherUserId)
+
+      await expectDatabaseRejection(
+        client,
+        () => insertInvoiceRequest(client, { actorUserId, salesOrderId: otherOrder.salesOrderId }),
+        '23514',
+        'invoice_requests_sales_order_owner_check',
+      )
+
+      const { requestId } = await insertInvoiceRequest(client, {
+        actorUserId,
+        salesOrderId: ownOrder.salesOrderId,
+      })
+      // 同状态仅更新关联字段与版本/更新时间被放行，之后也能清空并重新关联本人销售单。
+      await client.query(
+        'UPDATE "invoice_requests" SET "sales_order_id" = NULL, "version" = "version" + 1, "updated_at" = CURRENT_TIMESTAMP WHERE "id" = $1',
+        [requestId],
+      )
+      await client.query(
+        'UPDATE "invoice_requests" SET "sales_order_id" = $2, "version" = "version" + 1, "updated_at" = CURRENT_TIMESTAMP WHERE "id" = $1',
+        [requestId, ownOrder.salesOrderId],
+      )
+      await expectDatabaseRejection(
+        client,
+        () => client.query(
+          'UPDATE "invoice_requests" SET "sales_order_id" = $2, "version" = "version" + 1, "updated_at" = CURRENT_TIMESTAMP WHERE "id" = $1',
+          [requestId, otherOrder.salesOrderId],
+        ),
+        '23514',
+        'invoice_requests_sales_order_owner_check',
+      )
+      // 同状态夹带其他业务字段仍按原规则拒绝。
+      await expectDatabaseRejection(
+        client,
+        () => client.query(
+          'UPDATE "invoice_requests" SET "sales_order_id" = NULL, "buyer_name" = $2, "version" = "version" + 1, "updated_at" = CURRENT_TIMESTAMP WHERE "id" = $1',
+          [requestId, '夹带修改'],
+        ),
+        '23514',
+        'invoice_requests_transition_check',
+      )
+      // 取消后的单据不可再改关联。
+      await client.query(
+        'UPDATE "invoice_requests" SET "status" = $2, "cancelled_at" = CURRENT_TIMESTAMP, "cancelled_by_user_id" = $3, "cancel_reason" = $4, "version" = "version" + 1, "updated_at" = CURRENT_TIMESTAMP WHERE "id" = $1',
+        [requestId, 'CANCELLED', actorUserId, '测试取消'],
+      )
+      await expectDatabaseRejection(
+        client,
+        () => client.query(
+          'UPDATE "invoice_requests" SET "sales_order_id" = NULL, "version" = "version" + 1, "updated_at" = CURRENT_TIMESTAMP WHERE "id" = $1',
+          [requestId],
+        ),
+        '23514',
+        'invoice_requests_terminal_immutable_check',
+      )
     }
     finally {
       await client.query('ROLLBACK')

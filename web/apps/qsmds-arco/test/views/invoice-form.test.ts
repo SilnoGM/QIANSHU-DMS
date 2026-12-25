@@ -52,6 +52,10 @@ test('提交载荷带上票面总计，越界时定位到 totalAmount', () => {
   const ok = buildInvoiceSubmitPayload({ ...base, totalAmount: '46000' })
   assert.ok('payload' in ok)
   assert.equal(ok.payload.totalAmount, '46000')
+  assert.equal(ok.payload.salesOrderId, null)
+  const linked = buildInvoiceSubmitPayload({ ...base, totalAmount: '46000', salesOrderId: 'order-1' })
+  assert.ok('payload' in linked)
+  assert.equal(linked.payload.salesOrderId, 'order-1')
 
   // 留空：不发送该字段，服务端按 5% 计算。
   const blank = buildInvoiceSubmitPayload({ ...base, totalAmount: '  ' })

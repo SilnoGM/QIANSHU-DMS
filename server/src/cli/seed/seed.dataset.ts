@@ -160,6 +160,7 @@ export const SEED_ROLES: readonly SeedRole[] = [
       'machine-viewings:create',
       'machine-viewings:read',
       'machine-viewings:update',
+      'operating-misc-expenses:read-self',
       'packaging-costs:create',
       'packaging-costs:read',
       'product-aliases:manage',

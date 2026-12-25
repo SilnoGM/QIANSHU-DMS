@@ -55,6 +55,7 @@ const columns = computed<QsGenericTableColumn<InvoiceRequestListItemDto>[]>(() =
   { id: 'invoiceNo', accessorKey: 'invoiceNo', title: t('invoiceRequest.column.invoiceNo'), minWidth: 168, fixed: 'left' },
   { id: 'document', accessorFn: row => row.documentMediaAssetId, title: t('invoiceRequest.column.document'), minWidth: 96 },
   { id: 'status', accessorFn: row => row.status, title: t('invoiceRequest.column.status'), minWidth: 130 },
+  { id: 'salesOrder', accessorFn: row => row.salesOrderNo ?? '—', title: t('invoiceRequest.column.salesOrder'), minWidth: 190 },
   { id: 'buyer', accessorFn: row => row.buyerName, title: t('invoiceRequest.column.buyer'), minWidth: 190 },
   { id: 'salesAmount', accessorKey: 'salesAmount', title: t('invoiceRequest.field.salesAmount'), minWidth: 190, align: 'right' },
   { id: 'taxAmount', accessorKey: 'taxAmount', title: t('invoiceRequest.field.taxAmount'), minWidth: 190, align: 'right' },
@@ -195,6 +196,19 @@ onMounted(load)
         <template #cell-document="{ row }">
           <ImageGroup :items="buildInvoiceDocumentItems(row.original, t('invoiceRequest.column.document'))" :max-count="1" radius="lg" size="sm" />
         </template>
+        <template #cell-salesOrder="{ row }">
+          <QsTableStackedCell>
+            <QsTableStackedLine content-class="qs-type-data-emphasis break-all whitespace-normal">
+              {{ row.original.salesOrderNo ?? '—' }}
+            </QsTableStackedLine>
+            <QsTableStackedLine v-if="row.original.salesOrderCustomerName != null" tone="muted" content-class="whitespace-normal">
+              {{ row.original.salesOrderCustomerName }}
+              <template v-if="row.original.salesOrderStatus != null">
+                · {{ t(`invoiceRequest.salesOrderStatus.${row.original.salesOrderStatus}`) }}
+              </template>
+            </QsTableStackedLine>
+          </QsTableStackedCell>
+        </template>
         <template #cell-buyer="{ row }">
           <QsTableStackedCell>
             <QsTableStackedLine content-class="whitespace-normal break-words">
@@ -294,6 +308,18 @@ onMounted(load)
               </div>
               <div class="min-w-0">
                 <dt class="qs-type-meta mb-1">
+                  {{ t('invoiceRequest.field.salesOrder') }}
+                </dt>
+                <dd class="text-sm m-0 break-words">
+                  <template v-if="row.salesOrderNo != null">
+                    <span class="qs-type-data block">{{ row.salesOrderNo }}</span>
+                    <span class="text-muted-foreground">{{ row.salesOrderCustomerName ?? '—' }}</span>
+                  </template>
+                  <span v-else class="text-muted-foreground">—</span>
+                </dd>
+              </div>
+              <div class="min-w-0">
+                <dt class="qs-type-meta mb-1">
                   {{ t('invoiceRequest.field.totalAmount') }}
                 </dt>
                 <dd class="m-0">
@@ -354,6 +380,6 @@ onMounted(load)
       </QsGenericTable>
     </FaPageMain>
 
-    <InvoiceRequestDetailDrawer :id="detailId" v-model="detailOpen" @closed="closeDetail" />
+    <InvoiceRequestDetailDrawer :id="detailId" v-model="detailOpen" @closed="closeDetail" @updated="load" />
   </div>
 </template>

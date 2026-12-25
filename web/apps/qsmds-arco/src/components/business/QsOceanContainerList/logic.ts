@@ -1,6 +1,13 @@
 import type { OceanContainerDetailScope, OceanContainerLine, OceanContainerSummary } from './types'
+import { isWoodenPackingWarehouse } from '../../../utils/warehouse'
 
 export type OceanContainerColumn = 'recipient' | 'mark' | 'goods' | 'shippingMark' | 'cod' | 'source' | 'actions'
+
+/** 操作列布局：木架补报与修改同时开放时按两行三列排布，避免增加行数。 */
+export interface OceanContainerActionLayout {
+  packaging: boolean
+  columns: 1 | 2 | 3
+}
 
 const OCEAN_CONTAINER_COLUMNS: readonly OceanContainerColumn[] = ['recipient', 'mark', 'goods', 'shippingMark', 'cod', 'source', 'actions']
 
@@ -36,4 +43,41 @@ export function isOceanContainerLineHighlighted(
   scope: OceanContainerDetailScope,
 ): boolean {
   return scope === 'all' && line.mine === true
+}
+
+/** 操作列是否提供木架补报入口：需要提报权限，且柜次装柜仓库为开放的 B5 仓。 */
+export function hasOceanContainerPackagingEntry(
+  canReportPackaging: boolean,
+  warehouseValue?: string | null,
+): boolean {
+  return canReportPackaging && isWoodenPackingWarehouse(warehouseValue)
+}
+
+/** 当前明细能否打开木架补报：入口开放、存在关联货件，且行归属本人才放行。 */
+export function canReportOceanContainerPackaging(input: {
+  canReportPackaging: boolean
+  warehouseValue?: string | null
+  line: Pick<OceanContainerLine, 'shipmentId' | 'mine'> | null | undefined
+  restrictToOwned: boolean
+}): boolean {
+  const line = input.line
+  return hasOceanContainerPackagingEntry(input.canReportPackaging, input.warehouseValue)
+    && Boolean(line?.shipmentId)
+    && isOceanContainerLineActionable(line ?? {}, input.restrictToOwned)
+}
+
+/** 根据权限与仓库决定操作列列数和是否渲染木架补报按钮；列宽在卡片中按列数映射。 */
+export function oceanContainerActionLayout(input: {
+  canModify: boolean
+  canReportPackaging: boolean
+  warehouseValue?: string | null
+}): OceanContainerActionLayout {
+  const packaging = hasOceanContainerPackagingEntry(input.canReportPackaging, input.warehouseValue)
+  if (input.canModify && packaging) {
+    return { packaging, columns: 3 }
+  }
+  if (input.canModify || packaging) {
+    return { packaging, columns: 2 }
+  }
+  return { packaging, columns: 1 }
 }

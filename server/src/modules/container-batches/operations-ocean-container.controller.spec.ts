@@ -34,14 +34,15 @@ describe('operations ocean containers contract', () => {
     for (const field of ['sourceFileId', 'createdById', 'remark', 'items', 'version']) {
       expect(document.components?.schemas?.OperationsOceanContainerDto).not.toHaveProperty(`properties.${field}`)
     }
-    for (const field of ['salesOrderId', 'salesOrderNo', 'purchaseOrderId', 'purchaseOrderNo']) {
+    for (const field of ['salesOrderId', 'salesOrderNo', 'purchaseOrderId', 'purchaseOrderNo', 'shipmentId']) {
       expect(document.components?.schemas?.OperationsOceanContainerLineDto).toHaveProperty(`properties.${field}`)
     }
-    for (const field of ['sourceData', 'shipmentId']) {
+    for (const field of ['sourceData']) {
       expect(document.components?.schemas?.OperationsOceanContainerLineDto).not.toHaveProperty(`properties.${field}`)
     }
     expect(document.components?.schemas?.OperationsOceanContainerAllLineDto).toHaveProperty('properties.mine')
-    for (const field of ['issuerUserId', 'sourceData', 'shipmentId']) {
+    expect(document.components?.schemas?.OperationsOceanContainerAllLineDto).toHaveProperty('properties.shipmentId')
+    for (const field of ['issuerUserId', 'sourceData']) {
       expect(document.components?.schemas?.OperationsOceanContainerAllLineDto).not.toHaveProperty(`properties.${field}`)
     }
   })

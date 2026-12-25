@@ -39,6 +39,7 @@ const costLabels = computed<Record<OrderProfitCostKey, string>>(() => ({
   FREIGHT: t('orderProfitReport.costs.FREIGHT'),
   NTD_SURCHARGE: t('orderProfitReport.costs.NTD_SURCHARGE'),
   PAYMENT_FEE: t('orderProfitReport.costs.PAYMENT_FEE'),
+  INVOICE_COST: t('orderProfitReport.costs.INVOICE_COST'),
 }))
 
 const costItems = computed(() => [
@@ -47,6 +48,7 @@ const costItems = computed(() => [
   { key: 'FREIGHT' as const, color: props.colors.freight, value: props.row.freightPayableCny },
   { key: 'NTD_SURCHARGE' as const, color: props.colors.ntdSurcharge, value: props.row.ntdSurchargeCny },
   { key: 'PAYMENT_FEE' as const, color: props.colors.paymentFee, value: props.row.paymentFeeCny },
+  { key: 'INVOICE_COST' as const, color: props.colors.invoiceCost, value: props.row.invoiceCostCny ?? '0.00' },
 ])
 
 const isLoss = computed(() => isOrderProfitLoss(props.row))
@@ -263,7 +265,7 @@ function isZeroCost(value: string | null): boolean {
 
         <OrderProfitCostBar :row="row" :colors="colors" />
 
-        <dl class="m-0 gap-2 grid grid-cols-2 min-w-0 sm:grid-cols-3 xl:grid-cols-5">
+        <dl class="m-0 gap-2 grid grid-cols-2 min-w-0 sm:grid-cols-3 xl:grid-cols-6">
           <div
             v-for="item in costItems"
             :key="item.key"

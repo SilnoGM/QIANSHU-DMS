@@ -38,7 +38,7 @@ export class SalesOrderFundChangeListQueryDto {
   @Max(100)
   pageSize?: number
 
-  @ApiPropertyOptional({ enum: SALES_ORDER_FUND_CHANGE_CATEGORY_FILTERS, default: 'ALL', description: '分类。可选值：ALL=全部；RECEIPT=收款；PURCHASE=采购；PACKAGING=包装；STORAGE=寄仓；SLH_SETTLEMENT=顺联航结算；SEA_EXPRESS=海运快运；OTHER=其他。', example: 'ALL' })
+  @ApiPropertyOptional({ enum: SALES_ORDER_FUND_CHANGE_CATEGORY_FILTERS, default: 'ALL', description: '分类。可选值：ALL=全部；RECEIPT=收款；PURCHASE=采购；PACKAGING=包装；STORAGE=寄仓；SLH_SETTLEMENT=顺联航结算；SEA_EXPRESS=海运快运；INVOICE_COST=开发票成本；OTHER=其他。', example: 'ALL' })
   @IsOptional()
   @IsIn(SALES_ORDER_FUND_CHANGE_CATEGORY_FILTERS)
   category?: SalesOrderFundChangeCategoryFilter
@@ -83,7 +83,7 @@ export class SalesOrderFundChangeEntryDto {
 export class SalesOrderFundChangeItemDto {
   @ApiProperty({ type: 'string', format: 'uuid', description: '批次标识。', example: '00000000-0000-4000-8000-000000000001' }) readonly batchId!: string
   @ApiProperty({ type: 'string', description: '批次编号。', example: 'BATCH/20261201-01' }) readonly batchNo!: string
-  @ApiProperty({ enum: SALES_ORDER_FUND_CHANGE_CATEGORIES, description: '分类。可选值：RECEIPT=收款；PURCHASE=采购；PACKAGING=包装；STORAGE=寄仓；SLH_SETTLEMENT=顺联航结算；SEA_EXPRESS=海运快运；OTHER=其他。', example: 'RECEIPT' })
+  @ApiProperty({ enum: SALES_ORDER_FUND_CHANGE_CATEGORIES, description: '分类。可选值：RECEIPT=收款；PURCHASE=采购；PACKAGING=包装；STORAGE=寄仓；SLH_SETTLEMENT=顺联航结算；SEA_EXPRESS=海运快运；INVOICE_COST=开发票成本；OTHER=其他。', example: 'RECEIPT' })
   readonly category!: SalesOrderFundChangeCategory
   @ApiProperty({ enum: SALES_ORDER_FUND_CHANGE_SOURCE_ROLES, description: '来源角色。可选值：CURRENT_ORDER=当前订单；ORIGIN_ORDER=来源订单；COMPANY=公司；GENERAL=GENERAL。', example: 'CURRENT_ORDER' })
   readonly sourceRole!: SalesOrderFundChangeSourceRole
@@ -152,6 +152,7 @@ export class SalesOrderFundChangeCategoryCountsDto {
   @ApiProperty({ type: 'integer', minimum: 0, description: '寄仓。', example: 1 }) readonly STORAGE!: number
   @ApiProperty({ type: 'integer', minimum: 0, description: '顺联航结算。', example: 1 }) readonly SLH_SETTLEMENT!: number
   @ApiProperty({ type: 'integer', minimum: 0, description: '海运快运。', example: 1 }) readonly SEA_EXPRESS!: number
+  @ApiPropertyOptional({ type: 'integer', minimum: 0, description: '开发票成本。', example: 1 }) readonly INVOICE_COST?: number
   @ApiProperty({ type: 'integer', minimum: 0, description: '其他。', example: 1 }) readonly OTHER!: number
 }
 

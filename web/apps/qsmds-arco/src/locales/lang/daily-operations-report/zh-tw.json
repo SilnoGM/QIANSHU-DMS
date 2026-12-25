@@ -1,0 +1,86 @@
+{
+  "dailyOperationsReport": {
+    "title": "日常營運報表",
+    "description": "依人民幣（CNY）統計開發票、廣告費、靜態節點續費與各種雜費。",
+    "noPermission": "目前帳號沒有查看日常營運報表的權限",
+    "loadFailed": "日常營運報表載入失敗",
+    "retry": "重試",
+    "filter": {
+      "title": "統計條件",
+      "basis": "依費用發生日期",
+      "timeRangeLabel": "時間範圍",
+      "dateRangeLabel": "統計日期範圍",
+      "dateRangePlaceholder": "選擇日期範圍",
+      "dimensionLabel": "統計維度",
+      "granularityLabel": "時間粒度",
+      "viewLabel": "資料視圖",
+      "viewLabelShort": "視圖",
+      "disabledIssuer": "（已停用）",
+      "presets": {
+        "thisMonth": "本月",
+        "lastMonth": "上月",
+        "last30Days": "近30天",
+        "thisQuarter": "本季度",
+        "lastQuarter": "上季度",
+        "thisYear": "本年",
+        "custom": "自訂"
+      },
+      "granularity": {
+        "day": "日",
+        "week": "週",
+        "month": "月",
+        "quarter": "季",
+        "year": "年"
+      }
+    },
+    "kpi": {
+      "sectionLabel": "費用指標",
+      "total": "總費用",
+      "totalHint": "公司負擔 {company} · 個人負擔 {user} · 共 {count} 筆",
+      "invoiceHint": "{count} 張 · 票面 {face}",
+      "categoryHint": "{count} 筆 · 公司 {company} · 個人 {user}"
+    },
+    "categories": {
+      "INVOICE": "開發票",
+      "ADVERTISING": "廣告費",
+      "PROXY_NODE": "靜態節點",
+      "MISC": "各種雜費"
+    },
+    "miscCategories": {
+      "AD_ACCOUNT_OPENING": "廣告開戶",
+      "ACCOUNT_PAGE_BM_LINE": "個號/主頁/BM/LINE",
+      "UNBAN_CERTIFICATION": "解封解限認證",
+      "REPAIR": "維修費",
+      "RENT_PROPERTY": "房租物業",
+      "UTILITY_AIRCON_HEAT": "水電空調暖氣",
+      "OFFICE_DRINKING_WATER": "辦公室飲用水",
+      "PUBLIC_VPN": "公共VPN",
+      "TAIWAN_ACCOUNT_TRANSFER": "台灣帳戶轉帳",
+      "MACHINE_VIEWING_SHARED": "展機看機均攤",
+      "DMS_DEVELOPMENT_MAINTENANCE": "千樹DMS開發維護",
+      "OTHER": "其他"
+    },
+    "charts": {
+      "empty": "暫無資料",
+      "scopeAll": "全部營運",
+      "scopeSelf": "本人",
+      "total": "合計",
+      "company": "公司負擔",
+      "user": "個人負擔",
+      "count": "筆數",
+      "trendTitle": "費用趨勢",
+      "trendDescription": "依費用發生日期 · {range} · {scope} · CNY",
+      "trendAria": "日常營運費用趨勢，{range}，幣種人民幣",
+      "compositionTitle": "費用構成",
+      "compositionDescription": "四類費用構成 · {range} · {scope} · CNY",
+      "compositionAria": "日常營運費用構成，{range}，幣種人民幣",
+      "compositionCenter": "總費用",
+      "companySplitTitle": "各分類公司/個人負擔",
+      "companySplitDescription": "依入帳資金分錄口徑 · {range} · {scope} · CNY",
+      "companySplitAria": "各分類公司個人負擔構成，{range}",
+      "miscCategoryTitle": "雜費類別分布",
+      "miscCategoryDescription": "雜費按類別分布 · {range} · {scope} · CNY；公司全擔不歸屬具體營運",
+      "miscCategoryAria": "雜費類別分布，{range}，幣種人民幣"
+    }
+  }
+}

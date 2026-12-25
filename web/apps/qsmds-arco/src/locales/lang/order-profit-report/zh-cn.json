@@ -1,6 +1,6 @@
 {
   "orderProfitReport": {
-    "description": "统计已完成订单的收入、五项全流程成本与毛利。",
+    "description": "统计已完成订单的收入、六项全流程成本与毛利。",
     "noPermission": "当前账号没有查看订单利润报表的权限",
     "loadFailed": "订单利润报表加载失败",
     "ordersLoadFailed": "订单利润列表加载失败",
@@ -49,7 +49,7 @@
       "revenue": "收入合计",
       "revenueHint": "单均收入 {average} · 按结算汇率逐单折算",
       "cost": "成本合计",
-      "costHint": "成本率 {rate} · 含采购、包装、海运、台币杂费与金流费",
+      "costHint": "成本率 {rate} · 含采购、包装、海运、台币杂费、金流费与开发票成本",
       "grossProfit": "毛利合计",
       "grossProfitHint": "单均毛利 {average} · 亏损 {loss} 单",
       "grossMargin": "综合毛利率",
@@ -61,6 +61,7 @@
       "FREIGHT": "海运应付",
       "NTD_SURCHARGE": "台币杂费",
       "PAYMENT_FEE": "金流费",
+      "INVOICE_COST": "开发票成本",
       "PROFIT": "毛利"
     },
     "charts": {
@@ -72,13 +73,13 @@
       "trendDescription": "按订单日期 · {range} · {scope}",
       "trendAria": "收入、成本与毛利率趋势，{range}",
       "costStructureTitle": "成本结构",
-      "costStructureDescription": "可核算订单五项成本构成 · {range} · {scope}",
+      "costStructureDescription": "可核算订单六项成本构成 · {range} · {scope}",
       "costStructureAria": "成本结构，{range}",
       "costStructureCenter": "成本合计",
       "costShare": "占成本",
       "revenueShare": "占收入",
       "costRateTitle": "成本费用率趋势",
-      "costRateDescription": "五项成本占收入比例与毛利率 · {range} · {scope}",
+      "costRateDescription": "六项成本占收入比例与毛利率 · {range} · {scope}",
       "costRateAria": "成本费用率趋势，{range}",
       "costTotalRate": "成本率",
       "marginTitle": "毛利率区间分布",
@@ -110,7 +111,7 @@
     },
     "list": {
       "title": "订单利润明细",
-      "description": "共 {total} 单 · 每单一行展示收入、五项成本与毛利",
+      "description": "共 {total} 单 · 每单一行展示收入、六项成本与毛利",
       "searchPlaceholder": "搜索客户名或销售单号",
       "filterAll": "全部",
       "filterIssues": "仅异常",

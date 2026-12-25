@@ -331,6 +331,8 @@ enum AuditEventType {
   /// 社群评论置顶与取消置顶。追加在末尾与数据库枚举顺序一致。
   COMMUNITY_COMMENT_PINNED
   COMMUNITY_COMMENT_UNPINNED
+  /// 开票申请关联销售单变更（设置、改绑、清空）。追加在末尾与数据库枚举顺序一致。
+  INVOICE_REQUEST_SALES_ORDER_UPDATED
 
   @@map("audit_event_type")
 }
@@ -1678,6 +1680,7 @@ model SalesOrder {
   terminationReversals     SalesOrderTerminationReversal[] @relation("SalesOrderTerminationReversal")
   reconciliationSettlements  SlhReconciliationSettlement[]
   reconciliationIssues       SlhReconciliationIssue[]
+  invoiceRequests            InvoiceRequest[]             @relation("InvoiceRequestSalesOrder")
   slhSeaExpressRows          SlhSeaExpressRow[]
   youjiSeaExpressRows        YoujiSeaExpressRow[]
   slhSeaExpressSettlements   SlhSeaExpressSettlement[]
@@ -3980,6 +3983,7 @@ enum InvoiceRequestAction {
 ///
 /// 生命周期由迁移里的触发器封闭：不可删除；状态只能按白名单单向流转；每一步只允许写各自的列，
 /// 只有 RETURNED → PENDING_REVIEW（退回重填）允许修改业务字段与明细行。
+/// sales_order_id 是唯一允许在原状态单独变更的关联字段（取消态除外），且销售单出单人必须等于 created_by_id。
 /// 申请日期即 created_at；last_submitted_at 在重新提交时刷新，created_at 不动。
 /// 台币金额一律整数元（票面即整数）；settle_amount_cny 是人民币入账成本，2 位小数。
 /// 发票字号（字轨号码）不记录，票面证据只有一张照片。
@@ -4019,6 +4023,8 @@ model InvoiceRequest {
   cancelReason String? @map("cancel_reason") @db.VarChar(500)
   requestKeyHash Bytes @map("request_key_hash") @db.ByteA
   version Int @default(1)
+  /// 关联销售单；为空表示暂未关联。只能关联 created_by_id 本人出单的销售单，一个申请单最多一个订单。
+  salesOrderId String? @map("sales_order_id") @db.Uuid
   createdById String @map("created_by_id") @db.Uuid
   /// 代导入人：为空即本人提交；非空表示由特权账号代 createdById 建立，两者不得相同。
   submittedOnBehalfByUserId String? @map("submitted_on_behalf_by_user_id") @db.Uuid
@@ -4026,6 +4032,7 @@ model InvoiceRequest {
   updatedAt                   DateTime             @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   numberingIssuance NumberingIssuance @relation(fields: [numberingIssuanceId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  salesOrder SalesOrder? @relation("InvoiceRequestSalesOrder", fields: [salesOrderId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   documentMediaAsset MediaAsset? @relation(fields: [documentMediaAssetId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   fundPostingBatch FundPostingBatch? @relation("InvoiceRequestSettlementBatch", fields: [fundPostingBatchId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   exchangeRate ExchangeRate? @relation(fields: [exchangeRateId], references: [id], onDelete: Restrict, onUpdate: Restrict)
@@ -4045,6 +4052,7 @@ model InvoiceRequest {
   @@index([status, createdAt(sort: Desc), id(sort: Desc)], map: "invoice_requests_status_created_idx")
   @@index([buyerTaxId, totalAmount], map: "invoice_requests_duplicate_key_idx")
   @@index([submittedOnBehalfByUserId], map: "invoice_requests_on_behalf_idx")
+  @@index([salesOrderId, status], map: "invoice_requests_sales_order_status_idx")
   @@map("invoice_requests")
 }
 

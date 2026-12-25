@@ -254,8 +254,8 @@ function toggleSortOrder(): void {
           </div>
         </div>
         <span class="rounded-full bg-muted h-4 w-full" />
-        <div class="gap-2 grid grid-cols-2 sm:grid-cols-5">
-          <span v-for="cell in 5" :key="cell" class="rounded-lg bg-muted h-12 w-full" />
+        <div class="gap-2 grid grid-cols-2 sm:grid-cols-6">
+          <span v-for="cell in 6" :key="cell" class="rounded-lg bg-muted h-12 w-full" />
         </div>
       </div>
     </div>

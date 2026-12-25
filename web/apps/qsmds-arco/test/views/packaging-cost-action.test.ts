@@ -25,13 +25,12 @@ async function fixture() {
   const warnings: Array<{ message: string, options: { action: { onClick: () => void } } }> = []
   const routes: unknown[] = []
   let writeText = async (_text: string) => {}
-  const record = { id: 'part-1', shipmentNo: 'PKG-1', shippingMarkText: 'MARK-1', purchaseOrder: { orderNo: 'PO-1' }, salesSource: { orderNo: 'SO-1' } }
   const scope = effectScope()
   const state = scope.run(() => runInNewContext(ts.transpileModule(`${script}\n;({ context, submit, visible, submitDisabledHint, formVisible, historyError, confirmContinue })`, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.None } }).outputText, {
     computed,
     ref,
     watch,
-    defineProps: () => ({ shipment: record, enabled: true }),
+    defineProps: () => ({ shipmentId: 'part-1', shipmentNo: 'PKG-1', shippingMarkText: 'MARK-1', purchaseOrderNo: 'PO-1', salesOrderNo: 'SO-1', enabled: true }),
     defineEmits: () => (name: string) => events.push(name),
     useI18n: () => ({ t: (key: string) => key }),
     useAppAuth: () => ({ auth: () => permission.value }),

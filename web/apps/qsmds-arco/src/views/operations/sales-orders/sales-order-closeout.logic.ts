@@ -143,7 +143,7 @@ export function splitCloseoutSettlements(
   }
 }
 
-export type CloseoutCostRowId = 'purchase' | 'packaging' | 'freight' | 'surcharge' | 'fee'
+export type CloseoutCostRowId = 'purchase' | 'packaging' | 'freight' | 'surcharge' | 'fee' | 'invoice'
 
 export interface CloseoutCostRow {
   readonly id: CloseoutCostRowId
@@ -165,6 +165,7 @@ export function buildCloseoutCostRows(profit: SalesOrderCloseoutProfitDto): Clos
     rows.push({ id: 'surcharge', label: '台币杂费（折算）', value: profit.ntdSurchargeCny })
   }
   rows.push({ id: 'fee', label: '金流费（整单一次）', value: profit.paymentFeeCny })
+  rows.push({ id: 'invoice', label: '开发票成本', value: profit.invoiceCostCny ?? '0.00' })
   return rows
 }
 
@@ -174,7 +175,22 @@ export function sumCloseoutCostCny(profit: SalesOrderCloseoutProfitDto): string 
     .plus(profit.packagingCostCny)
     .plus(profit.freightPayableCny)
     .plus(profit.paymentFeeCny)
+    .plus(profit.invoiceCostCny ?? '0.00')
   return (profit.convertible ? total.plus(profit.ntdSurchargeCny) : total).toFixed(2)
+}
+
+const INVOICE_STATUS_TEXT: Readonly<Record<string, string>> = {
+  PENDING_REVIEW: '开票审核中',
+  RETURNED: '已退回',
+  NOTIFIED: '已通知开票',
+  ISSUED: '已开出邮寄',
+  SETTLED: '已结算入账',
+  CANCELLED: '已取消',
+}
+
+/** 关联发票状态文案；未知码原样透出，避免静默隐藏。 */
+export function describeCloseoutInvoiceStatus(status: string): string {
+  return INVOICE_STATUS_TEXT[status] ?? status
 }
 
 export type CloseoutAttributionHintPart

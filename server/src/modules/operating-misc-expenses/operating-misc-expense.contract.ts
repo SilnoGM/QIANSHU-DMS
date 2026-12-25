@@ -82,10 +82,13 @@ export const OPERATING_MISC_EXPENSE_CATEGORY_SETTLEMENT_MODES: Readonly<Record<
 })
 
 export const OPERATING_MISC_EXPENSE_PERMISSION_READ = 'operating-misc-expenses:read'
+/** 运营本人读取自己在杂费中的分摊金额，只服务日常运营报表本人口径，不开放财务杂费列表。 */
+export const OPERATING_MISC_EXPENSE_PERMISSION_READ_SELF = 'operating-misc-expenses:read-self'
 export const OPERATING_MISC_EXPENSE_PERMISSION_CREATE = 'operating-misc-expenses:create'
 export const OPERATING_MISC_EXPENSE_PERMISSION_VOID = 'operating-misc-expenses:void'
 export const OPERATING_MISC_EXPENSE_PERMISSION_CODES = [
   OPERATING_MISC_EXPENSE_PERMISSION_READ,
+  OPERATING_MISC_EXPENSE_PERMISSION_READ_SELF,
   OPERATING_MISC_EXPENSE_PERMISSION_CREATE,
   OPERATING_MISC_EXPENSE_PERMISSION_VOID,
 ] as const

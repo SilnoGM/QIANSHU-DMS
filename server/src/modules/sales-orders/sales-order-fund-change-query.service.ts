@@ -217,10 +217,14 @@ export class SalesOrderFundChangeQueryService {
     const canPurchase = permissions.includes('purchase-orders:read')
     const canPackaging = permissions.includes('packaging-costs:read')
     const canStorage = permissions.includes('shipment-storage:read')
+    const canInvoice = permissions.includes('invoice-requests:read')
+    const canManageInvoices = permissions.includes('invoice-requests:read-all')
+      || permissions.includes('data-scope:all')
     const hiddenCategories: SalesOrderFundChangeCategory[] = []
     if (!canPurchase) hiddenCategories.push('PURCHASE')
     if (!canPackaging) hiddenCategories.push('PACKAGING')
     if (!canStorage) hiddenCategories.push('STORAGE')
+    if (!canInvoice) hiddenCategories.push('INVOICE_COST')
 
     const candidates: Parameters<typeof mergeSalesOrderFundChangeLinks>[0][number][] = []
     const sharedPurchasePayments: SharedPurchasePaymentSource[] = []
@@ -396,6 +400,29 @@ export class SalesOrderFundChangeQueryService {
             })
           }
         }
+      }
+    }
+
+    if (canInvoice) {
+      const invoices = await this.prisma.invoiceRequest.findMany({
+        where: {
+          salesOrderId,
+          status: 'SETTLED',
+          fundPostingBatchId: { not: null },
+          ...(canManageInvoices ? {} : { createdById: actorUserId }),
+        },
+        select: { fundPostingBatchId: true },
+      })
+      for (const invoice of invoices) {
+        if (invoice.fundPostingBatchId === null) {
+          continue
+        }
+        candidates.push({
+          batchId: invoice.fundPostingBatchId,
+          category: 'INVOICE_COST',
+          sourceRole: 'CURRENT_ORDER',
+          note: null,
+        })
       }
     }
 
@@ -577,6 +604,7 @@ export class SalesOrderFundChangeQueryService {
       STORAGE: 0,
       SLH_SETTLEMENT: 0,
       SEA_EXPRESS: 0,
+      INVOICE_COST: 0,
       OTHER: 0,
     }
     for (const mapped of mappedBatches) {

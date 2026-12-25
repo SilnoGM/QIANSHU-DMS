@@ -33,7 +33,7 @@ export class OrderProfitReportController {
   @ApiContractResponse({ status: HttpStatus.OK, type: OrderProfitReportOverviewDto })
   @ApiApplicationContract({
     summary: '查询订单利润报表概览',
-    description: '返回已完成订单的收入、五项成本、毛利指标、趋势、成本结构、毛利率分布与出单人排行。',
+    description: '返回已完成订单的收入、六项成本、毛利指标、趋势、成本结构、毛利率分布与出单人排行。',
     operationId: 'order_profit_reports_overview',
     session: 'required',
     authorization: true,
@@ -58,7 +58,7 @@ export class OrderProfitReportController {
   @ApiContractResponse({ status: HttpStatus.OK, type: OrderProfitReportOrderPageDto })
   @ApiApplicationContract({
     summary: '分页查询订单利润列表',
-    description: '按每张已完成销售单返回收入、五项成本、毛利与核算状态，支持核算状态、异常与亏损筛选以及服务端排序分页。',
+    description: '按每张已完成销售单返回收入、六项成本、毛利与核算状态，支持核算状态、异常与亏损筛选以及服务端排序分页。',
     operationId: 'order_profit_reports_orders',
     session: 'required',
     authorization: true,

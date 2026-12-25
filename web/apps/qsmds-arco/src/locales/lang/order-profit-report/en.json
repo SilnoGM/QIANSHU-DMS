@@ -1,6 +1,6 @@
 {
   "orderProfitReport": {
-    "description": "Revenue, five full-pipeline costs and gross profit for completed orders.",
+    "description": "Revenue, six full-pipeline costs and gross profit for completed orders.",
     "noPermission": "You do not have permission to view the order profit report",
     "loadFailed": "Failed to load the order profit report",
     "ordersLoadFailed": "Failed to load the order profit list",
@@ -49,7 +49,7 @@
       "revenue": "Total revenue",
       "revenueHint": "Avg {average} · converted per order by settlement rate",
       "cost": "Total cost",
-      "costHint": "Cost ratio {rate} · purchase, packaging, freight, TWD surcharge and payment fee",
+      "costHint": "Cost ratio {rate} · purchase, packaging, freight, TWD surcharge, payment fee and invoice cost",
       "grossProfit": "Gross profit",
       "grossProfitHint": "Avg {average} · {loss} loss-making",
       "grossMargin": "Blended gross margin",
@@ -61,6 +61,7 @@
       "FREIGHT": "Ocean freight payable",
       "NTD_SURCHARGE": "TWD surcharge",
       "PAYMENT_FEE": "Payment fee",
+      "INVOICE_COST": "Invoice cost",
       "PROFIT": "Gross profit"
     },
     "charts": {
@@ -72,7 +73,7 @@
       "trendDescription": "By order date · {range} · {scope}",
       "trendAria": "Revenue, cost and gross margin trend, {range}",
       "costStructureTitle": "Cost structure",
-      "costStructureDescription": "Five cost components of reportable orders · {range} · {scope}",
+      "costStructureDescription": "Six cost components of reportable orders · {range} · {scope}",
       "costStructureAria": "Cost structure, {range}",
       "costStructureCenter": "Total cost",
       "costShare": "Share of cost",
@@ -110,7 +111,7 @@
     },
     "list": {
       "title": "Order profit details",
-      "description": "{total} orders · one row per order with revenue, five costs and gross profit",
+      "description": "{total} orders · one row per order with revenue, six costs and gross profit",
       "searchPlaceholder": "Search customer or order no.",
       "filterAll": "All",
       "filterIssues": "Issues only",

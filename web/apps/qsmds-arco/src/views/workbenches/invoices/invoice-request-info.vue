@@ -53,6 +53,31 @@ function lineAmount(line: InvoiceRequestLineDto): string {
           </div>
         </div>
       </div>
+      <div class="p-4 border border-border rounded-xl bg-muted/30 flex flex-wrap gap-3 items-center justify-between">
+        <div class="min-w-0 space-y-1">
+          <p class="qs-type-compact-label m-0">
+            {{ t('invoiceRequest.field.salesOrder') }}
+          </p>
+          <template v-if="detail.salesOrderNo != null">
+            <p class="qs-type-body-medium m-0 break-all">
+              {{ detail.salesOrderNo }}
+            </p>
+            <p class="qs-type-meta m-0 break-words">
+              {{ detail.salesOrderCustomerName ?? '—' }}
+              <template v-if="detail.salesOrderStatus != null">
+                · {{ t(`invoiceRequest.salesOrderStatus.${detail.salesOrderStatus}`) }}
+              </template>
+            </p>
+          </template>
+          <p v-else class="qs-type-description m-0">
+            {{ t('invoiceRequest.detail.salesOrderNone') }}
+          </p>
+        </div>
+        <div v-if="$slots.salesOrderActions" class="flex flex-wrap gap-2 items-center">
+          <slot name="salesOrderActions" />
+        </div>
+      </div>
+
       <div class="border border-border rounded-xl bg-background overflow-x-auto">
         <table class="text-sm w-full border-collapse">
           <caption class="sr-only">

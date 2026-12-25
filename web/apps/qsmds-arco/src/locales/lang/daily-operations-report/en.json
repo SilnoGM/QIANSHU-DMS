@@ -1,0 +1,86 @@
+{
+  "dailyOperationsReport": {
+    "title": "Daily operations report",
+    "description": "Invoicing, advertising, static node renewals and miscellaneous expenses in CNY.",
+    "noPermission": "You do not have permission to view the daily operations report",
+    "loadFailed": "Failed to load the daily operations report",
+    "retry": "Retry",
+    "filter": {
+      "title": "Filters",
+      "basis": "By expense date",
+      "timeRangeLabel": "Time range",
+      "dateRangeLabel": "Report date range",
+      "dateRangePlaceholder": "Select date range",
+      "dimensionLabel": "Dimension",
+      "granularityLabel": "Granularity",
+      "viewLabel": "View",
+      "viewLabelShort": "View",
+      "disabledIssuer": "(disabled)",
+      "presets": {
+        "thisMonth": "This month",
+        "lastMonth": "Last month",
+        "last30Days": "Last 30 days",
+        "thisQuarter": "This quarter",
+        "lastQuarter": "Last quarter",
+        "thisYear": "This year",
+        "custom": "Custom"
+      },
+      "granularity": {
+        "day": "Day",
+        "week": "Week",
+        "month": "Month",
+        "quarter": "Quarter",
+        "year": "Year"
+      }
+    },
+    "kpi": {
+      "sectionLabel": "Expense metrics",
+      "total": "Total expenses",
+      "totalHint": "Company {company} · User {user} · {count} records",
+      "invoiceHint": "{count} invoices · Face amount {face}",
+      "categoryHint": "{count} records · Company {company} · User {user}"
+    },
+    "categories": {
+      "INVOICE": "Invoicing",
+      "ADVERTISING": "Advertising",
+      "PROXY_NODE": "Static nodes",
+      "MISC": "Miscellaneous"
+    },
+    "miscCategories": {
+      "AD_ACCOUNT_OPENING": "Ad account opening",
+      "ACCOUNT_PAGE_BM_LINE": "Personal account/Page/BM/LINE",
+      "UNBAN_CERTIFICATION": "Unban certification",
+      "REPAIR": "Repair",
+      "RENT_PROPERTY": "Rent and property",
+      "UTILITY_AIRCON_HEAT": "Utilities, air conditioning and heating",
+      "OFFICE_DRINKING_WATER": "Office drinking water",
+      "PUBLIC_VPN": "Public VPN",
+      "TAIWAN_ACCOUNT_TRANSFER": "Taiwan account transfer",
+      "MACHINE_VIEWING_SHARED": "Machine viewing sharing",
+      "DMS_DEVELOPMENT_MAINTENANCE": "DMS development and maintenance",
+      "OTHER": "Other"
+    },
+    "charts": {
+      "empty": "No data",
+      "scopeAll": "All operations",
+      "scopeSelf": "Self",
+      "total": "Total",
+      "company": "Company share",
+      "user": "User share",
+      "count": "Count",
+      "trendTitle": "Expense trend",
+      "trendDescription": "By expense date · {range} · {scope} · CNY",
+      "trendAria": "Daily operations expense trend, {range}, currency CNY",
+      "compositionTitle": "Expense composition",
+      "compositionDescription": "Four expense categories · {range} · {scope} · CNY",
+      "compositionAria": "Daily operations expense composition, {range}, currency CNY",
+      "compositionCenter": "Total expenses",
+      "companySplitTitle": "Company and user share by category",
+      "companySplitDescription": "Based on fund ledger entries · {range} · {scope} · CNY",
+      "companySplitAria": "Company and user share by category, {range}",
+      "miscCategoryTitle": "Miscellaneous expense categories",
+      "miscCategoryDescription": "Miscellaneous expenses by category · {range} · {scope} · CNY; company-only expenses are not attributed to an operator",
+      "miscCategoryAria": "Miscellaneous expense category distribution, {range}, currency CNY"
+    }
+  }
+}

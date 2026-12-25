@@ -203,7 +203,7 @@ export class OrderProfitReportMetaDto {
   readonly timeZone!: typeof ORDER_PROFIT_REPORT_TIME_ZONE
 }
 
-/** 五项成本金额结构。 */
+/** 六项成本金额结构。 */
 export class OrderProfitReportCostBreakdownDto {
   @ApiProperty({ type: 'string', description: '货件采购成本（CNY），按货件当前归属与实际采购单价归集。', example: '3600.00' })
   readonly purchaseCostCny!: string
@@ -219,6 +219,9 @@ export class OrderProfitReportCostBreakdownDto {
 
   @ApiProperty({ type: 'string', description: '金流费（CNY），整单只计一次。', example: '76.73' })
   readonly paymentFeeCny!: string
+
+  @ApiPropertyOptional({ type: 'string', description: '开发票成本（CNY），关联且已结算入账发票的入账成本合计。', example: '0.00' })
+  readonly invoiceCostCny?: string
 }
 
 /** 顶部概览指标与数据质量统计。 */
@@ -244,7 +247,7 @@ export class OrderProfitReportKpisDto {
   @ApiProperty({ type: 'string', description: '可核算订单收入合计（CNY）。', example: '10961.54' })
   readonly revenueCny!: string
 
-  @ApiProperty({ type: 'string', description: '可核算订单五项成本合计（CNY）。', example: '5524.58' })
+  @ApiProperty({ type: 'string', description: '可核算订单六项成本合计（CNY）。', example: '5524.58' })
   readonly costCny!: string
 
   @ApiProperty({ type: () => OrderProfitReportCostBreakdownDto })
@@ -301,8 +304,8 @@ export class OrderProfitReportTrendPointDto {
 
 /** 成本结构单项。 */
 export class OrderProfitReportCostStructureItemDto {
-  @ApiProperty({ enum: ['PURCHASE', 'PACKAGING', 'FREIGHT', 'NTD_SURCHARGE', 'PAYMENT_FEE'], description: '成本项。可选值：PURCHASE=采购成本；PACKAGING=包装费；FREIGHT=海运应付；NTD_SURCHARGE=台币杂费；PAYMENT_FEE=金流费。', example: 'PURCHASE' })
-  readonly key!: 'PURCHASE' | 'PACKAGING' | 'FREIGHT' | 'NTD_SURCHARGE' | 'PAYMENT_FEE'
+  @ApiProperty({ enum: ['PURCHASE', 'PACKAGING', 'FREIGHT', 'NTD_SURCHARGE', 'PAYMENT_FEE', 'INVOICE_COST'], description: '成本项。可选值：PURCHASE=采购成本；PACKAGING=包装费；FREIGHT=海运应付；NTD_SURCHARGE=台币杂费；PAYMENT_FEE=金流费；INVOICE_COST=开发票成本。', example: 'PURCHASE' })
+  readonly key!: 'PURCHASE' | 'PACKAGING' | 'FREIGHT' | 'NTD_SURCHARGE' | 'PAYMENT_FEE' | 'INVOICE_COST'
 
   @ApiProperty({ type: 'string', description: '成本项金额（CNY）。', example: '3600.00' })
   readonly amountCny!: string
@@ -421,7 +424,10 @@ export class OrderProfitReportOrderRowDto {
   @ApiProperty({ type: 'string', description: '金流费（CNY），整单只计一次。', example: '76.73' })
   readonly paymentFeeCny!: string
 
-  @ApiProperty({ type: 'string', nullable: true, description: '五项成本合计（CNY）；不可折算时为 null。', example: '5524.58' })
+  @ApiPropertyOptional({ type: 'string', description: '开发票成本（CNY），关联且已结算入账发票的入账成本合计。', example: '0.00' })
+  readonly invoiceCostCny?: string
+
+  @ApiProperty({ type: 'string', nullable: true, description: '六项成本合计（CNY）；不可折算时为 null。', example: '5524.58' })
   readonly costTotalCny!: string | null
 
   @ApiProperty({ type: 'string', nullable: true, description: '毛利（CNY）；不可折算时为 null。', example: '5436.96' })
@@ -457,7 +463,7 @@ export class OrderProfitReportOverviewDto {
   @ApiProperty({ type: () => [OrderProfitReportTrendPointDto], description: '按下单日期分桶的利润趋势；空桶补零。' })
   readonly trend!: OrderProfitReportTrendPointDto[]
 
-  @ApiProperty({ type: () => [OrderProfitReportCostStructureItemDto], description: '五项成本结构，固定顺序。' })
+  @ApiProperty({ type: () => [OrderProfitReportCostStructureItemDto], description: '六项成本结构，固定顺序。' })
   readonly costStructure!: OrderProfitReportCostStructureItemDto[]
 
   @ApiProperty({ type: () => [OrderProfitReportMarginDistributionItemDto], description: '毛利率区间分布，固定六个区间。' })
