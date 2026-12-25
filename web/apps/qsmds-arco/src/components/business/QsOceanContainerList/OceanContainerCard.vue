@@ -5,7 +5,7 @@ import { Decimal } from 'decimal.js'
 import AmountDisplay from '@/components/base/AmountDisplay/index.vue'
 import CopyCellButton from '@/components/business/QsGenericTable/CopyCellButton.vue'
 import { formatContainerWeight } from '@/views/workbenches/containers/display.logic'
-import { hasOceanContainerDetails, isOceanContainerLineActionable, isOceanContainerLineHighlighted, isOwnOceanContainer, visibleOceanContainerColumns } from './logic'
+import { canReportOceanContainerPackaging, hasOceanContainerDetails, isOceanContainerLineActionable, isOceanContainerLineHighlighted, isOwnOceanContainer, oceanContainerActionLayout, visibleOceanContainerColumns } from './logic'
 import OceanContainerRecipient from './OceanContainerRecipient.vue'
 import OceanContainerSource from './OceanContainerSource.vue'
 
@@ -17,6 +17,7 @@ const props = defineProps<{
   canViewSales: boolean
   canViewPurchase: boolean
   canModify: boolean
+  canReportPackaging: boolean
   detailScope: OceanContainerDetailScope
   measureScope: OceanContainerMeasureScope
   restrictLineActions: boolean
@@ -29,6 +30,7 @@ const emit = defineEmits<{
   viewLine: [line: OceanContainerLine]
   viewSource: [value: { lineId: string, kind: 'sales' | 'purchase' }]
   changeLine: [value: { lineId: string, kind: 'RECIPIENT' | 'COD' | 'CANCEL_COD' }]
+  reportPackaging: [value: { lineId: string }]
 }>()
 const { t } = useI18n()
 const id = useId()
@@ -41,8 +43,25 @@ const columns = computed(() => visibleOceanContainerColumns(props.showSource))
 const loadingItemsLabel = computed(() => t(props.detailScope === 'all' ? 'qsOceanContainer.loadingAllItems' : 'qsOceanContainer.loadingItems'))
 const weightLabel = computed(() => t(props.measureScope === 'all' ? 'qsOceanContainer.weightAll' : 'qsOceanContainer.weight'))
 const volumeLabel = computed(() => t(props.measureScope === 'all' ? 'qsOceanContainer.volumeAll' : 'qsOceanContainer.volume'))
+const actionLayout = computed(() => oceanContainerActionLayout({
+  canModify: props.canModify,
+  canReportPackaging: props.canReportPackaging,
+  warehouseValue: props.item.warehouseValue,
+}))
+const actionGridClass = computed(() => actionLayout.value.columns === 3
+  ? 'grid grid-cols-3'
+  : actionLayout.value.columns === 2 ? 'grid grid-cols-2' : 'flex items-center')
+const mobileActionGridClass = computed(() => actionLayout.value.columns === 3 ? 'grid grid-cols-3' : actionLayout.value.columns === 2 ? 'grid grid-cols-2' : 'flex')
 function lineActionable(line: OceanContainerLine): boolean {
   return isOceanContainerLineActionable(line, props.restrictLineActions)
+}
+function packagingDisabled(line: OceanContainerLine): boolean {
+  return !canReportOceanContainerPackaging({
+    canReportPackaging: props.canReportPackaging,
+    warehouseValue: props.item.warehouseValue,
+    line,
+    restrictToOwned: props.restrictLineActions,
+  })
 }
 function lineHighlighted(line: OceanContainerLine): boolean {
   return isOceanContainerLineHighlighted(line, props.detailScope)
@@ -161,7 +180,7 @@ function measurement(value: string | null, precision: number) {
         <template v-else>
           <div class="ocean-lines-desktop">
             <table class="qs-type-body text-left w-full border-collapse table-fixed">
-              <colgroup><col class="w-[calc(6em+2rem)]"><col class="w-[15%]"><col class="w-[calc(12em+2rem)]"><col><col class="w-[184px]"><col v-if="showSource" class="w-[218px]"><col :class="canModify ? 'w-48' : 'w-24'"></colgroup>
+              <colgroup><col class="w-[calc(6em+2rem)]"><col class="w-[15%]"><col class="w-[calc(12em+2rem)]"><col><col class="w-[184px]"><col v-if="showSource" class="w-[218px]"><col :class="actionLayout.columns === 3 ? 'w-[280px]' : actionLayout.columns === 2 ? 'w-48' : 'w-24'"></colgroup>
               <thead class="qs-type-meta text-muted-foreground bg-muted/10">
                 <tr>
                   <th v-for="key in columns" :key="key" scope="col" class="font-medium px-4 py-3" :class="key === 'cod' && 'text-right'">
@@ -206,12 +225,15 @@ function measurement(value: string | null, precision: number) {
                     <OceanContainerSource :line="line" :can-view-sales="canViewSales && lineActionable(line)" :can-view-purchase="canViewPurchase && lineActionable(line)" @view="emit('viewSource', { lineId: line.id, kind: $event })" />
                   </td>
                   <td class="px-2 py-3">
-                    <div class="gap-1" :class="canModify ? 'grid grid-cols-2' : 'flex items-center'">
+                    <div class="gap-1" :class="actionGridClass">
                       <template v-if="canModify">
                         <FaButton v-for="kind in (['COD', 'RECIPIENT', 'CANCEL_COD'] as const)" :key="kind" variant="ghost" size="sm" class="text-foreground px-2" :disabled="!lineActionable(line)" :aria-label="t('qsOceanContainer.changeLabel', { action: t(`qsOceanContainer.change${kind}`), mark: line.oceanShippingMarkText ?? line.goodsName })" @click="emit('changeLine', { lineId: line.id, kind })">
                           {{ t(`qsOceanContainer.change${kind}`) }}
                         </FaButton>
                       </template>
+                      <FaButton v-if="actionLayout.packaging" variant="ghost" size="sm" class="text-foreground px-2" :disabled="packagingDisabled(line)" :aria-label="t('qsOceanContainer.changeLabel', { action: t('qsOceanContainer.reportPackaging'), mark: line.oceanShippingMarkText ?? line.goodsName })" @click="emit('reportPackaging', { lineId: line.id })">
+                        {{ t('qsOceanContainer.reportPackaging') }}
+                      </FaButton>
                       <FaButton variant="ghost" size="sm" class="text-foreground px-2" :aria-label="t('qsOceanContainer.viewLabel', { name: line.goodsName, mark: line.oceanShippingMarkText ?? '' })" @click="emit('viewLine', line)">
                         {{ t('qsOceanContainer.view') }}
                       </FaButton>
@@ -246,12 +268,15 @@ function measurement(value: string | null, precision: number) {
                 <AmountDisplay :value="line.codAmountTwd" currency="TWD" :currencies="currencies" class="ocean-accent ocean-emphasis" />
               </div>
               <div class="pt-2 border-t border-border flex justify-end">
-                <div class="gap-1" :class="canModify ? 'grid grid-cols-2' : 'flex'">
+                <div class="gap-1" :class="mobileActionGridClass">
                   <template v-if="canModify">
                     <FaButton v-for="kind in (['COD', 'RECIPIENT', 'CANCEL_COD'] as const)" :key="kind" variant="ghost" size="sm" class="text-foreground px-2 min-h-11" :disabled="!lineActionable(line)" :aria-label="t('qsOceanContainer.changeLabel', { action: t(`qsOceanContainer.change${kind}`), mark: line.oceanShippingMarkText ?? line.goodsName })" @click="emit('changeLine', { lineId: line.id, kind })">
                       {{ t(`qsOceanContainer.change${kind}`) }}
                     </FaButton>
                   </template>
+                  <FaButton v-if="actionLayout.packaging" variant="ghost" size="sm" class="text-foreground px-2 min-h-11" :disabled="packagingDisabled(line)" :aria-label="t('qsOceanContainer.changeLabel', { action: t('qsOceanContainer.reportPackaging'), mark: line.oceanShippingMarkText ?? line.goodsName })" @click="emit('reportPackaging', { lineId: line.id })">
+                    {{ t('qsOceanContainer.reportPackaging') }}
+                  </FaButton>
                   <FaButton variant="ghost" size="sm" class="text-foreground px-2 min-h-11" :aria-label="t('qsOceanContainer.viewLabel', { name: line.goodsName, mark: line.oceanShippingMarkText ?? '' })" @click="emit('viewLine', line)">
                     {{ t('qsOceanContainer.view') }}
                   </FaButton>

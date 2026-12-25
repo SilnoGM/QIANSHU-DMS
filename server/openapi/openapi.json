@@ -121823,6 +121823,7 @@
                       "widthCm": "示例文本",
                       "heightCm": "示例文本",
                       "volumeCai": "示例文本",
+                      "shipmentId": "00000000-0000-4000-8000-000000000001",
                       "mine": true
                     }
                   ],
@@ -122110,6 +122111,7 @@
                   "widthCm": "示例文本",
                   "heightCm": "示例文本",
                   "volumeCai": "示例文本",
+                  "shipmentId": "00000000-0000-4000-8000-000000000001",
                   "mine": true
                 }
               }
@@ -122410,7 +122412,8 @@
                       "lengthCm": "示例文本",
                       "widthCm": "示例文本",
                       "heightCm": "示例文本",
-                      "volumeCai": "示例文本"
+                      "volumeCai": "示例文本",
+                      "shipmentId": "00000000-0000-4000-8000-000000000001"
                     }
                   ],
                   "total": 1
@@ -122696,7 +122699,8 @@
                   "lengthCm": "示例文本",
                   "widthCm": "示例文本",
                   "heightCm": "示例文本",
-                  "volumeCai": "示例文本"
+                  "volumeCai": "示例文本",
+                  "shipmentId": "00000000-0000-4000-8000-000000000001"
                 }
               }
             }
@@ -123014,7 +123018,8 @@
                     "lengthCm": "示例文本",
                     "widthCm": "示例文本",
                     "heightCm": "示例文本",
-                    "volumeCai": "示例文本"
+                    "volumeCai": "示例文本",
+                    "shipmentId": "00000000-0000-4000-8000-000000000001"
                   },
                   "changeId": "00000000-0000-4000-8000-000000000001"
                 }
@@ -123381,7 +123386,8 @@
                     "lengthCm": "示例文本",
                     "widthCm": "示例文本",
                     "heightCm": "示例文本",
-                    "volumeCai": "示例文本"
+                    "volumeCai": "示例文本",
+                    "shipmentId": "00000000-0000-4000-8000-000000000001"
                   },
                   "changeId": "00000000-0000-4000-8000-000000000001"
                 }
@@ -214196,6 +214202,13 @@
             "description": "按共享除数 28316 计算的行动体积，保留两位小数（decimal(24,2)）；尺寸不完整时为 null。",
             "example": "示例文本"
           },
+          "shipmentId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "关联货件唯一标识（UUID），用于本人明细发起包装费用补报；未关联货件或全部明细中的非本人行为空。",
+            "example": "00000000-0000-4000-8000-000000000001"
+          },
           "mine": {
             "type": "boolean",
             "description": "关联销售单是否由当前登录用户开出。",
@@ -214228,6 +214241,7 @@
           "widthCm",
           "heightCm",
           "volumeCai",
+          "shipmentId",
           "mine"
         ]
       },
@@ -214404,6 +214418,13 @@
             "nullable": true,
             "description": "按共享除数 28316 计算的行动体积，保留两位小数（decimal(24,2)）；尺寸不完整时为 null。",
             "example": "示例文本"
+          },
+          "shipmentId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "关联货件唯一标识（UUID），用于本人明细发起包装费用补报；未关联货件或全部明细中的非本人行为空。",
+            "example": "00000000-0000-4000-8000-000000000001"
           }
         },
         "required": [
@@ -214431,7 +214452,8 @@
           "lengthCm",
           "widthCm",
           "heightCm",
-          "volumeCai"
+          "volumeCai",
+          "shipmentId"
         ]
       },
       "OperationsOceanContainerLinePageDto": {

@@ -23,20 +23,22 @@ export class OperationsOceanContainerPageDto {
 
 export class OperationsOceanContainerItemsQueryDto extends PickType(ContainerBatchListQueryDto, ['page', 'pageSize'] as const) {}
 
-/** 个人装柜明细的读取白名单；来源订单引用只用于既有权限下的详情读取，不暴露采运维护或账单域。 */
+/** 个人装柜明细的读取白名单；来源订单引用与货件标识只用于既有权限下的详情读取和本人包装费用补报，不暴露采运维护或账单域。 */
 export class OperationsOceanContainerLineDto extends PickType(ContainerLoadingItemDto, [
   'id', 'containerBatchId', 'version', 'lineNumber', 'oceanShippingMarkText', 'goodsName',
   'shipmentNo', 'shippingMark', 'salesOrderId', 'salesOrderNo', 'purchaseOrderId', 'purchaseOrderNo', 'recipientName', 'codAmountTwd',
   'warehouseReceiptReference', 'recipientPhone', 'recipientAddress', 'packageCount', 'packageUnit',
   'grossWeightKg', 'lengthCm', 'widthCm', 'heightCm', 'volumeCai', 'remark',
-] as const) {}
+] as const) {
+  @ApiProperty({ type: String, format: 'uuid', nullable: true, description: '关联货件唯一标识（UUID），用于本人明细发起包装费用补报；未关联货件或全部明细中的非本人行为空。', example: '00000000-0000-4000-8000-000000000001' }) shipmentId!: string | null
+}
 
 export class OperationsOceanContainerLinePageDto {
   @ApiProperty({ type: [OperationsOceanContainerLineDto], description: '当前页数据列表。' }) items!: OperationsOceanContainerLineDto[]
   @ApiProperty({ minimum: 0, description: '符合条件的总记录数。', example: 1 }) total!: number
 }
 
-/** 全部柜次页读取整柜明细；mine 只用于前端逐行禁用操作，不替代服务端写接口授权。 */
+/** 全部柜次页读取整柜明细；mine 只用于前端逐行禁用操作，非本人行的 shipmentId 为空，不替代服务端写接口授权。 */
 export class OperationsOceanContainerAllLineDto extends OperationsOceanContainerLineDto {
   @ApiProperty({ description: '关联销售单是否由当前登录用户开出。', example: true })
   mine!: boolean

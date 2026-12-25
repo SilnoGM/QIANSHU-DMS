@@ -14,7 +14,7 @@ export const operationsOceanLineSelect = {
   recipientName: true, recipientPhone: true, recipientAddress: true, codAmountTwd: true,
   warehouseReceiptReference: true, packageCount: true, packageUnit: true, grossWeightKg: true,
   lengthCm: true, widthCm: true, heightCm: true, volumeCai: true, remark: true,
-  shipment: { select: { shipmentNo: true, shippingMarkText: true, purchaseOrder: { select: { id: true, orderNo: true } }, ownershipCurrent: { select: { ownerSalesOrder: { select: { id: true, orderNo: true, issuerUserId: true } } } } } },
+  shipment: { select: { id: true, shipmentNo: true, shippingMarkText: true, purchaseOrder: { select: { id: true, orderNo: true } }, ownershipCurrent: { select: { ownerSalesOrder: { select: { id: true, orderNo: true, issuerUserId: true } } } } } },
 } satisfies Prisma.ContainerLoadingItemSelect
 const lineSelect = operationsOceanLineSelect
 type PersonalLine = Prisma.ContainerLoadingItemGetPayload<{ select: typeof lineSelect }>
@@ -28,7 +28,7 @@ export function personalOceanLineWhere(actorUserId: string = resolveDataScopeAct
 export function serializeOperationsOceanLine(row: PersonalLine): OperationsOceanContainerLineDto {
   const { shipment, codAmountTwd, grossWeightKg, lengthCm, widthCm, heightCm, volumeCai, ...fields } = row
   return {
-    ...fields, shipmentNo: shipment?.shipmentNo ?? null, shippingMark: shipment?.shippingMarkText ?? null,
+    ...fields, shipmentId: shipment?.id ?? null, shipmentNo: shipment?.shipmentNo ?? null, shippingMark: shipment?.shippingMarkText ?? null,
     salesOrderId: shipment?.ownershipCurrent?.ownerSalesOrder?.id ?? null, salesOrderNo: shipment?.ownershipCurrent?.ownerSalesOrder?.orderNo ?? null,
     purchaseOrderId: shipment?.purchaseOrder.id ?? null, purchaseOrderNo: shipment?.purchaseOrder.orderNo ?? null,
     codAmountTwd: codAmountTwd?.toFixed(2) ?? null, grossWeightKg: grossWeightKg?.toFixed(2) ?? null,
@@ -39,7 +39,9 @@ export function serializeOperationsOceanLine(row: PersonalLine): OperationsOcean
 
 export function serializeOperationsOceanAllLine(row: PersonalLine, actorUserId: string): OperationsOceanContainerAllLineDto {
   // issuerUserId 只用于生成 mine，不进入响应；序列化仍沿用个人明细的字段白名单。
-  return { ...serializeOperationsOceanLine(row), mine: row.shipment?.ownershipCurrent?.ownerSalesOrder?.issuerUserId === actorUserId }
+  const mine = row.shipment?.ownershipCurrent?.ownerSalesOrder?.issuerUserId === actorUserId
+  // 包装费用只能由归属人提报；全部明细不为非本人行提供货件标识，避免仅凭只读入口探测可提报货件。
+  return { ...serializeOperationsOceanLine(row), mine, shipmentId: mine ? row.shipment?.id ?? null : null }
 }
 
 const personalWhere = personalOceanLineWhere

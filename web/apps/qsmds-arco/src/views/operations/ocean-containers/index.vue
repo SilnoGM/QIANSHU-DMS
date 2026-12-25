@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { OceanPackagingReportTarget } from './packaging-report.logic'
 import type { OperationsOceanContainerLineDto } from '@/api/generated/types.gen'
 import type { OperationsOceanContainerQuery } from '@/api/modules/operations-ocean-containers'
 import type { OceanContainerChangeRequest, OceanContainerLine, OceanContainerSourceRequest } from '@/components/business/QsOceanContainerList/types'
@@ -10,8 +11,10 @@ import QsPurchaseOrderDrawer from '@/components/business/QsPurchaseOrderDrawer/i
 import QsSalesOrderDrawer from '@/components/business/QsSalesOrderDrawer/index.vue'
 import QsSearchInput from '@/components/business/QsSearchInput/index.vue'
 import { useCurrencyCatalog } from '@/currency-catalog/use-currency-catalog'
+import PackagingCostAction from '../warehouse-arrivals/packaging-cost-action.vue'
 import OceanContainerChangeModal from './change-modal.vue'
 import OceanContainerLineDrawer from './ocean-container-line-drawer.vue'
+import { buildOceanPackagingReportTarget } from './packaging-report.logic'
 import { buildOceanContainerQuery, parseOceanContainerQuery } from './route-query'
 import { useOceanContainerSource } from './use-ocean-container-source'
 import { useOperationsOceanContainers } from './use-operations-ocean-containers'
@@ -27,7 +30,9 @@ const active = ref(false)
 const canRead = computed(() => account.isLogin && auth('sales-orders:read'))
 const canViewPurchase = computed(() => account.isLogin && auth('purchase-orders:read'))
 const canModify = computed(() => canRead.value && auth('sales-orders:update'))
+const canReportPackaging = computed(() => canRead.value && auth('packaging-costs:create'))
 const changeTarget = ref<(OceanContainerChangeRequest & { containerName: string }) | null>(null)
+const packagingTarget = ref<OceanPackagingReportTarget | null>(null)
 const instancePath = route.fullPath
 // 布局按 fullPath 保活，旧查询实例一旦失活就清理个人数据，避免身份切换后的缓存复用。
 const enabled = computed(() => active.value && canRead.value && route.name === 'qsOperationsOceanContainers' && route.fullPath === instancePath)
@@ -100,9 +105,30 @@ function changed(line: OperationsOceanContainerLineDto): void {
     void state.refreshItems(line.containerBatchId)
   }
 }
+function reportPackaging(value: { containerId: string, lineId: string }): void {
+  const container = rows.value.find(row => row.id === value.containerId)
+  const line = details.value[value.containerId]?.items.find(item => item.id === value.lineId)
+  const target = buildOceanPackagingReportTarget({
+    enabled: enabled.value,
+    canReportPackaging: canReportPackaging.value,
+    scope: scope.value,
+    container,
+    line,
+    request: value,
+  })
+  if (!target) {
+    return
+  }
+  state.closeDrawer()
+  source.close()
+  packagingTarget.value = target
+}
 // 页面保活不保留变更草稿；身份、权限或查询切换后销毁弹窗，终止旧请求和回调。
 watch([enabled, canModify, () => account.authEpoch, query, loading], () => {
   changeTarget.value = null
+}, { flush: 'sync' })
+watch([enabled, canReportPackaging, () => account.authEpoch, query, loading], () => {
+  packagingTarget.value = null
 }, { flush: 'sync' })
 // 查询或列表刷新后关闭来源抽屉，避免将上一组筛选的数据留在当前页面。
 watch([query, loading], () => source.close(), { flush: 'sync' })
@@ -150,6 +176,7 @@ onBeforeUnmount(() => active.value = false)
           v-model:expanded-ids="expandedIds"
           :items="rows" :details="details" :currencies="currencyCatalog.currencies.value"
           :can-view-sales="canRead" :can-view-purchase="canViewPurchase" :can-modify="canModify"
+          :can-report-packaging="canReportPackaging"
           :detail-scope="scope === 'ALL' ? 'all' : 'mine'"
           :measure-scope="scope === 'ALL' ? 'all' : 'mine'"
           :restrict-line-actions="scope === 'ALL'"
@@ -158,6 +185,7 @@ onBeforeUnmount(() => active.value = false)
           @request-items="state.requestItems" @page-change="paginate" @retry="state.reload" @view-line="viewLine"
           @view-source="viewSource"
           @change-line="changeLine"
+          @report-packaging="reportPackaging"
         >
           <template #empty-action>
             <FaButton v-if="canRead" variant="outline" @click="openAllContainers">
@@ -177,6 +205,13 @@ onBeforeUnmount(() => active.value = false)
       :container-id="changeTarget.containerId" :line-id="changeTarget.lineId" :container-name="changeTarget.containerName"
       :kind="changeTarget.kind" :currencies="currencyCatalog.currencies.value"
       @close="changeTarget = null" @saved="changed"
+    />
+    <PackagingCostAction
+      v-if="packagingTarget" :key="`${packagingTarget.containerId}:${packagingTarget.lineId}`"
+      :shipment-id="packagingTarget.shipmentId" :shipment-no="packagingTarget.shipmentNo"
+      :shipping-mark-text="packagingTarget.shippingMarkText" :purchase-order-no="packagingTarget.purchaseOrderNo"
+      :sales-order-no="packagingTarget.salesOrderNo" :enabled="enabled && canReportPackaging"
+      @close="packagingTarget = null"
     />
     <QsSalesOrderDrawer
       :model-value="source.target.value?.kind === 'sales'" :order="null" :detail="source.salesDetail.value"

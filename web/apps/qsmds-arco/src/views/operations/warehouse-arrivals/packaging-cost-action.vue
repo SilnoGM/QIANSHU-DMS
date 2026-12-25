@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { PackagingCostContext, PackagingCostDraft } from './packaging-cost.logic'
-import type { PackagingCostRequestDto, PurchaseShipmentListItemDto } from '@/api/generated/types.gen'
+import type { PackagingCostRequestDto } from '@/api/generated/types.gen'
 import { useQsToast } from '@/components/base/QsToast/useQsToast'
 import PackagingCostModal from './packaging-cost-modal.vue'
 import { buildPackagingPaymentRequestText } from './packaging-cost.logic'
@@ -8,7 +8,14 @@ import PackagingHistoryModal from './packaging-history-modal.vue'
 import { usePackagingCostContext } from './use-packaging-cost-context'
 import { usePackagingCostSubmission } from './use-packaging-cost-submission'
 
-const props = defineProps<{ shipment: PurchaseShipmentListItemDto, enabled: boolean }>()
+const props = defineProps<{
+  shipmentId: string
+  shipmentNo?: string | null
+  shippingMarkText?: string | null
+  purchaseOrderNo?: string | null
+  salesOrderNo?: string | null
+  enabled: boolean
+}>()
 const emit = defineEmits<{ close: [], submitted: [] }>()
 const { t } = useI18n()
 const account = useAppAccountStore()
@@ -22,14 +29,14 @@ let completed = false
 const { context: source, loading, error, eligible, unavailableReason, reload } = usePackagingCostContext(
   computed(() => canCreate.value && visible.value),
   computed(() => account.authEpoch),
-  computed(() => visible.value ? props.shipment.id : null),
+  computed(() => visible.value ? props.shipmentId : null),
 )
 const context = computed<PackagingCostContext>(() => ({
-  shipmentId: props.shipment.id,
-  shipmentNo: source.value ? source.value.shipmentNo : props.shipment.shipmentNo,
-  shippingMarkText: source.value ? source.value.shippingMarkText : props.shipment.shippingMarkText,
-  purchaseOrderNo: source.value ? source.value.purchaseOrderNo : props.shipment.purchaseOrder.orderNo,
-  salesOrderNo: source.value ? source.value.salesOrderNo : props.shipment.salesSource?.orderNo ?? null,
+  shipmentId: props.shipmentId,
+  shipmentNo: source.value ? source.value.shipmentNo : props.shipmentNo ?? null,
+  shippingMarkText: source.value ? source.value.shippingMarkText : props.shippingMarkText ?? null,
+  purchaseOrderNo: source.value ? source.value.purchaseOrderNo : props.purchaseOrderNo ?? null,
+  salesOrderNo: source.value ? source.value.salesOrderNo : props.salesOrderNo ?? null,
   ownerName: source.value?.owner?.name ?? null,
   ownerAvatarUrl: source.value?.owner?.avatarUrl ?? null,
 }))
@@ -47,14 +54,14 @@ function confirmContinue(): void {
   }
 }
 // 重新查询、换货件或换账号后必须针对新结果确认，不能沿用上一批记录的选择。
-watch([source, () => props.shipment.id, () => account.authEpoch, canCreate], () => {
+watch([source, () => props.shipmentId, () => account.authEpoch, canCreate], () => {
   historyConfirmed.value = false
 }, { flush: 'sync' })
 
 const submission = usePackagingCostSubmission(
   computed(() => canCreate.value && visible.value),
   computed(() => account.authEpoch),
-  computed(() => props.shipment.id),
+  computed(() => props.shipmentId),
 )
 async function copyPaymentRequest(request: PackagingCostRequestDto, epoch: number): Promise<void> {
   const current = () => account.authEpoch === epoch && auth('packaging-costs:create')

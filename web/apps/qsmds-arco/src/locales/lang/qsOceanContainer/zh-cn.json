@@ -35,6 +35,7 @@
     "changeCOD": "修改代收",
     "changeCANCEL_COD": "取消代收",
     "changeLabel": "{action}：{mark}",
+    "reportPackaging": "木架补报",
     "unlinked": "未关联",
     "loading": "正在加载柜次…",
     "loadingItems": "正在加载我的装柜明细…",
