@@ -9,9 +9,10 @@ export const SEA_EXPRESS_VENDOR_LABELS: Readonly<Record<SeaExpressVendorValue, s
   YOUJI: '优集海快',
 }
 
-/** 允许发海快的仓库：顺联航 B5、优集大熊猫与优集瑞达。瑞达的值前缀是 YOUJI.，不能按 YJ. 前缀判断。 */
+/** 允许发海快的仓库：顺联航 B5 与深圳百荣达、优集大熊猫与优集瑞达。瑞达的值前缀是 YOUJI.，不能按 YJ. 前缀判断。 */
 export const SEA_EXPRESS_WAREHOUSES: Readonly<Record<string, SeaExpressVendorValue>> = {
   'SLH.SZ.BA.SJJD.HSNP.B5': 'SLH',
+  'SLH.SZ.BA.SJ.BRDWLY.17-21': 'SLH',
   'YJ.594540.DGHM.ZTBHCG.B.DXM': 'YOUJI',
   'YOUJI.SZ.BA.RUIDA.CB.WH.NO.2': 'YOUJI',
 }

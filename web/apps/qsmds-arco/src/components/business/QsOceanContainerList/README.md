@@ -11,7 +11,7 @@
 - `codAmountTwd` 使用精确金额字符串或 `null`。`null` 显示空值占位，`0.00` 仍是有效金额，币种描述符由调用方提供。
 - 来源列分两行展示销售订单编号、采购订单编号；`shippingMark` 单独展示在货件唛头列。海运唛头与代收金额使用全局粗体字重。
 - 桌面品名列按约 12 个汉字加单元格内边距设置宽度，超长内容省略并保留悬停全文；货件唛头列承接剩余宽度。
-- 可修改时操作列宽 192px，使用普通前景色按两行两列排列：第一行“修改代收 / 修改信息”，第二行“取消代收 / 查看详情”。同时开放木架补报（提报权限且柜次装柜仓库为 B5 仓）时，操作列加宽到 280px 并按两行三列排列：第一行“修改代收 / 修改信息 / 取消代收”，第二行“木架补报 / 查看详情”。容器不足 1280px 切换卡片布局，底部操作保持同样顺序与列数。
+- 可修改时操作列宽 192px，使用普通前景色按两行两列排列：第一行“修改代收 / 修改信息”，第二行“取消代收 / 查看详情”。同时开放木架补报（提报权限且柜次装柜仓库为 B5 或深圳百荣达仓库）时，操作列加宽到 280px 并按两行三列排列：第一行“修改代收 / 修改信息 / 取消代收”，第二行“木架补报 / 查看详情”。容器不足 1280px 切换卡片布局，底部操作保持同样顺序与列数。
 
 ## 使用
 
@@ -60,7 +60,7 @@ const details = ref<Record<string, OceanContainerDetailPage>>({})
 | `canViewSales` | `boolean` | `false`，具有对应权限且销售订单 ID、编号齐全时显示来源按钮 |
 | `canViewPurchase` | `boolean` | `false`，具有对应权限且采购订单 ID、编号齐全时显示来源按钮 |
 | `canModify` | `boolean` | `false`，允许显示“修改代收 / 修改信息 / 取消代收”；业务权限与归属由调用方及服务端校验 |
-| `canReportPackaging` | `boolean` | `false`，具有包装费用提报权限时传入；仅对 B5 仓柜次显示“木架补报”，逐行要求本人归属与 `shipmentId` |
+| `canReportPackaging` | `boolean` | `false`，具有包装费用提报权限时传入；仅对 B5 或深圳百荣达仓库柜次显示“木架补报”，逐行要求本人归属与 `shipmentId` |
 | `detailScope` | `'mine' \| 'all'` | `'mine'`，决定明细加载门槛与空态/分页文案；`all` 用整柜 `itemCount` 判断是否加载 |
 | `measureScope` | `'mine' \| 'all'` | `'mine'`，切换“我的总毛重/总材积”与“整柜总毛重/总材积” |
 | `restrictLineActions` | `boolean` | `false`，为 `true` 时按每行 `mine` 禁用修改、木架补报与来源入口；查看详情始终可用 |
@@ -82,7 +82,7 @@ const details = ref<Record<string, OceanContainerDetailPage>>({})
 | `view-line` | `{ containerId, line }` | 校验访问权限后打开完整明细容器 |
 | `view-source` | `{ containerId, lineId, kind: 'sales' \| 'purchase' }` | 重新核对本人明细归属，用最新来源 ID 打开订单抽屉 |
 | `change-line` | `{ containerId, lineId, kind: 'RECIPIENT' \| 'COD' \| 'CANCEL_COD' }` | 读取最新明细，完成修改、对比复制与发送确认后提交 |
-| `report-packaging` | `{ containerId, lineId }` | 复验权限、B5 仓库、本人归属与 `shipmentId` 后打开包装费用提报弹窗 |
+| `report-packaging` | `{ containerId, lineId }` | 复验权限、开放仓库、本人归属与 `shipmentId` 后打开包装费用提报弹窗 |
 
 首次展开、个人明细翻页和失败重试通过 `request-items` 通知调用方。已就绪的明细收起后再展开不重复请求；多页缓存由调用方维护。`myItemCount = 0` 的柜次只展示个人空态，不发起明细请求。整柜尚无明细时展示装柜明细空态。
 
@@ -92,7 +92,7 @@ const details = ref<Record<string, OceanContainerDetailPage>>({})
 
 页面要求登录且具有 `sales-orders:read`。`data-scope:self` 下柜次列表与明细都只返回关联销售订单出单人为当前用户的记录，管理员也不放宽此范围；`data-scope:all` 下主页面保留全量柜次与全部明细，但修改、木架补报与来源入口仍然只对本人明细开放，他人行禁用。全量柜次与全部明细也可从隐藏的「全部柜次」页进入。整柜概览与个人计数分别由服务端提供。查看完整详情时重新请求接口，重新校验范围。
 
-具有 `packaging-costs:create` 且装柜仓库为 B5 仓的用户，可在本人明细操作列选择“木架补报”。入口复用同一套打木架/木箱费用提报弹窗与接口：先查询货件上下文与历史提报，已有记录时先展示历史确认，再允许继续新增；提交成功复制付款申请并进入待付款队列。
+具有 `packaging-costs:create` 且装柜仓库为 B5 或深圳百荣达仓库的用户，可在本人明细操作列选择“木架补报”。入口复用同一套打木架/木箱费用提报弹窗与接口：先查询货件上下文与历史提报，已有记录时先展示历史确认，再允许继续新增；提交成功复制付款申请并进入待付款队列。
 
 销售、采购来源分别复用 `QsSalesOrderDrawer`、`QsPurchaseOrderDrawer`；采购读取仍要求 `purchase-orders:read`。每次点击或重试先读取运营个人明细，确认归属后才使用返回的最新订单 ID 请求详情。两个阶段共享取消信号，关闭、撤权或身份切换后不能继续加载或回填旧内容。
 

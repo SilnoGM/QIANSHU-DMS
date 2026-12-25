@@ -45,7 +45,7 @@ export function isOceanContainerLineHighlighted(
   return scope === 'all' && line.mine === true
 }
 
-/** 操作列是否提供木架补报入口：需要提报权限，且柜次装柜仓库为开放的 B5 仓。 */
+/** 操作列是否提供木架补报入口：需要提报权限，且柜次装柜仓库为开放的 B5 或深圳百荣达仓库。 */
 export function hasOceanContainerPackagingEntry(
   canReportPackaging: boolean,
   warehouseValue?: string | null,

@@ -52,8 +52,10 @@ test('仓库筛选移除未记录，其他按字典稳定值查询，保留停�
 
 test('两个视图只提供指定行操作，列时间遵循当前到仓语义', () => {
   const warehouse = 'SLH.SZ.BA.SJJD.HSNP.B5'
+  const bairongda = 'SLH.SZ.BA.SJ.BRDWLY.17-21'
   assert.deepEqual(warehouseArrivalActions('SHIPPED', 'SHIPPED', warehouse), ['view'])
   assert.deepEqual(warehouseArrivalActions('WAREHOUSE_RECEIVED', 'WAREHOUSE_RECEIVED', warehouse), ['view', 'shippingInfo', 'woodenFrame', 'seaExpress'])
+  assert.deepEqual(warehouseArrivalActions('WAREHOUSE_RECEIVED', 'WAREHOUSE_RECEIVED', bairongda), ['view', 'shippingInfo', 'woodenFrame', 'seaExpress'])
   assert.deepEqual(warehouseArrivalActions('SHIPPED', 'WAREHOUSE_RECEIVED', warehouse), ['view'])
   assert.deepEqual(warehouseArrivalActions('WAREHOUSE_RECEIVED', 'SHIPPED', warehouse), ['view'])
   assert.deepEqual(warehouseArrivalActions('WAREHOUSE_RECEIVED', 'WAREHOUSE_RECEIVED', 'YJ.594540.DGHM.ZTBHCG.B.DXM'), ['view', 'shippingInfo', 'seaExpress'])

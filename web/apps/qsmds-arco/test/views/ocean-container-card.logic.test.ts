@@ -38,9 +38,11 @@ test('全部柜次页隐藏来源列，个人页保留来源入口', () => {
   assert.deepEqual(visibleOceanContainerColumns(false), ['recipient', 'mark', 'goods', 'shippingMark', 'cod', 'actions'])
 })
 
-test('木架补报仅向 B5 仓库开放，操作列按两行三列排布', () => {
+test('木架补报向 B5 与深圳百荣达仓库开放，操作列按两行三列排布', () => {
   const b5 = 'SLH.SZ.BA.SJJD.HSNP.B5'
+  const bairongda = 'SLH.SZ.BA.SJ.BRDWLY.17-21'
   assert.deepEqual(oceanContainerActionLayout({ canModify: true, canReportPackaging: true, warehouseValue: b5 }), { packaging: true, columns: 3 })
+  assert.deepEqual(oceanContainerActionLayout({ canModify: true, canReportPackaging: true, warehouseValue: bairongda }), { packaging: true, columns: 3 })
   assert.deepEqual(oceanContainerActionLayout({ canModify: true, canReportPackaging: true, warehouseValue: 'QITA' }), { packaging: false, columns: 2 })
   assert.deepEqual(oceanContainerActionLayout({ canModify: true, canReportPackaging: true, warehouseValue: null }), { packaging: false, columns: 2 })
   assert.deepEqual(oceanContainerActionLayout({ canModify: true, canReportPackaging: false, warehouseValue: b5 }), { packaging: false, columns: 2 })
@@ -51,6 +53,7 @@ test('木架补报仅向 B5 仓库开放，操作列按两行三列排布', () =
 test('木架补报只放行有货件标识的本人明细', () => {
   const base = { canReportPackaging: true, warehouseValue: 'SLH.SZ.BA.SJJD.HSNP.B5', restrictToOwned: false }
   assert.equal(canReportOceanContainerPackaging({ ...base, line: { shipmentId: 'part-1' } }), true)
+  assert.equal(canReportOceanContainerPackaging({ ...base, warehouseValue: 'SLH.SZ.BA.SJ.BRDWLY.17-21', line: { shipmentId: 'part-1' } }), true)
   assert.equal(canReportOceanContainerPackaging({ ...base, line: { shipmentId: null } }), false)
   assert.equal(canReportOceanContainerPackaging({ ...base, line: {} }), false)
   assert.equal(canReportOceanContainerPackaging({ ...base, line: null }), false)

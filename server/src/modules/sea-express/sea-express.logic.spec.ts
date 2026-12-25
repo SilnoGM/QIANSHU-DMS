@@ -9,8 +9,9 @@ import {
 } from './sea-express.logic'
 
 describe('sea express vendor mapping', () => {
-  it('maps the three eligible warehouses and rejects the rest', () => {
+  it('maps the four eligible warehouses and rejects the rest', () => {
     expect(resolveSeaExpressVendor('SLH.SZ.BA.SJJD.HSNP.B5')).toBe('SLH')
+    expect(resolveSeaExpressVendor('SLH.SZ.BA.SJ.BRDWLY.17-21')).toBe('SLH')
     expect(resolveSeaExpressVendor('YJ.594540.DGHM.ZTBHCG.B.DXM')).toBe('YOUJI')
     // 优集瑞达仓的值前缀是 YOUJI.，不能按 YJ. 前缀推断。
     expect(resolveSeaExpressVendor('YOUJI.SZ.BA.RUIDA.CB.WH.NO.2')).toBe('YOUJI')
@@ -21,6 +22,7 @@ describe('sea express vendor mapping', () => {
 
   it('keeps the warehouse whitelist explicit', () => {
     expect(Object.keys(SEA_EXPRESS_WAREHOUSES).sort()).toEqual([
+      'SLH.SZ.BA.SJ.BRDWLY.17-21',
       'SLH.SZ.BA.SJJD.HSNP.B5',
       'YJ.594540.DGHM.ZTBHCG.B.DXM',
       'YOUJI.SZ.BA.RUIDA.CB.WH.NO.2',

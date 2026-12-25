@@ -3,9 +3,10 @@ import type { SeaExpressVendorPath } from '@/api/modules/sea-express'
 
 export type SeaExpressStatus = SeaExpressRowDto['status']
 
-/** 发海快仓库白名单：B5 走顺联航，优集大熊猫与瑞达走优集。瑞达的值前缀是 YOUJI.，不能按 YJ. 判断。 */
+/** 发海快仓库白名单：顺联航 B5 与深圳百荣达走顺联航，优集大熊猫与瑞达走优集。瑞达的值前缀是 YOUJI.，不能按 YJ. 判断。 */
 export const SEA_EXPRESS_WAREHOUSE_VENDORS: Readonly<Record<string, SeaExpressVendorPath>> = {
   'SLH.SZ.BA.SJJD.HSNP.B5': 'slh',
+  'SLH.SZ.BA.SJ.BRDWLY.17-21': 'slh',
   'YJ.594540.DGHM.ZTBHCG.B.DXM': 'youji',
   'YOUJI.SZ.BA.RUIDA.CB.WH.NO.2': 'youji',
 }
