@@ -210,10 +210,10 @@ struct SalesTargetCard: View {
                             .fill(accent)
                             .frame(width: max(proxy.size.width * fraction, 0), height: 8)
                     }
-                    // 时间进度刻度线：极细竖线（亮色灰、暗色浅白），仅作时间参照，不加说明文字。
+                    // 时间进度刻度线：极细竖线（亮色浅灰、暗色浅白），仅作时间参照，不加说明文字。
                     if let timeProgress {
                         Capsule()
-                            .fill(AppColor.ink.opacity(0.45))
+                            .fill(AppColor.ink.opacity(0.22))
                             .frame(width: 1.5, height: 12)
                             .offset(x: timeTickOffset(width: proxy.size.width, fraction: timeProgress))
                             .accessibilityHidden(true)
