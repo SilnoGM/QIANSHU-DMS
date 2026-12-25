@@ -62,7 +62,8 @@ struct CalendarDayDetailSheet: View {
         .padding(.horizontal, AppSpacing.pageHorizontal)
         // 顶部留白避开 Sheet 圆角与拖拽指示条，日期标题不再贴近左上角。
         .padding(.top, AppSpacing.xl)
-        .padding(.bottom, AppSpacing.xl)
+        // 底部留少量呼吸感即可，其余高度由底部安全区垫开，避免内容下方出现大段空白。
+        .padding(.bottom, AppSpacing.sm)
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
