@@ -16,6 +16,7 @@ public struct QsSegmentedOption<Value: Hashable>: Identifiable {
 /// 40pt Liquid Glass 分段胶囊：regular glass 轨道 + 实心品牌绿选中胶囊。
 ///
 /// 选中项不嵌套第二层玻璃；未选中文字使用 titanium，选中项使用品牌绿底 + onBrand 文字。
+/// 视觉轨道保持 40pt，但按钮命中区扩展到 44pt 最小触控高度（上下各 2pt 透明扩展）。
 /// 选项过多时请由调用方评估可读性，避免在 40pt 轨道内塞入过长文本。
 public struct QsSegmentedCapsule<Value: Hashable>: View {
     private let options: [QsSegmentedOption<Value>]
@@ -33,19 +34,24 @@ public struct QsSegmentedCapsule<Value: Hashable>: View {
     }
 
     public var body: some View {
-        HStack(spacing: 0) {
-            ForEach(options) { option in
-                segmentButton(option)
+        ZStack {
+            Capsule()
+                .modifier(QsGlassShapeModifier(
+                    shape: Capsule(),
+                    fallbackFill: AppColor.tile,
+                    tint: nil,
+                    interactive: false
+                ))
+                .frame(height: AppControlSize.segmentHeight)
+
+            HStack(spacing: 0) {
+                ForEach(options) { option in
+                    segmentButton(option)
+                }
             }
+            .padding(.horizontal, 4)
         }
-        .padding(4)
-        .frame(maxWidth: .infinity, minHeight: AppControlSize.segmentHeight)
-        .modifier(QsGlassShapeModifier(
-            shape: Capsule(),
-            fallbackFill: AppColor.tile,
-            tint: nil,
-            interactive: false
-        ))
+        .frame(maxWidth: .infinity, minHeight: AppControlSize.minimumTouchTarget)
         .disabled(isDisabled)
         .opacity(isDisabled ? 0.55 : 1)
     }
@@ -65,7 +71,8 @@ public struct QsSegmentedCapsule<Value: Hashable>: View {
                     isSelected ? AppColor.brand : Color.clear,
                     in: Capsule()
                 )
-                .contentShape(Capsule())
+                .frame(maxWidth: .infinity, minHeight: AppControlSize.minimumTouchTarget)
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
