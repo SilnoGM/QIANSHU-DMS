@@ -1,4 +1,4 @@
-import { ApiProperty, PickType } from '@nestjs/swagger'
+import { ApiProperty, ApiPropertyOptional, PickType } from '@nestjs/swagger'
 import { ContainerBatchDto, ContainerBatchListQueryDto, ContainerLoadingItemDto } from './container-batch.dto'
 
 /** 运营只接收整柜概览，不暴露原始文件、维护记录或其他销售员的行。 */
@@ -30,7 +30,7 @@ export class OperationsOceanContainerLineDto extends PickType(ContainerLoadingIt
   'warehouseReceiptReference', 'recipientPhone', 'recipientAddress', 'packageCount', 'packageUnit',
   'grossWeightKg', 'lengthCm', 'widthCm', 'heightCm', 'volumeCai', 'remark',
 ] as const) {
-  @ApiProperty({ type: String, format: 'uuid', nullable: true, description: '关联货件唯一标识（UUID），用于本人明细发起包装费用补报；未关联货件或全部明细中的非本人行为空。', example: '00000000-0000-4000-8000-000000000001' }) shipmentId!: string | null
+  @ApiPropertyOptional({ type: String, format: 'uuid', nullable: true, description: '关联货件唯一标识（UUID），用于本人明细发起包装费用补报；未关联货件或全部明细中的非本人行为空。', example: '00000000-0000-4000-8000-000000000001' }) shipmentId?: string | null
 }
 
 export class OperationsOceanContainerLinePageDto {

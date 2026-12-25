@@ -48,7 +48,7 @@ const costItems = computed(() => [
   { key: 'FREIGHT' as const, color: props.colors.freight, value: props.row.freightPayableCny },
   { key: 'NTD_SURCHARGE' as const, color: props.colors.ntdSurcharge, value: props.row.ntdSurchargeCny },
   { key: 'PAYMENT_FEE' as const, color: props.colors.paymentFee, value: props.row.paymentFeeCny },
-  { key: 'INVOICE_COST' as const, color: props.colors.invoiceCost, value: props.row.invoiceCostCny },
+  { key: 'INVOICE_COST' as const, color: props.colors.invoiceCost, value: props.row.invoiceCostCny ?? '0.00' },
 ])
 
 const isLoss = computed(() => isOrderProfitLoss(props.row))

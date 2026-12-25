@@ -607,7 +607,7 @@ export function buildOrderProfitCostRateTrendOption(
     if (!Number.isFinite(revenue) || revenue <= 0) {
       return null
     }
-    return Number(((Number(point.costBreakdown[COST_FIELD_BY_KEY[key]]) / revenue) * 100).toFixed(2))
+    return Number(((Number(point.costBreakdown[COST_FIELD_BY_KEY[key]] ?? 0) / revenue) * 100).toFixed(2))
   }
   return {
     tooltip: {
@@ -846,7 +846,7 @@ export function buildOrderProfitCostBarModel(
     { key: 'FREIGHT', label: costLabels.FREIGHT, color: colors.freight, amount: row.freightPayableCny },
     { key: 'NTD_SURCHARGE', label: costLabels.NTD_SURCHARGE, color: colors.ntdSurcharge, amount: row.ntdSurchargeCny ?? '0.00' },
     { key: 'PAYMENT_FEE', label: costLabels.PAYMENT_FEE, color: colors.paymentFee, amount: row.paymentFeeCny },
-    { key: 'INVOICE_COST', label: costLabels.INVOICE_COST, color: colors.invoiceCost, amount: row.invoiceCostCny },
+    { key: 'INVOICE_COST', label: costLabels.INVOICE_COST, color: colors.invoiceCost, amount: row.invoiceCostCny ?? '0.00' },
   ]
   const segments: OrderProfitCostBarSegment[] = components
     .filter(component => new Decimal(component.amount).greaterThan(0))

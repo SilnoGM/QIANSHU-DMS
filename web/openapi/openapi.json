@@ -196954,7 +196954,6 @@
           "freightPayableCny",
           "ntdSurchargeCny",
           "paymentFeeCny",
-          "invoiceCostCny",
           "grossProfitCny",
           "grossMarginPercent",
           "purchaseCostIncomplete"
@@ -197574,7 +197573,6 @@
           "STORAGE",
           "SLH_SETTLEMENT",
           "SEA_EXPRESS",
-          "INVOICE_COST",
           "OTHER"
         ]
       },
@@ -214773,7 +214771,6 @@
           "widthCm",
           "heightCm",
           "volumeCai",
-          "shipmentId",
           "mine"
         ]
       },
@@ -214984,8 +214981,7 @@
           "lengthCm",
           "widthCm",
           "heightCm",
-          "volumeCai",
-          "shipmentId"
+          "volumeCai"
         ]
       },
       "OperationsOceanContainerLinePageDto": {
@@ -231224,8 +231220,7 @@
           "packagingCostCny",
           "freightPayableCny",
           "ntdSurchargeCny",
-          "paymentFeeCny",
-          "invoiceCostCny"
+          "paymentFeeCny"
         ]
       },
       "OrderProfitReportKpisDto": {
@@ -231796,7 +231791,6 @@
           "freightPayableCny",
           "ntdSurchargeCny",
           "paymentFeeCny",
-          "invoiceCostCny",
           "costTotalCny",
           "grossProfitCny",
           "grossMarginPercent",

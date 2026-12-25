@@ -165,7 +165,7 @@ export function buildCloseoutCostRows(profit: SalesOrderCloseoutProfitDto): Clos
     rows.push({ id: 'surcharge', label: '台币杂费（折算）', value: profit.ntdSurchargeCny })
   }
   rows.push({ id: 'fee', label: '金流费（整单一次）', value: profit.paymentFeeCny })
-  rows.push({ id: 'invoice', label: '开发票成本', value: profit.invoiceCostCny })
+  rows.push({ id: 'invoice', label: '开发票成本', value: profit.invoiceCostCny ?? '0.00' })
   return rows
 }
 
@@ -175,7 +175,7 @@ export function sumCloseoutCostCny(profit: SalesOrderCloseoutProfitDto): string 
     .plus(profit.packagingCostCny)
     .plus(profit.freightPayableCny)
     .plus(profit.paymentFeeCny)
-    .plus(profit.invoiceCostCny)
+    .plus(profit.invoiceCostCny ?? '0.00')
   return (profit.convertible ? total.plus(profit.ntdSurchargeCny) : total).toFixed(2)
 }
 

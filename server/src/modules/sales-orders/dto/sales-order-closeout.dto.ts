@@ -298,8 +298,8 @@ export class SalesOrderCloseoutProfitDto {
   @ApiProperty({ type: 'string', description: '台币附加费人民币。', example: '示例文本' }) readonly ntdSurchargeCny!: string
   @ApiProperty({ type: 'string', description: '整单只计提一次的金流费（CNY）。', example: '3680.00' })
   readonly paymentFeeCny!: string
-  @ApiProperty({ type: 'string', description: '开发票成本（CNY）＝关联且已结算发票的入账成本合计。', example: '0.00' })
-  readonly invoiceCostCny!: string
+  @ApiPropertyOptional({ type: 'string', description: '开发票成本（CNY）＝关联且已结算发票的入账成本合计。', example: '0.00' })
+  readonly invoiceCostCny?: string
   @ApiProperty({ type: 'string', description: '毛毛利人民币。', example: '示例文本' }) readonly grossProfitCny!: string
   @ApiProperty({
     example: '示例文本',

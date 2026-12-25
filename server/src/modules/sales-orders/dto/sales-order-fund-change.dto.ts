@@ -152,7 +152,7 @@ export class SalesOrderFundChangeCategoryCountsDto {
   @ApiProperty({ type: 'integer', minimum: 0, description: '寄仓。', example: 1 }) readonly STORAGE!: number
   @ApiProperty({ type: 'integer', minimum: 0, description: '顺联航结算。', example: 1 }) readonly SLH_SETTLEMENT!: number
   @ApiProperty({ type: 'integer', minimum: 0, description: '海运快运。', example: 1 }) readonly SEA_EXPRESS!: number
-  @ApiProperty({ type: 'integer', minimum: 0, description: '开发票成本。', example: 1 }) readonly INVOICE_COST!: number
+  @ApiPropertyOptional({ type: 'integer', minimum: 0, description: '开发票成本。', example: 1 }) readonly INVOICE_COST?: number
   @ApiProperty({ type: 'integer', minimum: 0, description: '其他。', example: 1 }) readonly OTHER!: number
 }
 

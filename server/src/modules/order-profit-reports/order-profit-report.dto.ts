@@ -220,8 +220,8 @@ export class OrderProfitReportCostBreakdownDto {
   @ApiProperty({ type: 'string', description: '金流费（CNY），整单只计一次。', example: '76.73' })
   readonly paymentFeeCny!: string
 
-  @ApiProperty({ type: 'string', description: '开发票成本（CNY），关联且已结算入账发票的入账成本合计。', example: '0.00' })
-  readonly invoiceCostCny!: string
+  @ApiPropertyOptional({ type: 'string', description: '开发票成本（CNY），关联且已结算入账发票的入账成本合计。', example: '0.00' })
+  readonly invoiceCostCny?: string
 }
 
 /** 顶部概览指标与数据质量统计。 */
@@ -424,8 +424,8 @@ export class OrderProfitReportOrderRowDto {
   @ApiProperty({ type: 'string', description: '金流费（CNY），整单只计一次。', example: '76.73' })
   readonly paymentFeeCny!: string
 
-  @ApiProperty({ type: 'string', description: '开发票成本（CNY），关联且已结算入账发票的入账成本合计。', example: '0.00' })
-  readonly invoiceCostCny!: string
+  @ApiPropertyOptional({ type: 'string', description: '开发票成本（CNY），关联且已结算入账发票的入账成本合计。', example: '0.00' })
+  readonly invoiceCostCny?: string
 
   @ApiProperty({ type: 'string', nullable: true, description: '六项成本合计（CNY）；不可折算时为 null。', example: '5524.58' })
   readonly costTotalCny!: string | null

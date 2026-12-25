@@ -6,6 +6,7 @@ import salesOrdersApi from '@/api/modules/sales-orders'
 import AmountDisplay from '@/components/base/AmountDisplay/index.vue'
 import DateTimeDisplay from '@/components/base/DateTimeDisplay/index.vue'
 import QsGenericModal from '@/components/business/QsGenericModal/index.vue'
+import QsPersonDisplay from '@/components/business/QsPersonDisplay/index.vue'
 import {
   buildCloseoutCostRows,
   buildNtdAttributionHint,
@@ -796,7 +797,7 @@ function close(): void {
                       </FaTag>
                     </div>
                     <p class="qs-type-meta">
-                      提交 {{ invoice.creatorName }} ·
+                      提交 <QsPersonDisplay :display-name="invoice.creatorName" size="sm" /> ·
                       <DateTimeDisplay :value="invoice.submittedAt" class="!text-xs !text-muted-foreground" />
                       <template v-if="invoice.settledAt !== null">
                         · 结算 <DateTimeDisplay :value="invoice.settledAt" class="!text-xs !text-muted-foreground" />
