@@ -88,6 +88,7 @@ const MANAGEMENT_PERMISSION_CODES = [
   'numbering-rules:update',
   'operating-misc-expenses:create',
   'operating-misc-expenses:read',
+  'operating-misc-expenses:read-self',
   'operating-misc-expenses:void',
   'packaging-costs:create',
   'packaging-costs:pay',

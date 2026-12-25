@@ -69,6 +69,7 @@ export const OPENAPI_TAGS: readonly OpenApiTagDefinition[] = [
   { name: 'purchase-reports', description: '采购报表' },
   { name: 'shipment-reports', description: '货件仓运报表' },
   { name: 'order-profit-reports', description: '订单利润报表' },
+  { name: 'daily-operations-reports', description: '日常运营报表' },
   { name: 'system-status', description: '系统状态检查' },
   { name: 'ad-accounts', description: '广告账户监控' },
   { name: 'proxy-node-renewals', description: '静态节点续费申请' },

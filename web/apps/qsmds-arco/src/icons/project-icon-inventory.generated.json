@@ -747,6 +747,15 @@
     "source": "brand"
   },
   {
+    "name": "qs-daily-operations-report",
+    "label": "日常运营报表",
+    "category": "工作台",
+    "usages": [
+      "千树运营报表 / 日常运营报表"
+    ],
+    "source": "brand"
+  },
+  {
     "name": "app-toolbar-collapse",
     "label": "app-toolbar-collapse",
     "category": "通用图标",

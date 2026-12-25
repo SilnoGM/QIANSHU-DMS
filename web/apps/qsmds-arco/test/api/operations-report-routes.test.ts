@@ -32,7 +32,7 @@ test('千树运营报表以独立准入码装配在运营工作台之后', () =>
   assert.equal(operationsReportWorkbench.meta?.icon, 'qs-operations-report')
   assert.deepEqual(operationsReportWorkbench.meta?.auth, [OPERATIONS_REPORT_PERMISSION])
 
-  const [page, salesReport, purchaseReport, shipmentReport, orderProfitReport] = operationsReportWorkbench.children ?? []
+  const [page, salesReport, purchaseReport, shipmentReport, orderProfitReport, dailyOperationsReport] = operationsReportWorkbench.children ?? []
   assert.equal(page.path, '/qs-operations-report/personal-home')
   assert.equal(page.name, 'qsOperationsReportPersonalHome')
   assert.equal(page.meta?.title, '个人首页')
@@ -79,6 +79,15 @@ test('千树运营报表以独立准入码装配在运营工作台之后', () =>
   assert.equal(typeof orderProfitReport.component, 'function')
   assert.match(moduleSource, /@\/views\/operations-report\/order-profit-report\/index\.vue/u)
 
+  assert.equal(dailyOperationsReport.path, '/qs-operations-report/daily-operations-report')
+  assert.equal(dailyOperationsReport.name, 'qsOperationsReportDailyOperationsReport')
+  assert.equal(dailyOperationsReport.meta?.title, '日常运营报表')
+  assert.equal(dailyOperationsReport.meta?.icon, 'qs-daily-operations-report')
+  assert.deepEqual(dailyOperationsReport.meta?.auth, OPERATIONS_REPORT_PERMISSION)
+  assert.equal(dailyOperationsReport.meta?.singleMenu, true)
+  assert.equal(typeof dailyOperationsReport.component, 'function')
+  assert.match(moduleSource, /@\/views\/operations-report\/daily-operations-report\/index\.vue/u)
+
   // 运营工作台保持最左，报表分组件紧随其后，财务工作台再往后。
   assert.match(
     routesSource,
@@ -119,7 +128,7 @@ test('个人首页与销售报表直接 URL 只对持有运营报表准入码的
     return matched.every(record => matchesAuthorization(permissions, record.meta?.auth ?? ''))
   }
 
-  for (const path of ['/qs-operations-report/personal-home', '/qs-operations-report/sales-report', '/qs-operations-report/purchase-report', '/qs-operations-report/shipment-report', '/qs-operations-report/order-profit-report']) {
+  for (const path of ['/qs-operations-report/personal-home', '/qs-operations-report/sales-report', '/qs-operations-report/purchase-report', '/qs-operations-report/shipment-report', '/qs-operations-report/order-profit-report', '/qs-operations-report/daily-operations-report']) {
     assert.equal(canEnter([OPERATIONS_REPORT_PERMISSION], path), true, `${path} 应对准入码开放`)
     assert.equal(canEnter([], path), false, `${path} 不应匿名开放`)
     assert.equal(canEnter(['sales-performance:read', 'sales-orders:read'], path), false, `${path} 不应由业务读码开放`)
@@ -161,5 +170,18 @@ test('采购报表页面使用正式报表实现并允许采购读或付款权�
   assert.match(pageSource, /QsChart/u)
   assert.match(pageSource, /purchase-orders:read/u)
   assert.match(pageSource, /purchase-orders:payment/u)
+  assert.doesNotMatch(pageSource, /workbench\.pending/u)
+})
+
+test('日常运营报表页面使用正式报表实现并声明本人口径读取权限', () => {
+  const pageSource = readFileSync(
+    new URL('../../src/views/operations-report/daily-operations-report/index.vue', import.meta.url),
+    'utf8',
+  )
+  assert.match(pageSource, /defineOptions\(\{ name: 'OperationsReportDailyOperationsReport' \}\)/u)
+  assert.doesNotMatch(pageSource, /<FaPageMain/u)
+  assert.match(pageSource, /operating-misc-expenses:read-self/u)
+  assert.match(pageSource, /dailyOperationsReportsApi\.overview/u)
+  assert.match(pageSource, /dailyOperationsReportsApi\.issuerOptions/u)
   assert.doesNotMatch(pageSource, /workbench\.pending/u)
 })
