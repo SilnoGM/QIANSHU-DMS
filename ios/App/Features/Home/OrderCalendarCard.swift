@@ -14,9 +14,8 @@ struct OrderCalendarCard: View {
 
     var body: some View {
         QsContentCard(padding: AppSpacing.cardPaddingCompact) {
-            VStack(alignment: .leading, spacing: AppSpacing.md) {
+            VStack(alignment: .leading, spacing: AppSpacing.sm) {
                 header
-                monthSwitcher
                 content
             }
         }
@@ -28,12 +27,13 @@ struct OrderCalendarCard: View {
         }
     }
 
+    /// 紧凑顶部操作栏：标题、月份切换与「今天」合并为一行，释放一整行垂直空间。
     private var header: some View {
-        HStack(spacing: AppSpacing.sm) {
+        HStack(spacing: 0) {
             Image(systemName: "calendar")
-                .font(.system(size: 15, weight: .semibold))
+                .font(.system(size: 14, weight: .semibold))
                 .foregroundStyle(AppColor.brand)
-                .frame(width: 30, height: 30)
+                .frame(width: 28, height: 28)
                 .background(
                     AppColor.brandWash,
                     in: RoundedRectangle(cornerRadius: AppRadius.iconWell, style: .continuous)
@@ -45,33 +45,21 @@ struct OrderCalendarCard: View {
                 .foregroundStyle(AppColor.ink)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
+                .padding(.leading, AppSpacing.sm)
                 .accessibilityAddTraits(.isHeader)
 
             Spacer(minLength: AppSpacing.xs)
 
-            Button {
-                model.goToday()
-            } label: {
-                Text("今天")
-                    .font(AppTypography.caption.weight(.semibold))
-                    .foregroundStyle(AppColor.brand)
-                    .padding(.horizontal, AppSpacing.md)
-                    .frame(minHeight: AppControlSize.minimumTouchTarget)
-                    .background(AppColor.brandWash, in: Capsule())
-                    .overlay {
-                        Capsule()
-                            .strokeBorder(AppColor.brandBorder, lineWidth: 0.75)
-                    }
-                    .contentShape(Capsule())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("回到今天")
+            monthSwitcher
+            todayButton
         }
+        .frame(minHeight: AppControlSize.minimumTouchTarget)
     }
 
+    /// 轻量月份切换：仅保留透明点击区内的细箭头，不再使用带底色的方形按钮。
     private var monthSwitcher: some View {
-        HStack(spacing: AppSpacing.sm) {
-            HomeIconTapButton(
+        HStack(spacing: 0) {
+            monthChevron(
                 systemImage: "chevron.left",
                 accessibilityLabel: "上个月",
                 isDisabled: !model.canShiftToPreviousMonth
@@ -79,19 +67,15 @@ struct OrderCalendarCard: View {
                 model.shiftMonth(by: -1)
             }
 
-            Spacer(minLength: 0)
-
             Text(HomeCalendarLogic.monthLabel(for: model.month))
-                .font(AppTypography.accountName)
+                .font(AppTypography.secondary.weight(.semibold))
                 .foregroundStyle(AppColor.ink)
                 .monospacedDigit()
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
                 .accessibilityLabel("当前月份 \(model.month)")
 
-            Spacer(minLength: 0)
-
-            HomeIconTapButton(
+            monthChevron(
                 systemImage: "chevron.right",
                 accessibilityLabel: "下个月",
                 isDisabled: !model.canShiftToNextMonth
@@ -99,6 +83,48 @@ struct OrderCalendarCard: View {
                 model.shiftMonth(by: 1)
             }
         }
+    }
+
+    private func monthChevron(
+        systemImage: String,
+        accessibilityLabel: String,
+        isDisabled: Bool,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            Image(systemName: systemImage)
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(isDisabled ? AppColor.titanium2.opacity(0.45) : AppColor.titanium)
+                .frame(
+                    width: AppControlSize.minimumTouchTarget,
+                    height: AppControlSize.minimumTouchTarget
+                )
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(isDisabled)
+        .accessibilityLabel(accessibilityLabel)
+    }
+
+    /// 轻量浅绿「今天」胶囊：视觉高度 28pt、无描边，外层保留 44pt 命中区。
+    private var todayButton: some View {
+        Button {
+            model.goToday()
+        } label: {
+            Text("今天")
+                .font(AppTypography.caption.weight(.semibold))
+                .foregroundStyle(AppColor.brand)
+                .padding(.horizontal, 10)
+                .frame(height: 28)
+                .background(AppColor.brandWash, in: Capsule())
+                .frame(
+                    minWidth: AppControlSize.minimumTouchTarget,
+                    minHeight: AppControlSize.minimumTouchTarget
+                )
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("回到今天")
     }
 
     @ViewBuilder

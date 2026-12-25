@@ -126,32 +126,6 @@ struct HomeSkeletonBlock: View {
     }
 }
 
-/// 卡片内 44pt 图标按钮：用于月份切换等内嵌控制，不使用玻璃材质。
-struct HomeIconTapButton: View {
-    let systemImage: String
-    let accessibilityLabel: String
-    var isDisabled: Bool = false
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            Image(systemName: systemImage)
-                .font(.system(size: 15, weight: .semibold))
-                .foregroundStyle(isDisabled ? AppColor.titanium2 : AppColor.ink)
-                .frame(width: AppControlSize.minimumTouchTarget, height: AppControlSize.minimumTouchTarget)
-                .background(AppColor.tile, in: RoundedRectangle(cornerRadius: AppRadius.control, style: .continuous))
-                .overlay {
-                    RoundedRectangle(cornerRadius: AppRadius.control, style: .continuous)
-                        .strokeBorder(AppColor.hair, lineWidth: 0.75)
-                }
-                .contentShape(RoundedRectangle(cornerRadius: AppRadius.control, style: .continuous))
-        }
-        .buttonStyle(.plain)
-        .disabled(isDisabled)
-        .accessibilityLabel(accessibilityLabel)
-    }
-}
-
 /// 小号胶囊标签：供「我」、公告 badgeText 与状态小标使用，文字不小于 12pt。
 struct HomeMiniTag: View {
     let text: String
