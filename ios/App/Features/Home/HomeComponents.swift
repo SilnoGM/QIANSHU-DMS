@@ -95,13 +95,19 @@ struct HomeRemoteAvatarView: View {
     let avatarUrl: String?
     let imageStore: CommunityImageStore
     var size: CGFloat = 36
+    /// 无头像时的首字底色；默认沿用全局品牌绿，排行榜奖牌可传奖牌浅底。
+    var fallbackBackground: Color = AppColor.brand
+    /// 无头像时的首字前景色；默认沿用全局品牌绿底前景。
+    var fallbackForeground: Color = AppColor.onBrand
 
     var body: some View {
         AccountAvatarView(
             displayName: displayName,
             username: displayName,
             image: imageStore.avatar(for: avatarUrl),
-            size: size
+            size: size,
+            fallbackBackground: fallbackBackground,
+            fallbackForeground: fallbackForeground
         )
         .task(id: avatarUrl) {
             await imageStore.loadAvatar(url: avatarUrl)
