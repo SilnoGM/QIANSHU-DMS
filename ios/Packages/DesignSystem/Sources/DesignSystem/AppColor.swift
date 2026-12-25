@@ -188,8 +188,41 @@ public enum AppColor {
     /// 业绩排行榜领奖台银档强调色（第二名）。
     public static let podiumSilver = dynamicColor(light: 0x64748B, dark: 0xCBD5E1)
 
-    /// 业绩排行榜领奖台铜档强调色（第三名）。
-    public static let podiumBronze = dynamicColor(light: 0xC2410C, dark: 0xFDBA74)
+    /// 业绩排行榜领奖台铜档强调色（第三名）：偏棕铜色，避免与金档同属橙色系。
+    public static let podiumBronze = dynamicColor(light: 0xA0622D, dark: 0xE0A97B)
+
+    /// 领奖台奖牌内盘与第一名背光柔光使用的金档浅底。
+    public static let podiumGoldWash = dynamicColor(
+        light: 0xD97706,
+        lightAlpha: 0.14,
+        dark: 0xFBBF24,
+        darkAlpha: 0.18
+    )
+
+    /// 领奖台奖牌内盘使用的银档浅底。
+    public static let podiumSilverWash = dynamicColor(
+        light: 0x64748B,
+        lightAlpha: 0.12,
+        dark: 0xCBD5E1,
+        darkAlpha: 0.16
+    )
+
+    /// 领奖台奖牌内盘使用的铜档浅底。
+    public static let podiumBronzeWash = dynamicColor(
+        light: 0xA0622D,
+        lightAlpha: 0.14,
+        dark: 0xE0A97B,
+        darkAlpha: 0.16
+    )
+
+    /// 领奖台金档姓名首字与第一名金额前景：比环色更深，满足小字号对比度。
+    public static let podiumGoldForeground = dynamicColor(light: 0xA16207, dark: 0xFCD34D)
+
+    /// 领奖台银档姓名首字前景。
+    public static let podiumSilverForeground = dynamicColor(light: 0x475569, dark: 0xCBD5E1)
+
+    /// 领奖台铜档姓名首字前景。
+    public static let podiumBronzeForeground = dynamicColor(light: 0x7C4A24, dark: 0xF0B78A)
 
     /// 生成随系统外观解析的动态颜色。
     private static func dynamicColor(

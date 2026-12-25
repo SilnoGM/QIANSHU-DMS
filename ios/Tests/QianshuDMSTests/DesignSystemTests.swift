@@ -165,7 +165,55 @@ struct DesignSystemTests {
         try assertDynamicColor(AppColor.accentViolet, light: (0x6D, 0x28, 0xD9), dark: (0xA7, 0x8B, 0xFA))
         try assertDynamicColor(AppColor.podiumGold, light: (0xD9, 0x77, 0x06), dark: (0xFB, 0xBF, 0x24))
         try assertDynamicColor(AppColor.podiumSilver, light: (0x64, 0x74, 0x8B), dark: (0xCB, 0xD5, 0xE1))
-        try assertDynamicColor(AppColor.podiumBronze, light: (0xC2, 0x41, 0x0C), dark: (0xFD, 0xBA, 0x74))
+        try assertDynamicColor(AppColor.podiumBronze, light: (0xA0, 0x62, 0x2D), dark: (0xE0, 0xA9, 0x7B))
+    }
+
+    /// 领奖台奖牌浅底与前景色按约定亮暗值解析，前景在卡片表面上满足 4.5:1。
+    @Test
+    func podiumColorTokensResolveAndMeetContrast() throws {
+        try assertColor(
+            resolved(AppColor.podiumGoldWash, style: .light),
+            red: 0xD9, green: 0x77, blue: 0x06, alpha: 0.14
+        )
+        try assertColor(
+            resolved(AppColor.podiumGoldWash, style: .dark),
+            red: 0xFB, green: 0xBF, blue: 0x24, alpha: 0.18
+        )
+        try assertColor(
+            resolved(AppColor.podiumSilverWash, style: .light),
+            red: 0x64, green: 0x74, blue: 0x8B, alpha: 0.12
+        )
+        try assertColor(
+            resolved(AppColor.podiumSilverWash, style: .dark),
+            red: 0xCB, green: 0xD5, blue: 0xE1, alpha: 0.16
+        )
+        try assertColor(
+            resolved(AppColor.podiumBronzeWash, style: .light),
+            red: 0xA0, green: 0x62, blue: 0x2D, alpha: 0.14
+        )
+        try assertColor(
+            resolved(AppColor.podiumBronzeWash, style: .dark),
+            red: 0xE0, green: 0xA9, blue: 0x7B, alpha: 0.16
+        )
+
+        try assertDynamicColor(AppColor.podiumGoldForeground, light: (0xA1, 0x62, 0x07), dark: (0xFC, 0xD3, 0x4D))
+        try assertDynamicColor(AppColor.podiumSilverForeground, light: (0x47, 0x55, 0x69), dark: (0xCB, 0xD5, 0xE1))
+        try assertDynamicColor(AppColor.podiumBronzeForeground, light: (0x7C, 0x4A, 0x24), dark: (0xF0, 0xB7, 0x8A))
+
+        for style in [UIUserInterfaceStyle.light, .dark] {
+            let traits = UITraitCollection(userInterfaceStyle: style)
+            let air = resolvedTuple(AppColor.air, traits: traits)
+            let surface = composite(resolvedTuple(AppColor.surface, traits: traits), over: air)
+            let foregrounds: [(String, Color)] = [
+                ("podiumGoldForeground", AppColor.podiumGoldForeground),
+                ("podiumSilverForeground", AppColor.podiumSilverForeground),
+                ("podiumBronzeForeground", AppColor.podiumBronzeForeground),
+            ]
+            for (name, token) in foregrounds {
+                let ratio = contrastRatio(resolvedRGB(token, traits: traits), surface)
+                #expect(ratio >= 4.5, "\(name) on surface in \(style == .dark ? "dark" : "light") = \(ratio)")
+            }
+        }
     }
 
     /// 热力五档按档位映射到表面、描边与金额前景色，金档金额使用深金前景。
