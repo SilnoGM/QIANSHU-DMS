@@ -183950,7 +183950,7 @@
   "info": {
     "title": "Qianshu DMS API",
     "description": "千树 DMS 内部管理接口。Web 默认使用 Cookie Session，小程序接口使用 Bearer 会话；错误响应统一为 ApiError 并携带 X-Request-Id。本文档由离线快照生成，不提供在线 Swagger 路由。",
-    "version": "2.2.13",
+    "version": "2.2.14",
     "contact": {}
   },
   "tags": [
