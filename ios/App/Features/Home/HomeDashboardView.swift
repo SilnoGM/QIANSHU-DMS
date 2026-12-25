@@ -60,7 +60,9 @@ struct HomeDashboardView: View {
             }
             .padding(.horizontal, AppSpacing.pageHorizontal)
             .padding(.top, AppSpacing.md)
-            .padding(.bottom, AppSpacing.xxl)
+            // 主壳底部是浮空玻璃导航胶囊，未计入滚动视图安全区；底部额外留出胶囊高度与呼吸空间，
+            // 保证滚动到底时排行榜页脚不被底栏遮挡。
+            .padding(.bottom, AppSpacing.xxl + AppControlSize.glassCircle)
         }
         .scrollIndicators(.hidden)
         .scrollEdgeEffectStyle(.soft, for: .top)
