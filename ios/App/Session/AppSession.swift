@@ -2,6 +2,7 @@ import Auth
 import Community
 import CoreKit
 import Foundation
+import Home
 import Observation
 
 /// App 层登录状态与鉴权动作协调器。
@@ -25,6 +26,7 @@ final class AppSession {
     private let authService: (any AuthServing)?
     private let profileService: (any ProfileServing)?
     private let communityService: (any CommunityServing)?
+    private let homeService: (any HomeServing)?
     let communityImages: CommunityImageStore
     private var hasBootstrapped = false
 
@@ -42,11 +44,13 @@ final class AppSession {
         authService: (any AuthServing)?,
         profileService: (any ProfileServing)? = nil,
         communityService: (any CommunityServing)? = nil,
+        homeService: (any HomeServing)? = nil,
         configuration: AppConfiguration
     ) {
         self.authService = authService
         self.profileService = profileService
         self.communityService = communityService
+        self.homeService = homeService
         self.configuration = configuration
         let imageStore = CommunityImageStore()
         if let profileService {
@@ -165,8 +169,13 @@ final class AppSession {
         communityService
     }
 
-    /// 处理社群请求的登录失效：清空会话相关缓存并回到登录页。
-    func handleCommunitySessionExpiry() {
+    /// 首页服务入口；未注入时返回 nil，由首页卡片展示配置错误。
+    var home: (any HomeServing)? {
+        homeService
+    }
+
+    /// 处理任意业务请求的登录失效：清空会话相关缓存并回到登录页。
+    func handleSessionExpiry() {
         // 401 表示当前会话已失效：先清除 Keychain 中的旧 token，避免下次启动继续携带。
         try? authService?.clearLocalSession()
         communityImages.clear()

@@ -25,7 +25,7 @@ struct CommunityTabView: View {
         _model = State(initialValue: CommunityFeedModel(
             service: session.community,
             onUnauthorized: { @MainActor in
-                session.handleCommunitySessionExpiry()
+                session.handleSessionExpiry()
             }
         ))
     }
