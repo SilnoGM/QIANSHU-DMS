@@ -10,23 +10,59 @@ struct CalendarDayDetailSheet: View {
     let model: OrderCalendarModel
     let imageStore: CommunityImageStore
 
-    var body: some View {
-        ZStack {
-            AirBackground()
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @State private var contentHeight: CGFloat = 430
 
-            ScrollView {
-                VStack(alignment: .leading, spacing: AppSpacing.lg) {
-                    header
-                    detailCard
+    /// 订单超过该行数时列表内部滚动，保持 Sheet 高度可控且底部涨跌始终可见。
+    private static let maxVisibleOrderRows = 8
+
+    /// Sheet 高度贴合实际内容，避免订单少时出现大面积空白。
+    private var detentHeight: CGFloat {
+        min(contentHeight, 780)
+    }
+
+    var body: some View {
+        Group {
+            if dynamicTypeSize.isAccessibilitySize {
+                ZStack {
+                    AirBackground()
+                    ScrollView {
+                        sheetContent
+                    }
+                    .scrollIndicators(.hidden)
                 }
-                .padding(.horizontal, AppSpacing.pageHorizontal)
-                .padding(.top, AppSpacing.md)
-                .padding(.bottom, AppSpacing.xxl)
             }
-            .scrollIndicators(.hidden)
+            else {
+                ZStack(alignment: .top) {
+                    AirBackground()
+                    sheetContent
+                        .onGeometryChange(for: CGFloat.self) { proxy in
+                            proxy.size.height
+                        } action: { newValue in
+                            if abs(newValue - contentHeight) > 0.5 {
+                                contentHeight = newValue
+                            }
+                        }
+                }
+            }
         }
-        .presentationDetents([.medium, .large])
+        .presentationDetents(
+            dynamicTypeSize.isAccessibilitySize
+                ? Set([.large])
+                : Set([.height(detentHeight)])
+        )
         .presentationDragIndicator(.visible)
+    }
+
+    private var sheetContent: some View {
+        VStack(alignment: .leading, spacing: AppSpacing.lg) {
+            header
+            detailCard
+        }
+        .padding(.horizontal, AppSpacing.pageHorizontal)
+        .padding(.top, AppSpacing.md)
+        .padding(.bottom, AppSpacing.xl)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private var header: some View {
@@ -104,20 +140,34 @@ struct CalendarDayDetailSheet: View {
             })
         }
         else if let orders = model.calendar?.orders, !orders.isEmpty {
-            VStack(alignment: .leading, spacing: 0) {
-                ForEach(Array(orders.enumerated()), id: \.element.id) { index, order in
-                    orderRow(order)
-                    if index < orders.count - 1 {
-                        Rectangle()
-                            .fill(AppColor.hair)
-                            .frame(height: 0.5)
-                            .accessibilityHidden(true)
-                    }
+            if orders.count > Self.maxVisibleOrderRows {
+                ScrollView {
+                    orderRows(orders)
                 }
+                .scrollIndicators(.hidden)
+                .frame(height: CGFloat(Self.maxVisibleOrderRows) * 52)
+            }
+            else {
+                orderRows(orders)
             }
         }
         else {
             emptyState
+        }
+    }
+
+    private func orderRows(_ orders: [OrderCalendarOrder]) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            ForEach(Array(orders.enumerated()), id: \.element.id) { index, order in
+                orderRow(order)
+                if index < orders.count - 1 {
+                    Rectangle()
+                        .fill(AppColor.hair)
+                        .frame(height: 0.5)
+                        .padding(.leading, 44)
+                        .accessibilityHidden(true)
+                }
+            }
         }
     }
 
@@ -145,7 +195,7 @@ struct CalendarDayDetailSheet: View {
 
             Text(HomeFormatting.formatCalendarAmount(order.amount, compact: false))
                 .font(AppTypography.data.weight(.semibold))
-                .foregroundStyle(AppColor.ink)
+                .foregroundStyle(order.amount > 0 ? AppColor.ink : AppColor.titanium2Text)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
                 .layoutPriority(1)
@@ -191,23 +241,22 @@ struct CalendarDayDetailSheet: View {
     }
 
     private var trendsFooter: some View {
-        VStack(alignment: .leading, spacing: AppSpacing.sm) {
+        HStack(alignment: .top, spacing: AppSpacing.sm) {
             if let previousMonthComparison {
-                trendRow(
+                trendTile(
                     prefix: "同比",
                     comparison: previousMonthComparison,
                     hint: previousMonthHint
                 )
             }
             if let previousDayComparison {
-                trendRow(
+                trendTile(
                     prefix: "环比",
                     comparison: previousDayComparison,
                     hint: previousDayHint
                 )
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private var previousMonthHint: String {
@@ -224,20 +273,34 @@ struct CalendarDayDetailSheet: View {
         return "较前一日"
     }
 
-    private func trendRow(prefix: String, comparison: ComparisonPercent, hint: String) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            HStack(spacing: AppSpacing.xs) {
+    /// 单日对比块：与上方指标 tile 同一套两列网格，主行展示涨跌方向与幅度，下行展示对比对象日期。
+    private func trendTile(prefix: String, comparison: ComparisonPercent, hint: String) -> some View {
+        VStack(alignment: .leading, spacing: AppSpacing.xs) {
+            HStack(alignment: .firstTextBaseline, spacing: AppSpacing.xs) {
                 Text(prefix)
                     .font(AppTypography.captionSmall)
-                    .foregroundStyle(AppColor.titanium2Text)
+                    .foregroundStyle(AppColor.titanium)
                 Text(comparison.text)
-                    .font(AppTypography.captionSmall.weight(.semibold).monospacedDigit())
+                    .font(AppTypography.secondary.weight(.semibold).monospacedDigit())
                     .foregroundStyle(comparisonColor(comparison.direction))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
             }
             Text(hint)
                 .font(AppTypography.captionSmall)
                 .foregroundStyle(AppColor.titanium2Text)
+                .lineLimit(2)
+                .minimumScaleFactor(0.9)
+                .fixedSize(horizontal: false, vertical: true)
         }
+        .padding(.horizontal, AppSpacing.sm)
+        .padding(.vertical, AppSpacing.sm)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            AppColor.tile,
+            in: RoundedRectangle(cornerRadius: AppRadius.innerTile, style: .continuous)
+        )
         .accessibilityElement(children: .combine)
+        .accessibilityLabel("\(prefix) \(comparison.text)，\(hint)")
     }
 }
