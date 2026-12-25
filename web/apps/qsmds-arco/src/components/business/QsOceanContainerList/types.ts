@@ -87,7 +87,7 @@ export interface OceanContainerListProps {
   canViewSales?: boolean
   canViewPurchase?: boolean
   canModify?: boolean
-  /** 具有包装费用提报权限且柜次仓库为 B5 时显示“木架补报”；逐行归属与货件标识由组件和调用方校验。 */
+  /** 具有包装费用提报权限且柜次仓库为 B5 或深圳百荣达时显示“木架补报”；逐行归属与货件标识由组件和调用方校验。 */
   canReportPackaging?: boolean
   detailScope?: OceanContainerDetailScope
   measureScope?: OceanContainerMeasureScope

@@ -37,9 +37,10 @@ test('木架补报目标从柜次明细带入货件与兜底展示字段', () =>
     salesOrderNo: 'SO/01',
   })
   assert.equal(buildOceanPackagingReportTarget({ ...base, scope: 'ALL', line: { ...line, mine: true } })?.shipmentId, 'part-1')
+  assert.equal(buildOceanPackagingReportTarget({ ...base, container: { ...container, warehouseValue: 'SLH.SZ.BA.SJ.BRDWLY.17-21' } })?.shipmentId, 'part-1')
 })
 
-test('无权限、非 B5、缺货件、他人行、计数为零或请求错位均不可打开', () => {
+test('无权限、非开放仓库、缺货件、他人行、计数为零或请求错位均不可打开', () => {
   assert.equal(buildOceanPackagingReportTarget({ ...base, enabled: false }), null)
   assert.equal(buildOceanPackagingReportTarget({ ...base, canReportPackaging: false }), null)
   assert.equal(buildOceanPackagingReportTarget({ ...base, container: { ...container, warehouseValue: 'SLH.DW.FHSNL.4HGYQ.B' } }), null)

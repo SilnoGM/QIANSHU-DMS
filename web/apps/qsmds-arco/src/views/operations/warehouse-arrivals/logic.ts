@@ -72,7 +72,7 @@ export function warehouseArrivalActions(view: WarehouseArrivalView, status: Purc
   }
   // 出货信息按到仓事实提供：此时货件已在顺联航仓，客户与代收资料取自销售订单。
   const actions: WarehouseArrivalAction[] = ['view', 'shippingInfo']
-  // B5 同时支持打木架与发海快，两个判断必须并列，不能再用 else-if。
+  // 顺联航 B5 与深圳百荣达仓库同时支持打木架与发海快，两个判断必须并列，不能再用 else-if。
   if (isWoodenPackingWarehouse(destinationWarehouseValue)) {
     actions.push('woodenFrame')
   }

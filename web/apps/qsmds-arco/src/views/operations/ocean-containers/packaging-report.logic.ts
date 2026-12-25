@@ -14,7 +14,7 @@ export interface OceanPackagingReportTarget {
   salesOrderNo: string | null
 }
 
-/** 校验页面、权限、B5 仓库、本人归属与货件标识后返回木架补报目标；任一条件不满足返回 null。 */
+/** 校验页面、权限、开放木架补报的仓库、本人归属与货件标识后返回木架补报目标；任一条件不满足返回 null。 */
 export function buildOceanPackagingReportTarget(input: {
   enabled: boolean
   canReportPackaging: boolean
