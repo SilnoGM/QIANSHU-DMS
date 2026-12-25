@@ -128,6 +128,102 @@ public enum AppColor {
     /// 语义成功色别名，指向品牌绿。
     public static let success = brand
 
+    // MARK: - 公告主题与首页数据可视化
+
+    /// 公告紫色主题：亮色 `#6D28D9`，暗色 `#A78BFA`；只用于小面积主题强调，不铺整卡背景。
+    public static let accentViolet = dynamicColor(light: 0x6D28D9, dark: 0xA78BFA)
+
+    /// 公告紫色主题浅底（对齐语义色 10% wash）。
+    public static let accentVioletWash = dynamicColor(
+        light: 0x6D28D9,
+        lightAlpha: 0.10,
+        dark: 0xA78BFA,
+        darkAlpha: 0.16
+    )
+
+    /// 公告紫色主题描边（对齐语义色 35% border）。
+    public static let accentVioletBorder = dynamicColor(
+        light: 0x6D28D9,
+        lightAlpha: 0.35,
+        dark: 0xA78BFA,
+        darkAlpha: 0.35
+    )
+
+    /// 出单日历热力「无」档背景：对齐 Web 白格，暗色使用接近 tile 的中性表面。
+    public static let heatNone = dynamicColor(light: 0xFFFFFF, dark: 0x242428)
+
+    /// 出单日历热力「无」档描边。
+    public static let heatNoneBorder = dynamicColor(light: 0xE8EBE9, dark: 0x3A3A3F)
+
+    /// 出单日历热力「低」档背景（红）。
+    public static let heatLow = dynamicColor(light: 0xFEF2F2, dark: 0x3A1D1F)
+
+    /// 出单日历热力「低」档描边。
+    public static let heatLowBorder = dynamicColor(light: 0xFECACA, dark: 0x7F2A2E)
+
+    /// 出单日历热力「中」档背景（琥珀）。
+    public static let heatMid = dynamicColor(light: 0xFFFBEB, dark: 0x3A2E16)
+
+    /// 出单日历热力「中」档描边。
+    public static let heatMidBorder = dynamicColor(light: 0xFDE68A, dark: 0x7A5B1A)
+
+    /// 出单日历热力「高」档背景（绿）。
+    public static let heatHigh = dynamicColor(light: 0xD9F1E2, dark: 0x163A2A)
+
+    /// 出单日历热力「高」档描边。
+    public static let heatHighBorder = dynamicColor(light: 0xA9D8BD, dark: 0x2F6B4F)
+
+    /// 出单日历热力「金」档背景（暖金）。
+    public static let heatGold = dynamicColor(light: 0xFEF3C7, dark: 0x3D3116)
+
+    /// 出单日历热力「金」档描边。
+    public static let heatGoldBorder = dynamicColor(light: 0xFBBF24, dark: 0xB88A22)
+
+    /// 出单日历热力「金」档金额前景：亮色 `#A16207` 在 `#FEF3C7` 上约 5:1。
+    public static let heatGoldForeground = dynamicColor(light: 0xA16207, dark: 0xFCD34D)
+
+    /// 业绩排行榜领奖台金档强调色（第一名环与名次徽标）。
+    public static let podiumGold = dynamicColor(light: 0xD97706, dark: 0xFBBF24)
+
+    /// 业绩排行榜领奖台银档强调色（第二名）。
+    public static let podiumSilver = dynamicColor(light: 0x64748B, dark: 0xCBD5E1)
+
+    /// 业绩排行榜领奖台铜档强调色（第三名）：偏棕铜色，避免与金档同属橙色系。
+    public static let podiumBronze = dynamicColor(light: 0xA0622D, dark: 0xE0A97B)
+
+    /// 领奖台奖牌内盘与第一名背光柔光使用的金档浅底。
+    public static let podiumGoldWash = dynamicColor(
+        light: 0xD97706,
+        lightAlpha: 0.14,
+        dark: 0xFBBF24,
+        darkAlpha: 0.18
+    )
+
+    /// 领奖台奖牌内盘使用的银档浅底。
+    public static let podiumSilverWash = dynamicColor(
+        light: 0x64748B,
+        lightAlpha: 0.12,
+        dark: 0xCBD5E1,
+        darkAlpha: 0.16
+    )
+
+    /// 领奖台奖牌内盘使用的铜档浅底。
+    public static let podiumBronzeWash = dynamicColor(
+        light: 0xA0622D,
+        lightAlpha: 0.14,
+        dark: 0xE0A97B,
+        darkAlpha: 0.16
+    )
+
+    /// 领奖台金档姓名首字与第一名金额前景：比环色更深，满足小字号对比度。
+    public static let podiumGoldForeground = dynamicColor(light: 0xA16207, dark: 0xFCD34D)
+
+    /// 领奖台银档姓名首字前景。
+    public static let podiumSilverForeground = dynamicColor(light: 0x475569, dark: 0xCBD5E1)
+
+    /// 领奖台铜档姓名首字前景。
+    public static let podiumBronzeForeground = dynamicColor(light: 0x7C4A24, dark: 0xF0B78A)
+
     /// 生成随系统外观解析的动态颜色。
     private static func dynamicColor(
         light: UInt32,

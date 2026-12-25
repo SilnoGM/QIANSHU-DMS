@@ -1,5 +1,6 @@
 import Auth
 import DesignSystem
+import Home
 import SwiftUI
 
 /// 登录后主界面：三个底部 Tab（首页 / 业务 / 社群）+ 右下角独立通知按钮，通知即第四个页面。
@@ -7,6 +8,7 @@ import SwiftUI
 /// 底部导航采用自绘 Liquid Glass 控制层：三个 Tab 放在 regular glass 胶囊中，
 /// 通知为胶囊右侧独立 64pt 圆形玻璃按钮；原生 TabView 保留页面状态但隐藏系统 Tab Bar。
 /// 个人中心不占底部导航，由首页右上角头像+用户名椭圆入口压栈进入。
+/// 首页目标门禁（月初强制设置 / 管理员调整确认）在此层持有，确保切换到其他 Tab 后仍能弹出与轮询。
 struct MainShellView: View {
     let session: AppSession
     let context: AuthContext
@@ -14,15 +16,31 @@ struct MainShellView: View {
     @State private var selection: MainTab = .home
     @State private var notificationBadge = NotificationBadgeStore()
     @State private var isBottomBarHidden = false
+    @State private var salesTargetGate: SalesTargetGateModel
     @Namespace private var selectionNamespace
 
+    init(session: AppSession, context: AuthContext) {
+        self.session = session
+        self.context = context
+        _salesTargetGate = State(initialValue: SalesTargetGateModel(
+            service: session.home,
+            canReadPerformance: context.permissions.contains("sales-performance:read"),
+            onUnauthorized: { @MainActor in
+                session.handleSessionExpiry()
+            }
+        ))
+    }
+
     var body: some View {
-        TabView(selection: $selection) {
+        @Bindable var gate = salesTargetGate
+
+        return TabView(selection: $selection) {
             Tab(value: MainTab.home) {
                 HomeTabView(
                     session: session,
                     context: context,
-                    isBottomBarHidden: $isBottomBarHidden
+                    isBottomBarHidden: $isBottomBarHidden,
+                    targetGate: gate
                 )
                 .toolbar(.hidden, for: .tabBar)
             } label: {
@@ -64,6 +82,20 @@ struct MainShellView: View {
             }
         }
         .animation(.easeInOut(duration: 0.22), value: isBottomBarHidden)
+        .task {
+            await gate.loadInitialIfNeeded()
+        }
+        .fullScreenCover(item: $gate.gatePresentation) { presentation in
+            switch presentation {
+            case .monthlyPrompt:
+                SalesTargetMonthlyPromptView(session: session, gate: gate)
+            case .notice(let notice):
+                SalesTargetNoticeView(session: session, gate: gate, notice: notice)
+            }
+        }
+        .sheet(isPresented: $gate.isSelfEditorPresented) {
+            SalesTargetEditorSheet(gate: gate)
+        }
     }
 
     /// 原生 Tab 仍保留页面状态与无障碍信息，选中态图标由自绘底部栏呈现。

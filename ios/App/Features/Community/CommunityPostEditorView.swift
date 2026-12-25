@@ -40,7 +40,7 @@ struct CommunityPostEditorView: View {
             initialCategory: initialCategory,
             service: session.community,
             onUnauthorized: { @MainActor in
-                session.handleCommunitySessionExpiry()
+                session.handleSessionExpiry()
             }
         ))
     }

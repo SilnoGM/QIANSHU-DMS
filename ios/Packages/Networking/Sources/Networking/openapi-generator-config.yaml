@@ -1,11 +1,8 @@
-# 生成移动端鉴权、个人资料与社群域客户端；后续业务域按需增加过滤/目标，避免一次性生成全部契约。
+# 生成派生契约中的全部操作：契约子集已由 ios/Scripts/networking-contract.mjs 精确筛选
+# （现有域按 tag + 首页四区块按 operationId 白名单），这里不再按 tag 二次过滤，
+# 避免按 operationId 引入的首页操作被生成器过滤掉。
 generate:
   - types
   - client
 accessModifier: public
 namingStrategy: idiomatic
-filter:
-  tags:
-    - mobile-auth
-    - profile
-    - community

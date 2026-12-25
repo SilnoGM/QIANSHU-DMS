@@ -1,6 +1,7 @@
 import Auth
 import Community
 import CoreKit
+import Home
 import Networking
 import SwiftUI
 
@@ -14,6 +15,7 @@ struct QianshuDMSApp: App {
         let authService: (any AuthServing)?
         let profileService: (any ProfileServing)?
         let communityService: (any CommunityServing)?
+        let homeService: (any HomeServing)?
         if let baseURL = configuration.apiBaseURL {
             let metadata = ClientMetadata(
                 clientVersion: configuration.appVersion,
@@ -24,16 +26,19 @@ struct QianshuDMSApp: App {
             authService = AuthService(api: api, tokenStore: tokenStore)
             profileService = ProfileService(api: api, tokenStore: tokenStore)
             communityService = CommunityService(api: api, tokenStore: tokenStore)
+            homeService = HomeService(api: api, tokenStore: tokenStore)
         }
         else {
             authService = nil
             profileService = nil
             communityService = nil
+            homeService = nil
         }
         _session = State(initialValue: AppSession(
             authService: authService,
             profileService: profileService,
             communityService: communityService,
+            homeService: homeService,
             configuration: configuration
         ))
     }

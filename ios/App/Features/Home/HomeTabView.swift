@@ -1,20 +1,62 @@
 import Auth
 import CoreKit
 import DesignSystem
+import Home
 import SwiftUI
 import UIKit
 
-/// 首页 Tab：air mesh 背景 + 自定义玻璃顶栏 + 右上角个人中心入口。
+/// 首页 Tab：air mesh 背景 + 自定义玻璃顶栏 + 右上角个人中心入口 + 四区块纵向滚动内容。
 ///
-/// 当前页面内容按需求清空，仅保留顶栏与个人中心入口；
-/// 首页右上角椭圆玻璃入口显示头像+用户名，点击压栈进入个人中心。
+/// 顶栏与个人中心入口保持不变；主体为公告、业绩目标、出单日历、业绩排行榜四张卡片。
+/// 目标强制弹窗与管理员调整确认由 `MainShellView` 级 `SalesTargetGateModel` 统一呈现；
+/// 页面在前台时每 60 秒静默刷新排行榜与目标待确认通知。
 struct HomeTabView: View {
     let session: AppSession
     let context: AuthContext
     @Binding var isBottomBarHidden: Bool
+    let targetGate: SalesTargetGateModel
 
+    @Environment(\.scenePhase) private var scenePhase
     @State private var isShowingProfile = false
     @State private var avatarImage: UIImage?
+    @State private var announcementModel: AnnouncementBoardModel
+    @State private var calendarModel: OrderCalendarModel
+    @State private var leaderboardModel: LeaderboardModel
+
+    init(
+        session: AppSession,
+        context: AuthContext,
+        isBottomBarHidden: Binding<Bool>,
+        targetGate: SalesTargetGateModel
+    ) {
+        self.session = session
+        self.context = context
+        self._isBottomBarHidden = isBottomBarHidden
+        self.targetGate = targetGate
+        _announcementModel = State(initialValue: AnnouncementBoardModel(
+            service: session.home,
+            onUnauthorized: { @MainActor in
+                session.handleSessionExpiry()
+            }
+        ))
+        _calendarModel = State(initialValue: OrderCalendarModel(
+            service: session.home,
+            viewerKind: HomeCalendarLogic.viewerKind(permissions: context.permissions),
+            onUnauthorized: { @MainActor in
+                session.handleSessionExpiry()
+            }
+        ))
+        _leaderboardModel = State(initialValue: LeaderboardModel(
+            service: session.home,
+            onUnauthorized: { @MainActor in
+                session.handleSessionExpiry()
+            }
+        ))
+    }
+
+    private var canReadPerformance: Bool {
+        context.permissions.contains("sales-performance:read")
+    }
 
     private var displayName: String {
         let trimmed = context.user.displayName.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -35,6 +77,15 @@ struct HomeTabView: View {
         NavigationStack {
             ZStack {
                 AirBackground()
+
+                HomeDashboardView(
+                    context: context,
+                    gate: targetGate,
+                    announcementModel: announcementModel,
+                    calendarModel: calendarModel,
+                    leaderboardModel: leaderboardModel,
+                    imageStore: session.communityImages
+                )
             }
             .safeAreaBar(edge: .top, spacing: 0) {
                 GlassPageHeader(title: "首页") {
@@ -55,6 +106,31 @@ struct HomeTabView: View {
             .task {
                 await loadAvatar()
             }
+            .task(id: scenePhase) {
+                await runForegroundPolling()
+            }
+        }
+    }
+
+    /// 应用前台期间每 60 秒静默刷新排行榜与目标待确认通知；退后台或离开页面自动取消。
+    private func runForegroundPolling() async {
+        guard scenePhase == .active else {
+            return
+        }
+        while !Task.isCancelled {
+            do {
+                try await Task.sleep(for: .seconds(60))
+            }
+            catch {
+                return
+            }
+            guard !Task.isCancelled else {
+                return
+            }
+            if canReadPerformance {
+                await leaderboardModel.refreshSilently()
+            }
+            await targetGate.pollNotice()
         }
     }
 

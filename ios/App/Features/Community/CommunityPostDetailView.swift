@@ -51,7 +51,7 @@ struct CommunityPostDetailView: View {
             canManageCommunity: canManageCommunity,
             service: session.community,
             onUnauthorized: { @MainActor in
-                session.handleCommunitySessionExpiry()
+                session.handleSessionExpiry()
             }
         ))
     }
