@@ -1,13 +1,27 @@
 /**
- * 从 iOS 固定契约派生 Networking 生成器使用的域子集。
+ * 从 iOS 固定契约派生 Networking 生成器使用的操作子集。
  *
  * Swift OpenAPI Generator 的 SPM 构建插件只接受 target 目录内的 OpenAPI 文件，
- * 且会先解析整份文档；当前完整契约包含少量 OpenAPI 3.1 风格的 `type: null`，
- * 会被 OpenAPIKit 拒绝。这里只派生 iOS 当前需要的域（mobile-auth 鉴权 + profile
- * 个人资料与头像 + community 社群），既保持生成输入始终来自固定快照，也避免一次性
- * 生成全部业务接口造成编译负担。
+ * 且会先解析整份文档；这里只派生 iOS 当前需要的域（mobile-auth 鉴权 + profile
+ * 个人资料与头像 + community 社群，以及首页四区块的 7 个操作），既保持生成输入
+ * 始终来自固定快照，也避免一次性生成全部业务接口造成编译负担。
+ *
+ * 首页不能按 `sales-orders` tag 整体引入：该 tag 含 44 个销售单操作（付款、终止、
+ * 文档、对账等），会显著放大生成代码并暴露客户端不需要的写接口。因此额外支持
+ * operationId 白名单，只引入首页实际消费的接口。
  */
 export const NETWORKING_CONTRACT_TAGS = ['mobile-auth', 'profile', 'community']
+
+/** 首页四区块所需的精确操作；按 operationId 引入，避免带入整个 sales-orders tag。 */
+export const NETWORKING_CONTRACT_OPERATIONS = [
+  'announcements_active',
+  'sales_performance_targets_current',
+  'sales_performance_targets_self_update',
+  'sales_performance_targets_notice',
+  'sales_performance_targets_notice_acknowledge',
+  'sales_performance_leaderboard',
+  'sales_orders_calendar',
+]
 
 function isRecord(value) {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -52,7 +66,7 @@ function readReference(document, reference) {
 }
 
 /**
- * 返回只包含指定 tag 操作及其传递依赖组件的 OpenAPI 文档。
+ * 返回只包含指定 tag 或 operationId 白名单及其传递依赖组件的 OpenAPI 文档。
  *
  * 输出对象键顺序固定，便于 check-contract 做字节级一致性校验。
  */
@@ -62,6 +76,7 @@ export function deriveNetworkingContract(document) {
   }
 
   const paths = {}
+  const selectedOperationIds = new Set()
   for (const [pathKey, pathItem] of Object.entries(document.paths)) {
     if (!isRecord(pathItem)) {
       continue
@@ -70,10 +85,17 @@ export function deriveNetworkingContract(document) {
     for (const [method, operation] of Object.entries(pathItem)) {
       if (
         isRecord(operation)
-        && Array.isArray(operation.tags)
-        && operation.tags.some(tag => NETWORKING_CONTRACT_TAGS.includes(tag))
+        && (
+          (Array.isArray(operation.tags)
+            && operation.tags.some(tag => NETWORKING_CONTRACT_TAGS.includes(tag)))
+          || (typeof operation.operationId === 'string'
+            && NETWORKING_CONTRACT_OPERATIONS.includes(operation.operationId))
+        )
       ) {
         selected[method] = operation
+        if (typeof operation.operationId === 'string') {
+          selectedOperationIds.add(operation.operationId)
+        }
       }
       else if (method === 'parameters' || method === 'summary' || method === 'description' || method === 'servers') {
         selected[method] = operation
@@ -84,7 +106,17 @@ export function deriveNetworkingContract(document) {
     }
   }
   if (Object.keys(paths).length === 0) {
-    throw new Error(`No operations tagged ${NETWORKING_CONTRACT_TAGS.join('/')} found`)
+    throw new Error(
+      `No operations tagged ${NETWORKING_CONTRACT_TAGS.join('/')} or matching ${NETWORKING_CONTRACT_OPERATIONS.join('/')} found`,
+    )
+  }
+
+  // 契约更新后若首页接口被改名或删除，派生会静默少生成对应客户端；这里显式失败，
+  // 让契约固定流程在 CI 阶段就暴露问题，而不是等到 Swift 编译报错。
+  const missingOperations = NETWORKING_CONTRACT_OPERATIONS
+    .filter(operationId => !selectedOperationIds.has(operationId))
+  if (missingOperations.length > 0) {
+    throw new Error(`Configured operations not found in OpenAPI document: ${missingOperations.join(', ')}`)
   }
 
   const components = {}

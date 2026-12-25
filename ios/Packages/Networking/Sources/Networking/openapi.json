@@ -1290,6 +1290,435 @@
         }
       }
     },
+    "/api/sales-orders/calendar": {
+      "get": {
+        "description": "按日期汇总销售订单数据，供日历视图展示。",
+        "operationId": "sales_orders_calendar",
+        "parameters": [
+          {
+            "name": "month",
+            "required": true,
+            "in": "query",
+            "description": "自然月，格式 YYYY-MM。",
+            "schema": {
+              "example": "2026-11",
+              "type": "string"
+            }
+          },
+          {
+            "name": "date",
+            "required": false,
+            "in": "query",
+            "description": "可选；传入时额外返回该日订单明细。",
+            "schema": {
+              "format": "date",
+              "example": "2026-11-29",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "请求成功",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalesOrderCalendarDto"
+                },
+                "example": {
+                  "month": "2026-11",
+                  "currencyCode": "TWD",
+                  "summary": {
+                    "orderCount": 1,
+                    "salesAmount": "3680.00",
+                    "averageOrderValue": "示例文本",
+                    "salesAmountYearOverYearPercent": "3680.00",
+                    "salesAmountMonthOverMonthPercent": "3680.00",
+                    "salesAmountPreviousMonthSamePeriodPercent": "3680.00"
+                  },
+                  "days": [
+                    {
+                      "date": "2026-12-01",
+                      "orderCount": 1,
+                      "salesAmount": "3680.00"
+                    }
+                  ],
+                  "dayComparisons": [
+                    {
+                      "date": "2026-12-01",
+                      "previousDayDate": "2026-12-01",
+                      "salesAmountDayOverDayPercent": "3680.00",
+                      "previousMonthSameDayDate": "2026-12-01",
+                      "salesAmountPreviousMonthSameDayPercent": "3680.00"
+                    }
+                  ],
+                  "selectedDate": "2026-12-01",
+                  "todayComparison": {
+                    "date": "2026-12-01",
+                    "previousMonthDate": "2026-12-01",
+                    "salesAmountMonthOverMonthPercent": "3680.00"
+                  },
+                  "orders": [
+                    {
+                      "id": "00000000-0000-4000-8000-000000000001",
+                      "orderNo": "SO/20261201-0001",
+                      "issuerName": "示例名称",
+                      "issuerAvatarUrl": "/api/example/content",
+                      "customerName": "示例客户",
+                      "occurredAt": "2026-12-01T08:00:00.000Z",
+                      "amount": "3680.00"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求格式错误",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未登录或登录已失效",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "没有权限执行此操作",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求参数校验失败",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "服务器内部错误",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "查询销售订单日历",
+        "tags": [
+          "sales-orders"
+        ],
+        "x-qianshu-contract": {
+          "kind": "application",
+          "authentication": true,
+          "authorization": true,
+          "resourceLocator": false,
+          "conflict": false,
+          "validation": true,
+          "session": "required",
+          "privateNoStore": true,
+          "errors": [
+            {
+              "status": 403,
+              "codes": [
+                "FORBIDDEN",
+                "PASSWORD_CHANGE_REQUIRED"
+              ]
+            },
+            {
+              "status": 422,
+              "codes": [
+                "VALIDATION_FAILED"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "/api/announcements/active": {
+      "get": {
+        "description": "返回当前生效的公告列表。",
+        "operationId": "announcements_active",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "请求成功",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnnouncementActiveListDto"
+                },
+                "example": {
+                  "items": [
+                    {
+                      "id": "00000000-0000-4000-8000-000000000001",
+                      "title": "示例标题",
+                      "subtitle": "示例标题",
+                      "badgeText": "示例文本",
+                      "ctaLabel": "示例文本",
+                      "linkUrl": "/api/example/content",
+                      "theme": "GREEN"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未登录或登录已失效",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "没有权限执行此操作",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "服务器内部错误",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "查询生效公告",
+        "tags": [
+          "announcements"
+        ],
+        "x-qianshu-contract": {
+          "kind": "application",
+          "authentication": true,
+          "authorization": false,
+          "resourceLocator": false,
+          "conflict": false,
+          "validation": false,
+          "session": "required",
+          "privateNoStore": true,
+          "errors": [
+            {
+              "status": 403,
+              "codes": [
+                "PASSWORD_CHANGE_REQUIRED"
+              ]
+            }
+          ]
+        }
+      }
+    },
     "/api/community/posts": {
       "get": {
         "description": "分页查询社区帖子，支持接口声明的筛选、分页与排序条件。",
@@ -7871,6 +8300,1304 @@
         }
       }
     },
+    "/api/sales-performance/targets/current": {
+      "get": {
+        "description": "查询当前生效的销售业绩目标数据。",
+        "operationId": "sales_performance_targets_current",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "请求成功",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalesPerformanceCurrentTargetsDto"
+                },
+                "example": {
+                  "monthStart": "2026-12-01",
+                  "yearStart": "2026-12-01",
+                  "monthly": {
+                    "periodType": "MONTH",
+                    "periodStart": "2026-12-01",
+                    "targetAmount": "500000.00",
+                    "currencyCode": "TWD"
+                  },
+                  "annual": {
+                    "periodType": "MONTH",
+                    "periodStart": "2026-12-01",
+                    "targetAmount": "500000.00",
+                    "currencyCode": "TWD"
+                  },
+                  "monthlyAchievedAmount": "3680.00",
+                  "annualAchievedAmount": "3680.00",
+                  "monthlyProgressPercent": "示例文本",
+                  "annualProgressPercent": "示例文本",
+                  "isParticipant": true,
+                  "shouldPromptMonthly": true,
+                  "monthlySelfEditable": true,
+                  "annualSelfEditable": true,
+                  "pendingTargetUpdate": {
+                    "version": 1,
+                    "changedAt": "2026-12-01T08:00:00.000Z",
+                    "changedByName": "示例名称",
+                    "changes": [
+                      {
+                        "periodType": "MONTH",
+                        "periodStart": "2026-12-01",
+                        "previousAmount": "3680.00",
+                        "newAmount": "3680.00"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求格式错误",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未登录或登录已失效",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "没有权限执行此操作",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求参数校验失败",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "服务器内部错误",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "查询当前销售业绩目标",
+        "tags": [
+          "sales-performance"
+        ],
+        "x-qianshu-contract": {
+          "kind": "application",
+          "authentication": true,
+          "authorization": true,
+          "resourceLocator": false,
+          "conflict": false,
+          "validation": true,
+          "session": "required",
+          "csrf": false,
+          "privateNoStore": true,
+          "errors": [
+            {
+              "status": 403,
+              "codes": [
+                "FORBIDDEN",
+                "PASSWORD_CHANGE_REQUIRED"
+              ]
+            },
+            {
+              "status": 422,
+              "codes": [
+                "SALES_PERFORMANCE_TARGET_INVALID",
+                "VALIDATION_FAILED"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "/api/sales-performance/targets/self": {
+      "put": {
+        "description": "更新我的销售业绩目标；并发写操作按接口要求携带版本号，并返回更新后的数据。",
+        "operationId": "sales_performance_targets_self_update",
+        "parameters": [
+          {
+            "name": "X-Qianshu-CSRF",
+            "in": "header",
+            "description": "CSRF 防护标记，固定为 1。",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1"
+              ],
+              "example": "1"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SalesPerformanceTargetSelfUpdateDto"
+              },
+              "example": {
+                "monthlyTargetAmount": "3680.00",
+                "annualTargetAmount": "3680.00"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "请求成功",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalesPerformanceCurrentTargetsDto"
+                },
+                "example": {
+                  "monthStart": "2026-12-01",
+                  "yearStart": "2026-12-01",
+                  "monthly": {
+                    "periodType": "MONTH",
+                    "periodStart": "2026-12-01",
+                    "targetAmount": "500000.00",
+                    "currencyCode": "TWD"
+                  },
+                  "annual": {
+                    "periodType": "MONTH",
+                    "periodStart": "2026-12-01",
+                    "targetAmount": "500000.00",
+                    "currencyCode": "TWD"
+                  },
+                  "monthlyAchievedAmount": "3680.00",
+                  "annualAchievedAmount": "3680.00",
+                  "monthlyProgressPercent": "示例文本",
+                  "annualProgressPercent": "示例文本",
+                  "isParticipant": true,
+                  "shouldPromptMonthly": true,
+                  "monthlySelfEditable": true,
+                  "annualSelfEditable": true,
+                  "pendingTargetUpdate": {
+                    "version": 1,
+                    "changedAt": "2026-12-01T08:00:00.000Z",
+                    "changedByName": "示例名称",
+                    "changes": [
+                      {
+                        "periodType": "MONTH",
+                        "periodStart": "2026-12-01",
+                        "previousAmount": "3680.00",
+                        "newAmount": "3680.00"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求格式错误",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未登录或登录已失效",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "没有权限执行此操作",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "请求与当前资源状态冲突",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求参数校验失败",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "服务器内部错误",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "更新我的销售业绩目标",
+        "tags": [
+          "sales-performance"
+        ],
+        "x-qianshu-contract": {
+          "kind": "application",
+          "authentication": true,
+          "authorization": true,
+          "resourceLocator": false,
+          "conflict": false,
+          "validation": true,
+          "session": "required",
+          "csrf": true,
+          "privateNoStore": true,
+          "errors": [
+            {
+              "status": 403,
+              "codes": [
+                "CSRF_REJECTED",
+                "FORBIDDEN",
+                "PASSWORD_CHANGE_REQUIRED",
+                "SALES_PERFORMANCE_PARTICIPANT_ONLY"
+              ]
+            },
+            {
+              "status": 409,
+              "codes": [
+                "SALES_PERFORMANCE_TARGET_LOCKED"
+              ]
+            },
+            {
+              "status": 422,
+              "codes": [
+                "SALES_PERFORMANCE_TARGET_INVALID",
+                "VALIDATION_FAILED"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "/api/sales-performance/targets/notice": {
+      "get": {
+        "description": "返回销售业绩目标相关通知信息。",
+        "operationId": "sales_performance_targets_notice",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "请求成功",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalesPerformanceTargetNoticeResponseDto"
+                },
+                "example": {
+                  "notice": {
+                    "version": 1,
+                    "changedAt": "2026-12-01T08:00:00.000Z",
+                    "changedByName": "示例名称",
+                    "changes": [
+                      {
+                        "periodType": "MONTH",
+                        "periodStart": "2026-12-01",
+                        "previousAmount": "3680.00",
+                        "newAmount": "3680.00"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求格式错误",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未登录或登录已失效",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "没有权限执行此操作",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求参数校验失败",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "服务器内部错误",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "查询销售业绩目标通知",
+        "tags": [
+          "sales-performance"
+        ],
+        "x-qianshu-contract": {
+          "kind": "application",
+          "authentication": true,
+          "authorization": true,
+          "resourceLocator": false,
+          "conflict": false,
+          "validation": true,
+          "session": "required",
+          "csrf": false,
+          "privateNoStore": true,
+          "errors": [
+            {
+              "status": 403,
+              "codes": [
+                "FORBIDDEN",
+                "PASSWORD_CHANGE_REQUIRED"
+              ]
+            },
+            {
+              "status": 422,
+              "codes": [
+                "SALES_PERFORMANCE_TARGET_INVALID",
+                "VALIDATION_FAILED"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "/api/sales-performance/targets/notice/acknowledge": {
+      "post": {
+        "description": "确认销售业绩目标通知告警或通知，更新已读/已确认状态。",
+        "operationId": "sales_performance_targets_notice_acknowledge",
+        "parameters": [
+          {
+            "name": "X-Qianshu-CSRF",
+            "in": "header",
+            "description": "CSRF 防护标记，固定为 1。",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1"
+              ],
+              "example": "1"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SalesPerformanceTargetNoticeAckDto"
+              },
+              "example": {
+                "version": 1
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "无响应内容",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求格式错误",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未登录或登录已失效",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "没有权限执行此操作",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "请求与当前资源状态冲突",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求参数校验失败",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "服务器内部错误",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "确认销售业绩目标通知",
+        "tags": [
+          "sales-performance"
+        ],
+        "x-qianshu-contract": {
+          "kind": "application",
+          "authentication": true,
+          "authorization": true,
+          "resourceLocator": false,
+          "conflict": false,
+          "validation": true,
+          "session": "required",
+          "csrf": true,
+          "privateNoStore": true,
+          "errors": [
+            {
+              "status": 403,
+              "codes": [
+                "CSRF_REJECTED",
+                "FORBIDDEN",
+                "PASSWORD_CHANGE_REQUIRED"
+              ]
+            },
+            {
+              "status": 409,
+              "codes": [
+                "SALES_PERFORMANCE_TARGET_NOTICE_STALE"
+              ]
+            },
+            {
+              "status": 422,
+              "codes": [
+                "SALES_PERFORMANCE_TARGET_INVALID",
+                "VALIDATION_FAILED"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "/api/sales-performance/leaderboard": {
+      "get": {
+        "description": "按业务口径返回销售业绩排行榜。",
+        "operationId": "sales_performance_leaderboard",
+        "parameters": [
+          {
+            "name": "period",
+            "required": false,
+            "in": "query",
+            "description": "周期。可选值：MONTH=月份；YEAR=年份。",
+            "schema": {
+              "default": "MONTH",
+              "example": "MONTH",
+              "type": "string",
+              "enum": [
+                "MONTH",
+                "YEAR"
+              ]
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "上限。",
+            "schema": {
+              "minimum": 1,
+              "maximum": 12,
+              "default": 12,
+              "example": 20,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "请求成功",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalesPerformanceLeaderboardDto"
+                },
+                "example": {
+                  "period": "MONTH",
+                  "periodStart": "2026-12-01",
+                  "periodEnd": "2026-12-01",
+                  "currencyCode": "TWD",
+                  "participantCount": 1,
+                  "teamTotalAmount": "3680.00",
+                  "items": [
+                    {
+                      "rank": 1,
+                      "userId": "00000000-0000-4000-8000-000000000001",
+                      "displayName": "示例名称",
+                      "avatarUrl": "/api/example/avatar",
+                      "amount": "3680.00",
+                      "orderCount": 1,
+                      "isCurrentUser": true
+                    }
+                  ],
+                  "currentUser": {
+                    "rank": 1,
+                    "userId": "00000000-0000-4000-8000-000000000001",
+                    "displayName": "示例名称",
+                    "avatarUrl": "/api/example/avatar",
+                    "amount": "3680.00",
+                    "orderCount": 1,
+                    "isCurrentUser": true
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求格式错误",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未登录或登录已失效",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "没有权限执行此操作",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求参数校验失败",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "服务器内部错误",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "查询销售业绩排行榜",
+        "tags": [
+          "sales-performance"
+        ],
+        "x-qianshu-contract": {
+          "kind": "application",
+          "authentication": true,
+          "authorization": true,
+          "resourceLocator": false,
+          "conflict": false,
+          "validation": true,
+          "session": "required",
+          "csrf": false,
+          "privateNoStore": true,
+          "errors": [
+            {
+              "status": 403,
+              "codes": [
+                "FORBIDDEN",
+                "PASSWORD_CHANGE_REQUIRED"
+              ]
+            },
+            {
+              "status": 422,
+              "codes": [
+                "SALES_PERFORMANCE_TARGET_INVALID",
+                "VALIDATION_FAILED"
+              ]
+            }
+          ]
+        }
+      }
+    },
     "/api/mobile/auth/login": {
       "post": {
         "description": "校验用户名密码并签发移动端 Bearer 会话。",
@@ -9264,6 +10991,396 @@
           "password"
         ]
       },
+      "SalesPerformanceLeaderboardDto": {
+        "type": "object",
+        "properties": {
+          "period": {
+            "type": "string",
+            "enum": [
+              "MONTH",
+              "YEAR"
+            ],
+            "description": "周期。可选值：MONTH=月份；YEAR=年份。",
+            "example": "MONTH"
+          },
+          "periodStart": {
+            "type": "string",
+            "format": "date",
+            "description": "周期开始。",
+            "example": "2026-12-01"
+          },
+          "periodEnd": {
+            "type": "string",
+            "format": "date",
+            "description": "周期结束。",
+            "example": "2026-12-01"
+          },
+          "currencyCode": {
+            "type": "string",
+            "enum": [
+              "TWD"
+            ],
+            "description": "币种编码。可选值：TWD=新台币。",
+            "example": "TWD"
+          },
+          "participantCount": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "参与排行的运营人员总数。",
+            "example": 1
+          },
+          "teamTotalAmount": {
+            "type": "string",
+            "description": "全部参与人的台币业绩合计，两位小数。",
+            "example": "3680.00"
+          },
+          "items": {
+            "description": "当前页数据列表。",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SalesPerformanceLeaderboardItemDto"
+            }
+          },
+          "currentUser": {
+            "nullable": true,
+            "description": "当前用户。",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SalesPerformanceLeaderboardItemDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "period",
+          "periodStart",
+          "periodEnd",
+          "currencyCode",
+          "participantCount",
+          "teamTotalAmount",
+          "items",
+          "currentUser"
+        ]
+      },
+      "SalesPerformanceLeaderboardItemDto": {
+        "type": "object",
+        "properties": {
+          "rank": {
+            "type": "integer",
+            "nullable": true,
+            "description": "未上榜时为 null。",
+            "example": 1
+          },
+          "userId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "用户唯一标识（UUID）。",
+            "example": "00000000-0000-4000-8000-000000000001"
+          },
+          "displayName": {
+            "type": "string",
+            "description": "展示名称。",
+            "example": "示例名称"
+          },
+          "avatarUrl": {
+            "type": "string",
+            "nullable": true,
+            "description": "头像访问地址。",
+            "example": "/api/example/avatar"
+          },
+          "amount": {
+            "type": "string",
+            "description": "台币有效订单金额，两位小数。",
+            "example": "3680.00"
+          },
+          "orderCount": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "订单数量。",
+            "example": 1
+          },
+          "isCurrentUser": {
+            "type": "boolean",
+            "description": "是否当前用户。",
+            "example": true
+          }
+        },
+        "required": [
+          "rank",
+          "userId",
+          "displayName",
+          "avatarUrl",
+          "amount",
+          "orderCount",
+          "isCurrentUser"
+        ]
+      },
+      "SalesPerformanceTargetNoticeAckDto": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "乐观锁版本号；写操作按接口要求回传。",
+            "example": 1
+          }
+        },
+        "required": [
+          "version"
+        ]
+      },
+      "SalesPerformanceTargetNoticeResponseDto": {
+        "type": "object",
+        "properties": {
+          "notice": {
+            "nullable": true,
+            "description": "通知。",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SalesPerformanceTargetNoticeDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "notice"
+        ]
+      },
+      "SalesPerformanceTargetNoticeDto": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "管理员每次调整递增；确认时必须回传。",
+            "example": 1
+          },
+          "changedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "已变更时间。",
+            "example": "2026-12-01T08:00:00.000Z"
+          },
+          "changedByName": {
+            "type": "string",
+            "description": "执行调整的管理员姓名。",
+            "example": "示例名称"
+          },
+          "changes": {
+            "description": "变更。",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SalesPerformanceTargetNoticeChangeDto"
+            }
+          }
+        },
+        "required": [
+          "version",
+          "changedAt",
+          "changedByName",
+          "changes"
+        ]
+      },
+      "SalesPerformanceTargetNoticeChangeDto": {
+        "type": "object",
+        "properties": {
+          "periodType": {
+            "type": "string",
+            "enum": [
+              "MONTH",
+              "YEAR"
+            ],
+            "description": "周期类型。可选值：MONTH=月份；YEAR=年份。",
+            "example": "MONTH"
+          },
+          "periodStart": {
+            "type": "string",
+            "format": "date",
+            "description": "周期首日，YYYY-MM-DD。",
+            "example": "2026-12-01"
+          },
+          "previousAmount": {
+            "type": "string",
+            "nullable": true,
+            "description": "调整前金额；原先未设置时为 null。",
+            "example": "3680.00"
+          },
+          "newAmount": {
+            "type": "string",
+            "nullable": true,
+            "description": "调整后金额；被清除时为 null。",
+            "example": "3680.00"
+          }
+        },
+        "required": [
+          "periodType",
+          "periodStart",
+          "previousAmount",
+          "newAmount"
+        ]
+      },
+      "SalesPerformanceCurrentTargetsDto": {
+        "type": "object",
+        "properties": {
+          "monthStart": {
+            "type": "string",
+            "format": "date",
+            "description": "月份开始。",
+            "example": "2026-12-01"
+          },
+          "yearStart": {
+            "type": "string",
+            "format": "date",
+            "description": "年份开始。",
+            "example": "2026-12-01"
+          },
+          "monthly": {
+            "nullable": true,
+            "description": "当月目标；运营参与人为本人目标，持有 read-team 的只读角色为全部运营汇总。",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SalesPerformanceTargetDto"
+              }
+            ]
+          },
+          "annual": {
+            "nullable": true,
+            "description": "当年目标；运营参与人为本人目标，持有 read-team 的只读角色为全部运营汇总。",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SalesPerformanceTargetDto"
+              }
+            ]
+          },
+          "monthlyAchievedAmount": {
+            "type": "string",
+            "description": "当月台币有效订单金额；团队视角为全部运营（含已禁用/离职）汇总。",
+            "example": "3680.00"
+          },
+          "annualAchievedAmount": {
+            "type": "string",
+            "description": "当年台币有效订单金额；团队视角为全部运营（含已禁用/离职）汇总。",
+            "example": "3680.00"
+          },
+          "monthlyProgressPercent": {
+            "type": "string",
+            "nullable": true,
+            "description": "当月完成率，保留 1 位小数；无目标时为 null。",
+            "example": "示例文本"
+          },
+          "annualProgressPercent": {
+            "type": "string",
+            "nullable": true,
+            "description": "当年完成率，保留 1 位小数；无目标时为 null。",
+            "example": "示例文本"
+          },
+          "isParticipant": {
+            "type": "boolean",
+            "description": "当前用户是否持有运营人员角色；true 时返回本人目标，false 且持有 read-team 时返回团队汇总。",
+            "example": true
+          },
+          "shouldPromptMonthly": {
+            "type": "boolean",
+            "description": "仅运营人员且当月无目标时为 true。",
+            "example": true
+          },
+          "monthlySelfEditable": {
+            "type": "boolean",
+            "description": "运营参与人当前月目标尚未设置，可自助新增；已存在目标后只能由管理员修改。",
+            "example": true
+          },
+          "annualSelfEditable": {
+            "type": "boolean",
+            "description": "运营参与人当前年度目标尚未设置，可自助新增；已存在目标后只能由管理员修改。",
+            "example": true
+          },
+          "pendingTargetUpdate": {
+            "nullable": true,
+            "description": "管理员调整目标后尚未确认的提醒；团队视角为 null。",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SalesPerformanceTargetNoticeDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "monthStart",
+          "yearStart",
+          "monthly",
+          "annual",
+          "monthlyAchievedAmount",
+          "annualAchievedAmount",
+          "monthlyProgressPercent",
+          "annualProgressPercent",
+          "isParticipant",
+          "shouldPromptMonthly",
+          "monthlySelfEditable",
+          "annualSelfEditable",
+          "pendingTargetUpdate"
+        ]
+      },
+      "SalesPerformanceTargetDto": {
+        "type": "object",
+        "properties": {
+          "periodType": {
+            "type": "string",
+            "enum": [
+              "MONTH",
+              "YEAR"
+            ],
+            "description": "周期类型。可选值：MONTH=月份；YEAR=年份。",
+            "example": "MONTH"
+          },
+          "periodStart": {
+            "type": "string",
+            "format": "date",
+            "description": "周期首日，YYYY-MM-DD。",
+            "example": "2026-12-01"
+          },
+          "targetAmount": {
+            "type": "string",
+            "description": "台币目标金额，两位小数。",
+            "example": "500000.00"
+          },
+          "currencyCode": {
+            "type": "string",
+            "enum": [
+              "TWD"
+            ],
+            "description": "币种编码。可选值：TWD=新台币。",
+            "example": "TWD"
+          }
+        },
+        "required": [
+          "periodType",
+          "periodStart",
+          "targetAmount",
+          "currencyCode"
+        ]
+      },
+      "SalesPerformanceTargetSelfUpdateDto": {
+        "type": "object",
+        "properties": {
+          "monthlyTargetAmount": {
+            "type": "string",
+            "example": "3680.00",
+            "nullable": true,
+            "description": "台币目标金额，最多 12 位整数、2 位小数，必须大于 0；传 null 表示清除该周期目标。"
+          },
+          "annualTargetAmount": {
+            "type": "string",
+            "example": "3680.00",
+            "nullable": true,
+            "description": "台币目标金额，最多 12 位整数、2 位小数，必须大于 0；传 null 表示清除该周期目标。"
+          }
+        }
+      },
       "CommunityPostFeaturedUpdateDto": {
         "type": "object",
         "properties": {
@@ -9953,6 +12070,348 @@
           "page",
           "pageSize",
           "total"
+        ]
+      },
+      "AnnouncementActiveListDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "description": "当前页数据列表。",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AnnouncementBannerDto"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "AnnouncementBannerDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "记录唯一标识（UUID）。",
+            "example": "00000000-0000-4000-8000-000000000001"
+          },
+          "title": {
+            "type": "string",
+            "description": "标题。",
+            "example": "示例标题"
+          },
+          "subtitle": {
+            "type": "string",
+            "nullable": true,
+            "description": "副标题。",
+            "example": "示例标题"
+          },
+          "badgeText": {
+            "type": "string",
+            "nullable": true,
+            "description": "徽标文本。",
+            "example": "示例文本"
+          },
+          "ctaLabel": {
+            "type": "string",
+            "nullable": true,
+            "description": "按钮文案标签。",
+            "example": "示例文本"
+          },
+          "linkUrl": {
+            "type": "string",
+            "nullable": true,
+            "description": "关联地址。",
+            "example": "/api/example/content"
+          },
+          "theme": {
+            "type": "string",
+            "enum": [
+              "GREEN",
+              "BLUE",
+              "PURPLE",
+              "AMBER"
+            ],
+            "description": "主题。可选值：GREEN=GREEN；BLUE=BLUE；PURPLE=PURPLE；AMBER=AMBER。",
+            "example": "GREEN"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "subtitle",
+          "badgeText",
+          "ctaLabel",
+          "linkUrl",
+          "theme"
+        ]
+      },
+      "SalesOrderCalendarDto": {
+        "type": "object",
+        "properties": {
+          "month": {
+            "type": "string",
+            "example": "2026-11",
+            "description": "月份。"
+          },
+          "currencyCode": {
+            "type": "string",
+            "enum": [
+              "TWD"
+            ],
+            "description": "币种编码。可选值：TWD=新台币。",
+            "example": "TWD"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/SalesOrderCalendarSummaryDto"
+          },
+          "days": {
+            "description": "天数。",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SalesOrderCalendarDayDto"
+            }
+          },
+          "dayComparisons": {
+            "description": "可对比日期的单日涨跌幅；当前月只到今天，已结束月份覆盖整月，未来月份为空数组。",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SalesOrderCalendarDayComparisonDto"
+            }
+          },
+          "selectedDate": {
+            "type": "string",
+            "format": "date",
+            "nullable": true,
+            "description": "已选日期。",
+            "example": "2026-12-01"
+          },
+          "todayComparison": {
+            "nullable": true,
+            "description": "仅查询当前业务月时返回；其他月份为 null。",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SalesOrderCalendarTodayComparisonDto"
+              }
+            ]
+          },
+          "orders": {
+            "description": "订单。",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SalesOrderCalendarOrderDto"
+            }
+          }
+        },
+        "required": [
+          "month",
+          "currencyCode",
+          "summary",
+          "days",
+          "dayComparisons",
+          "selectedDate",
+          "todayComparison",
+          "orders"
+        ]
+      },
+      "SalesOrderCalendarOrderDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "记录唯一标识（UUID）。",
+            "example": "00000000-0000-4000-8000-000000000001"
+          },
+          "orderNo": {
+            "type": "string",
+            "description": "订单编号。",
+            "example": "SO/20261201-0001"
+          },
+          "issuerName": {
+            "type": "string",
+            "description": "出单人姓名。",
+            "example": "示例名称"
+          },
+          "issuerAvatarUrl": {
+            "type": "string",
+            "example": "/api/example/content",
+            "nullable": true,
+            "description": "出单人头像地址；未设置头像时为 null。"
+          },
+          "customerName": {
+            "type": "string",
+            "description": "客户名称。",
+            "example": "示例客户"
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "发生时间，ISO 8601 格式。",
+            "example": "2026-12-01T08:00:00.000Z"
+          },
+          "amount": {
+            "type": "string",
+            "description": "TWD 订单金额，两位小数。",
+            "example": "3680.00"
+          }
+        },
+        "required": [
+          "id",
+          "orderNo",
+          "issuerName",
+          "issuerAvatarUrl",
+          "customerName",
+          "occurredAt",
+          "amount"
+        ]
+      },
+      "SalesOrderCalendarTodayComparisonDto": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date",
+            "description": "当前业务日期。",
+            "example": "2026-12-01"
+          },
+          "previousMonthDate": {
+            "type": "string",
+            "example": "2026-12-01",
+            "format": "date",
+            "nullable": true,
+            "description": "上月同日；上月不存在该日时为 null。"
+          },
+          "salesAmountMonthOverMonthPercent": {
+            "type": "string",
+            "example": "3680.00",
+            "nullable": true,
+            "description": "今天销售额较上月同日的变化率，两位小数；上月无同日或基数为 0 时为 null。"
+          }
+        },
+        "required": [
+          "date",
+          "previousMonthDate",
+          "salesAmountMonthOverMonthPercent"
+        ]
+      },
+      "SalesOrderCalendarDayComparisonDto": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date",
+            "description": "被对比的日期。",
+            "example": "2026-12-01"
+          },
+          "previousDayDate": {
+            "type": "string",
+            "format": "date",
+            "description": "前一日；月初 1 号取上月最后一天。",
+            "example": "2026-12-01"
+          },
+          "salesAmountDayOverDayPercent": {
+            "type": "string",
+            "example": "3680.00",
+            "nullable": true,
+            "description": "销售额较前一日变化率，两位小数；前一日基数为 0 时为 null。"
+          },
+          "previousMonthSameDayDate": {
+            "type": "string",
+            "example": "2026-12-01",
+            "format": "date",
+            "nullable": true,
+            "description": "上月同日；上月不存在该日时为 null。"
+          },
+          "salesAmountPreviousMonthSameDayPercent": {
+            "type": "string",
+            "example": "3680.00",
+            "nullable": true,
+            "description": "销售额较上月同日变化率，两位小数；上月无同日或基数为 0 时为 null。"
+          }
+        },
+        "required": [
+          "date",
+          "previousDayDate",
+          "salesAmountDayOverDayPercent",
+          "previousMonthSameDayDate",
+          "salesAmountPreviousMonthSameDayPercent"
+        ]
+      },
+      "SalesOrderCalendarDayDto": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date",
+            "description": "日期，YYYY-MM-DD。",
+            "example": "2026-12-01"
+          },
+          "orderCount": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "订单数量。",
+            "example": 1
+          },
+          "salesAmount": {
+            "type": "string",
+            "description": "TWD 销售额，两位小数。",
+            "example": "3680.00"
+          }
+        },
+        "required": [
+          "date",
+          "orderCount",
+          "salesAmount"
+        ]
+      },
+      "SalesOrderCalendarSummaryDto": {
+        "type": "object",
+        "properties": {
+          "orderCount": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "订单数量。",
+            "example": 1
+          },
+          "salesAmount": {
+            "type": "string",
+            "description": "TWD 销售额，两位小数。",
+            "example": "3680.00"
+          },
+          "averageOrderValue": {
+            "type": "string",
+            "description": "TWD 平均客单价，两位小数。",
+            "example": "示例文本"
+          },
+          "salesAmountYearOverYearPercent": {
+            "type": "string",
+            "example": "3680.00",
+            "nullable": true,
+            "description": "销售额同比（本月累计较去年同月整月累计）百分比，两位小数；去年同月为 0 或查询未来月时为 null。"
+          },
+          "salesAmountMonthOverMonthPercent": {
+            "type": "string",
+            "example": "3680.00",
+            "nullable": true,
+            "description": "销售额环比（本月累计较上月整月累计）百分比，两位小数；上月为 0 或查询未来月时为 null。"
+          },
+          "salesAmountPreviousMonthSamePeriodPercent": {
+            "type": "string",
+            "example": "3680.00",
+            "nullable": true,
+            "description": "销售额较上月同期（本月累计较上月 1 日到同日累计）百分比，两位小数；上月同期为 0 或查询未来月时为 null。"
+          }
+        },
+        "required": [
+          "orderCount",
+          "salesAmount",
+          "averageOrderValue",
+          "salesAmountYearOverYearPercent",
+          "salesAmountMonthOverMonthPercent",
+          "salesAmountPreviousMonthSamePeriodPercent"
         ]
       },
       "ProfileAvatarUploadDto": {

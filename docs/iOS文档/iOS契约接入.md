@@ -11,7 +11,8 @@
 - Server Controller、DTO 与 OpenAPI decorators 是接口定义真相源；`server/openapi/openapi.json` 是离线生成的机器契约。
 - 仓库内已有两份当前快照：`server/openapi/openapi.json` 与 `web/openapi/openapi.json`，由根入口 `node --run contract:sync` 同步并保持字节一致。
 - iOS 使用**第三份固定快照** `ios/Contract/openapi.json`，通过 `ios/Contract/version.txt` 记录其来源 `serverTag` 与 `sha256`。
-- `Networking` 的 SPM 生成插件只接受 target 源码目录内的 OpenAPI 文件，且完整契约中少量 `type: null` 会让 OpenAPIKit 解析失败；`sync-contract.mjs` 从固定快照派生 `mobile-auth` + `profile` + `community` tag 的 `ios/Packages/Networking/Sources/Networking/openapi.json`（`profile` 用于个人中心手机号、邮箱、别名与真实头像；`community` 用于 iOS 社群信息流、详情、评论与发布/编辑/图片上传），`check-contract.mjs` 校验其与固定快照一致，不手改派生文件。
+- `Networking` 的 SPM 生成插件只接受 target 源码目录内的 OpenAPI 文件；`sync-contract.mjs` 从固定快照派生 `ios/Packages/Networking/Sources/Networking/openapi.json`：现有域按 tag（`mobile-auth` 鉴权 + `profile` 个人资料与头像 + `community` 社群信息流、详情、评论与发布/编辑/图片上传），首页四区块按 operationId 白名单（`announcements_active`、`sales_performance_targets_current`、`sales_performance_targets_self_update`、`sales_performance_targets_notice`、`sales_performance_targets_notice_acknowledge`、`sales_performance_leaderboard`、`sales_orders_calendar`）引入，避免把 `sales-orders` tag 的 44 个销售单操作全部带入生成客户端。`check-contract.mjs` 校验派生文件与固定快照一致，不手改派生文件。
+- 生成器配置 `openapi-generator-config.yaml` 不再按 tag 二次过滤，派生契约就是唯一操作白名单；否则按 operationId 引入的首页操作会被 tag 过滤掉。
 - iOS 只追已发布的 server tag，不追 `main` 上的未发布 WIP 契约；快照更新是显式动作，不在每次拉取后自动覆盖。
 
 ## 2. 当前状态与门禁
@@ -35,7 +36,7 @@ node ios/Scripts/sync-contract.mjs --from-tag vX.Y.Z
 1. 通过 `git show vX.Y.Z:server/openapi/openapi.json` 读取该 Tag 的契约；
 2. 校验 `info.version` 与 Tag 一致；
 3. 写入 `ios/Contract/openapi.json` 与 `ios/Contract/version.txt`；
-4. 从固定快照派生 `ios/Packages/Networking/Sources/Networking/openapi.json`（`mobile-auth` + `profile` + `community` 子集），并同步 `ios/Config/Shared.xcconfig` 的 `CONTRACT_VERSION`；
+4. 从固定快照派生 `ios/Packages/Networking/Sources/Networking/openapi.json`（`mobile-auth` / `profile` / `community` tag + 首页 7 个 operationId 白名单），并同步 `ios/Config/Shared.xcconfig` 的 `CONTRACT_VERSION`；
 5. 不修改 `server/`、`web/` 快照。
 
 只读校验：
@@ -50,7 +51,7 @@ node ios/Scripts/check-contract.mjs
 
 ## 4. 客户端生成
 
-- 使用 `swift-openapi-generator` 作为 SPM build plugin，从 `ios/Contract/openapi.json` 生成客户端；生成代码不进入 Git。
+- 使用 `swift-openapi-generator` 作为 SPM build plugin，从派生契约 `ios/Packages/Networking/Sources/Networking/openapi.json`（由 `ios/Contract/openapi.json` 固定快照派生）生成客户端；生成代码不进入 Git。
 - `Package.resolved` 提交，锁定生成器与运行时版本。
 - 生成客户端归属 `ios/Packages/Networking`；Domain 与 App 只依赖封装后的 Service。
 - 如果全量契约生成导致编译过慢，再按 tag/业务域拆分生成目标；不要在客户端手写 DTO 绕过。
