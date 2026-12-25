@@ -10,6 +10,8 @@ struct OrderCalendarCard: View {
     @Bindable var model: OrderCalendarModel
     let imageStore: CommunityImageStore
 
+    @State private var isShowingLegendSheet = false
+
     private let gridColumns = Array(repeating: GridItem(.flexible(), spacing: 4), count: 7)
 
     var body: some View {
@@ -141,7 +143,7 @@ struct OrderCalendarCard: View {
                 summaryTile(calendar.summary)
                 weekdayHeader
                 calendarGrid(calendar)
-                legend
+                footer(calendar.summary)
             }
         }
         else if let error = model.loadError, !model.isLoading {
@@ -163,34 +165,24 @@ struct OrderCalendarCard: View {
 
     private func summaryTile(_ summary: OrderCalendarSummary) -> some View {
         QsInnerTile(padding: AppSpacing.md, cornerRadius: AppRadius.innerTile) {
-            VStack(alignment: .leading, spacing: AppSpacing.sm) {
-                HStack(alignment: .top, spacing: AppSpacing.sm) {
-                    metricColumn(
-                        title: "本月有效单量",
-                        value: HomeFormatting.formatOrderCount(summary.orderCount),
-                        color: AppColor.ink
-                    )
-                    metricDivider
-                    metricColumn(
-                        title: "本月销售额",
-                        value: HomeFormatting.formatCalendarAmount(summary.salesAmount, compact: true),
-                        color: AppColor.brand
-                    )
-                    metricDivider
-                    metricColumn(
-                        title: "平均客单价",
-                        value: HomeFormatting.formatCalendarAmount(summary.averageOrderValue, compact: true),
-                        color: AppColor.ink
-                    )
-                }
-
-                // 月级涨跌统一收进浅灰汇总卡底部子栏，用细线与指标分隔，避免与星期表头抢同一行。
-                Rectangle()
-                    .fill(AppColor.hair)
-                    .frame(height: 0.5)
-                    .accessibilityHidden(true)
-
-                trendChips(summary)
+            HStack(alignment: .top, spacing: AppSpacing.sm) {
+                metricColumn(
+                    title: "本月有效单量",
+                    value: HomeFormatting.formatOrderCount(summary.orderCount),
+                    color: AppColor.ink
+                )
+                metricDivider
+                metricColumn(
+                    title: "本月销售额",
+                    value: HomeFormatting.formatCalendarAmount(summary.salesAmount, compact: true),
+                    color: AppColor.brand
+                )
+                metricDivider
+                metricColumn(
+                    title: "平均客单价",
+                    value: HomeFormatting.formatCalendarAmount(summary.averageOrderValue, compact: true),
+                    color: AppColor.ink
+                )
             }
         }
     }
@@ -221,7 +213,7 @@ struct OrderCalendarCard: View {
 
     private func trendChips(_ summary: OrderCalendarSummary) -> some View {
         let monthNumber = Int(model.month.split(separator: "-").last ?? "") ?? 0
-        return HomeFlowLayout(horizontalSpacing: AppSpacing.md, verticalSpacing: AppSpacing.xs) {
+        return HStack(spacing: AppSpacing.md) {
             monthTrendChip(
                 prefix: "同比",
                 percent: summary.salesAmountYearOverYearPercent,
@@ -296,53 +288,47 @@ struct OrderCalendarCard: View {
         }
     }
 
-    private var legend: some View {
-        HomeFlowLayout(horizontalSpacing: AppSpacing.md, verticalSpacing: AppSpacing.xs) {
-            ForEach(legendItems, id: \.title) { item in
-                let style = AppHeatPalette.style(for: AppHeatLevel(item.level))
-                HStack(spacing: 5) {
-                    RoundedRectangle(cornerRadius: 3, style: .continuous)
-                        .fill(style.background)
-                        .frame(width: 10, height: 10)
-                        .overlay {
-                            RoundedRectangle(cornerRadius: 3, style: .continuous)
-                                .strokeBorder(style.border, lineWidth: 1)
-                        }
-                Text(item.title)
-                    .font(AppTypography.captionSmall)
-                    .foregroundStyle(AppColor.titanium)
-                    .lineLimit(1)
-                }
-                .accessibilityElement(children: .combine)
-                .accessibilityLabel("\(item.title)档")
+    /// 卡片底部信息栏：左侧折叠为可点击「图例说明」，右侧右对齐展示同比 / 环比 / 同期环比。
+    private func footer(_ summary: OrderCalendarSummary) -> some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .center, spacing: AppSpacing.sm) {
+                legendButton
+                Spacer(minLength: AppSpacing.xs)
+                trendChips(summary)
             }
+            VStack(alignment: .leading, spacing: AppSpacing.xs) {
+                legendButton
+                trendChips(summary)
+                    .frame(maxWidth: .infinity, alignment: .trailing)
+            }
+        }
+        .sheet(isPresented: $isShowingLegendSheet) {
+            CalendarLegendSheet(viewerKind: model.viewerKind)
         }
     }
 
-    private var legendItems: [(level: CalendarHeatLevel, title: String)] {
-        switch model.viewerKind {
-        case .operations:
-            return [
-                (.none, "无"),
-                (.low, "<4万"),
-                (.mid, "4万-10万"),
-                (.high, ">10万"),
-                (.gold, ">20万"),
-            ]
-        case .management:
-            return [
-                (.none, "无"),
-                (.low, "<20万"),
-                (.mid, "20万-45万"),
-                (.high, ">45万"),
-                (.gold, ">80万"),
-            ]
+    private var legendButton: some View {
+        Button {
+            isShowingLegendSheet = true
+        } label: {
+            HStack(spacing: AppSpacing.xs) {
+                Image(systemName: "info.circle")
+                    .font(.system(size: 12, weight: .semibold))
+                Text("图例说明")
+                    .font(AppTypography.caption.weight(.medium))
+            }
+            .foregroundStyle(AppColor.brand)
+            .frame(minHeight: AppControlSize.minimumTouchTarget)
+            .contentShape(Rectangle())
         }
+        .buttonStyle(.plain)
+        .accessibilityLabel("图例说明")
+        .accessibilityHint("查看热力颜色档位说明")
     }
 
     private var loadingState: some View {
         VStack(alignment: .leading, spacing: AppSpacing.md) {
-            HomeSkeletonBlock(height: 96, cornerRadius: AppRadius.innerTile)
+            HomeSkeletonBlock(height: 64, cornerRadius: AppRadius.innerTile)
             HomeSkeletonBlock(width: 140, height: 14)
             LazyVGrid(columns: gridColumns, spacing: 4) {
                 ForEach(0..<35, id: \.self) { _ in
@@ -351,6 +337,106 @@ struct OrderCalendarCard: View {
             }
         }
         .accessibilityHidden(true)
+    }
+}
+
+/// 热力图例档位条目：主界面折叠在「图例说明」按钮后，点击后在 Sheet 中展示。
+private struct CalendarLegendItem: Identifiable {
+    let level: CalendarHeatLevel
+    let title: String
+    let detail: String
+
+    var id: String { title }
+}
+
+/// 按热力视角返回 5 档图例；运营与管理视角金额区间不同。
+private func calendarLegendItems(for viewerKind: OrderCalendarViewerKind) -> [CalendarLegendItem] {
+    switch viewerKind {
+    case .operations:
+        return [
+            CalendarLegendItem(level: .none, title: "无", detail: "当日无出单"),
+            CalendarLegendItem(level: .low, title: "<4万", detail: "低档"),
+            CalendarLegendItem(level: .mid, title: "4万-10万", detail: "中档"),
+            CalendarLegendItem(level: .high, title: ">10万", detail: "高档"),
+            CalendarLegendItem(level: .gold, title: ">20万", detail: "金色档"),
+        ]
+    case .management:
+        return [
+            CalendarLegendItem(level: .none, title: "无", detail: "当日无出单"),
+            CalendarLegendItem(level: .low, title: "<20万", detail: "低档"),
+            CalendarLegendItem(level: .mid, title: "20万-45万", detail: "中档"),
+            CalendarLegendItem(level: .high, title: ">45万", detail: "高档"),
+            CalendarLegendItem(level: .gold, title: ">80万", detail: "金色档"),
+        ]
+    }
+}
+
+/// 热力图例说明 Sheet：展示当前视角 5 档颜色与金额区间。
+private struct CalendarLegendSheet: View {
+    let viewerKind: OrderCalendarViewerKind
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        ZStack {
+            AirBackground()
+
+            ScrollView {
+                VStack(alignment: .leading, spacing: AppSpacing.lg) {
+                    HStack(alignment: .center, spacing: AppSpacing.md) {
+                        Text("图例说明")
+                            .font(AppTypography.pageTitle)
+                            .foregroundStyle(AppColor.ink)
+                            .accessibilityAddTraits(.isHeader)
+                        Spacer(minLength: 0)
+                        QsGlassIconButton(
+                            systemImage: "xmark",
+                            accessibilityLabel: "关闭"
+                        ) {
+                            dismiss()
+                        }
+                    }
+
+                    QsContentCard(padding: AppSpacing.cardPaddingCompact) {
+                        VStack(alignment: .leading, spacing: AppSpacing.md) {
+                            ForEach(calendarLegendItems(for: viewerKind)) { item in
+                                legendRow(item)
+                            }
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                }
+                .padding(.horizontal, AppSpacing.pageHorizontal)
+                .padding(.top, AppSpacing.lg)
+                .padding(.bottom, AppSpacing.xl)
+            }
+            .scrollIndicators(.hidden)
+        }
+        .presentationDetents([.height(360)])
+        .presentationDragIndicator(.visible)
+    }
+
+    private func legendRow(_ item: CalendarLegendItem) -> some View {
+        let style = AppHeatPalette.style(for: AppHeatLevel(item.level))
+        return HStack(spacing: AppSpacing.sm) {
+            RoundedRectangle(cornerRadius: 4, style: .continuous)
+                .fill(style.background)
+                .frame(width: 16, height: 16)
+                .overlay {
+                    RoundedRectangle(cornerRadius: 4, style: .continuous)
+                        .strokeBorder(style.border, lineWidth: 1)
+                }
+                .accessibilityHidden(true)
+            Text(item.title)
+                .font(AppTypography.body)
+                .foregroundStyle(AppColor.ink)
+            Spacer(minLength: AppSpacing.xs)
+            Text(item.detail)
+                .font(AppTypography.caption)
+                .foregroundStyle(AppColor.titanium)
+        }
+        .frame(minHeight: 28)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("\(item.detail)，\(item.title)")
     }
 }
 

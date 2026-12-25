@@ -1,66 +1,6 @@
 import DesignSystem
 import SwiftUI
 
-/// 自动换行布局：用于日历图例、涨跌 chip 等宽度随 Dynamic Type 变化的短项集合。
-struct HomeFlowLayout: Layout {
-    var horizontalSpacing: CGFloat = AppSpacing.md
-    var verticalSpacing: CGFloat = AppSpacing.xs
-
-    func sizeThatFits(
-        proposal: ProposedViewSize,
-        subviews: Subviews,
-        cache: inout ()
-    ) -> CGSize {
-        let maxWidth = proposal.width ?? .infinity
-        var currentX: CGFloat = 0
-        var currentY: CGFloat = 0
-        var rowHeight: CGFloat = 0
-        var widestRow: CGFloat = 0
-
-        for subview in subviews {
-            let size = subview.sizeThatFits(.unspecified)
-            if currentX > 0, currentX + size.width > maxWidth + 0.5 {
-                currentX = 0
-                currentY += rowHeight + verticalSpacing
-                rowHeight = 0
-            }
-            currentX += size.width + horizontalSpacing
-            rowHeight = max(rowHeight, size.height)
-            widestRow = max(widestRow, currentX - horizontalSpacing)
-        }
-        // 有限宽度时返回提议宽度而不是内容宽度：否则父级按内容宽度再次布局时，舍入差异
-        // 可能让末项在 placeSubviews 中多换一行，导致上报高度只有一行、实际绘制两行并与后续视图重叠。
-        let width = maxWidth.isFinite ? maxWidth : widestRow
-        return CGSize(width: width, height: currentY + rowHeight)
-    }
-
-    func placeSubviews(
-        in bounds: CGRect,
-        proposal: ProposedViewSize,
-        subviews: Subviews,
-        cache: inout ()
-    ) {
-        var currentX = bounds.minX
-        var currentY = bounds.minY
-        var rowHeight: CGFloat = 0
-
-        for subview in subviews {
-            let size = subview.sizeThatFits(.unspecified)
-            if currentX > bounds.minX, currentX + size.width > bounds.maxX + 0.5 {
-                currentX = bounds.minX
-                currentY += rowHeight + verticalSpacing
-                rowHeight = 0
-            }
-            subview.place(
-                at: CGPoint(x: currentX, y: currentY),
-                proposal: ProposedViewSize(size)
-            )
-            currentX += size.width + horizontalSpacing
-            rowHeight = max(rowHeight, size.height)
-        }
-    }
-}
-
 /// 卡片内联状态视图：无权限、仅参与人、空数据与加载失败统一样式。
 ///
 /// 直接放在 `QsContentCard` 内容区内部，不包玻璃背景；图标槽使用 `tile`。
