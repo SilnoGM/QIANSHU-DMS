@@ -113,7 +113,6 @@ struct OrderCalendarCard: View {
                     })
                 }
                 summaryTile(calendar.summary)
-                trendChips(calendar.summary)
                 weekdayHeader
                 calendarGrid(calendar)
                 legend
@@ -138,24 +137,34 @@ struct OrderCalendarCard: View {
 
     private func summaryTile(_ summary: OrderCalendarSummary) -> some View {
         QsInnerTile(padding: AppSpacing.md, cornerRadius: AppRadius.innerTile) {
-            HStack(alignment: .top, spacing: AppSpacing.sm) {
-                metricColumn(
-                    title: "本月有效单量",
-                    value: HomeFormatting.formatOrderCount(summary.orderCount),
-                    color: AppColor.ink
-                )
-                metricDivider
-                metricColumn(
-                    title: "本月销售额",
-                    value: HomeFormatting.formatCalendarAmount(summary.salesAmount, compact: true),
-                    color: AppColor.brand
-                )
-                metricDivider
-                metricColumn(
-                    title: "平均客单价",
-                    value: HomeFormatting.formatCalendarAmount(summary.averageOrderValue, compact: true),
-                    color: AppColor.ink
-                )
+            VStack(alignment: .leading, spacing: AppSpacing.sm) {
+                HStack(alignment: .top, spacing: AppSpacing.sm) {
+                    metricColumn(
+                        title: "本月有效单量",
+                        value: HomeFormatting.formatOrderCount(summary.orderCount),
+                        color: AppColor.ink
+                    )
+                    metricDivider
+                    metricColumn(
+                        title: "本月销售额",
+                        value: HomeFormatting.formatCalendarAmount(summary.salesAmount, compact: true),
+                        color: AppColor.brand
+                    )
+                    metricDivider
+                    metricColumn(
+                        title: "平均客单价",
+                        value: HomeFormatting.formatCalendarAmount(summary.averageOrderValue, compact: true),
+                        color: AppColor.ink
+                    )
+                }
+
+                // 月级涨跌统一收进浅灰汇总卡底部子栏，用细线与指标分隔，避免与星期表头抢同一行。
+                Rectangle()
+                    .fill(AppColor.hair)
+                    .frame(height: 0.5)
+                    .accessibilityHidden(true)
+
+                trendChips(summary)
             }
         }
     }
@@ -307,7 +316,7 @@ struct OrderCalendarCard: View {
 
     private var loadingState: some View {
         VStack(alignment: .leading, spacing: AppSpacing.md) {
-            HomeSkeletonBlock(height: 64, cornerRadius: AppRadius.innerTile)
+            HomeSkeletonBlock(height: 96, cornerRadius: AppRadius.innerTile)
             HomeSkeletonBlock(width: 140, height: 14)
             LazyVGrid(columns: gridColumns, spacing: 4) {
                 ForEach(0..<35, id: \.self) { _ in

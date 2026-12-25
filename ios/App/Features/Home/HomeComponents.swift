@@ -19,7 +19,7 @@ struct HomeFlowLayout: Layout {
 
         for subview in subviews {
             let size = subview.sizeThatFits(.unspecified)
-            if currentX > 0, currentX + size.width > maxWidth {
+            if currentX > 0, currentX + size.width > maxWidth + 0.5 {
                 currentX = 0
                 currentY += rowHeight + verticalSpacing
                 rowHeight = 0
@@ -28,7 +28,9 @@ struct HomeFlowLayout: Layout {
             rowHeight = max(rowHeight, size.height)
             widestRow = max(widestRow, currentX - horizontalSpacing)
         }
-        let width = maxWidth.isFinite ? min(widestRow, maxWidth) : widestRow
+        // 有限宽度时返回提议宽度而不是内容宽度：否则父级按内容宽度再次布局时，舍入差异
+        // 可能让末项在 placeSubviews 中多换一行，导致上报高度只有一行、实际绘制两行并与后续视图重叠。
+        let width = maxWidth.isFinite ? maxWidth : widestRow
         return CGSize(width: width, height: currentY + rowHeight)
     }
 
@@ -44,7 +46,7 @@ struct HomeFlowLayout: Layout {
 
         for subview in subviews {
             let size = subview.sizeThatFits(.unspecified)
-            if currentX > bounds.minX, currentX + size.width > bounds.maxX {
+            if currentX > bounds.minX, currentX + size.width > bounds.maxX + 0.5 {
                 currentX = bounds.minX
                 currentY += rowHeight + verticalSpacing
                 rowHeight = 0
