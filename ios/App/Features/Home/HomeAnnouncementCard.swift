@@ -61,7 +61,7 @@ struct HomeAnnouncementCard: View {
     private var carousel: some View {
         VStack(spacing: 0) {
             ScrollView(.horizontal) {
-                HStack(spacing: 0) {
+                HStack(alignment: .top, spacing: 0) {
                     ForEach(model.items) { item in
                         page(item)
                             .containerRelativeFrame(.horizontal)
@@ -77,10 +77,7 @@ struct HomeAnnouncementCard: View {
 
             if model.items.count > 1 {
                 pagerIndicator
-                    .padding(.bottom, AppSpacing.md)
-            }
-            else {
-                Color.clear.frame(height: AppSpacing.sm)
+                    .padding(.bottom, AppSpacing.sm)
             }
         }
         .onAppear {
@@ -148,19 +145,18 @@ struct HomeAnnouncementCard: View {
                     .id(item.id)
             }
         }
-        .frame(minHeight: AppSpacing.md)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("第 \(currentPageIndex + 1) 条，共 \(model.items.count) 条公告")
     }
 
     private func page(_ item: AnnouncementItem) -> some View {
         let style = AnnouncementThemeStyle(theme: item.theme)
-        return VStack(alignment: .leading, spacing: AppSpacing.sm) {
+        return VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: AppSpacing.sm) {
                 Image(systemName: "megaphone.fill")
-                    .font(.system(size: 14, weight: .semibold))
+                    .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(style.accent)
-                    .frame(width: 30, height: 30)
+                    .frame(width: 28, height: 28)
                     .background(
                         style.wash,
                         in: RoundedRectangle(cornerRadius: AppRadius.iconWell, style: .continuous)
@@ -181,58 +177,66 @@ struct HomeAnnouncementCard: View {
                     background: AppColor.tile,
                     border: AppColor.hair
                 )
-                Spacer(minLength: 0)
+                Spacer(minLength: AppSpacing.xs)
+
+                // 操作链接并入标题行右侧：整卡不再额外占用一行 CTA 高度，达到收矮效果。
+                if let url = Self.openableURL(item.linkUrl) {
+                    linkAction(item: item, url: url)
+                }
             }
+            .frame(minHeight: AppControlSize.minimumTouchTarget)
 
             Text(item.title)
                 .font(AppTypography.accountName)
                 .foregroundStyle(AppColor.ink)
-                .lineLimit(2, reservesSpace: true)
+                .lineLimit(2)
                 .fixedSize(horizontal: false, vertical: true)
 
             if let subtitle = item.subtitle {
                 Text(subtitle)
                     .font(AppTypography.secondary)
                     .foregroundStyle(AppColor.titanium)
-                    .lineLimit(2, reservesSpace: true)
+                    .lineLimit(2)
                     .fixedSize(horizontal: false, vertical: true)
-            }
-
-            if let url = Self.openableURL(item.linkUrl) {
-                Button {
-                    openURL(url)
-                } label: {
-                    HStack(spacing: AppSpacing.xs) {
-                        Text(item.ctaLabel ?? "查看详情")
-                        Image(systemName: "arrow.right")
-                            .font(.system(size: 12, weight: .semibold))
-                    }
-                    .font(AppTypography.secondary.weight(.semibold))
-                    .foregroundStyle(AppColor.brand)
-                    .padding(.horizontal, AppSpacing.md)
-                    .frame(minHeight: AppControlSize.minimumTouchTarget)
-                    .contentShape(Capsule())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("\(item.ctaLabel ?? "查看详情")：\(item.title)")
             }
         }
         .padding(.horizontal, AppSpacing.lg)
-        .padding(.top, AppSpacing.lg)
-        .padding(.bottom, AppSpacing.xs)
+        .padding(.top, 6)
+        .padding(.bottom, 6)
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
+    private func linkAction(item: AnnouncementItem, url: URL) -> some View {
+        Button {
+            openURL(url)
+        } label: {
+            HStack(spacing: 3) {
+                Text(item.ctaLabel ?? "查看详情")
+                    .lineLimit(1)
+                Image(systemName: "arrow.right")
+                    .font(.system(size: 11, weight: .semibold))
+            }
+            .font(AppTypography.secondary.weight(.semibold))
+            .foregroundStyle(AppColor.brand)
+            .padding(.horizontal, AppSpacing.xs)
+            .frame(minHeight: AppControlSize.minimumTouchTarget)
+            .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("\(item.ctaLabel ?? "查看详情")：\(item.title)")
+    }
+
     private var skeleton: some View {
-        VStack(alignment: .leading, spacing: AppSpacing.md) {
+        VStack(alignment: .leading, spacing: AppSpacing.sm) {
             HStack(spacing: AppSpacing.sm) {
-                HomeSkeletonBlock(width: 30, height: 30, cornerRadius: AppRadius.iconWell)
+                HomeSkeletonBlock(width: 28, height: 28, cornerRadius: AppRadius.iconWell)
                 HomeSkeletonBlock(width: 56, height: 20, cornerRadius: AppRadius.small)
             }
-            HomeSkeletonBlock(height: 20)
+            HomeSkeletonBlock(height: 18)
             HomeSkeletonBlock(width: 200, height: 14)
         }
-        .padding(AppSpacing.lg)
+        .padding(.horizontal, AppSpacing.lg)
+        .padding(.vertical, AppSpacing.md)
         .accessibilityHidden(true)
     }
 
