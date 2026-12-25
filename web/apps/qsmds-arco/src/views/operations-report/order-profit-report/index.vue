@@ -163,6 +163,7 @@ const costLabels = computed<Record<OrderProfitCostKey, string>>(() => ({
   FREIGHT: t('orderProfitReport.costs.FREIGHT'),
   NTD_SURCHARGE: t('orderProfitReport.costs.NTD_SURCHARGE'),
   PAYMENT_FEE: t('orderProfitReport.costs.PAYMENT_FEE'),
+  INVOICE_COST: t('orderProfitReport.costs.INVOICE_COST'),
 }))
 
 const trendPoints = computed(() => overview.value?.trend ?? [])

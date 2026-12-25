@@ -91,7 +91,7 @@ test('利润列表为独立展示组件，不复用通用表格并提供排序�
   assert.match(source, /orderProfitReport\.list\.filterLoss/u)
 })
 
-test('利润行展示五项成本、异常徽标、展开明细与结单入口保护', async () => {
+test('利润行展示六项成本、异常徽标、展开明细与结单入口保护', async () => {
   const source = await readFile(rowUrl, 'utf8')
   assert.match(source, /OrderProfitCostBar/u)
   assert.match(source, /DateTimeDisplay/u)

@@ -17,6 +17,7 @@ const CATEGORY_LABELS: Readonly<Record<FundChangeCategory, string>> = {
   STORAGE: '寄仓调货',
   SLH_SETTLEMENT: '海运结算',
   SEA_EXPRESS: '海快结算',
+  INVOICE_COST: '开发票成本',
   OTHER: '其他',
 }
 
@@ -73,6 +74,7 @@ export const FUND_CHANGE_CATEGORY_OPTIONS: readonly FundChangeFilterOption<FundC
   { label: '寄仓调货', value: 'STORAGE' },
   { label: '海运结算', value: 'SLH_SETTLEMENT' },
   { label: '海快结算', value: 'SEA_EXPRESS' },
+  { label: '开发票成本', value: 'INVOICE_COST' },
   { label: '其他', value: 'OTHER' },
 ]
 
@@ -101,6 +103,9 @@ export function buildHiddenCategoryMessage(
     }
     if (value === 'STORAGE') {
       return '寄仓调货'
+    }
+    if (value === 'INVOICE_COST') {
+      return '开发票成本'
     }
     return describeFundChangeCategory(value)
   })

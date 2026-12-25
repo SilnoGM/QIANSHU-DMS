@@ -29,6 +29,7 @@ const LIST_INCLUDE = {
   lines: { orderBy: { lineNo: 'asc' } },
   createdBy: { select: { id: true, displayName: true, profile: { select: { avatarUrl: true } } } },
   submittedOnBehalfBy: { select: { id: true, displayName: true } },
+  salesOrder: { select: { id: true, orderNo: true, customerName: true, orderStatus: true } },
   documentMediaAsset: { select: { id: true, originalFilename: true } },
   statusHistory: { where: { action: 'RETURN' }, orderBy: [{ occurredAt: 'desc' }, { id: 'desc' }], take: 1 },
 } satisfies Prisma.InvoiceRequestInclude
@@ -37,6 +38,7 @@ const DETAIL_INCLUDE = {
   lines: { orderBy: { lineNo: 'asc' } },
   createdBy: { select: { id: true, displayName: true, profile: { select: { avatarUrl: true } } } },
   submittedOnBehalfBy: { select: { id: true, displayName: true } },
+  salesOrder: { select: { id: true, orderNo: true, customerName: true, orderStatus: true } },
   documentMediaAsset: { select: { id: true, originalFilename: true } },
   statusHistory: {
     orderBy: [{ occurredAt: 'asc' }, { id: 'asc' }],
@@ -89,6 +91,10 @@ function toListItem(row: RequestRow): InvoiceRequestListItemDto {
     creatorAvatarUrl: row.createdBy.profile?.avatarUrl ?? null,
     submittedOnBehalfByUserId: row.submittedOnBehalfBy?.id ?? null,
     submittedOnBehalfByName: row.submittedOnBehalfBy?.displayName ?? null,
+    salesOrderId: row.salesOrder?.id ?? null,
+    salesOrderNo: row.salesOrder?.orderNo ?? null,
+    salesOrderCustomerName: row.salesOrder?.customerName ?? null,
+    salesOrderStatus: row.salesOrder?.orderStatus ?? null,
     submittedAt: row.createdAt.toISOString(),
     lastSubmittedAt: row.lastSubmittedAt.toISOString(),
     notifiedAt: toIso(row.notifiedAt),

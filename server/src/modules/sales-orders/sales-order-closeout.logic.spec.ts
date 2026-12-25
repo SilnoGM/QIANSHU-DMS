@@ -6,6 +6,7 @@ import {
   resolvePaymentFeeOnceCny,
   sumActiveSettlementTotals,
   sumCloseoutAmounts,
+  sumSettledInvoiceCosts,
 } from './sales-order-closeout.logic'
 
 function settlement(overrides: Partial<Parameters<typeof sumActiveSettlementTotals>[0][number]> = {}) {
@@ -148,6 +149,7 @@ describe('computeCloseoutProfit', () => {
       freightPayableCny: '4555.00',
       ntdSurchargeAmountTwd: '6000.00',
       paymentFeeCny: '222.12',
+      invoiceCostCny: '0.00',
       rate: '5.2000',
     })).toEqual({
       revenueCny: '31730.77',
@@ -165,6 +167,7 @@ describe('computeCloseoutProfit', () => {
       freightPayableCny: '0.00',
       ntdSurchargeAmountTwd: '0.00',
       paymentFeeCny: '0.00',
+      invoiceCostCny: '0.00',
       rate: '5.2000',
     })).toEqual({
       revenueCny: '0.00',
@@ -182,8 +185,40 @@ describe('computeCloseoutProfit', () => {
       freightPayableCny: '0.00',
       ntdSurchargeAmountTwd: '0.00',
       paymentFeeCny: '0.00',
+      invoiceCostCny: '0.00',
       rate: '5.2000',
     }).grossMarginPercent).toBe('-50.00')
+  })
+})
+
+describe('sumSettledInvoiceCosts', () => {
+  it('只累计已结算发票的入账成本，未结算与已取消不计', () => {
+    expect(sumSettledInvoiceCosts([
+      { status: 'SETTLED', settleAmountCny: '3302.00' },
+      { status: 'SETTLED', settleAmountCny: '31.00' },
+      { status: 'ISSUED', settleAmountCny: null },
+      { status: 'CANCELLED', settleAmountCny: null },
+    ])).toBe('3333.00')
+    expect(sumSettledInvoiceCosts([])).toBe('0.00')
+  })
+})
+
+describe('computeCloseoutProfit', () => {
+  it('把开发票成本计入毛利扣减', () => {
+    expect(computeCloseoutProfit({
+      agreedTotalAmount: '520.00',
+      purchaseCostCny: '0.00',
+      packagingCostCny: '0.00',
+      freightPayableCny: '0.00',
+      ntdSurchargeAmountTwd: '0.00',
+      paymentFeeCny: '0.00',
+      invoiceCostCny: '40.00',
+      rate: '5.2000',
+    })).toMatchObject({
+      revenueCny: '100.00',
+      grossProfitCny: '60.00',
+      grossMarginPercent: '60.00',
+    })
   })
 })
 

@@ -13,6 +13,8 @@ import { salesOrderScopeWhere } from './sales-order-access'
 import { SALES_RECEIPT_IN_FLIGHT_STATUSES } from './receipts/sales-receipt-status'
 import type {
   SalesOrderCloseoutDto,
+  SalesOrderCloseoutInvoiceDto,
+  SalesOrderCloseoutInvoicesDto,
   SalesOrderCloseoutPackagingCostDto,
   SalesOrderCloseoutPackagingTotalsDto,
   SalesOrderCloseoutPaymentDto,
@@ -32,6 +34,7 @@ import {
   resolveCloseoutRate,
   resolvePaymentFeeOnceCny,
   sumActiveSettlementTotals,
+  sumSettledInvoiceCosts,
   type CloseoutRateResolution,
   type CloseoutSettlementAmountSource,
   type CloseoutSettlementAttributionPartySource,
@@ -178,7 +181,10 @@ export class SalesOrderCloseoutQueryService {
     }
 
     const canPurchase = permissions.includes('purchase-orders:read')
-    const [parts, settlements, receiptGroups] = await Promise.all([
+    const canInvoice = permissions.includes('invoice-requests:read')
+    const canManageInvoices = permissions.includes('invoice-requests:read-all')
+      || permissions.includes('data-scope:all')
+    const [parts, settlements, receiptGroups, invoiceRows] = await Promise.all([
       canPurchase ? this.loadOwnedParts(salesOrderId) : Promise.resolve([]),
       this.prisma.slhReconciliationSettlement.findMany({
         where: { salesOrderId },
@@ -194,7 +200,26 @@ export class SalesOrderCloseoutQueryService {
         _count: { _all: true },
         _sum: { amount: true },
       }),
+      this.prisma.invoiceRequest.findMany({
+        where: { salesOrderId },
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+        select: {
+          id: true,
+          invoiceNo: true,
+          status: true,
+          totalAmount: true,
+          settleAmountCny: true,
+          settledAt: true,
+          createdAt: true,
+          createdById: true,
+          createdBy: { select: { displayName: true } },
+        },
+      }),
     ])
+    const invoiceCostCny = sumSettledInvoiceCosts(invoiceRows.map(row => ({
+      status: row.status,
+      settleAmountCny: fixed(row.settleAmountCny),
+    })))
 
     const purchases = canPurchase ? await this.buildPurchases(parts) : undefined
     const settlementSources = settlements.map(mapSettlementSource)
@@ -232,6 +257,11 @@ export class SalesOrderCloseoutQueryService {
         supersededCount: settlementItems.length - activeSettlements.length,
         paymentFeeOnceCny,
       },
+      ...(canInvoice
+        ? {
+            invoices: this.buildInvoices(invoiceRows, invoiceCostCny, canManageInvoices, actorUserId),
+          }
+        : {}),
       ...(purchases === undefined
         ? {}
         : {
@@ -240,6 +270,7 @@ export class SalesOrderCloseoutQueryService {
               purchases,
               settlementTotals,
               paymentFeeOnceCny,
+              invoiceCostCny,
               rateResolution,
             ),
           }),
@@ -388,6 +419,50 @@ export class SalesOrderCloseoutQueryService {
     }
   }
 
+  /** 关联发票段：成本合计始终按全部已结算发票计算，明细按发票域归属规则过滤。 */
+  private buildInvoices(
+    rows: readonly {
+      readonly id: string
+      readonly invoiceNo: string
+      readonly status: string
+      readonly totalAmount: Prisma.Decimal
+      readonly settleAmountCny: Prisma.Decimal | null
+      readonly settledAt: Date | null
+      readonly createdAt: Date
+      readonly createdById: string
+      readonly createdBy: { readonly displayName: string }
+    }[],
+    invoiceCostCny: string,
+    canManageInvoices: boolean,
+    actorUserId: string,
+  ): SalesOrderCloseoutInvoicesDto {
+    const visibleRows = canManageInvoices
+      ? rows
+      : rows.filter(row => row.createdById === actorUserId)
+    const items: SalesOrderCloseoutInvoiceDto[] = visibleRows.map(row => ({
+      id: row.id,
+      invoiceNo: row.invoiceNo,
+      status: row.status,
+      totalAmount: row.totalAmount.toFixed(0),
+      settleAmountCny: fixed(row.settleAmountCny),
+      settledAt: row.settledAt?.toISOString() ?? null,
+      submittedAt: row.createdAt.toISOString(),
+      creatorName: row.createdBy.displayName,
+    }))
+    const settledCount = rows.filter(row => row.status === 'SETTLED').length
+    const cancelledCount = rows.filter(row => row.status === 'CANCELLED').length
+    return {
+      items,
+      totals: {
+        invoiceCostCny,
+        linkedCount: rows.length,
+        settledCount,
+        unsettledCount: rows.length - settledCount - cancelledCount,
+        cancelledCount,
+      },
+    }
+  }
+
   private mapReceipts(
     order: SalesOrderCloseoutRow,
     receiptGroups: readonly {
@@ -438,6 +513,7 @@ export class SalesOrderCloseoutQueryService {
     purchases: SalesOrderCloseoutPurchasesDto,
     settlementTotals: SalesOrderCloseoutSettlementsDto['totals'],
     paymentFeeOnceCny: string,
+    invoiceCostCny: string,
     rateResolution: CloseoutRateResolution,
   ): SalesOrderCloseoutProfitDto {
     const empty: SalesOrderCloseoutProfitDto = {
@@ -451,6 +527,7 @@ export class SalesOrderCloseoutQueryService {
       freightPayableCny: settlementTotals.payableAmountCny,
       ntdSurchargeCny: '0.00',
       paymentFeeCny: paymentFeeOnceCny,
+      invoiceCostCny,
       grossProfitCny: '0.00',
       grossMarginPercent: null,
       purchaseCostIncomplete: purchases.costIncompleteShipmentCount > 0,
@@ -468,6 +545,7 @@ export class SalesOrderCloseoutQueryService {
       freightPayableCny: settlementTotals.payableAmountCny,
       ntdSurchargeAmountTwd: settlementTotals.ntdSurchargeAmountTwd,
       paymentFeeCny: paymentFeeOnceCny,
+      invoiceCostCny,
       rate: rateResolution.rate,
     })
     return {

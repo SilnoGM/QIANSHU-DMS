@@ -131,6 +131,8 @@ export interface InvoiceSubmitPayload {
   readonly lines: { productName: string, quantity: number, unitPrice: string }[]
   /** 票面含税总计；留空表示按 5% 自动计算（与后端可选字段一致）。 */
   readonly totalAmount?: string
+  /** 关联销售单；null 表示不关联或清空。 */
+  readonly salesOrderId: string | null
 }
 
 /** 表单 → 提交载荷：先按可读顺序校验，返回第一条不满足的字段名（供表单高亮）。 */
@@ -146,6 +148,8 @@ export function buildInvoiceSubmitPayload(input: {
   readonly totalAmount: string
   /** 开票主体信息核验开关：未打开时不允许提交。 */
   readonly buyerVerified: boolean
+  /** 关联销售单；选填，只建立关联，不校验金额。 */
+  readonly salesOrderId?: string | null
 }): { payload: InvoiceSubmitPayload } | { invalidField: string } {
   const buyerName = input.buyerName.trim()
   if (buyerName === '') {
@@ -220,6 +224,7 @@ export function buildInvoiceSubmitPayload(input: {
       recipientAddress,
       lines,
       ...(totalAmount === undefined ? {} : { totalAmount }),
+      salesOrderId: input.salesOrderId ?? null,
     },
   }
 }

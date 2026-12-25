@@ -45,6 +45,7 @@ const costLabels = {
   FREIGHT: '海运应付',
   NTD_SURCHARGE: '台币杂费',
   PAYMENT_FEE: '金流费',
+  INVOICE_COST: '开发票成本',
 }
 
 function row(overrides: Partial<OrderProfitReportOrderRowDto> = {}): OrderProfitReportOrderRowDto {
@@ -67,6 +68,7 @@ function row(overrides: Partial<OrderProfitReportOrderRowDto> = {}): OrderProfit
     freightPayableCny: '1000.00',
     ntdSurchargeCny: '0.00',
     paymentFeeCny: '100.00',
+    invoiceCostCny: '0.00',
     costTotalCny: '4600.00',
     grossProfitCny: '5400.00',
     grossMarginPercent: '54.00',
@@ -92,6 +94,7 @@ const trendPoints: OrderProfitReportTrendPointDto[] = [
       freightPayableCny: '1000.00',
       ntdSurchargeCny: '0.00',
       paymentFeeCny: '100.00',
+      invoiceCostCny: '0.00',
     },
     grossProfitCny: '5400.00',
     grossMarginPercent: '54.00',
@@ -108,6 +111,7 @@ const trendPoints: OrderProfitReportTrendPointDto[] = [
       freightPayableCny: '0.00',
       ntdSurchargeCny: '0.00',
       paymentFeeCny: '0.00',
+      invoiceCostCny: '0.00',
     },
     grossProfitCny: '0.00',
     grossMarginPercent: null,
@@ -294,7 +298,7 @@ test('运营下拉选项与格式化函数遵循报表约定', () => {
   assert.equal(isOrderProfitLoss({ accountingState: 'COST_INCOMPLETE', grossProfitCny: '-0.01' }), false)
 })
 
-test('成本语义色固定映射且五项成本与收入趋势使用传入色板', () => {
+test('成本语义色固定映射且六项成本与收入趋势使用传入色板', () => {
   assert.equal(colors.purchase, 'blue')
   assert.equal(colors.packaging, 'purple')
   assert.equal(colors.freight, 'amber')
@@ -336,13 +340,14 @@ test('成本语义色固定映射且五项成本与收入趋势使用传入色�
   assert.match(formatter({ dataIndex: 0 }), /订单数：1/)
 })
 
-test('成本结构环形图固定五项顺序并携带中心合计', () => {
+test('成本结构环形图固定六项顺序并携带中心合计', () => {
   const items: OrderProfitReportCostStructureItemDto[] = [
     { key: 'PURCHASE', amountCny: '3000.00', costSharePercent: '65.22', revenueSharePercent: '30.00' },
     { key: 'PACKAGING', amountCny: '500.00', costSharePercent: '10.87', revenueSharePercent: '5.00' },
     { key: 'FREIGHT', amountCny: '1000.00', costSharePercent: '21.74', revenueSharePercent: '10.00' },
     { key: 'NTD_SURCHARGE', amountCny: '0.00', costSharePercent: '0.00', revenueSharePercent: '0.00' },
     { key: 'PAYMENT_FEE', amountCny: '100.00', costSharePercent: '2.17', revenueSharePercent: '1.00' },
+    { key: 'INVOICE_COST', amountCny: '0.00', costSharePercent: '0.00', revenueSharePercent: '0.00' },
   ]
   const option = buildOrderProfitCostStructureOption(items, colors, {
     costLabels,
@@ -361,20 +366,21 @@ test('成本结构环形图固定五项顺序并携带中心合计', () => {
     data: Array<{ name: string, value: number, itemStyle: { color: string } }>
   }>
   assert.equal(series[0]?.type, 'pie')
-  assert.deepEqual(series[0]?.data.map(item => item.name), ['采购成本', '包装费', '海运应付', '台币杂费', '金流费'])
+  assert.deepEqual(series[0]?.data.map(item => item.name), ['采购成本', '包装费', '海运应付', '台币杂费', '金流费', '开发票成本'])
   assert.deepEqual(series[0]?.data.map(item => item.itemStyle.color), [
     'blue',
     'purple',
     'amber',
     'cyan',
     'pink',
+    'lime',
   ])
   const formatter = (option.tooltip as { formatter: (input: unknown) => string }).formatter
   assert.match(formatter({ dataIndex: 0 }), /占成本：65\.22%/)
   assert.match(formatter({ dataIndex: 0 }), /占收入：30\.00%/)
 })
 
-test('成本费用率趋势使用五项堆叠柱与毛利率折线，零收入桶返回空值', () => {
+test('成本费用率趋势使用六项堆叠柱与毛利率折线，零收入桶返回空值', () => {
   const option = buildOrderProfitCostRateTrendOption(trendPoints, 'day', colors, {
     costLabels,
     costTotal: '成本率',
@@ -388,13 +394,14 @@ test('成本费用率趋势使用五项堆叠柱与毛利率折线，零收入�
     data: Array<number | null>
     itemStyle?: { color?: string }
   }>
-  assert.equal(series.length, 6)
-  assert.equal(series.slice(0, 5).every(item => item.type === 'bar' && item.stack === 'costRate'), true)
+  assert.equal(series.length, 7)
+  assert.equal(series.slice(0, 6).every(item => item.type === 'bar' && item.stack === 'costRate'), true)
   assert.equal(series[0]?.data[0], 30)
   assert.equal(series[0]?.data[1], null)
   assert.equal(series[4]?.data[0], 1)
-  assert.equal(series[5]?.type, 'line')
-  assert.deepEqual(series[5]?.data, [54, null])
+  assert.equal(series[5]?.data[0], 0)
+  assert.equal(series[6]?.type, 'line')
+  assert.deepEqual(series[6]?.data, [54, null])
   assert.equal(series[1]?.itemStyle?.color, 'purple')
   const formatter = (option.tooltip as { formatter: (input: unknown) => string }).formatter
   assert.match(formatter({ dataIndex: 0 }), /成本率：46\.00%/)
@@ -504,4 +511,20 @@ test('列表收入拆解条按收入与成本的较大值为基准并处理亏�
   }), colors, costLabels, '毛利')
   assert.equal(missingRate.rateMissing, true)
   assert.deepEqual(missingRate.segments, [])
+})
+
+test('列表收入拆解条包含非零开发票成本段', () => {
+  const model = buildOrderProfitCostBarModel(row({
+    invoiceCostCny: '100.00',
+    costTotalCny: '4700.00',
+    grossProfitCny: '5300.00',
+  }), colors, costLabels, '毛利')
+  assert.deepEqual(model.segments.map(segment => segment.key), [
+    'PURCHASE',
+    'PACKAGING',
+    'FREIGHT',
+    'PAYMENT_FEE',
+    'INVOICE_COST',
+    'PROFIT',
+  ])
 })

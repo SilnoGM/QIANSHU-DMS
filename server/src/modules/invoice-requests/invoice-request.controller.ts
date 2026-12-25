@@ -1,18 +1,18 @@
-import { Body, Controller, Get, Head, Headers, HttpCode, Param, Post, Query, Req, Res, StreamableFile } from '@nestjs/common'
+import { Body, Controller, Get, Head, Headers, HttpCode, Param, Patch, Post, Query, Req, Res, StreamableFile } from '@nestjs/common'
 import { ApiOperation, ApiBody, ApiConsumes, ApiHeader, ApiQuery, ApiTags } from '@nestjs/swagger'
 import { getRequestId } from '../../infrastructure/http/request-id.middleware'
 import { ApiApplicationContract } from '../../openapi/api-contract.decorator'
 import type { ApiContractErrorOptions } from '../../openapi/contract-metadata'
 import { ApiContractResponse } from '../../openapi/contract-response.decorator'
 import { getRequestAuthContext } from '../auth/auth-context'
-import { RequirePermissions } from '../auth/decorators/auth.decorators'
+import { RequireAnyPermissions, RequirePermissions } from '../auth/decorators/auth.decorators'
 import { CurrentUserId, resolveDataScopeActor } from '../auth/decorators/current-user-id.decorator'
 import type { SalesOrderDocumentMultipartRequest } from '../sales-orders/documents/sales-order-document-multipart.parser'
 import { InvoiceRequestDocumentService, type InvoiceRequestDocumentContent } from './invoice-request-document.service'
 import {
   InvoiceRequestBatchSettleDto, InvoiceRequestBatchSettleResultDto,
   InvoiceRequestCancelDto, InvoiceRequestDto, InvoiceRequestIdDto, InvoiceRequestListQueryDto, InvoiceRequestNotifyDto,
-  InvoiceRequestPageDto, InvoiceRequestResubmitDto, InvoiceRequestReturnDto, InvoiceRequestSettleDto, InvoiceRequestStatusCountsDto,
+  InvoiceRequestPageDto, InvoiceRequestResubmitDto, InvoiceRequestReturnDto, InvoiceRequestSalesOrderLinkDto, InvoiceRequestSettleDto, InvoiceRequestStatusCountsDto,
   InvoiceRequestStatusCountsQueryDto, InvoiceRequestSubmitDto,
 } from './invoice-request.dto'
 import { InvoiceRequestImportBatchDto, InvoiceRequestImportBatchResultDto } from './invoice-request-import.dto'
@@ -35,7 +35,7 @@ function contract(operationId: string, mutation = false, errors: ApiContractErro
 const notFound: ApiContractErrorOptions = { status: 404, codes: ['INVOICE_REQUEST_NOT_FOUND', 'INVOICE_REQUEST_DOCUMENT_REQUIRED'] }
 const submitErrors: ApiContractErrorOptions[] = [
   { status: 409, codes: ['INVOICE_REQUEST_DUPLICATE_SUSPECTED', 'INVOICE_REQUEST_CONFLICT', 'INVOICE_REQUEST_NUMBER_UNAVAILABLE', 'INVOICE_REQUEST_STATE_CHANGED'] },
-  { status: 422, codes: ['VALIDATION_FAILED', 'INVOICE_REQUEST_TOTAL_MISMATCH'] },
+  { status: 422, codes: ['VALIDATION_FAILED', 'INVOICE_REQUEST_TOTAL_MISMATCH', 'INVOICE_REQUEST_SALES_ORDER_INVALID'] },
 ]
 const transitionErrors: ApiContractErrorOptions[] = [
   { status: 409, codes: ['INVOICE_REQUEST_STATE_CHANGED', 'INVOICE_REQUEST_STATUS_NOT_ALLOWED'] },
@@ -130,6 +130,15 @@ export class InvoiceRequestController {
   @Post(':id/resubmissions') @HttpCode(200) @RequirePermissions('invoice-requests:create')
   @ApiContractResponse({ status: 200, type: InvoiceRequestDto }) @contract('invoice_requests_resubmit', true, [notFound, ...submitErrors, ...transitionErrors])
   resubmit(@Param() params: InvoiceRequestIdDto, @Body() input: InvoiceRequestResubmitDto, @Req() request: object) { return this.commands.resubmit(context(request), params.id, input) }
+
+  @ApiOperation({
+    summary: '关联开票申请销售单',
+    description: '设置、修改或清空开票申请的关联销售单；只能关联开票申请人本人出单的销售单，不校验双方金额。',
+  })
+  @Patch(':id/sales-order') @RequireAnyPermissions('invoice-requests:create', 'invoice-requests:read-all')
+  @ApiContractResponse({ status: 200, type: InvoiceRequestDto })
+  @contract('invoice_requests_link_sales_order', true, [notFound, ...transitionErrors, { status: 422, codes: ['VALIDATION_FAILED', 'INVOICE_REQUEST_SALES_ORDER_INVALID'] }])
+  linkSalesOrder(@Param() params: InvoiceRequestIdDto, @Body() input: InvoiceRequestSalesOrderLinkDto, @Req() request: object) { return this.commands.linkSalesOrder(context(request), params.id, input) }
 
   @ApiOperation({
     summary: '退回开票申请',

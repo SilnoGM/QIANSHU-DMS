@@ -14,6 +14,7 @@ import {
   buildSettlementAmountAttributionHint,
   buildSettlementAmountRows,
   buildSurchargeCnyHint,
+  describeCloseoutInvoiceStatus,
   describePaymentOrigin,
   describeRateNote,
   describeRateSource,
@@ -106,14 +107,15 @@ test('核算成本行按固定顺序输出，结算金额不出现，金流费�
     freightPayableCny: '4555.00',
     ntdSurchargeCny: '1153.85',
     paymentFeeCny: '222.12',
-    grossProfitCny: '17999.80',
+    invoiceCostCny: '130.20',
+    grossProfitCny: '17869.60',
     purchaseCostIncomplete: false,
   }
   const rows = buildCloseoutCostRows(profit)
-  assert.deepEqual(rows.map(row => row.id), ['purchase', 'packaging', 'freight', 'surcharge', 'fee'])
+  assert.deepEqual(rows.map(row => row.id), ['purchase', 'packaging', 'freight', 'surcharge', 'fee', 'invoice'])
   assert.equal(rows.some(row => row.id === ('settlement' as never)), false)
   assert.equal(rows.filter(row => row.id === 'fee').length, 1)
-  assert.equal(sumCloseoutCostCny(profit), '13730.97')
+  assert.equal(sumCloseoutCostCny(profit), '13861.17')
 })
 
 test('不可折算时成本行不含台币杂费，成本合计同步排除', () => {
@@ -128,11 +130,18 @@ test('不可折算时成本行不含台币杂费，成本合计同步排除', ()
     freightPayableCny: '4555.00',
     ntdSurchargeCny: '0.00',
     paymentFeeCny: '222.12',
+    invoiceCostCny: '130.20',
     grossProfitCny: '0.00',
     purchaseCostIncomplete: false,
   }
-  assert.deepEqual(buildCloseoutCostRows(profit).map(row => row.id), ['purchase', 'packaging', 'freight', 'fee'])
-  assert.equal(sumCloseoutCostCny(profit), '12577.12')
+  assert.deepEqual(buildCloseoutCostRows(profit).map(row => row.id), ['purchase', 'packaging', 'freight', 'fee', 'invoice'])
+  assert.equal(sumCloseoutCostCny(profit), '12707.32')
+})
+
+test('关联发票状态文案按业务展示且未知值原样透出', () => {
+  assert.equal(describeCloseoutInvoiceStatus('SETTLED'), '已结算入账')
+  assert.equal(describeCloseoutInvoiceStatus('ISSUED'), '已开出邮寄')
+  assert.equal(describeCloseoutInvoiceStatus('UNKNOWN'), 'UNKNOWN')
 })
 
 test('毛利正负决定汇总卡着色口径', () => {

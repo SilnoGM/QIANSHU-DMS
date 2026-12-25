@@ -177,6 +177,12 @@ const PACKAGING_SELECT = {
   status: true,
 } satisfies Prisma.PackagingCostRequestSelect
 
+const INVOICE_SELECT = {
+  salesOrderId: true,
+  status: true,
+  settleAmountCny: true,
+} satisfies Prisma.InvoiceRequestSelect
+
 type PackagingRow = Prisma.PackagingCostRequestGetPayload<{
   select: typeof PACKAGING_SELECT
 }>
@@ -419,7 +425,7 @@ export class OrderProfitReportQueryService {
     }
 
     const orderIds = includedOrders.map(order => order.id)
-    const [settlementRows, partRows] = await Promise.all([
+    const [settlementRows, partRows, invoiceRows] = await Promise.all([
       this.prisma.slhReconciliationSettlement.findMany({
         where: { salesOrderId: { in: orderIds } },
         orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
@@ -439,6 +445,11 @@ export class OrderProfitReportQueryService {
         },
         orderBy: [{ id: 'asc' }],
         select: PART_SELECT,
+      }),
+      this.prisma.invoiceRequest.findMany({
+        where: { salesOrderId: { in: orderIds }, status: 'SETTLED' },
+        orderBy: [{ id: 'asc' }],
+        select: INVOICE_SELECT,
       }),
     ])
 
@@ -466,6 +477,19 @@ export class OrderProfitReportQueryService {
           orderBy: [{ id: 'asc' }],
           select: PACKAGING_SELECT,
         })
+
+    const invoicesByOrder = new Map<string, { status: string, settleAmountCny: string | null }[]>()
+    for (const row of invoiceRows) {
+      if (row.salesOrderId === null) {
+        continue
+      }
+      const existing = invoicesByOrder.get(row.salesOrderId) ?? []
+      existing.push({
+        status: row.status,
+        settleAmountCny: fixed(row.settleAmountCny),
+      })
+      invoicesByOrder.set(row.salesOrderId, existing)
+    }
 
     const settlementsByOrder = new Map<string, CloseoutSettlementAmountSource[]>()
     for (const row of settlementRows) {
@@ -516,6 +540,7 @@ export class OrderProfitReportQueryService {
         settlements: settlementsByOrder.get(order.id) ?? [],
         parts,
         packaging: packagingByOrder.get(order.id) ?? [],
+        invoices: invoicesByOrder.get(order.id) ?? [],
       }
     })
 

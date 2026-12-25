@@ -10,6 +10,7 @@ import type {
   InvoiceRequestPageDto,
   InvoiceRequestResubmitDto,
   InvoiceRequestReturnDto,
+  InvoiceRequestSalesOrderLinkDto,
   InvoiceRequestSettleDto,
   InvoiceRequestsListData,
   InvoiceRequestsStatusCountsData,
@@ -46,6 +47,9 @@ export function createInvoiceRequestsApi(client: AxiosInstance) {
       client.post<InvoiceRequestDto>('invoice-requests', data, { ...write(signal), headers: { 'Idempotency-Key': key } }),
     resubmit: (id: string, data: InvoiceRequestResubmitDto, signal: AbortSignal) =>
       client.post<InvoiceRequestDto>(`${path(id)}/resubmissions`, data, write(signal)),
+    /** 后补、改绑或清空关联销售单；版本冲突由服务端乐观锁裁决。 */
+    linkSalesOrder: (id: string, data: InvoiceRequestSalesOrderLinkDto, signal: AbortSignal) =>
+      client.patch<InvoiceRequestDto>(`${path(id)}/sales-order`, data, write(signal)),
     requestReturn: (id: string, data: InvoiceRequestReturnDto, signal: AbortSignal) =>
       client.post<InvoiceRequestDto>(`${path(id)}/returns`, data, write(signal)),
     notify: (id: string, data: InvoiceRequestNotifyDto, signal: AbortSignal) =>

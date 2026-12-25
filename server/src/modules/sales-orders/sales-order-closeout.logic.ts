@@ -302,6 +302,20 @@ export function resolvePaymentFeeOnceCny(
   return charged.length === 0 ? '0.00' : money(charged[0].fee)
 }
 
+export interface CloseoutInvoiceCostSource {
+  readonly status: string
+  readonly settleAmountCny: string | null
+}
+
+/** 关联发票成本：只累计已结算入账（SETTLED）的发票入账成本，未结算/已取消不计。 */
+export function sumSettledInvoiceCosts(
+  invoices: readonly CloseoutInvoiceCostSource[],
+): string {
+  return money(invoices
+    .filter(row => row.status === 'SETTLED')
+    .reduce((sum, row) => sum.plus(amount(row.settleAmountCny)), new Decimal(0)))
+}
+
 export interface CloseoutPartCostItem {
   readonly quantity: number
   readonly unitPriceAmount: string
@@ -332,6 +346,7 @@ export interface CloseoutProfitSource {
   readonly freightPayableCny: string
   readonly ntdSurchargeAmountTwd: string
   readonly paymentFeeCny: string
+  readonly invoiceCostCny: string
   readonly rate: string
 }
 
@@ -345,7 +360,7 @@ export interface CloseoutProfitResult {
 
 /**
  * 权责发生制毛利：收入用约定总额 ÷ 结算汇率（已完成订单必然已收齐，二者逐分相等）；
- * 成本为货件采购成本 + 包装费 + 海运应付 + 台币杂费折算 + 整单一次金流费。
+ * 成本为货件采购成本 + 包装费 + 海运应付 + 台币杂费折算 + 整单一次金流费 + 开发票成本。
  * 结算金额是顺联航结回的净现金，不是费用，不能再次扣减。
  */
 export function computeCloseoutProfit(source: CloseoutProfitSource): CloseoutProfitResult {
@@ -361,6 +376,7 @@ export function computeCloseoutProfit(source: CloseoutProfitSource): CloseoutPro
     .minus(source.freightPayableCny)
     .minus(ntdSurcharge)
     .minus(source.paymentFeeCny)
+    .minus(source.invoiceCostCny)
   const revenueCny = money(revenue)
   const grossProfitCny = money(grossProfit)
   return {

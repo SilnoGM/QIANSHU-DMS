@@ -99,6 +99,7 @@ export interface InvoiceRequestSeed {
   readonly salesAmount?: number
   readonly taxAmount?: number
   readonly totalAmount?: number
+  readonly salesOrderId?: string | null
   readonly withDefaultLine?: boolean
 }
 
@@ -113,7 +114,7 @@ export async function insertInvoiceRequest(
   const taxAmount = seed.taxAmount ?? 13_500
   const requestId = randomUUID()
   await client.query(
-    'INSERT INTO "invoice_requests" ("id", "invoice_no", "numbering_issuance_id", "buyer_name", "buyer_tax_id", "sales_amount", "tax_amount", "total_amount", "invoice_remark", "internal_remark", "recipient_name", "recipient_phone", "recipient_address", "last_submitted_at", "request_key_hash", "created_by_id") VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, CURRENT_TIMESTAMP, $14, $15)',
+    'INSERT INTO "invoice_requests" ("id", "invoice_no", "numbering_issuance_id", "buyer_name", "buyer_tax_id", "sales_amount", "tax_amount", "total_amount", "invoice_remark", "internal_remark", "recipient_name", "recipient_phone", "recipient_address", "last_submitted_at", "request_key_hash", "created_by_id", "sales_order_id") VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, CURRENT_TIMESTAMP, $14, $15, $16)',
     [
       requestId,
       issuance.invoiceNo,
@@ -130,6 +131,7 @@ export async function insertInvoiceRequest(
       '新北市林口區公園路203號',
       randomBytes(32),
       seed.actorUserId,
+      seed.salesOrderId ?? null,
     ],
   )
   if (seed.withDefaultLine !== false) {
@@ -140,6 +142,41 @@ export async function insertInvoiceRequest(
     })
   }
   return { requestId, invoiceNo: issuance.invoiceNo }
+}
+
+/** 最小销售单夹具：仅满足外键与表级约束，供开票关联归属校验使用。 */
+export async function insertSalesOrder(
+  client: Client,
+  issuerUserId: string,
+): Promise<{ salesOrderId: string; orderNo: string }> {
+  const countryId = randomUUID()
+  const provinceId = randomUUID()
+  const cityId = randomUUID()
+  const salesOrderId = randomUUID()
+  const orderNo = 'SO-' + randomUUID()
+  await client.query(
+    'INSERT INTO "regions" ("id", "code", "name", "normalized_name", "administrative_type", "level", "parent_id") VALUES ($1, $4, $7, $7, \'COUNTRY\', \'COUNTRY_REGION\', NULL), ($2, $5, $8, $8, \'PROVINCE\', \'PROVINCE_STATE\', $1), ($3, $6, $9, $9, \'CITY\', \'CITY\', $2)',
+    [
+      countryId,
+      provinceId,
+      cityId,
+      'C-' + randomUUID().toUpperCase(),
+      'P-' + randomUUID().toUpperCase(),
+      'CITY-' + randomUUID().toUpperCase(),
+      '测试国家-' + randomUUID(),
+      '测试省州-' + randomUUID(),
+      '测试城市-' + randomUUID(),
+    ],
+  )
+  await client.query(
+    'INSERT INTO "sales_orders" ("id", "order_no", "create_idempotency_key_hash", "create_request_fingerprint_hash", "order_date", "issuer_user_id", "currency_code", "customer_name", "customer_phone", "customer_country_region_id", "customer_province_state_id", "customer_city_id", "customer_country_region_code_snapshot", "customer_province_state_code_snapshot", "customer_city_code_snapshot", "customer_country_region_name_snapshot", "customer_province_state_name_snapshot", "customer_city_name_snapshot", "customer_address_detail", "customer_full_address_snapshot", "line_subtotal_amount", "agreed_total_amount", "deposit_due_amount", "balance_due_amount") VALUES ($1, $2, $3, $4, CURRENT_DATE, $5, \'TWD\', \'测试客户\', \'0912345678\', $6, $7, $8, \'TW\', \'TW-TPE\', \'TW-KHH\', \'中国台湾\', \'台湾\', \'高雄市\', \'苓雅区中正一路100号3楼\', \'中国台湾台湾高雄市苓雅区中正一路100号3楼\', 1000, 1000, 300, 700)',
+    [salesOrderId, orderNo, randomBytes(32), randomBytes(32), issuerUserId, countryId, provinceId, cityId],
+  )
+  await client.query(
+    'INSERT INTO "sales_order_lines" ("sales_order_id", "line_number", "line_type", "product_name_snapshot", "quantity", "actual_unit_price_amount", "line_total_amount") VALUES ($1, 1, \'CUSTOM\', \'临时产品\', 2, 500, 1000)',
+    [salesOrderId],
+  )
+  return { salesOrderId, orderNo }
 }
 
 export async function insertInvoiceRequestLine(

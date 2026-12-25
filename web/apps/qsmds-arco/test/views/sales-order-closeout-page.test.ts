@@ -28,6 +28,8 @@ test('弹窗结论先行：订单摘要与核算汇总在页签之前，明细�
   assert.match(source, /label: '采购情况'/u)
   assert.match(source, /label: '收款情况'/u)
   assert.match(source, /label: '结算情况'/u)
+  assert.match(source, /label: '开发票成本'/u)
+  assert.match(source, /<template #invoices>/u)
   // 切换页签后正文回到顶部，避免新页签从中间开始显示。
   assert.match(source, /watch\(activeTab, resetBodyScroll/u)
   // UnoCSS 的 space-y 规则包在 :where() 里（零特异性），子元素上的 m-0 会把间距归零；

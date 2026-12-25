@@ -62,7 +62,8 @@ test('详情抽屉按 2026-10-15 结构图重组：五节 + 节点四组 + 复�
     assert.ok(source.includes(key), `抽屉缺少 ${key}`)
   }
   // 「发票信息 + 收件信息」已抽为共用块（审批弹窗第一步按用户要求复用同一结构）。
-  assert.match(source, /<InvoiceRequestInfo :detail="detail" \/>/u)
+  assert.match(source, /<InvoiceRequestInfo\s+:detail="detail"/u)
+  assert.match(source, /#salesOrderActions/u)
   // 节点四组「人 + 时间」的操作人从流程历史派生（NOTIFY/UPLOAD_DOCUMENT/SETTLE 取最近一条）。
   for (const action of ['actor(\'NOTIFY\')', 'actor(\'UPLOAD_DOCUMENT\')', 'actor(\'SETTLE\')']) {
     assert.ok(source.includes(action), `抽屉缺少节点派生 ${action}`)
@@ -99,7 +100,7 @@ test('开票信息块抽为共用组件：抽屉与审核独立页复用同一�
     assert.equal(source.includes(code), false, `${code} 应已移除`)
   }
   const drawer = await readFile(new URL('../../src/views/workbenches/invoices/invoice-request-detail-drawer.vue', import.meta.url), 'utf8')
-  assert.match(drawer, /<InvoiceRequestInfo :detail="detail" \/>/u)
+  assert.match(drawer, /<InvoiceRequestInfo\s+:detail="detail"/u)
   const detail = await readFile(new URL('../../src/views/workbenches/invoices/approval/detail.vue', import.meta.url), 'utf8')
   assert.match(detail, /<InvoiceRequestInfo :detail="detail" \/>/u)
 })

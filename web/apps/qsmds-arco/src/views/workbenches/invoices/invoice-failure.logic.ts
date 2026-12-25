@@ -8,6 +8,7 @@ const INVOICE_FAILURE_KEYS: Readonly<Record<string, string>> = {
   INVOICE_REQUEST_STATE_CHANGED: 'invoiceRequest.error.stateChanged',
   INVOICE_REQUEST_STATUS_NOT_ALLOWED: 'invoiceRequest.error.statusNotAllowed',
   INVOICE_REQUEST_OWNER_ONLY: 'invoiceRequest.error.ownerOnly',
+  INVOICE_REQUEST_SALES_ORDER_INVALID: 'invoiceRequest.error.salesOrderInvalid',
   INVOICE_REQUEST_DUPLICATE_SUSPECTED: 'invoiceRequest.error.duplicate',
   INVOICE_REQUEST_SETTLE_WAIT_PERIOD: 'invoiceRequest.error.settleWait',
   INVOICE_REQUEST_BATCH_SETTLE_INVALID: 'invoiceRequest.error.batchSettleInvalid',

@@ -54,6 +54,7 @@ function fact(overrides: Partial<OrderProfitOrderFact> = {}): OrderProfitOrderFa
       { shipmentId: 'part-1', amount: '500.00', status: 'PENDING_PAYMENT' },
       { shipmentId: 'part-2', amount: '300.00', status: 'PAID' },
     ],
+    invoices: overrides.invoices ?? [],
   }
 }
 
@@ -77,6 +78,7 @@ function row(overrides: Partial<OrderProfitReportRow> = {}): OrderProfitReportRo
     freightPayableCny: '1000.00',
     ntdSurchargeCny: '0.00',
     paymentFeeCny: '100.00',
+    invoiceCostCny: '0.00',
     costTotalCny: '4600.00',
     grossProfitCny: '5400.00',
     grossMarginPercent: '54.00',
@@ -106,6 +108,7 @@ describe('order profit report date range and buckets', () => {
       'FREIGHT',
       'NTD_SURCHARGE',
       'PAYMENT_FEE',
+      'INVOICE_COST',
     ])
     expect(ORDER_PROFIT_MARGIN_BUCKETS).toEqual([
       'NEGATIVE',
@@ -119,7 +122,7 @@ describe('order profit report date range and buckets', () => {
 })
 
 describe('compute order profit rows', () => {
-  it('reuses closeout profit arithmetic and sums five costs', () => {
+  it('reuses closeout profit arithmetic and sums six costs', () => {
     const [computed] = buildOrderProfitReportRows([fact()])
     expect(computed).toMatchObject({
       accountingState: 'COMPLETE',
@@ -131,6 +134,7 @@ describe('compute order profit rows', () => {
       freightPayableCny: '4555.00',
       ntdSurchargeCny: '1153.85',
       paymentFeeCny: '222.12',
+      invoiceCostCny: '0.00',
       costTotalCny: '13730.97',
       grossProfitCny: '17999.80',
       grossMarginPercent: '56.73',
@@ -138,6 +142,22 @@ describe('compute order profit rows', () => {
       packagingPendingAmountCny: '500.00',
       ownedShipmentCount: 2,
       settlementCount: 1,
+    })
+  })
+
+  it('sums linked settled invoice cost and ignores unsettled invoices', () => {
+    const [computed] = buildOrderProfitReportRows([fact({
+      invoices: [
+        { status: 'SETTLED', settleAmountCny: '100.20' },
+        { status: 'SETTLED', settleAmountCny: '30.00' },
+        { status: 'ISSUED', settleAmountCny: null },
+        { status: 'CANCELLED', settleAmountCny: null },
+      ],
+    })])
+    expect(computed).toMatchObject({
+      invoiceCostCny: '130.20',
+      costTotalCny: '13861.17',
+      grossProfitCny: '17869.60',
     })
   })
 
@@ -292,6 +312,7 @@ describe('order profit aggregate builders', () => {
       freightPayableCny: '4000.00',
       ntdSurchargeCny: '0.00',
       paymentFeeCny: '200.00',
+      invoiceCostCny: '0.00',
       issuer: { id: 'issuer-2', displayName: '运营乙', avatarUrl: null },
     }),
     row({
@@ -342,6 +363,7 @@ describe('order profit aggregate builders', () => {
         freightPayableCny: '5000.00',
         ntdSurchargeCny: '0.00',
         paymentFeeCny: '300.00',
+        invoiceCostCny: '0.00',
       },
     })
   })
@@ -389,6 +411,7 @@ describe('order profit aggregate builders', () => {
       ['FREIGHT', '5000.00'],
       ['NTD_SURCHARGE', '0.00'],
       ['PAYMENT_FEE', '300.00'],
+      ['INVOICE_COST', '0.00'],
     ])
     expect(structure[0]).toMatchObject({
       costSharePercent: '54.05',

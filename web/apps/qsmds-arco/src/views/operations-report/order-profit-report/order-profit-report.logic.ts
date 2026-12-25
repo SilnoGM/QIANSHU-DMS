@@ -42,6 +42,7 @@ export const ORDER_PROFIT_COST_KEYS = [
   'FREIGHT',
   'NTD_SURCHARGE',
   'PAYMENT_FEE',
+  'INVOICE_COST',
 ] as const
 export type OrderProfitCostKey = (typeof ORDER_PROFIT_COST_KEYS)[number]
 export const ORDER_PROFIT_MARGIN_BUCKETS = [
@@ -72,6 +73,7 @@ export interface OrderProfitColors {
   readonly freight: string
   readonly ntdSurcharge: string
   readonly paymentFee: string
+  readonly invoiceCost: string
   readonly profit: string
   readonly loss: string
   readonly revenue: string
@@ -126,6 +128,7 @@ export function resolveOrderProfitColors(palette: readonly string[]): OrderProfi
     freight: pick(2),
     ntdSurcharge: pick(5),
     paymentFee: pick(7),
+    invoiceCost: pick(6),
     profit: pick(0),
     loss: pick(4),
     revenue: pick(0),
@@ -150,6 +153,9 @@ export function orderProfitCostColor(
   }
   if (key === 'NTD_SURCHARGE') {
     return colors.ntdSurcharge
+  }
+  if (key === 'INVOICE_COST') {
+    return colors.invoiceCost
   }
   return colors.paymentFee
 }
@@ -513,7 +519,7 @@ export interface OrderProfitCostStructureLabels {
   readonly revenueShareLabel: string
 }
 
-/** 五项成本环形图；固定按成本项顺序着色，中心展示成本合计。 */
+/** 六项成本环形图；固定按成本项顺序着色，中心展示成本合计。 */
 export function buildOrderProfitCostStructureOption(
   items: readonly OrderProfitReportCostStructureItemDto[],
   colors: OrderProfitColors,
@@ -579,6 +585,7 @@ const COST_FIELD_BY_KEY: Record<OrderProfitCostKey, keyof OrderProfitReportTrend
   FREIGHT: 'freightPayableCny',
   NTD_SURCHARGE: 'ntdSurchargeCny',
   PAYMENT_FEE: 'paymentFeeCny',
+  INVOICE_COST: 'invoiceCostCny',
 }
 
 export interface OrderProfitCostRateLabels {
@@ -588,7 +595,7 @@ export interface OrderProfitCostRateLabels {
   readonly revenue: string
 }
 
-/** 成本费用率趋势：五项成本占收入比例堆叠柱 + 毛利率折线；不归一化，亏损桶可超过 100%。 */
+/** 成本费用率趋势：六项成本占收入比例堆叠柱 + 毛利率折线；不归一化，亏损桶可超过 100%。 */
 export function buildOrderProfitCostRateTrendOption(
   points: readonly OrderProfitReportTrendPointDto[],
   granularity: OrderProfitReportGranularity,
@@ -812,7 +819,7 @@ export interface OrderProfitCostBarModel {
 
 /**
  * 列表行的收入拆解条：以「收入 / 成本合计」的较大值为 100% 基准，
- * 五项成本与毛利依次铺开；亏损时成本段铺满并在条外显示超支金额。
+ * 六项成本与毛利依次铺开；亏损时成本段铺满并在条外显示超支金额。
  */
 export function buildOrderProfitCostBarModel(
   row: OrderProfitReportOrderRowDto,
@@ -839,6 +846,7 @@ export function buildOrderProfitCostBarModel(
     { key: 'FREIGHT', label: costLabels.FREIGHT, color: colors.freight, amount: row.freightPayableCny },
     { key: 'NTD_SURCHARGE', label: costLabels.NTD_SURCHARGE, color: colors.ntdSurcharge, amount: row.ntdSurchargeCny ?? '0.00' },
     { key: 'PAYMENT_FEE', label: costLabels.PAYMENT_FEE, color: colors.paymentFee, amount: row.paymentFeeCny },
+    { key: 'INVOICE_COST', label: costLabels.INVOICE_COST, color: colors.invoiceCost, amount: row.invoiceCostCny },
   ]
   const segments: OrderProfitCostBarSegment[] = components
     .filter(component => new Decimal(component.amount).greaterThan(0))

@@ -5,18 +5,22 @@ import { useI18n } from 'vue-i18n'
 import invoiceRequestsApi from '@/api/modules/invoice-requests'
 import AmountDisplay from '@/components/base/AmountDisplay/index.vue'
 import DateTimeDisplay from '@/components/base/DateTimeDisplay/index.vue'
+import { useQsToast } from '@/components/base/QsToast/useQsToast'
 import QsGenericDrawer from '@/components/business/QsGenericDrawer/index.vue'
+import QsGenericModal from '@/components/business/QsGenericModal/index.vue'
 import QsPersonDisplay from '@/components/business/QsPersonDisplay/index.vue'
+import { useAppAuth } from '@/composables/app/auth'
 import { useCurrencyCatalog } from '@/currency-catalog/use-currency-catalog'
 import { formatExchangeRate } from '@/utils/exchange-rate'
 import { resolveInvoiceFailureKey } from './invoice-failure.logic'
 import InvoiceRequestInfo from './invoice-request-info.vue'
+import InvoiceSalesOrderSelectorModal from './invoice-sales-order-selector-modal.vue'
 import { statusTagClass } from './invoice-status.logic'
 
 /**
  * 开票申请只读详情抽屉：运营（开票记录）与财务（开票审批）共用。
  *
- * 只读、不承载任何动作——审批的写入动作在列表页的弹窗里。
+ * 只读展示申请内容；仅关联销售单提供受权限与状态约束的写入动作（审批/结算等仍走列表页弹窗）。
  * 发票照片是私有内容：走 Blob + objectURL，并在身份切换、关闭与卸载时释放。
  */
 const props = defineProps<{
@@ -26,9 +30,12 @@ const props = defineProps<{
 const emit = defineEmits<{
   'closed': []
   'update:modelValue': [value: boolean]
+  'updated': []
 }>()
 
 const { t } = useI18n()
+const { auth } = useAppAuth()
+const toast = useQsToast()
 const accountStore = useAppAccountStore()
 const currencyCatalog = useCurrencyCatalog()
 
@@ -36,7 +43,17 @@ const detail = ref<InvoiceRequestDto | null>(null)
 const loading = ref(false)
 const error = ref<string | null>(null)
 const photoUrl = ref<string | null>(null)
+const linkOpen = ref(false)
+const linkSubmitting = ref(false)
+const linkError = ref<string | null>(null)
+const clearConfirmOpen = ref(false)
 let abortController: AbortController | null = null
+
+const canLinkSalesOrder = computed(() => detail.value !== null
+  && detail.value.status !== 'CANCELLED'
+  && auth('sales-orders:read')
+  && (auth('invoice-requests:create') || auth('invoice-requests:read-all')))
+const canClearSalesOrder = computed(() => canLinkSalesOrder.value && detail.value?.salesOrderId != null)
 
 function releasePhoto(): void {
   if (photoUrl.value !== null) {
@@ -52,6 +69,10 @@ function reset(): void {
   detail.value = null
   error.value = null
   loading.value = false
+  linkOpen.value = false
+  linkSubmitting.value = false
+  linkError.value = null
+  clearConfirmOpen.value = false
 }
 
 async function load(): Promise<void> {
@@ -106,6 +127,57 @@ onBeforeUnmount(reset)
 
 function close(): void {
   emit('update:modelValue', false)
+}
+
+function openLink(): void {
+  linkError.value = null
+  linkOpen.value = true
+}
+
+function closeLink(open: boolean): void {
+  linkOpen.value = open
+  if (!open) {
+    linkError.value = null
+  }
+}
+
+async function updateSalesOrder(salesOrderId: string | null): Promise<void> {
+  const current = detail.value
+  if (current === null || linkSubmitting.value) {
+    return
+  }
+  if (salesOrderId === current.salesOrderId) {
+    linkOpen.value = false
+    clearConfirmOpen.value = false
+    return
+  }
+  linkSubmitting.value = true
+  linkError.value = null
+  let succeeded = false
+  try {
+    const { data } = await invoiceRequestsApi.linkSalesOrder(current.id, {
+      salesOrderId,
+      expectedVersion: current.version,
+    }, new AbortController().signal)
+    detail.value = data
+    succeeded = true
+  }
+  catch (failure) {
+    linkError.value = t(resolveInvoiceFailureKey(failure))
+  }
+  finally {
+    linkSubmitting.value = false
+  }
+  // 成功收尾必须在释放 submitting 之后关闭弹窗：弹窗的程序化关闭守卫会拒绝提交中的关闭请求。
+  if (succeeded) {
+    linkOpen.value = false
+    clearConfirmOpen.value = false
+    toast.success(t(salesOrderId === null ? 'invoiceRequest.link.cleared' : 'invoiceRequest.link.done'))
+    emit('updated')
+  }
+  else if (salesOrderId === null) {
+    toast.error(linkError.value ?? t('invoiceRequest.link.failed'))
+  }
 }
 
 /** 流程行的状态流转：提交没有前置状态，只显示目标状态。 */
@@ -233,7 +305,33 @@ const nodes = computed(() => {
         </dl>
       </section>
 
-      <InvoiceRequestInfo :detail="detail" />
+      <InvoiceRequestInfo :detail="detail">
+        <template #salesOrderActions>
+          <FaButton
+            v-if="canLinkSalesOrder"
+            type="button"
+            variant="outline"
+            size="sm"
+            class="min-h-11 sm:min-h-8"
+            :disabled="linkSubmitting"
+            @click="openLink"
+          >
+            <FaIcon name="i-lucide:link-2" aria-hidden="true" />
+            {{ detail.salesOrderId == null ? t('invoiceRequest.form.salesOrderSelect') : t('invoiceRequest.detail.salesOrderChangeAction') }}
+          </FaButton>
+          <FaButton
+            v-if="canClearSalesOrder"
+            type="button"
+            variant="outline"
+            size="sm"
+            class="min-h-11 sm:min-h-8"
+            :disabled="linkSubmitting"
+            @click="clearConfirmOpen = true"
+          >
+            {{ t('invoiceRequest.detail.salesOrderClearAction') }}
+          </FaButton>
+        </template>
+      </InvoiceRequestInfo>
 
       <div class="gap-5 grid min-w-0 lg:grid-cols-2">
         <section class="p-4 border border-border rounded-xl bg-background min-w-0 space-y-4 sm:p-5">
@@ -351,4 +449,33 @@ const nodes = computed(() => {
       </FaButton>
     </template>
   </QsGenericDrawer>
+
+  <InvoiceSalesOrderSelectorModal
+    :model-value="linkOpen"
+    :owner-user-id="detail?.creatorUserId ?? null"
+    :selected-order-id="detail?.salesOrderId ?? null"
+    :submitting="linkSubmitting"
+    :error="linkError"
+    @update:model-value="closeLink"
+    @confirm="updateSalesOrder($event.id)"
+  />
+
+  <QsGenericModal
+    v-model="clearConfirmOpen"
+    :title="t('invoiceRequest.link.clear')"
+    :description="t('invoiceRequest.link.clearConfirm')"
+    :submitting="linkSubmitting"
+    :error="linkError"
+    size="sm"
+    @update:model-value="$event ? (clearConfirmOpen = true) : (clearConfirmOpen = false)"
+  >
+    <template #footer>
+      <FaButton type="button" variant="outline" :disabled="linkSubmitting" @click="clearConfirmOpen = false">
+        {{ t('invoiceRequest.common.cancel') }}
+      </FaButton>
+      <FaButton type="button" variant="destructive" :loading="linkSubmitting" :disabled="linkSubmitting" @click="updateSalesOrder(null)">
+        {{ t('invoiceRequest.link.clear') }}
+      </FaButton>
+    </template>
+  </QsGenericModal>
 </template>

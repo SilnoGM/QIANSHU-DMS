@@ -12,6 +12,7 @@ import {
   buildSettlementAmountAttributionHint,
   buildSettlementAmountRows,
   buildSurchargeCnyHint,
+  describeCloseoutInvoiceStatus,
   describePackagingStatus,
   describePaymentOrigin,
   describePaymentType,
@@ -44,7 +45,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{ 'update:modelValue': [value: boolean] }>()
 
-type CloseoutTab = 'sales' | 'purchases' | 'receipts' | 'settlements' | 'funds'
+type CloseoutTab = 'sales' | 'purchases' | 'receipts' | 'settlements' | 'invoices' | 'funds'
 
 const account = useAppAccountStore()
 const data = shallowRef<SalesOrderCloseoutDto | null>(null)
@@ -102,8 +103,11 @@ const tabItems = computed(() => {
     { label: '销售情况', value: 'sales' },
     { label: '收款情况', value: 'receipts' },
     { label: '结算情况', value: 'settlements' },
-    { label: '资金账户变更', value: 'funds' },
   ]
+  if (data.value?.invoices !== undefined) {
+    items.push({ label: '开发票成本', value: 'invoices' })
+  }
+  items.push({ label: '资金账户变更', value: 'funds' })
   if (data.value?.purchases !== undefined) {
     items.splice(1, 0, { label: '采购情况', value: 'purchases' })
   }
@@ -327,12 +331,11 @@ function close(): void {
               </div>
             </div>
 
-            <div class="gap-2.5 grid grid-cols-2 xl:grid-cols-5">
+            <div class="gap-2.5 grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6">
               <div
                 v-for="row in costRows"
                 :key="row.id"
                 class="px-3.5 py-3 rounded-lg bg-card space-y-1"
-                :class="row.id === 'fee' ? 'col-span-2 xl:col-span-1' : ''"
               >
                 <p class="qs-type-compact-label">
                   {{ row.label }}
@@ -365,7 +368,7 @@ function close(): void {
               description="存在缺少采购行分配的货件，采购成本与毛利可能低估。"
             />
             <p class="qs-type-meta leading-relaxed">
-              收入按约定总额÷结算汇率；结算金额是顺联航结回的净现金，不重复计入成本；金流费整单只计一次；采购成本按当前采购行实际单价。
+              收入按约定总额÷结算汇率；结算金额是顺联航结回的净现金，不重复计入成本；金流费整单只计一次；采购成本按当前采购行实际单价；开发票成本只计入关联且已结算入账的发票。
             </p>
           </div>
           <p v-else class="qs-type-description px-4 py-5 sm:px-5">
@@ -746,6 +749,78 @@ function close(): void {
                   </div>
                 </div>
               </details>
+            </div>
+          </template>
+
+          <template #invoices>
+            <div v-if="data.invoices" class="space-y-4">
+              <div class="gap-2.5 grid grid-cols-1 sm:grid-cols-3">
+                <div class="px-3.5 py-3.5 rounded-xl bg-muted/40 space-y-1">
+                  <p class="qs-type-compact-label">
+                    开发票成本（CNY，已结算）
+                  </p>
+                  <AmountDisplay :value="data.invoices.totals.invoiceCostCny" currency="CNY" :currencies="currencies" :show-code="false" class="!text-base !font-semibold" />
+                </div>
+                <div class="px-3.5 py-3.5 rounded-xl bg-muted/40 space-y-1">
+                  <p class="qs-type-compact-label">
+                    关联发票
+                  </p>
+                  <p class="qs-type-data-emphasis">
+                    {{ data.invoices.totals.linkedCount }} 张
+                  </p>
+                  <p class="qs-type-meta">
+                    已结算 {{ data.invoices.totals.settledCount }} · 未结算 {{ data.invoices.totals.unsettledCount }} · 已取消 {{ data.invoices.totals.cancelledCount }}
+                  </p>
+                </div>
+                <div class="px-3.5 py-3.5 rounded-xl bg-muted/40 space-y-1">
+                  <p class="qs-type-compact-label">
+                    计入规则
+                  </p>
+                  <p class="qs-type-meta leading-relaxed">
+                    只累计关联且已结算入账发票的入账成本；不校验发票金额与订单金额。
+                  </p>
+                </div>
+              </div>
+
+              <div class="border border-border rounded-xl bg-card divide-border divide-y">
+                <div
+                  v-for="invoice in data.invoices.items"
+                  :key="invoice.id"
+                  class="px-4 py-3.5 flex flex-wrap gap-3 items-center justify-between"
+                >
+                  <div class="min-w-0 space-y-1">
+                    <div class="flex flex-wrap gap-2 items-center">
+                      <span class="qs-type-data-emphasis break-all">{{ invoice.invoiceNo }}</span>
+                      <FaTag variant="outline" class="!text-[10px]">
+                        {{ describeCloseoutInvoiceStatus(invoice.status) }}
+                      </FaTag>
+                    </div>
+                    <p class="qs-type-meta">
+                      提交 {{ invoice.creatorName }} ·
+                      <DateTimeDisplay :value="invoice.submittedAt" class="!text-xs !text-muted-foreground" />
+                      <template v-if="invoice.settledAt !== null">
+                        · 结算 <DateTimeDisplay :value="invoice.settledAt" class="!text-xs !text-muted-foreground" />
+                      </template>
+                    </p>
+                  </div>
+                  <div class="text-right space-y-1">
+                    <p class="qs-type-meta">
+                      票面总计
+                      <AmountDisplay :value="invoice.totalAmount" currency="TWD" :currencies="currencies" :minor-unit="0" :show-code="false" class="!text-xs" />
+                    </p>
+                    <p v-if="invoice.settleAmountCny !== null" class="qs-type-body-medium">
+                      入账成本
+                      <AmountDisplay :value="invoice.settleAmountCny" currency="CNY" :currencies="currencies" :show-code="false" class="!text-sm !font-semibold" />
+                    </p>
+                    <p v-else class="qs-type-meta">
+                      未结算，不计入成本
+                    </p>
+                  </div>
+                </div>
+                <p v-if="data.invoices.items.length === 0" class="qs-type-description px-4 py-5">
+                  本单尚未关联开票申请单。
+                </p>
+              </div>
             </div>
           </template>
 

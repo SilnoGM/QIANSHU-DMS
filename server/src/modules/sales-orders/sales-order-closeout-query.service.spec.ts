@@ -102,6 +102,7 @@ function createFixture(options: {
   order?: unknown
   settlements?: unknown[]
   partyOrders?: unknown[]
+  invoiceRequests?: unknown[]
 } = {}) {
   const prisma = {
     salesOrder: {
@@ -154,11 +155,14 @@ function createFixture(options: {
         { status: 'PENDING_REVIEW', _count: { _all: 1 }, _sum: { amount: D('1000.00') } },
       ]),
     },
+    invoiceRequest: {
+      findMany: jest.fn().mockResolvedValue(options.invoiceRequests ?? []),
+    },
   }
   const dataScope = { resolve: jest.fn().mockResolvedValue('ALL') }
   const access = {
     getPermissionCodes: jest.fn().mockResolvedValue(
-      options.permissions ?? ['sales-orders:read', 'purchase-orders:read'],
+      options.permissions ?? ['sales-orders:read', 'purchase-orders:read', 'invoice-requests:read', 'invoice-requests:read-all'],
     ),
   }
   const service = new SalesOrderCloseoutQueryService(
@@ -237,10 +241,63 @@ describe('SalesOrderCloseoutQueryService', () => {
       freightPayableCny: '4555.00',
       ntdSurchargeCny: '1153.85',
       paymentFeeCny: '222.12',
+      invoiceCostCny: '0.00',
       grossProfitCny: '17999.80',
       grossMarginPercent: '56.73',
       purchaseCostIncomplete: true,
     })
+  })
+
+  it('关联已结算发票计入开发票成本，明细按发票域权限返回', async () => {
+    const { service } = createFixture({
+      invoiceRequests: [
+        {
+          id: 'invoice-1', invoiceNo: 'INV/20261201-0001', status: 'SETTLED',
+          totalAmount: D('283500'), settleAmountCny: D('3302.00'),
+          settledAt: new Date('2026-12-02T00:00:00.000Z'),
+          createdAt: new Date('2026-12-01T00:00:00.000Z'),
+          createdById: ISSUER_ID, createdBy: { displayName: 'SilnoGM' },
+        },
+        {
+          id: 'invoice-2', invoiceNo: 'INV/20261201-0002', status: 'ISSUED',
+          totalAmount: D('100000'), settleAmountCny: null,
+          settledAt: null,
+          createdAt: new Date('2026-12-03T00:00:00.000Z'),
+          createdById: ISSUER_ID, createdBy: { displayName: 'SilnoGM' },
+        },
+      ],
+    })
+    const result = await service.get(SALES_ORDER_ID, ACTOR_ID)
+
+    expect(result.invoices?.totals).toEqual({
+      invoiceCostCny: '3302.00',
+      linkedCount: 2,
+      settledCount: 1,
+      unsettledCount: 1,
+      cancelledCount: 0,
+    })
+    expect(result.invoices?.items.map(item => item.invoiceNo)).toEqual(['INV/20261201-0001', 'INV/20261201-0002'])
+    expect(result.closeout?.invoiceCostCny).toBe('3302.00')
+    expect(result.closeout?.grossProfitCny).toBe('14697.80')
+  })
+
+  it('缺少发票读取权限时不返回发票明细段，但毛利仍扣减发票成本', async () => {
+    const { service } = createFixture({
+      permissions: ['sales-orders:read', 'purchase-orders:read'],
+      invoiceRequests: [
+        {
+          id: 'invoice-1', invoiceNo: 'INV/20261201-0001', status: 'SETTLED',
+          totalAmount: D('283500'), settleAmountCny: D('3302.00'),
+          settledAt: new Date('2026-12-02T00:00:00.000Z'),
+          createdAt: new Date('2026-12-01T00:00:00.000Z'),
+          createdById: ISSUER_ID, createdBy: { displayName: 'SilnoGM' },
+        },
+      ],
+    })
+    const result = await service.get(SALES_ORDER_ID, ACTOR_ID)
+
+    expect(result.invoices).toBeUndefined()
+    expect(result.closeout?.invoiceCostCny).toBe('3302.00')
   })
 
   it('按分摊快照补充整行/本单/原单归属提示，但不改父级结算与毛利', async () => {

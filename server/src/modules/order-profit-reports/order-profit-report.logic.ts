@@ -18,6 +18,7 @@ import {
   resolveCloseoutRate,
   resolvePaymentFeeOnceCny,
   sumActiveSettlementTotals,
+  sumSettledInvoiceCosts,
   type CloseoutRateNote,
   type CloseoutSettlementAmountSource,
 } from '../sales-orders/sales-order-closeout.logic'
@@ -85,8 +86,9 @@ export const ORDER_PROFIT_COST_KEYS = [
   'FREIGHT',
   'NTD_SURCHARGE',
   'PAYMENT_FEE',
+  'INVOICE_COST',
 ] as const
-/** 五项全流程成本标识。 */
+/** 六项全流程成本标识。 */
 export type OrderProfitCostKey = (typeof ORDER_PROFIT_COST_KEYS)[number]
 
 export const ORDER_PROFIT_RATE_NOTES = [
@@ -154,6 +156,7 @@ export interface OrderProfitOrderFact {
   readonly settlements: readonly CloseoutSettlementAmountSource[]
   readonly parts: readonly OrderProfitOwnedPartFact[]
   readonly packaging: readonly OrderProfitPackagingFact[]
+  readonly invoices: readonly { readonly status: string, readonly settleAmountCny: string | null }[]
 }
 
 /** 列表与图表共用的单张已完成订单利润行。 */
@@ -180,6 +183,7 @@ export interface OrderProfitReportRow {
   readonly freightPayableCny: string
   readonly ntdSurchargeCny: string | null
   readonly paymentFeeCny: string
+  readonly invoiceCostCny: string
   readonly costTotalCny: string | null
   readonly grossProfitCny: string | null
   readonly grossMarginPercent: string | null
@@ -190,13 +194,14 @@ export interface OrderProfitReportRow {
   readonly settlementCount: number
 }
 
-/** 五项成本金额集合。 */
+/** 六项成本金额集合。 */
 export interface OrderProfitCostBreakdown {
   readonly purchaseCostCny: string
   readonly packagingCostCny: string
   readonly freightPayableCny: string
   readonly ntdSurchargeCny: string
   readonly paymentFeeCny: string
+  readonly invoiceCostCny: string
 }
 
 /** 顶部概览指标与数据质量计数。 */
@@ -271,13 +276,15 @@ const COST_BREAKDOWN_FIELDS: Record<OrderProfitCostKey, keyof OrderProfitCostBre
   FREIGHT: 'freightPayableCny',
   NTD_SURCHARGE: 'ntdSurchargeCny',
   PAYMENT_FEE: 'paymentFeeCny',
+  INVOICE_COST: 'invoiceCostCny',
 }
 
 /**
  * 计算单张已完成订单的利润行。
  *
  * 口径与结单核算严格一致：收入按约定总额 ÷ 结算汇率；成本为采购、包装、
- * 海运应付、台币杂费折算与整单一次金流费；结算金额是净现金不参与成本。
+ * 海运应付、台币杂费折算、整单一次金流费与关联已结算发票的开发票成本；
+ * 结算金额是净现金不参与成本。
  * 缺少结算汇率时收入与折算类字段返回 null，避免把不可核算订单伪装成 0 毛利。
  */
 export function computeOrderProfitRow(fact: OrderProfitOrderFact): OrderProfitReportRow {
@@ -298,6 +305,7 @@ export function computeOrderProfitRow(fact: OrderProfitOrderFact): OrderProfitRe
   const settlementCount = fact.settlements.filter(row => row.status === 'ACTIVE').length
   const settlementTotals = sumActiveSettlementTotals(fact.settlements)
   const paymentFeeCny = resolvePaymentFeeOnceCny(fact.settlements)
+  const invoiceCostCny = sumSettledInvoiceCosts(fact.invoices)
 
   let purchaseCost = new Decimal(0)
   let missingPurchaseCostShipmentCount = 0
@@ -333,6 +341,7 @@ export function computeOrderProfitRow(fact: OrderProfitOrderFact): OrderProfitRe
     packagingCostCny,
     freightPayableCny: settlementTotals.payableAmountCny,
     paymentFeeCny,
+    invoiceCostCny,
     purchaseCostIncomplete,
     missingPurchaseCostShipmentCount,
     ownedShipmentCount: fact.parts.length,
@@ -378,6 +387,7 @@ export function computeOrderProfitRow(fact: OrderProfitOrderFact): OrderProfitRe
     freightPayableCny: settlementTotals.payableAmountCny,
     ntdSurchargeAmountTwd: settlementTotals.ntdSurchargeAmountTwd,
     paymentFeeCny,
+    invoiceCostCny,
     rate: rateResolution.rate,
   })
   const costTotalCny = money(
@@ -385,7 +395,8 @@ export function computeOrderProfitRow(fact: OrderProfitOrderFact): OrderProfitRe
       .plus(packagingCostCny)
       .plus(settlementTotals.payableAmountCny)
       .plus(profit.ntdSurchargeCny)
-      .plus(paymentFeeCny),
+      .plus(paymentFeeCny)
+      .plus(invoiceCostCny),
   )
   return {
     ...baseMoney,
@@ -426,6 +437,7 @@ function rowBreakdown(row: OrderProfitReportRow): OrderProfitCostBreakdown {
     freightPayableCny: row.freightPayableCny,
     ntdSurchargeCny: row.ntdSurchargeCny ?? '0.00',
     paymentFeeCny: row.paymentFeeCny,
+    invoiceCostCny: row.invoiceCostCny,
   }
 }
 
@@ -436,6 +448,7 @@ function sumBreakdowns(rows: readonly OrderProfitReportRow[]): OrderProfitCostBr
     freightPayableCny: new Decimal(0),
     ntdSurchargeCny: new Decimal(0),
     paymentFeeCny: new Decimal(0),
+    invoiceCostCny: new Decimal(0),
   }
   for (const row of rows) {
     const breakdown = rowBreakdown(row)
@@ -449,6 +462,7 @@ function sumBreakdowns(rows: readonly OrderProfitReportRow[]): OrderProfitCostBr
     freightPayableCny: money(totals.freightPayableCny),
     ntdSurchargeCny: money(totals.ntdSurchargeCny),
     paymentFeeCny: money(totals.paymentFeeCny),
+    invoiceCostCny: money(totals.invoiceCostCny),
   }
 }
 
@@ -528,6 +542,7 @@ export function buildOrderProfitTrend(
         freightPayableCny: new Decimal(0),
         ntdSurchargeCny: new Decimal(0),
         paymentFeeCny: new Decimal(0),
+        invoiceCostCny: new Decimal(0),
       },
     })
   }
@@ -562,6 +577,7 @@ export function buildOrderProfitTrend(
         freightPayableCny: money(entry.breakdown.freightPayableCny),
         ntdSurchargeCny: money(entry.breakdown.ntdSurchargeCny),
         paymentFeeCny: money(entry.breakdown.paymentFeeCny),
+        invoiceCostCny: money(entry.breakdown.invoiceCostCny),
       },
       grossProfitCny: money(entry.grossProfit),
       grossMarginPercent: entry.revenue.greaterThan(0)
@@ -571,7 +587,7 @@ export function buildOrderProfitTrend(
   })
 }
 
-/** 成本结构固定返回五项；零成本或零收入时占比返回 null，不伪造 0.00%。 */
+/** 成本结构固定返回六项；零成本或零收入时占比返回 null，不伪造 0.00%。 */
 export function buildOrderProfitCostStructure(
   rows: readonly OrderProfitReportRow[],
 ): OrderProfitReportCostStructureItem[] {

@@ -42,6 +42,8 @@ export class InvoiceRequestSubmitDto {
   @IsOptional() @IsString() @IsUnicodeCodePointLength(0, 500) invoiceRemark?: string | null
   @ApiPropertyOptional({ type: 'string', nullable: true, maxLength: 500, description: '申请单备注，仅内部可见，不复制给代开票方。', example: '示例备注' })
   @IsOptional() @IsString() @IsUnicodeCodePointLength(0, 500) internalRemark?: string | null
+  @ApiPropertyOptional({ type: 'string', format: 'uuid', nullable: true, description: '关联销售单标识；只能关联开票申请人本人出单的销售单，留空表示暂不关联。', example: '00000000-0000-4000-8000-000000000001' })
+  @IsOptional() @IsUUID('4') salesOrderId?: string | null
   @ApiProperty({ description: '寄送姓名（不设业务长度上限）。', example: '示例收件人' })
   @IsString() @Matches(NON_BLANK_PATTERN) recipientName!: string
   @ApiProperty({ description: '寄送电话，单值单行文本，不做格式校验。', example: '13800000000' })
@@ -63,6 +65,14 @@ export class InvoiceRequestSubmitDto {
 
 export class InvoiceRequestResubmitDto extends InvoiceRequestSubmitDto {
   @ApiProperty({ type: 'integer', minimum: 1, description: '客户端读到的单据版本号。', example: 1 })
+  @Type(() => Number) @IsInt() @Min(1) expectedVersion!: number
+}
+
+/** 后补、改绑或清空开票申请的关联销售单；仅校验申请人出单人身份，不校验金额。 */
+export class InvoiceRequestSalesOrderLinkDto {
+  @ApiProperty({ type: 'string', format: 'uuid', nullable: true, description: '关联销售单标识；为空表示清空关联；只能选择开票申请人本人出单的销售单。', example: '00000000-0000-4000-8000-000000000001' })
+  @IsOptional() @IsUUID('4') salesOrderId!: string | null
+  @ApiProperty({ type: 'integer', minimum: 1, description: '客户端读取到的单据版本号，用于乐观锁校验。', example: 1 })
   @Type(() => Number) @IsInt() @Min(1) expectedVersion!: number
 }
 
@@ -186,6 +196,10 @@ export class InvoiceRequestListItemDto {
   @ApiProperty({ enum: INVOICE_REQUEST_STATUS_FILTER_VALUES, description: '当前状态。可选值：PENDING_REVIEW=待处理审核；RETURNED=已退回；NOTIFIED=已通知；ISSUED=已开出；SETTLED=已结算；CANCELLED=已取消；ALL=全部。', example: 'PENDING_REVIEW' }) status!: InvoiceRequestStatusValue
   @ApiProperty({ description: '采购经办人名称。', example: '示例名称' }) buyerName!: string
   @ApiProperty({ description: '采购经办人税标识。', example: '00000000-0000-4000-8000-000000000001' }) buyerTaxId!: string
+  @ApiPropertyOptional({ type: 'string', format: 'uuid', nullable: true, description: '关联销售单标识；未关联为 null。', example: '00000000-0000-4000-8000-000000000001' }) salesOrderId!: string | null
+  @ApiPropertyOptional({ type: 'string', nullable: true, description: '关联销售单号；未关联为 null。', example: 'SO/20261201-0001' }) salesOrderNo!: string | null
+  @ApiPropertyOptional({ type: 'string', nullable: true, description: '关联销售单客户名称；未关联为 null。', example: '示例客户' }) salesOrderCustomerName!: string | null
+  @ApiPropertyOptional({ type: 'string', nullable: true, description: '关联销售单状态；未关联为 null。', example: 'COMPLETED' }) salesOrderStatus!: string | null
   @ApiProperty({ type: 'string', description: '销售金额。', example: '3680.00' }) salesAmount!: string
   @ApiProperty({ type: 'string', description: '税金额。', example: '3680.00' }) taxAmount!: string
   @ApiProperty({ type: 'string', description: '合计金额。', example: '3680.00' }) totalAmount!: string
