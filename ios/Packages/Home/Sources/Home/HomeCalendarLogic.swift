@@ -197,6 +197,63 @@ public enum HomeCalendarLogic {
         index == 5 || index == 6
     }
 
+    /// 当前周期已过去的时间比例（0…1），用于业绩进度条上的时间进度刻度线。
+    ///
+    /// 月周期按「业务今天日号 ÷ 当月天数」，年周期按「当年第几日 ÷ 当年天数」，
+    /// 包含今天（例如 12 月 25 日 = 25/31 ≈ 0.806）。`monthStart` / `yearStart`
+    /// 不是当前业务周期或日期非法时返回 nil，避免非当期目标画出误导刻度。
+    public static func timeProgressFraction(
+        for period: SalesPerformancePeriod,
+        monthStart: String,
+        yearStart: String,
+        todayKey: String = shanghaiTodayKey()
+    ) -> Double? {
+        guard let today = parseDay(todayKey) else {
+            return nil
+        }
+        let calendar = utcCalendar()
+        switch period {
+        case .month:
+            guard let parsedMonth = parseMonth(String(monthStart.prefix(7))),
+                  parsedMonth.year == today.year,
+                  parsedMonth.month == today.month
+            else {
+                return nil
+            }
+            var firstComponents = DateComponents()
+            firstComponents.year = parsedMonth.year
+            firstComponents.month = parsedMonth.month
+            firstComponents.day = 1
+            guard let firstDay = calendar.date(from: firstComponents),
+                  let daysInMonth = calendar.range(of: .day, in: .month, for: firstDay)?.count,
+                  daysInMonth > 0
+            else {
+                return nil
+            }
+            return min(max(Double(today.day) / Double(daysInMonth), 0), 1)
+
+        case .year:
+            let yearParts = yearStart.split(separator: "-", omittingEmptySubsequences: false)
+            guard let first = yearParts.first, first.count == 4,
+                  let year = Int(first), year == today.year
+            else {
+                return nil
+            }
+            var components = DateComponents()
+            components.year = year
+            components.month = today.month
+            components.day = today.day
+            guard let date = calendar.date(from: components),
+                  let dayOfYear = calendar.ordinality(of: .day, in: .year, for: date),
+                  let daysInYear = calendar.range(of: .day, in: .year, for: date)?.count,
+                  daysInYear > 0
+            else {
+                return nil
+            }
+            return min(max(Double(dayOfYear) / Double(daysInYear), 0), 1)
+        }
+    }
+
     // MARK: - 内部日期解析
 
     /// 解析 `YYYY-MM`；格式非法返回 nil。

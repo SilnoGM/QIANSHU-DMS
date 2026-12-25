@@ -168,6 +168,11 @@ struct SalesTargetCard: View {
         let target = targets.targetAmount(for: period)
         let remaining = targets.remainingAmount(for: period)
         let overachieved = targets.isOverachieved(for: period)
+        let timeProgress = HomeCalendarLogic.timeProgressFraction(
+            for: period,
+            monthStart: targets.monthStart,
+            yearStart: targets.yearStart
+        )
 
         return VStack(alignment: .leading, spacing: AppSpacing.sm) {
             HStack(alignment: .center, spacing: AppSpacing.sm) {
@@ -199,14 +204,25 @@ struct SalesTargetCard: View {
                 ZStack(alignment: .leading) {
                     Capsule()
                         .fill(AppColor.hair)
+                        .frame(height: 8)
                     if fraction > 0 {
                         Capsule()
                             .fill(accent)
-                            .frame(width: max(proxy.size.width * fraction, 0))
+                            .frame(width: max(proxy.size.width * fraction, 0), height: 8)
+                    }
+                    // 时间进度刻度线：极细竖线（亮色灰、暗色浅白），仅作时间参照，不加说明文字。
+                    if let timeProgress {
+                        Capsule()
+                            .fill(AppColor.ink.opacity(0.45))
+                            .frame(width: 1.5, height: 12)
+                            .offset(x: timeTickOffset(width: proxy.size.width, fraction: timeProgress))
+                            .accessibilityHidden(true)
                     }
                 }
+                .frame(width: proxy.size.width, height: 8, alignment: .leading)
             }
             .frame(height: 8)
+            .accessibilityHidden(true)
 
             HStack(alignment: .center, spacing: AppSpacing.sm) {
                 HStack(alignment: .firstTextBaseline, spacing: 0) {
@@ -253,6 +269,13 @@ struct SalesTargetCard: View {
         }
         let full = HomeFormatting.formatTwdAmount(target)
         return full.hasPrefix("NT$") ? String(full.dropFirst(3)) : full
+    }
+
+    /// 时间进度刻度线的横向偏移：按进度条宽度映射并限制在轨道内，避免 0%/100% 时越界。
+    private func timeTickOffset(width: CGFloat, fraction: Double) -> CGFloat {
+        let tickWidth: CGFloat = 1.5
+        let clamped = min(max(fraction, 0), 1)
+        return max(0, min(width - tickWidth, width * CGFloat(clamped) - tickWidth / 2))
     }
 
     @ViewBuilder
