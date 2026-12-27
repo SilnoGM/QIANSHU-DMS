@@ -168,7 +168,7 @@ struct BusinessCommonGridCard: View {
 
 /// 业务分组区域：可选分组标题 + 两列白色入口卡，直接放在页面背景上（无外层浅色容器）。
 ///
-/// 普通字号 2 列，辅助功能大字号降为 1 列；标题为 nil 时直接展示入口卡（一级直接页面区）。
+/// 普通字号 2 列，较大字号（xxLarge）及以上降为 1 列；标题为 nil 时直接展示入口卡（一级直接页面区）。
 struct BusinessDestinationGroup: View {
     let title: String?
     let destinations: [BusinessDestination]
@@ -200,7 +200,8 @@ struct BusinessDestinationGroup: View {
     }
 
     private var columns: [GridItem] {
-        let count = dynamicTypeSize.isAccessibilitySize ? 1 : 2
+        // 较大字号以上降为单列，保证 7 字标题与副标题保持单行可读。
+        let count = dynamicTypeSize >= .xxLarge ? 1 : 2
         return Array(
             repeating: GridItem(.flexible(), spacing: AppSpacing.md, alignment: .top),
             count: count
