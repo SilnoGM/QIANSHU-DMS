@@ -49,6 +49,7 @@ struct MainShellView: View {
 
             Tab(value: MainTab.business) {
                 BusinessTabView(
+                    session: session,
                     context: context,
                     isBottomBarHidden: $isBottomBarHidden
                 )

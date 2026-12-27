@@ -12,7 +12,11 @@
  */
 export const NETWORKING_CONTRACT_TAGS = ['mobile-auth', 'profile', 'community']
 
-/** 首页四区块所需的精确操作；按 operationId 引入，避免带入整个 sales-orders tag。 */
+/**
+ * 首页四区块与产品库所需的精确操作；按 operationId 引入，避免带入整个
+ * sales-orders / products tag 的写接口。产品库只读：列表、详情、分类树、媒体内容、
+ * 个人别名读写与供应商字典目录。
+ */
 export const NETWORKING_CONTRACT_OPERATIONS = [
   'announcements_active',
   'sales_performance_targets_current',
@@ -21,6 +25,14 @@ export const NETWORKING_CONTRACT_OPERATIONS = [
   'sales_performance_targets_notice_acknowledge',
   'sales_performance_leaderboard',
   'sales_orders_calendar',
+  'products_list',
+  'products_get_by_id',
+  'products_taxonomy_tree',
+  'products_get_media_content',
+  'product_aliases_list_mine',
+  'product_aliases_upsert_mine',
+  'product_aliases_clear_mine',
+  'dictionary_catalog_get_by_code',
 ]
 
 function isRecord(value) {

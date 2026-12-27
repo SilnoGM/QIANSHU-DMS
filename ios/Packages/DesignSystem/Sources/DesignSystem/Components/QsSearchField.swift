@@ -8,16 +8,19 @@ public struct QsSearchField: View {
     @Binding private var text: String
     private let placeholder: String
     private let focus: FocusState<Bool>.Binding?
+    private let onSubmit: (() -> Void)?
     @FocusState private var internalIsFocused: Bool
 
     public init(
         _ placeholder: String = "搜索",
         text: Binding<String>,
-        focus: FocusState<Bool>.Binding? = nil
+        focus: FocusState<Bool>.Binding? = nil,
+        onSubmit: (() -> Void)? = nil
     ) {
         self.placeholder = placeholder
         self._text = text
         self.focus = focus
+        self.onSubmit = onSubmit
     }
 
     public var body: some View {
@@ -34,6 +37,9 @@ public struct QsSearchField: View {
                 .autocorrectionDisabled()
                 .submitLabel(.search)
                 .focused(focusBinding)
+                .onSubmit {
+                    onSubmit?()
+                }
                 .accessibilityLabel(placeholder)
 
             if !text.isEmpty {

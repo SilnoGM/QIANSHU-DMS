@@ -7,16 +7,26 @@ import SwiftUI
 /// 目录入口首批统一进入空页面；压栈后隐藏底部主导航，返回根页面恢复当前工作台与滚动位置。
 /// 进入任意入口时通过 `BusinessTabModel.open` 统一记录打开次数并刷新常用区。
 struct BusinessTabView: View {
+    let session: AppSession
     let context: AuthContext
     @Binding var isBottomBarHidden: Bool
     @State private var model: BusinessTabModel
-    @State private var path: [BusinessDestinationID] = []
+    @State private var aliasStore: ProductAliasStore
+    @State private var path: [BusinessRoute] = []
     @State private var isSearchPresented = false
 
-    init(context: AuthContext, isBottomBarHidden: Binding<Bool>) {
+    init(session: AppSession, context: AuthContext, isBottomBarHidden: Binding<Bool>) {
+        self.session = session
         self.context = context
         self._isBottomBarHidden = isBottomBarHidden
         _model = State(initialValue: BusinessTabModel(context: context))
+        _aliasStore = State(initialValue: ProductAliasStore(
+            service: session.productCatalog,
+            canManageAlias: context.permissions.contains("product-aliases:manage"),
+            onUnauthorized: { @MainActor in
+                session.handleSessionExpiry()
+            }
+        ))
     }
 
     var body: some View {
@@ -34,8 +44,8 @@ struct BusinessTabView: View {
                 }
             }
             .toolbar(.hidden, for: .navigationBar)
-            .navigationDestination(for: BusinessDestinationID.self) { id in
-                BusinessPlaceholderView(destinationID: id)
+            .navigationDestination(for: BusinessRoute.self) { route in
+                destination(for: route)
             }
         }
         .sheet(isPresented: $isSearchPresented) {
@@ -85,6 +95,41 @@ struct BusinessTabView: View {
     /// 进入业务入口：先计数并切换所属工作台，再压栈到对应页面。
     private func open(_ destination: BusinessDestination) {
         model.open(destination)
-        path.append(destination.id)
+        path.append(.destination(destination.id))
     }
+
+    @ViewBuilder
+    private func destination(for route: BusinessRoute) -> some View {
+        switch route {
+        case .destination(let id):
+            if id.rawValue == Self.productLibraryDestinationID {
+                ProductLibraryView(
+                    session: session,
+                    context: context,
+                    aliasStore: aliasStore
+                ) { productID in
+                    path.append(.productDetail(productID))
+                }
+            }
+            else {
+                BusinessPlaceholderView(destinationID: id)
+            }
+        case .productDetail(let productID):
+            ProductDetailView(
+                session: session,
+                context: context,
+                aliasStore: aliasStore,
+                productID: productID
+            )
+        }
+    }
+
+    /// 产品库入口的目录 ID（与 Web 路由 name 对齐）。
+    private static let productLibraryDestinationID = "qsOperationsProducts"
+}
+
+/// 业务 Tab 的压栈路由：目录入口或产品详情。
+enum BusinessRoute: Hashable {
+    case destination(BusinessDestinationID)
+    case productDetail(String)
 }

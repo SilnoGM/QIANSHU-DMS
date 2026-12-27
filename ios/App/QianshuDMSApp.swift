@@ -3,6 +3,7 @@ import Community
 import CoreKit
 import Home
 import Networking
+import ProductCatalog
 import SwiftUI
 
 /// 千树DMS iOS 应用入口与依赖组合根。
@@ -16,6 +17,7 @@ struct QianshuDMSApp: App {
         let profileService: (any ProfileServing)?
         let communityService: (any CommunityServing)?
         let homeService: (any HomeServing)?
+        let productCatalogService: (any ProductCatalogServing)?
         if let baseURL = configuration.apiBaseURL {
             let metadata = ClientMetadata(
                 clientVersion: configuration.appVersion,
@@ -27,18 +29,21 @@ struct QianshuDMSApp: App {
             profileService = ProfileService(api: api, tokenStore: tokenStore)
             communityService = CommunityService(api: api, tokenStore: tokenStore)
             homeService = HomeService(api: api, tokenStore: tokenStore)
+            productCatalogService = ProductCatalogService(api: api, tokenStore: tokenStore)
         }
         else {
             authService = nil
             profileService = nil
             communityService = nil
             homeService = nil
+            productCatalogService = nil
         }
         _session = State(initialValue: AppSession(
             authService: authService,
             profileService: profileService,
             communityService: communityService,
             homeService: homeService,
+            productCatalogService: productCatalogService,
             configuration: configuration
         ))
     }
