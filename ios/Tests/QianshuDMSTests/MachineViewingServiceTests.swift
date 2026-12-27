@@ -154,6 +154,7 @@ struct MachineViewingServiceTests {
         #expect(service.countsQueries.count == 1)
 
         await model.applyFilters(
+            status: .appointed,
             site: .newTaipeiLinkou,
             machineType: .miniTiller,
             dateFrom: "2026-12-01",

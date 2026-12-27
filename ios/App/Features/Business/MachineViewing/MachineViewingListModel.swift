@@ -115,17 +115,26 @@ final class MachineViewingListModel {
         await reloadPage(1, initial: items.isEmpty)
     }
 
-    /// 应用筛选 Sheet 的地点/机型/日期条件（保留关键字与状态）。
+    /// 应用筛选 Sheet 的状态/地点/机型/日期条件（保留关键字）。
     func applyFilters(
+        status: MachineViewingStatusFilter,
         site: MachineViewingSite?,
         machineType: MachineViewingMachineType?,
         dateFrom: String?,
         dateTo: String?
     ) async {
+        filters.status = status
         filters.site = site
         filters.machineType = machineType
         filters.dateFrom = dateFrom
         filters.dateTo = dateTo
+        await reloadPage(1, initial: items.isEmpty)
+        await loadStatusCounts()
+    }
+
+    /// 清除状态筛选（恢复全部）。
+    func removeStatusFilter() async {
+        filters.status = .all
         await reloadPage(1, initial: items.isEmpty)
         await loadStatusCounts()
     }

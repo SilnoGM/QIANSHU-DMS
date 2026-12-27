@@ -214,7 +214,7 @@ struct MachineViewingLogicTests {
         #expect(query.dateTo == "2026-12-31")
         #expect(query.page == 2)
         #expect(query.pageSize == 20)
-        #expect(filter.activeFilterCount == 3)
+        #expect(filter.activeFilterCount == 4)
 
         let counts = MachineViewingCountsQuery(filter: filter)
         #expect(counts.keyword == "陈先生")
@@ -224,6 +224,7 @@ struct MachineViewingLogicTests {
         let emptyKeyword = MachineViewingFilter(keyword: "   ")
         #expect(MachineViewingListQuery(filter: emptyKeyword, page: 1).keyword == nil)
         #expect(MachineViewingFilter.defaults.activeFilterCount == 0)
+        #expect(MachineViewingFilter(status: .appointed).activeFilterCount == 1)
     }
 
     /// 服务端字段错误按首条映射到表单字段，预约时间相关键统一归并。

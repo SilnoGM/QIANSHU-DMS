@@ -163,23 +163,23 @@ public struct MachineViewingFilter: Equatable, Sendable {
         keyword.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
-    /// 已选筛选数量（不含关键字与状态），用于筛选按钮角标。
+    /// 已选筛选数量（状态 + 地点 + 机型 + 日期范围，不含关键字），用于筛选按钮角标。
     public var activeFilterCount: Int {
-        var count = 0
+        var count = status == .all ? 0 : 1
         if site != nil { count += 1 }
         if machineType != nil { count += 1 }
         if dateFrom != nil || dateTo != nil { count += 1 }
         return count
     }
 
-    /// 是否存在除关键字/状态以外的筛选。
+    /// 是否存在除关键字以外的筛选（含状态）。
     public var hasNonKeywordFilters: Bool {
         activeFilterCount > 0
     }
 
-    /// 是否设置了任意筛选（含关键字与状态）。
+    /// 是否设置了任意筛选（含关键字）。
     public var hasAnyFilter: Bool {
-        !trimmedKeyword.isEmpty || status != .all || hasNonKeywordFilters
+        !trimmedKeyword.isEmpty || hasNonKeywordFilters
     }
 }
 

@@ -10,6 +10,7 @@ struct MachineViewingFilterSheet: View {
     let model: MachineViewingListModel
 
     @Environment(\.dismiss) private var dismiss
+    @State private var status: MachineViewingStatusFilter
     @State private var site: MachineViewingSite?
     @State private var machineType: MachineViewingMachineType?
     @State private var dateFrom: Date?
@@ -19,6 +20,7 @@ struct MachineViewingFilterSheet: View {
     init(model: MachineViewingListModel) {
         self.model = model
         let filters = model.filters
+        _status = State(initialValue: filters.status)
         _site = State(initialValue: filters.site)
         _machineType = State(initialValue: filters.machineType)
         _dateFrom = State(initialValue: filters.dateFrom.flatMap(MachineViewingLogic.date(fromDateString:)))
@@ -26,10 +28,44 @@ struct MachineViewingFilterSheet: View {
     }
 
     var body: some View {
-        MachineViewingAdaptiveSheet(maxContentHeight: 460, maxSheetHeight: 680) {
+        MachineViewingAdaptiveSheet(maxContentHeight: 520, maxSheetHeight: 760) {
             VStack(alignment: .leading, spacing: AppSpacing.xl) {
                 MachineViewingSheetHeader(title: "筛选预约") {
                     dismiss()
+                }
+
+                section("预约状态") {
+                    VStack(alignment: .leading, spacing: AppSpacing.sm) {
+                        QsFlowLayout(spacing: AppSpacing.sm) {
+                            ForEach(MachineViewingStatusFilter.allCases) { filter in
+                                ProductSelectableChip(
+                                    title: statusOptionTitle(filter),
+                                    isSelected: status == filter
+                                ) {
+                                    status = filter
+                                }
+                            }
+                        }
+
+                        if let countsError = model.statusCountsErrorMessage {
+                            HStack(spacing: AppSpacing.xs) {
+                                Text(countsError)
+                                    .font(AppTypography.caption)
+                                    .foregroundStyle(AppColor.destructive)
+                                    .lineLimit(2)
+                                Spacer(minLength: 0)
+                                Button("重试") {
+                                    Task {
+                                        await model.retryStatusCounts()
+                                    }
+                                }
+                                .font(AppTypography.caption.weight(.semibold))
+                                .foregroundStyle(AppColor.brand)
+                                .frame(minHeight: AppControlSize.minimumTouchTarget)
+                                .buttonStyle(.plain)
+                            }
+                        }
+                    }
                 }
 
                 section("看机地点") {
@@ -181,7 +217,15 @@ struct MachineViewingFilterSheet: View {
         return MachineViewingLogic.date(fromDateString: today) ?? Date()
     }
 
+    private func statusOptionTitle(_ filter: MachineViewingStatusFilter) -> String {
+        guard let counts = model.statusCounts else {
+            return filter.title
+        }
+        return "\(filter.title) \(counts.count(for: filter))"
+    }
+
     private func resetDraft() {
+        status = .all
         site = nil
         machineType = nil
         dateFrom = nil
@@ -201,10 +245,12 @@ struct MachineViewingFilterSheet: View {
         dateError = nil
         let fromString = dateFrom.map(MachineViewingLogic.dateOnlyString(from:))
         let toString = dateTo.map(MachineViewingLogic.dateOnlyString(from:))
+        let nextStatus = status
         let nextSite = site
         let nextMachineType = machineType
         Task {
             await model.applyFilters(
+                status: nextStatus,
                 site: nextSite,
                 machineType: nextMachineType,
                 dateFrom: fromString,

@@ -46,12 +46,6 @@ struct MachineViewingListView: View {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: AppSpacing.md) {
                     titleSection
-                    statusTabs
-
-                    if let countsError = model.statusCountsErrorMessage {
-                        countsErrorBanner(countsError)
-                    }
-
                     searchRow
 
                     if !filterChips.isEmpty {
@@ -131,71 +125,6 @@ struct MachineViewingListView: View {
                     .foregroundStyle(AppColor.titanium)
                     .monospacedDigit()
             }
-        }
-    }
-
-    private var statusTabs: some View {
-        QsSegmentedTabs(
-            options: statusTabOptions,
-            selection: Binding(
-                get: { model.filters.status },
-                set: { newValue in
-                    Task {
-                        await model.selectStatus(newValue)
-                    }
-                }
-            ),
-            layout: .scrollable
-        )
-    }
-
-    private var statusTabOptions: [QsSegmentedTabOption<MachineViewingStatusFilter>] {
-        MachineViewingStatusFilter.allCases.map { filter in
-            let title: String
-            if let counts = model.statusCounts {
-                title = "\(filter.title) \(counts.count(for: filter))"
-            }
-            else {
-                title = filter.title
-            }
-            return QsSegmentedTabOption(title: title, value: filter)
-        }
-    }
-
-    private func countsErrorBanner(_ message: String) -> some View {
-        HStack(spacing: AppSpacing.sm) {
-            Image(systemName: "exclamationmark.triangle.fill")
-                .font(AppTypography.caption)
-                .foregroundStyle(AppColor.destructive)
-                .accessibilityHidden(true)
-
-            Text(message)
-                .font(AppTypography.caption)
-                .foregroundStyle(AppColor.ink)
-                .lineLimit(2)
-                .fixedSize(horizontal: false, vertical: true)
-
-            Spacer(minLength: 0)
-
-            Button("重试") {
-                Task {
-                    await model.retryStatusCounts()
-                }
-            }
-            .font(AppTypography.caption.weight(.semibold))
-            .foregroundStyle(AppColor.destructive)
-            .frame(minHeight: AppControlSize.minimumTouchTarget)
-            .buttonStyle(.plain)
-        }
-        .padding(.horizontal, AppSpacing.md)
-        .padding(.vertical, AppSpacing.xs)
-        .background(
-            AppColor.destructiveWash,
-            in: RoundedRectangle(cornerRadius: AppRadius.innerTile, style: .continuous)
-        )
-        .overlay {
-            RoundedRectangle(cornerRadius: AppRadius.innerTile, style: .continuous)
-                .strokeBorder(AppColor.destructiveBorder, lineWidth: 0.75)
         }
     }
 
@@ -280,6 +209,13 @@ struct MachineViewingListView: View {
     private var filterChips: [MachineViewingFilterChip] {
         var chips: [MachineViewingFilterChip] = []
         let filters = model.filters
+        if filters.status != .all {
+            chips.append(MachineViewingFilterChip(id: "status", title: "状态：\(filters.status.title)") {
+                Task {
+                    await model.removeStatusFilter()
+                }
+            })
+        }
         if let site = filters.site {
             chips.append(MachineViewingFilterChip(id: "site", title: "地点：\(site.title)") {
                 Task {
