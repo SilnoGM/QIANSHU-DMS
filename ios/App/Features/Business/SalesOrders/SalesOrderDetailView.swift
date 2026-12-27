@@ -304,9 +304,13 @@ struct SalesOrderDetailView: View {
         }
     }
 
-    /// 详情页优先展示完整地址原文（设计稿不插入省市分隔点），空地址回退未填写占位。
+    /// 详情页优先展示完整地址原文（不插入省市分隔点），并去掉开头的「中国台湾」地区前缀；空地址回退未填写占位。
     private func customerAddressLine(_ customer: SalesOrderCustomer) -> String {
-        let full = customer.fullAddress.trimmingCharacters(in: .whitespacesAndNewlines)
+        let rawFull = customer.fullAddress.trimmingCharacters(in: .whitespacesAndNewlines)
+        let full = rawFull.hasPrefix("中国台湾")
+            ? String(rawFull.dropFirst("中国台湾".count))
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+            : rawFull
         if !full.isEmpty {
             return full
         }
