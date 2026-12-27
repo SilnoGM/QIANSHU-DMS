@@ -69,17 +69,10 @@ struct ProductImageView: View {
     }
 
     private var placeholder: some View {
-        VStack(spacing: AppSpacing.xs) {
-            Image(systemName: canReadMedia ? "photo" : "image.slash")
-                .font(AppTypography.secondary)
-                .foregroundStyle(AppColor.titanium2Text)
-                .accessibilityHidden(true)
-            Text(canReadMedia ? "暂无图片" : "无图片权限")
-                .font(AppTypography.captionSmall)
-                .foregroundStyle(AppColor.titanium2Text)
-                .multilineTextAlignment(.center)
-        }
-        .padding(AppSpacing.xs)
+        Image(systemName: canReadMedia ? "photo" : "eye.slash")
+            .font(.system(size: 26, weight: .regular))
+            .foregroundStyle(AppColor.titanium2)
+            .accessibilityLabel(canReadMedia ? "暂无图片" : "无图片权限")
     }
 
     private func load() async {
@@ -113,26 +106,21 @@ struct ProductImageView: View {
     }
 }
 
-/// 产品无主图/无媒体权限时的方形占位。
+/// 产品无主图/无媒体权限时的方形占位：仅保留居中图标，避免文字占用卡片空间。
 struct ProductImagePlaceholder: View {
-    let text: String
     let systemImage: String
+    let accessibilityLabel: String
 
     var body: some View {
         ZStack {
             AppColor.tile
-            VStack(spacing: AppSpacing.xs) {
-                Image(systemName: systemImage)
-                    .font(AppTypography.secondary)
-                    .foregroundStyle(AppColor.titanium2Text)
-                    .accessibilityHidden(true)
-                Text(text)
-                    .font(AppTypography.captionSmall)
-                    .foregroundStyle(AppColor.titanium2Text)
-                    .multilineTextAlignment(.center)
-            }
-            .padding(AppSpacing.xs)
+            Image(systemName: systemImage)
+                .font(.system(size: 26, weight: .regular))
+                .foregroundStyle(AppColor.titanium2)
+                .accessibilityHidden(true)
         }
+        .accessibilityElement()
+        .accessibilityLabel(accessibilityLabel)
     }
 }
 

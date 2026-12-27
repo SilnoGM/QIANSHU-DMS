@@ -25,6 +25,23 @@ public enum ProductFormatting {
         return currency.isEmpty ? formatted : "\(currency) \(formatted)"
     }
 
+    /// 产品卡片金额展示：千分位整数；整数金额省略小数位，存在非零小数时保留两位，空值返回「—」。
+    ///
+    /// 产品价格表实际均为整数（Web 口径不显示 .00），但数据库列为 Decimal(30,2)，
+    /// 因此保留非零小数的兜底展示，避免四舍五入掩盖真实数据。
+    public static func formatCompactAmount(_ amount: Decimal?) -> String {
+        guard let amount, !amount.isNaN else {
+            return "—"
+        }
+        var rounded = Decimal()
+        var source = amount
+        NSDecimalRound(&rounded, &source, 0, .plain)
+        if rounded == amount {
+            return formatDecimal(amount, minimumFractionDigits: 0, maximumFractionDigits: 0)
+        }
+        return formatDecimal(amount)
+    }
+
     /// 按固定两位小数与千分位格式化 `Decimal`。
     public static func formatDecimal(
         _ value: Decimal,

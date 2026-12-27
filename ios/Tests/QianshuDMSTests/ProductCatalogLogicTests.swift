@@ -12,18 +12,21 @@ struct ProductCatalogLogicTests {
         #expect(personal.name == "我的别名")
         #expect(personal.source == .personal)
         #expect(personal.sourceLabel == "个人别名")
+        #expect(personal.badgeLabel == "自定义别名")
 
         let fallback = ProductAliasLogic.display(personalAlias: "   ", defaultAlias: " 默认别名 ")
         #expect(fallback.label == "默认别名：默认别名")
         #expect(fallback.name == "默认别名")
         #expect(fallback.source == .defaultValue)
         #expect(fallback.sourceLabel == "默认别名（管理员维护）")
+        #expect(fallback.badgeLabel == "默认别名")
 
         let product = ProductAliasLogic.display(personalAlias: nil, defaultAlias: nil)
         #expect(product.label == "自定义别名：使用产品名")
         #expect(product.name == "使用产品名")
         #expect(product.source == .product)
         #expect(product.sourceLabel == "产品名")
+        #expect(product.badgeLabel == "未设置")
     }
 
     /// 别名归一化与校验：折叠空白、拒绝控制字符/×、≤36 码点、保存守卫。
@@ -156,5 +159,11 @@ struct ProductCatalogLogicTests {
         #expect(ProductFormatting.formatMoney(ProductMoney(amount: Decimal(string: "3680"), currency: "TWD")) == "TWD 3,680.00")
         #expect(ProductFormatting.formatMoney(ProductMoney(amount: nil, currency: "MYR")) == "—")
         #expect(ProductFormatting.formatMoney(ProductMoney(amount: Decimal(string: "-12.5"), currency: "CNY")) == "CNY -12.50")
+
+        // 卡片紧凑金额：整数省略 .00，非零小数保底保留两位，空值显示破折号。
+        #expect(ProductFormatting.formatCompactAmount(Decimal(string: "35000.00")) == "35,000")
+        #expect(ProductFormatting.formatCompactAmount(Decimal(string: "-12.50")) == "-12.50")
+        #expect(ProductFormatting.formatCompactAmount(Decimal(string: "650.5")) == "650.50")
+        #expect(ProductFormatting.formatCompactAmount(nil) == "—")
     }
 }

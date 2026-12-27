@@ -33,6 +33,18 @@ public struct ProductAliasDisplay: Sendable, Equatable {
         self.sourceLabel = sourceLabel
         self.title = title
     }
+
+    /// 列表卡片别名行的小标签文案：区分个人自定义、管理员默认别名与回退产品名。
+    public var badgeLabel: String {
+        switch source {
+        case .personal:
+            return "自定义别名"
+        case .defaultValue:
+            return "默认别名"
+        case .product:
+            return "未设置"
+        }
+    }
 }
 
 /// 个人产品别名的展示、归一化与校验规则（与 Web 产品库口径一致）。

@@ -348,7 +348,7 @@ private struct ActiveFilterChipItem: Identifiable {
     let action: () -> Void
 }
 
-/// 产品列表卡片：上部分缩略图（右下角启停指示灯）+ 名称/编号/别名，下部分三项价格通栏 tile。
+/// 产品列表卡片：顶部缩略图（右下角启停指示灯）+ 名称/SKU 徽标，中部别名条，底部三列价格 tile。
 private struct ProductLibraryCard: View {
     let product: Product
     let aliasDisplay: ProductAliasDisplay
@@ -359,17 +359,14 @@ private struct ProductLibraryCard: View {
     let onEditAlias: () -> Void
 
     var body: some View {
-        QsContentCard(padding: AppSpacing.md) {
+        QsContentCard(padding: AppSpacing.cardPaddingCompact) {
             VStack(alignment: .leading, spacing: AppSpacing.sm) {
                 HStack(alignment: .top, spacing: AppSpacing.md) {
                     thumbnail
-
-                    VStack(alignment: .leading, spacing: AppSpacing.xs) {
-                        titleBlock
-                        aliasRow
-                    }
+                    titleBlock
                 }
 
+                aliasRow
                 priceTile
             }
         }
@@ -390,35 +387,35 @@ private struct ProductLibraryCard: View {
                 }
                 else {
                     ProductImagePlaceholder(
-                        text: canReadMedia ? "暂无图片" : "无图片权限",
-                        systemImage: canReadMedia ? "photo" : "image.slash"
+                        systemImage: canReadMedia ? "photo" : "eye.slash",
+                        accessibilityLabel: canReadMedia ? "暂无图片" : "无图片权限"
                     )
                 }
             }
-            .frame(width: 96, height: 96)
-            .clipShape(RoundedRectangle(cornerRadius: AppRadius.innerTileLarge, style: .continuous))
+            .frame(width: 80, height: 80)
+            .clipShape(RoundedRectangle(cornerRadius: AppRadius.innerTile, style: .continuous))
             .overlay {
-                RoundedRectangle(cornerRadius: AppRadius.innerTileLarge, style: .continuous)
+                RoundedRectangle(cornerRadius: AppRadius.innerTile, style: .continuous)
                     .strokeBorder(AppColor.hair, lineWidth: 0.5)
             }
             .overlay(alignment: .bottomTrailing) {
                 statusIndicator
             }
-            .contentShape(RoundedRectangle(cornerRadius: AppRadius.innerTileLarge, style: .continuous))
+            .contentShape(RoundedRectangle(cornerRadius: AppRadius.innerTile, style: .continuous))
         }
         .buttonStyle(.plain)
         // 指示灯仅靠颜色表达启停，无障碍语义并入缩略图按钮的朗读文案。
         .accessibilityLabel("查看 \(product.name) 详情，状态：\(product.status.title)")
     }
 
-    /// 缩略图右下角的启用/停用指示灯：绿=启用，红=停用；外圈用卡片表面色隔离图片背景。
+    /// 缩略图右下角的启用/停用指示灯：绿=启用，红=停用；白色描边隔离图片与占位背景。
     private var statusIndicator: some View {
         Circle()
             .fill(product.status == .active ? AppColor.success : AppColor.destructive)
             .frame(width: 12, height: 12)
             .overlay {
                 Circle()
-                    .strokeBorder(AppColor.surface, lineWidth: 2)
+                    .strokeBorder(Color.white, lineWidth: 2)
             }
             .padding(6)
             .accessibilityHidden(true)
@@ -434,10 +431,7 @@ private struct ProductLibraryCard: View {
                     .lineLimit(2)
                     .fixedSize(horizontal: false, vertical: true)
 
-                Text(product.productNo)
-                    .font(AppTypography.captionData)
-                    .foregroundStyle(AppColor.titanium)
-                    .lineLimit(1)
+                skuBadge
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .contentShape(Rectangle())
@@ -446,9 +440,38 @@ private struct ProductLibraryCard: View {
         .accessibilityLabel("查看 \(product.name) 详情，状态：\(product.status.title)")
     }
 
+    /// SKU 编号徽标：等宽字体 + 浅底圆角，与标题紧密排列。
+    private var skuBadge: some View {
+        Text(product.productNo)
+            .font(AppTypography.captionData)
+            .foregroundStyle(AppColor.titanium)
+            .lineLimit(1)
+            .minimumScaleFactor(0.8)
+            .padding(.horizontal, AppSpacing.sm)
+            .padding(.vertical, AppSpacing.xs)
+            .background(
+                AppColor.titanium2.opacity(0.16),
+                in: RoundedRectangle(cornerRadius: AppRadius.small, style: .continuous)
+            )
+            .accessibilityLabel("产品编号 \(product.productNo)")
+    }
+
+    /// 别名条：轻量 tile 容器，左侧来源小标签 + 别名文案，右侧带浅底背景的「修改」按钮。
     private var aliasRow: some View {
-        HStack(alignment: .center, spacing: AppSpacing.xs) {
-            Text(aliasDisplay.label)
+        HStack(spacing: AppSpacing.sm) {
+            Text(aliasDisplay.badgeLabel)
+                .font(AppTypography.captionSmall.weight(.medium))
+                .foregroundStyle(AppColor.titanium)
+                .lineLimit(1)
+                .padding(.horizontal, AppSpacing.sm)
+                .padding(.vertical, AppSpacing.xs)
+                .background(
+                    AppColor.titanium2.opacity(0.18),
+                    in: RoundedRectangle(cornerRadius: 6, style: .continuous)
+                )
+                .accessibilityHidden(true)
+
+            Text(aliasDisplay.name)
                 .font(AppTypography.caption)
                 .foregroundStyle(AppColor.titanium)
                 .lineLimit(1)
@@ -459,41 +482,85 @@ private struct ProductLibraryCard: View {
 
             if canManageAlias {
                 Button(action: onEditAlias) {
-                    Image(systemName: "pencil")
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(AppColor.brand)
-                        .frame(width: AppControlSize.minimumTouchTarget, height: AppControlSize.minimumTouchTarget)
-                        .contentShape(Rectangle())
+                    HStack(spacing: AppSpacing.xs) {
+                        Image(systemName: "pencil")
+                            .font(.system(size: 12, weight: .semibold))
+                        Text("修改")
+                            .font(AppTypography.caption.weight(.medium))
+                    }
+                    .foregroundStyle(AppColor.brand)
+                    .padding(.horizontal, AppSpacing.sm)
+                    .frame(height: 32)
+                    .background(
+                        AppColor.surface,
+                        in: RoundedRectangle(cornerRadius: AppRadius.small, style: .continuous)
+                    )
+                    .overlay {
+                        RoundedRectangle(cornerRadius: AppRadius.small, style: .continuous)
+                            .strokeBorder(AppColor.hair, lineWidth: 0.5)
+                    }
+                    // 视觉按钮 32pt，通过透明上下留白把命中区扩到 44pt。
+                    .padding(.vertical, 6)
+                    .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("设置 \(product.name) 的个人别名")
+                .accessibilityLabel("修改 \(product.name) 的个人别名")
             }
         }
-    }
-
-    private var priceTile: some View {
-        HStack(alignment: .top, spacing: AppSpacing.sm) {
-            priceColumn("台币售价", product.twdSalePrice)
-            priceColumn("马币售价", product.myrSalePrice)
-            priceColumn("采购成本", product.purchaseCost)
-        }
-        .padding(AppSpacing.sm)
+        .padding(.horizontal, AppSpacing.sm)
+        .frame(minHeight: AppControlSize.minimumTouchTarget)
         .frame(maxWidth: .infinity, alignment: .leading)
         .qsInnerTile(cornerRadius: AppRadius.innerTile)
     }
 
-    private func priceColumn(_ title: String, _ money: ProductMoney) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
+    /// 三列价格 tile：售价用深色突出，采购成本用较浅钛灰色区分；列间以 hairline 分割。
+    private var priceTile: some View {
+        HStack(alignment: .top, spacing: AppSpacing.sm) {
+            priceColumn("台币售价", product.twdSalePrice, isCost: false)
+            priceDivider
+            priceColumn("马币售价", product.myrSalePrice, isCost: false)
+            priceDivider
+            priceColumn("采购成本", product.purchaseCost, isCost: true)
+        }
+        .padding(AppSpacing.md)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .qsInnerTile(cornerRadius: AppRadius.innerTile)
+    }
+
+    private var priceDivider: some View {
+        Divider()
+            .overlay(AppColor.hair)
+    }
+
+    private func priceColumn(_ title: String, _ money: ProductMoney, isCost: Bool) -> some View {
+        VStack(alignment: .leading, spacing: AppSpacing.xs) {
             Text(title)
                 .font(AppTypography.captionSmall)
                 .foregroundStyle(AppColor.titanium2Text)
                 .lineLimit(1)
-            Text(ProductFormatting.formatMoney(money))
-                .font(AppTypography.caption.weight(.medium).monospacedDigit())
-                .foregroundStyle(AppColor.ink)
-                .lineLimit(1)
-                .minimumScaleFactor(0.75)
+
+            priceAmount(money, isCost: isCost)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// 金额排版：缩小币种代码，放大等宽整数金额并省略 .00；空金额显示破折号。
+    @ViewBuilder
+    private func priceAmount(_ money: ProductMoney, isCost: Bool) -> some View {
+        let amountText = ProductFormatting.formatCompactAmount(money.amount)
+        let currency = money.currency.trimmingCharacters(in: .whitespacesAndNewlines)
+        HStack(alignment: .firstTextBaseline, spacing: AppSpacing.xs) {
+            if let amount = money.amount, !amount.isNaN, !currency.isEmpty {
+                Text(currency)
+                    .font(AppTypography.captionSmall.weight(.medium))
+                    .foregroundStyle(AppColor.titanium)
+                    .lineLimit(1)
+            }
+            Text(amountText)
+                .font(AppTypography.accountName.monospacedDigit())
+                .foregroundStyle(isCost ? AppColor.titanium : AppColor.ink)
+                .lineLimit(1)
+                .minimumScaleFactor(0.65)
+        }
     }
 }
