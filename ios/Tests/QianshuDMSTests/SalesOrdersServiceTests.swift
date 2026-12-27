@@ -78,7 +78,7 @@ struct SalesOrdersServiceTests {
         let detail = try await service.detail(id: "order-1")
         #expect(api.lastDetailID == "order-1")
         #expect(detail.customer.provinceStateName == "广东省")
-        #expect(detail.customer.socialNames == "FB：Chen")
+        #expect(detail.customer.socialNames == "FB · Chen")
         #expect(detail.amounts.agreedTotalAmount == "2000.00")
         #expect(detail.lines.count == 1)
         let line = try #require(detail.lines.first)

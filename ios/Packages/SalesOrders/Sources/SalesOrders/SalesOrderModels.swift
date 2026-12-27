@@ -799,8 +799,8 @@ public struct SalesOrderCustomer: Equatable, Sendable {
         var parts: [String] = []
         let fb = fbName.trimmingCharacters(in: .whitespacesAndNewlines)
         let line = lineName.trimmingCharacters(in: .whitespacesAndNewlines)
-        if !fb.isEmpty { parts.append("FB：\(fb)") }
-        if !line.isEmpty { parts.append("LINE：\(line)") }
+        if !fb.isEmpty { parts.append("FB · \(fb)") }
+        if !line.isEmpty { parts.append("LINE · \(line)") }
         return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
 }

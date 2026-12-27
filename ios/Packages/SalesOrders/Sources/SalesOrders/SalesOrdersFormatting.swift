@@ -116,6 +116,35 @@ public enum SalesOrdersFormatting {
         return min(max(doubleValue, 0), 1)
     }
 
+    /// 收款进度分段：已入账与在途申请分别占约定总额的 0...1 比例，合计不超过 1。
+    ///
+    /// 在途金额可能因历史或并发数据超过未结金额，这里以已入账后的剩余比例封顶，
+    /// 保证双色进度条不会越过轨道右边界；非法值按 0 处理。
+    public static func progressSegments(
+        received: String,
+        pending: String?,
+        agreed: String
+    ) -> (received: Double, pending: Double) {
+        let receivedFraction = progressFraction(received: received, agreed: agreed)
+        let remaining = max(1 - receivedFraction, 0)
+        guard
+            remaining > 0,
+            let pendingRaw = pending,
+            let pendingValue = parseDecimal(pendingRaw),
+            pendingValue > 0,
+            let agreedValue = parseDecimal(agreed),
+            agreedValue > 0
+        else {
+            return (receivedFraction, 0)
+        }
+        let ratio = pendingValue / agreedValue
+        let pendingFraction = NSDecimalNumber(decimal: ratio).doubleValue
+        guard pendingFraction.isFinite else {
+            return (receivedFraction, 0)
+        }
+        return (receivedFraction, min(max(pendingFraction, 0), remaining))
+    }
+
     /// 服务端 date-only 字符串展示：`yyyy年M月d日`；非法值回退原字符串。
     public static func formatOrderDate(_ raw: String) -> String {
         guard let date = parseDateOnly(raw) else {

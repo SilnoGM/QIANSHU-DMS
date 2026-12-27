@@ -182,12 +182,12 @@ struct SalesOrderDetailView: View {
 
                 QsFlowLayout(spacing: 6) {
                     SalesOrderMicroTag(
-                        title: detail.fulfillmentStatus.title,
+                        title: detail.fulfillmentStatus.detailTitle,
                         style: detail.fulfillmentStatus.microTagStyle
                     )
                     SalesOrderMicroTag(
-                        title: detail.paymentStatus.title,
-                        style: detail.paymentStatus.microTagStyle
+                        title: detail.paymentStatus.detailTitle,
+                        style: detail.paymentStatus.detailMicroTagStyle
                     )
                     if detail.isReplacementParts {
                         Text("补发配件")
@@ -209,12 +209,26 @@ struct SalesOrderDetailView: View {
                 .minimumScaleFactor(0.85)
 
                 if !detail.remark.isEmpty {
-                    Text(detail.remark)
-                        .font(AppTypography.secondary)
-                        .foregroundStyle(AppColor.titanium)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .textSelection(.enabled)
-                        .padding(.top, 2)
+                    HStack(alignment: .top, spacing: AppSpacing.sm) {
+                        Image(systemName: "bubble.left")
+                            .font(.system(size: 15, weight: .medium))
+                            .foregroundStyle(AppColor.titanium)
+                            .padding(.top, 1)
+                            .accessibilityHidden(true)
+
+                        Text(detail.remark)
+                            .font(AppTypography.secondary)
+                            .foregroundStyle(AppColor.ink)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .textSelection(.enabled)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, AppSpacing.md)
+                    .padding(.vertical, AppSpacing.sm)
+                    .background(
+                        AppColor.tile,
+                        in: RoundedRectangle(cornerRadius: AppRadius.control, style: .continuous)
+                    )
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -290,15 +304,11 @@ struct SalesOrderDetailView: View {
         }
     }
 
-    /// 合并地区与完整地址并去重省市前缀，空地址回退未填写占位。
+    /// 详情页优先展示完整地址原文（设计稿不插入省市分隔点），空地址回退未填写占位。
     private func customerAddressLine(_ customer: SalesOrderCustomer) -> String {
         let full = customer.fullAddress.trimmingCharacters(in: .whitespacesAndNewlines)
         if !full.isEmpty {
-            return SalesOrdersFormatting.formatAddressLine(
-                province: customer.provinceStateName,
-                city: customer.cityName,
-                fullAddress: full
-            )
+            return full
         }
         let detail = customer.addressDetail.trimmingCharacters(in: .whitespacesAndNewlines)
         if !detail.isEmpty {
@@ -344,15 +354,20 @@ struct SalesOrderDetailView: View {
 
     private func amountCard(_ detail: SalesOrderDetail) -> some View {
         let amounts = detail.amounts
-        let fraction = SalesOrdersFormatting.progressFraction(
+        let pendingRaw = pendingAmountRaw
+        let segments = SalesOrdersFormatting.progressSegments(
             received: amounts.receivedAmount,
+            pending: pendingRaw,
             agreed: amounts.agreedTotalAmount
         )
-        let percent = Int((fraction * 100).rounded())
-        let receivedTone = isZero(amounts.receivedAmount) ? AppColor.titanium2Text : AppColor.titanium
-        let depositTone = isZero(amounts.depositDueAmount) ? AppColor.titanium2Text : AppColor.titanium
+        let percent = Int((segments.received * 100).rounded())
+        let receivedTone = isZero(amounts.receivedAmount) ? AppColor.titanium2Text : AppColor.ink
+        let depositTone = isZero(amounts.depositDueAmount) ? AppColor.titanium2Text : AppColor.ink
+        let hasReceivedLegend = isPositive(amounts.receivedAmount)
+        let hasPendingLegend = pendingRaw != nil && segments.pending > 0
+        let pendingTitle = pendingLegendTitle
 
-        return detailCard("金额与收款进度") {
+        return detailCard("金额与收款进度", trailing: detail.currency.rawValue) {
             VStack(alignment: .leading, spacing: 10) {
                 HStack(alignment: .firstTextBaseline, spacing: AppSpacing.sm) {
                     HStack(alignment: .firstTextBaseline, spacing: 4) {
@@ -375,22 +390,60 @@ struct SalesOrderDetailView: View {
                 }
                 .accessibilityElement(children: .combine)
                 .accessibilityLabel(
-                    "约定合计 \(detail.currency.rawValue) \(amounts.agreedTotalAmount)，已收 \(percent)%"
+                    "约定合计 \(detail.currency.rawValue) \(SalesOrdersFormatting.formatAmount(amounts.agreedTotalAmount))，已收 \(percent)%"
                 )
 
+                // 进度条按比例拼接已入账（品牌绿）与在途申请（琥珀），总比例由 progressSegments 封顶保证不越界。
                 GeometryReader { proxy in
+                    let totalWidth = proxy.size.width
+                    let receivedWidth = segments.received > 0
+                        ? max(totalWidth * segments.received, 4)
+                        : 0
+                    let pendingWidth = segments.pending > 0
+                        ? min(
+                            max(totalWidth * segments.pending, 4),
+                            max(totalWidth - receivedWidth, 0)
+                        )
+                        : 0
                     ZStack(alignment: .leading) {
                         Capsule()
                             .fill(AppColor.titanium2.opacity(0.18))
-                        if fraction > 0 {
-                            Capsule()
-                                .fill(AppColor.brand)
-                                .frame(width: max(proxy.size.width * fraction, 4))
+                        HStack(spacing: 0) {
+                            if receivedWidth > 0 {
+                                Rectangle()
+                                    .fill(AppColor.brand)
+                                    .frame(width: receivedWidth)
+                            }
+                            if pendingWidth > 0 {
+                                Rectangle()
+                                    .fill(AppColor.warningFill)
+                                    .frame(width: pendingWidth)
+                            }
                         }
+                        .clipShape(Capsule())
                     }
                 }
                 .frame(height: 4)
                 .accessibilityHidden(true)
+
+                if hasReceivedLegend || hasPendingLegend {
+                    QsFlowLayout(spacing: AppSpacing.md) {
+                        if hasReceivedLegend {
+                            amountLegendItem(
+                                color: AppColor.brand,
+                                text: "已入账 \(SalesOrdersFormatting.formatAmount(amounts.receivedAmount))"
+                            )
+                        }
+                        if hasPendingLegend, let pendingRaw {
+                            amountLegendItem(
+                                color: AppColor.warningFill,
+                                text: "\(pendingTitle) \(SalesOrdersFormatting.formatAmount(pendingRaw))"
+                            )
+                        }
+                    }
+                }
+
+                hairline
 
                 // 左/中/右三列撑满整行，左右边界与顶部 TWD 总额、已收百分比对齐。
                 HStack(alignment: .top, spacing: AppSpacing.sm) {
@@ -409,16 +462,61 @@ struct SalesOrderDetailView: View {
                         alignment: .center
                     )
                     secondaryAmountColumn(
-                        "定金",
+                        "约定定金",
                         raw: amounts.depositDueAmount,
                         currency: detail.currency,
                         tone: depositTone,
                         alignment: .trailing
                     )
                 }
-                .padding(.top, 2)
             }
         }
+    }
+
+    /// 当前在途收款申请金额（仅正数时返回原字符串，供进度条与图例共用）。
+    private var pendingAmountRaw: String? {
+        guard
+            let raw = model.receiptPage?.pendingAmount,
+            let value = SalesOrdersFormatting.parseDecimal(raw),
+            value > 0
+        else {
+            return nil
+        }
+        return raw
+    }
+
+    /// 在途图例文案：按当前在途申请状态细分，混合或缺失状态时回落为通用的「在途申请」。
+    private var pendingLegendTitle: String {
+        guard let items = model.receiptPage?.items else {
+            return "在途申请"
+        }
+        let inFlight = items.filter { $0.status.isInFlight }
+        guard let first = inFlight.first, inFlight.allSatisfy({ $0.status == first.status }) else {
+            return "在途申请"
+        }
+        switch first.status {
+        case .pendingReview: return "待发群申请"
+        case .pendingConfirm: return "待确认申请"
+        case .pendingPosting: return "待入账申请"
+        case .approved, .rejected, .cancelled: return "在途申请"
+        }
+    }
+
+    /// 金额进度图例项：6pt 语义色圆点 + 13pt 灰色说明与金额。
+    private func amountLegendItem(color: Color, text: String) -> some View {
+        HStack(spacing: 5) {
+            Circle()
+                .fill(color)
+                .frame(width: 6, height: 6)
+                .accessibilityHidden(true)
+            Text(text)
+                .font(AppTypography.caption)
+                .foregroundStyle(AppColor.titanium2Text)
+                .monospacedDigit()
+                .lineLimit(1)
+        }
+        .fixedSize()
+        .accessibilityElement(children: .combine)
     }
 
     private func secondaryAmountColumn(
@@ -436,7 +534,7 @@ struct SalesOrderDetailView: View {
                 .lineLimit(1)
                 .frame(maxWidth: .infinity, alignment: frameAlignment)
             Text(SalesOrdersFormatting.formatAmount(raw))
-                .font(AppTypography.accountName.weight(.medium).monospacedDigit())
+                .font(AppTypography.accountName.weight(.semibold).monospacedDigit())
                 .foregroundStyle(tone)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
@@ -1453,4 +1551,38 @@ private struct SalesOrderCompactSegmentedTabs<Value: Hashable>: View {
 private enum SalesOrderChangeTab: Hashable {
     case status
     case amount
+}
+
+private extension SalesOrderFulfillmentStatus {
+    /// 详情概览卡使用 Web 详情口径的实际履约状态名（如 PREPARING → 备货中）。
+    var detailTitle: String {
+        switch self {
+        case .pending: "待采购"
+        case .preparing: "备货中"
+        case .landTransit: "陆运中"
+        case .warehouseArrived: "已到仓"
+        case .seaTransit: "海运中"
+        case .signed: "已签收"
+        }
+    }
+}
+
+private extension SalesOrderPaymentStatus {
+    /// 详情概览卡付款状态文案：设计稿使用「部分收款」。
+    var detailTitle: String {
+        switch self {
+        case .unpaid: "未付款"
+        case .partiallyPaid: "部分收款"
+        case .paid: "已付清"
+        }
+    }
+
+    /// 详情概览卡微胶囊配色：部分收款使用琥珀色强调待收尾款。
+    var detailMicroTagStyle: SalesOrderTagStyle {
+        switch self {
+        case .unpaid: .warning
+        case .partiallyPaid: .warning
+        case .paid: .brand
+        }
+    }
 }

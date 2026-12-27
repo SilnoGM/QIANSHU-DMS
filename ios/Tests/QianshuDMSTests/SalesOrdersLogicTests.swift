@@ -180,6 +180,41 @@ struct SalesOrdersLogicTests {
         #expect(SalesOrdersFormatting.progressFraction(received: "500", agreed: "2000") == 0.25)
         #expect(SalesOrdersFormatting.progressFraction(received: "3000", agreed: "2000") == 1)
         #expect(SalesOrdersFormatting.progressFraction(received: "100", agreed: "0") == 0)
+        let segments = SalesOrdersFormatting.progressSegments(
+            received: "3400",
+            pending: "3400",
+            agreed: "6800"
+        )
+        #expect(segments.received == 0.5)
+        #expect(segments.pending == 0.5)
+        let cappedSegments = SalesOrdersFormatting.progressSegments(
+            received: "6800",
+            pending: "3000",
+            agreed: "6800"
+        )
+        #expect(cappedSegments.received == 1)
+        #expect(cappedSegments.pending == 0)
+        let partialCappedSegments = SalesOrdersFormatting.progressSegments(
+            received: "3400",
+            pending: "4000",
+            agreed: "6800"
+        )
+        #expect(partialCappedSegments.received == 0.5)
+        #expect(partialCappedSegments.pending == 0.5)
+        let noPending = SalesOrdersFormatting.progressSegments(
+            received: "1700",
+            pending: nil,
+            agreed: "6800"
+        )
+        #expect(noPending.received == 0.25)
+        #expect(noPending.pending == 0)
+        let invalidSegments = SalesOrdersFormatting.progressSegments(
+            received: "bad",
+            pending: "bad",
+            agreed: "0"
+        )
+        #expect(invalidSegments.received == 0)
+        #expect(invalidSegments.pending == 0)
 
         #expect(SalesOrdersFormatting.formatOrderDate("2026-12-25") == "2026年12月25日")
         #expect(SalesOrdersFormatting.formatShortOrderDate("2026-12-25") == "12月25日")
