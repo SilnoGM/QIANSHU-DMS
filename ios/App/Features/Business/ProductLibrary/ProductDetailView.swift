@@ -186,6 +186,15 @@ struct ProductDetailView: View {
                         Label("复制产品编号", systemImage: "doc.on.doc")
                     }
                     .disabled(model.product == nil)
+
+                    if canManageAlias {
+                        Button {
+                            aliasTarget = model.product
+                        } label: {
+                            Label("设置个人别名", systemImage: "tag")
+                        }
+                        .disabled(model.product == nil)
+                    }
                 } label: {
                     Image(systemName: "ellipsis")
                         .font(.system(size: 17, weight: .medium))
