@@ -253,7 +253,7 @@
 | `QsDestructiveButton` | Web 危险红胶囊 52pt、白色文字、可选图标 | 默认/确认弹窗/禁用 |
 | `QsGlassIconButton` | 44pt 玻璃圆按钮、SF Symbol、可访问名称、禁用态 | 默认/按下/禁用/Reduce Transparency 回退 |
 | `QsGlassCapsuleButton` | 可复用的品牌绿/regular glass/Web 危险红胶囊基础 | 默认/按下/加载/禁用 |
-| `QsSegmentedTabs` | 统一分段/标签切换：40pt 玻璃轨道、品牌绿选中胶囊、选中胶囊弹簧滑动（与底部导航一致）；`layout: .equalWidth` 等分（2–3 项）/ `.scrollable` 内容宽度横向滚动并自动滚到选中项（4 项及以上）；支持禁用与 Reduce Motion | 选中/未选中/禁用/大字号/双布局 |
+| `QsSegmentedTabs` | 统一分段/标签切换：40pt surface 胶囊轨道 + hairline 描边（无玻璃、无阴影）、品牌绿选中胶囊、选中胶囊弹簧滑动（与底部导航一致）；`layout: .equalWidth` 等分（2–3 项）/ `.scrollable` 内容宽度横向滚动并自动滚到选中项（4 项及以上）；支持禁用与 Reduce Motion | 选中/未选中/禁用/大字号/双布局 |
 | `QsGridMenuItem` | 48pt 图标槽 + 最多 3 行标题、品牌绿 SF Symbol、整项 ≥ 44pt 命中；用于常用区四列宫格 | 默认/按下/多行/大字号 |
 | `QsStatusTag` | Web 五档状态标签（success / warning / danger / info / neutral） | 小面积状态标签；不用于主操作与大面积背景 |
 | `QsContentCard` | 26pt 内容卡容器；`QsContentCardModifier` 供页面使用 | 普通/Hero 28pt/内边距 14 或 20 |
@@ -295,7 +295,7 @@
 - 内嵌块：`tile` 填充，12/16pt 连续圆角；用于统计块、图标槽、图表井、输入框，不与外层卡片同为玻璃。
 - 图表：曲线 ink 1.6–2pt、圆头圆角、Catmull-Rom 平滑；面积渐变 ink 0.08 → brand 0；末点 6pt 品牌绿圆 + 14pt 品牌绿 @ 0.18 光晕；仅 3 条水平 hairline，无纵向网格与轴线；轴说明 11pt titanium2Text。
 - 多序列业务图表使用 ink 明度层次与 Web 语义色（品牌绿/危险红/琥珀/天蓝小面积），不使用彩虹色板；天蓝不用于主序列。
-- Liquid Glass 必须套在真实内容视图或 `Color.clear` 上；不要对未填充的空 Shape（如 `Capsule()`）直接使用 `.glassEffect`，空 Shape 的默认黑色前景会把玻璃轨道整体染深（`QsSegmentedTabs` 轨道已按此实现）。
+- Liquid Glass 必须套在真实内容视图或 `Color.clear` 上；不要对未填充的空 Shape（如 `Capsule()`）直接使用 `.glassEffect`，空 Shape 的默认黑色前景会把玻璃轨道整体染深（普通玻璃控件均按此实现；`QsSegmentedTabs` 轨道已改为 surface 无阴影轨道，不使用玻璃）。
 
 ## 7. 页面模式
 
@@ -413,7 +413,7 @@ air mesh 全屏
 
 - 顶栏为玻璃大标题「业务」+ 右侧固定宽度（120pt，不随内容伸缩）的 regular glass 搜索胶囊（放大镜 + 「业务搜索」，44pt 命中区）；滚动内容依次为常用业务卡、吸顶工作台 Tabs、分组入口卡。页面使用 air mesh 背景；常用区为 26pt 白色 `QsContentCard`（14pt 内边距）+「常用」标题 + 4 列图标宫格 `QsGridMenuItem`（48pt tile 图标槽 + 品牌绿 SF Symbol + 13pt 标题，较大字号 3 列、辅助功能大字号 2 列）。分组不使用外层浅色容器：分组标题直接显示在页面上，下方为两列白色 `QsEntryCard`（左侧 48pt tile 图标槽 + 品牌绿 SF Symbol，右侧 17pt 标题 + 13pt 单行副标题，卡片间距 12pt）。入口图标沿用当前品牌绿单色，不做多色区分；副标题为静态业务说明文案（不含假统计数字），后续可由真实数据替换。
 - 常用业务：4 列 × 2 行最多 8 个；按本机打开次数降序、同次数按最近打开降序、再按目录展示顺序；无历史记录时按目录默认权重补满；只展示当前有权限的入口。记录按用户 ID 存本地 `UserDefaults`（`business.usage.v1.<userId>`），不跨设备同步、不随退出登录清除；不显示次数、不提供管理入口。
-- 工作台 Tabs：固定顺序为 运营 / 报表 / 财务 / 采运 / 管理 / 系统，与 Web 六个工作台对应；需要工作台准入码且至少有一个可见入口才显示；统一使用 `QsSegmentedTabs`：2–3 项以 `layout: .equalWidth` 等分，4 项及以上以 `layout: .scrollable` 按内容宽度横向滚动（40pt regular glass 轨道 + 实心品牌绿选中胶囊，选中项自动滚到轨道中心）；选中胶囊使用 `matchedGeometryEffect` 以底部导航同款弹簧（response 0.32 / damping 0.82）在选项间滑动，并由组件内 `.animation(_:value: selection)` 隐式驱动（绑定由异步 Model 更新时也会滑动，见评论区排序）；Reduce Motion 时直接切换且不做滚动动画；只有 1 个工作台时不显示 Tabs。首页排行榜轻量周期 Tab 的下划线也采用同款滑动指示器。报表不含「个人首页」（由首页 Tab 承担）。
+- 工作台 Tabs：固定顺序为 运营 / 报表 / 财务 / 采运 / 管理 / 系统，与 Web 六个工作台对应；需要工作台准入码且至少有一个可见入口才显示；统一使用 `QsSegmentedTabs`：2–3 项以 `layout: .equalWidth` 等分，4 项及以上以 `layout: .scrollable` 按内容宽度横向滚动（40pt surface 胶囊轨道 + hairline 描边、无阴影 + 实心品牌绿选中胶囊，选中项自动滚到轨道中心）；选中胶囊使用 `matchedGeometryEffect` 以底部导航同款弹簧（response 0.32 / damping 0.82）在选项间滑动，并由组件内 `.animation(_:value: selection)` 隐式驱动（绑定由异步 Model 更新时也会滑动，见评论区排序）；Reduce Motion 时直接切换且不做滚动动画；只有 1 个工作台时不显示 Tabs。首页排行榜轻量周期 Tab 的下划线也采用同款滑动指示器。报表不含「个人首页」（由首页 Tab 承担）。
 - 分组卡片：普通字号 2 列，辅助功能大字号 1 列；分组标题直接放在页面背景上（17pt semibold，titanium），不使用外层浅色容器，白色入口卡紧跟标题下方；所有分组（包含只有一个入口的分组，如财务「发票管理 > 开票审批」、采运「优集渠道 > 优集海快」）都显示分组标题；一级直接页面（如运营「产品库」「看机预约」）直接放无标题的入口卡区。分组与一级直接页面按 Web 菜单的顶级顺序交错排列，连续的一级直接页面合并为一张无标题卡；组内顺序同样与 Web 一致。权限过滤与 Web `meta.auth` any-of 一致，叶子未声明业务权限码时继承工作台准入码；过滤后只剩一个入口的分组仍保留组标题。副标题强制单行，文案控制在 5 个汉字以内，避免换行或截断。
 - 点击入口：由业务模型统一记录一次打开次数并把 Tabs 切到入口所属工作台，再压栈进入空页面；点击不会重复计数模块内部跳转。
 - 业务搜索：点击顶栏搜索胶囊弹出 large detent Sheet，顶部 `QsSearchField("业务搜索")` 自动聚焦 + 「取消」按钮；实时本地搜索当前账号可见入口（匹配标题、副标题、工作台短名/全名与分组名称，不区分大小写，忽略首尾空格；空关键字显示搜索提示，无结果展示空态）。结果以白色卡片列表展示（图标 + 标题 + 「工作台 · 分组 · 副标题」单行上下文 + 右箭头），用于区分同名入口；点击结果关闭弹窗、记录一次打开并压栈进入对应空页面。搜索不发网络请求，不暴露无权限入口。

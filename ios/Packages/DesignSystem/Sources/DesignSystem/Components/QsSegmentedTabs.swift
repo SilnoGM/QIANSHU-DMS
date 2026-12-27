@@ -23,13 +23,14 @@ public struct QsSegmentedTabOption<Value: Hashable>: Identifiable {
     }
 }
 
-/// 统一的 40pt Liquid Glass 分段/标签切换组件。
+/// 统一的 40pt 分段/标签切换组件。
 ///
-/// 同一套玻璃轨道、实心品牌绿选中胶囊、44pt 命中区与 `matchedGeometryEffect` 滑动动画；
-/// 选中动画由 `.animation(_:value: selection)` 隐式驱动（同步/异步更新绑定值都会滑动，
-/// 与底部导航弹簧参数一致），Reduce Motion 时直接切换且不滚动。
-/// 通过 `layout` 显式选择等分铺满（2–3 项）或内容宽度横向滚动（4 项及以上），不自动猜测布局；
-/// 旧组件 `QsSegmentedCapsule` / `QsScrollableTabBar` 仅为薄封装。
+/// 使用 surface 胶囊轨道 + hairline 描边，不加玻璃材质与阴影（避免系统玻璃阴影比内容卡更重）；
+/// 同一套实心品牌绿选中胶囊、44pt 命中区与 `matchedGeometryEffect` 滑动动画；选中动画由
+/// `.animation(_:value: selection)` 隐式驱动（同步/异步更新绑定值都会滑动，与底部导航弹簧参数
+/// 一致），Reduce Motion 时直接切换且不滚动。通过 `layout` 显式选择等分铺满（2–3 项）或
+/// 内容宽度横向滚动（4 项及以上），不自动猜测布局；旧组件 `QsSegmentedCapsule` /
+/// `QsScrollableTabBar` 仅为薄封装。
 public struct QsSegmentedTabs<Value: Hashable>: View {
     private let options: [QsSegmentedTabOption<Value>]
     @Binding private var selection: Value
@@ -63,23 +64,22 @@ public struct QsSegmentedTabs<Value: Hashable>: View {
         .opacity(isDisabled ? 0.55 : 1)
     }
 
-    /// 用透明内容承载玻璃轨道；空 Capsule() 形状会按黑色前景渲染并把轨道染深。
-    private var glassTrack: some View {
-        Color.clear
+    /// 非玻璃轨道：surface 胶囊 + hairline 描边，不产生系统玻璃阴影。
+    private var trackBackground: some View {
+        Capsule()
+            .fill(AppColor.surface)
             .frame(maxWidth: .infinity)
             .frame(height: AppControlSize.segmentHeight)
-            .modifier(QsGlassShapeModifier(
-                shape: Capsule(),
-                fallbackFill: AppColor.tile,
-                tint: nil,
-                interactive: false
-            ))
+            .overlay {
+                Capsule()
+                    .strokeBorder(AppColor.hair, lineWidth: 0.5)
+            }
     }
 
     /// 等分铺满模式：无滚动，每个选项均分轨道宽度。
     private var equalWidthLayout: some View {
         ZStack {
-            glassTrack
+            trackBackground
 
             HStack(spacing: 0) {
                 ForEach(options) { option in
@@ -97,7 +97,7 @@ public struct QsSegmentedTabs<Value: Hashable>: View {
     private var scrollableLayout: some View {
         ScrollViewReader { proxy in
             ZStack {
-                glassTrack
+                trackBackground
 
                 ScrollView(.horizontal) {
                     HStack(spacing: 0) {
