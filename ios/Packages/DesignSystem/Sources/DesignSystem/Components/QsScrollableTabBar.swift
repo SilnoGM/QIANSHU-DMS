@@ -19,7 +19,8 @@ public struct QsScrollableTabOption<Value: Hashable>: Identifiable {
 ///
 /// 用于 4 项及以上的横向切换（如业务页工作台）；2–3 项由调用方使用 `QsSegmentedCapsule`
 /// 保持等分布局。轨道高 40pt、命中区高 44pt；选中胶囊使用 `matchedGeometryEffect` 在选项间
-/// 弹簧滑动（与底部导航壳一致），同时自动滚动到轨道中心；开启 Reduce Motion 时直接切换/定位。
+/// 弹簧滑动（与底部导航壳一致），由 `.animation(_:value: selection)` 驱动，同步/异步更新
+/// 绑定值都会滑动；选中变化同时自动滚动到轨道中心；开启 Reduce Motion 时直接切换/定位。
 public struct QsScrollableTabBar<Value: Hashable>: View {
     private let options: [QsScrollableTabOption<Value>]
     @Binding private var selection: Value
@@ -55,6 +56,10 @@ public struct QsScrollableTabBar<Value: Hashable>: View {
                     }
                     // 内边距需大于轨道胶囊端部圆弧带来的裁切，避免首尾选中胶囊被削角。
                     .padding(.horizontal, AppSpacing.sm)
+                    .animation(
+                        reduceMotion ? nil : .spring(response: 0.32, dampingFraction: 0.82),
+                        value: selection
+                    )
                 }
                 .scrollIndicators(.hidden)
                 .frame(height: AppControlSize.minimumTouchTarget)
@@ -73,7 +78,7 @@ public struct QsScrollableTabBar<Value: Hashable>: View {
     private func tabButton(_ option: QsScrollableTabOption<Value>) -> some View {
         let isSelected = option.value == selection
         return Button {
-            select(option.value)
+            selection = option.value
         } label: {
             Text(option.title)
                 .font(AppTypography.secondary.weight(isSelected ? .semibold : .medium))
@@ -93,17 +98,6 @@ public struct QsScrollableTabBar<Value: Hashable>: View {
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
-    }
-
-    /// 与底部导航一致的弹簧切换；Reduce Motion 时直接切换避免滑动动画。
-    private func select(_ value: Value) {
-        guard !reduceMotion else {
-            selection = value
-            return
-        }
-        withAnimation(.spring(response: 0.32, dampingFraction: 0.82)) {
-            selection = value
-        }
     }
 
     private func scrollToSelection(proxy: ScrollViewProxy, animated: Bool) {

@@ -13,6 +13,8 @@ struct LeaderboardCard: View {
 
     /// 最近一次已加载内容高度，用于未缓存周期切换期间维持卡片高度，避免 ScrollView 位置跳动。
     @State private var loadedContentHeight: CGFloat = 0
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Namespace private var periodSelectionNamespace
 
     var body: some View {
         QsContentCard(padding: AppSpacing.cardPaddingCompact) {
@@ -102,6 +104,11 @@ struct LeaderboardCard: View {
                 periodTab(period)
             }
         }
+        // 与底部导航/分段胶囊一致的选中指示器滑动效果，并覆盖异步或程序化更新周期的情况。
+        .animation(
+            reduceMotion ? nil : .spring(response: 0.32, dampingFraction: 0.82),
+            value: model.period
+        )
     }
 
     /// 轻量周期 Tab：选中态用 ink 半粗 + 底部品牌绿下划线，保留 44pt 命中区但不占用整行视觉重量。
@@ -116,9 +123,12 @@ struct LeaderboardCard: View {
                 .lineLimit(1)
                 .padding(.bottom, 6)
                 .overlay(alignment: .bottom) {
-                    Capsule()
-                        .fill(isSelected ? AppColor.brand : Color.clear)
-                        .frame(height: 2)
+                    if isSelected {
+                        Capsule()
+                            .fill(AppColor.brand)
+                            .frame(height: 2)
+                            .matchedGeometryEffect(id: "leaderboardPeriodSelection", in: periodSelectionNamespace)
+                    }
                 }
                 .padding(.horizontal, AppSpacing.sm)
                 .frame(minHeight: AppControlSize.minimumTouchTarget)

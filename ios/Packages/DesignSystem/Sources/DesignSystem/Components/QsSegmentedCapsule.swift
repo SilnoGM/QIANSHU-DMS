@@ -17,8 +17,9 @@ public struct QsSegmentedOption<Value: Hashable>: Identifiable {
 ///
 /// 选中项不嵌套第二层玻璃；未选中文字使用 titanium，选中项使用品牌绿底 + onBrand 文字。
 /// 选中胶囊使用 `matchedGeometryEffect` 在选项间弹簧滑动（与底部导航壳一致），
-/// 开启 Reduce Motion 时直接切换不做动画。视觉轨道保持 40pt，但按钮命中区扩展到
-/// 44pt 最小触控高度（上下各 2pt 透明扩展）。
+/// 并通过 `.animation(_:value: selection)` 驱动：即使调用方绑定由异步 Model 更新
+/// （如评论区排序加载），选中胶囊也会平滑滑动；开启 Reduce Motion 时不做动画。
+/// 视觉轨道保持 40pt，但按钮命中区扩展到 44pt 最小触控高度（上下各 2pt 透明扩展）。
 /// 选项过多时请由调用方评估可读性，避免在 40pt 轨道内塞入过长文本。
 public struct QsSegmentedCapsule<Value: Hashable>: View {
     private let options: [QsSegmentedOption<Value>]
@@ -57,6 +58,10 @@ public struct QsSegmentedCapsule<Value: Hashable>: View {
             .padding(.horizontal, 4)
         }
         .frame(maxWidth: .infinity, minHeight: AppControlSize.minimumTouchTarget)
+        .animation(
+            reduceMotion ? nil : .spring(response: 0.32, dampingFraction: 0.82),
+            value: selection
+        )
         .disabled(isDisabled)
         .opacity(isDisabled ? 0.55 : 1)
     }
@@ -64,7 +69,7 @@ public struct QsSegmentedCapsule<Value: Hashable>: View {
     private func segmentButton(_ option: QsSegmentedOption<Value>) -> some View {
         let isSelected = option.value == selection
         return Button {
-            select(option.value)
+            selection = option.value
         } label: {
             Text(option.title)
                 .font(AppTypography.secondary.weight(.semibold))
@@ -86,14 +91,4 @@ public struct QsSegmentedCapsule<Value: Hashable>: View {
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
-    /// 与底部导航一致的弹簧切换；Reduce Motion 时直接切换避免滑动动画。
-    private func select(_ value: Value) {
-        guard !reduceMotion else {
-            selection = value
-            return
-        }
-        withAnimation(.spring(response: 0.32, dampingFraction: 0.82)) {
-            selection = value
-        }
-    }
 }
