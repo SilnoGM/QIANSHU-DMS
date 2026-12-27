@@ -302,9 +302,9 @@ struct CommunityPostDetailView: View {
 
                 Spacer(minLength: 0)
 
-                QsSegmentedCapsule(
+                QsSegmentedTabs(
                     options: CommunityCommentSort.allCases.map {
-                        QsSegmentedOption(title: $0.title, value: $0)
+                        QsSegmentedTabOption(title: $0.title, value: $0)
                     },
                     selection: Binding(
                         get: { model.commentSort },
@@ -313,7 +313,8 @@ struct CommunityPostDetailView: View {
                                 await model.setCommentSort(next)
                             }
                         }
-                    )
+                    ),
+                    layout: .equalWidth
                 )
                 .frame(maxWidth: 180)
             }

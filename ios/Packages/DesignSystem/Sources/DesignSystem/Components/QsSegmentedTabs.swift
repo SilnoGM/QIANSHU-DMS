@@ -1,0 +1,190 @@
+import SwiftUI
+
+/// 分段/标签切换的布局模式。
+public enum QsSegmentedTabsLayout: Sendable {
+    /// 等分铺满轨道：适合 2–3 个短选项（如评论排序、2–3 个工作台）。
+    case equalWidth
+    /// 内容宽度横向滚动且选中项自动居中：适合 4 个及以上选项（如工作台 Tabs）。
+    case scrollable
+}
+
+/// 分段 Tabs 的单个选项。
+public struct QsSegmentedTabOption<Value: Hashable>: Identifiable {
+    public let title: String
+    public let value: Value
+
+    public var id: Value {
+        value
+    }
+
+    public init(title: String, value: Value) {
+        self.title = title
+        self.value = value
+    }
+}
+
+/// 统一的 40pt Liquid Glass 分段/标签切换组件。
+///
+/// 同一套玻璃轨道、实心品牌绿选中胶囊、44pt 命中区与 `matchedGeometryEffect` 滑动动画；
+/// 选中动画由 `.animation(_:value: selection)` 隐式驱动（同步/异步更新绑定值都会滑动，
+/// 与底部导航弹簧参数一致），Reduce Motion 时直接切换且不滚动。
+/// 通过 `layout` 显式选择等分铺满（2–3 项）或内容宽度横向滚动（4 项及以上），不自动猜测布局；
+/// 旧组件 `QsSegmentedCapsule` / `QsScrollableTabBar` 仅为薄封装。
+public struct QsSegmentedTabs<Value: Hashable>: View {
+    private let options: [QsSegmentedTabOption<Value>]
+    @Binding private var selection: Value
+    private let layout: QsSegmentedTabsLayout
+    private let isDisabled: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Namespace private var selectionNamespace
+
+    public init(
+        options: [QsSegmentedTabOption<Value>],
+        selection: Binding<Value>,
+        layout: QsSegmentedTabsLayout,
+        isDisabled: Bool = false
+    ) {
+        self.options = options
+        self._selection = selection
+        self.layout = layout
+        self.isDisabled = isDisabled
+    }
+
+    public var body: some View {
+        Group {
+            switch layout {
+            case .equalWidth:
+                equalWidthLayout
+            case .scrollable:
+                scrollableLayout
+            }
+        }
+        .disabled(isDisabled)
+        .opacity(isDisabled ? 0.55 : 1)
+    }
+
+    /// 用透明内容承载玻璃轨道；空 Capsule() 形状会按黑色前景渲染并把轨道染深。
+    private var glassTrack: some View {
+        Color.clear
+            .frame(maxWidth: .infinity)
+            .frame(height: AppControlSize.segmentHeight)
+            .modifier(QsGlassShapeModifier(
+                shape: Capsule(),
+                fallbackFill: AppColor.tile,
+                tint: nil,
+                interactive: false
+            ))
+    }
+
+    /// 等分铺满模式：无滚动，每个选项均分轨道宽度。
+    private var equalWidthLayout: some View {
+        ZStack {
+            glassTrack
+
+            HStack(spacing: 0) {
+                ForEach(options) { option in
+                    tabButton(option)
+                }
+            }
+            .padding(.horizontal, 4)
+        }
+        .frame(maxWidth: .infinity, minHeight: AppControlSize.minimumTouchTarget)
+        // 隐式动画跟随绑定值变化，确保异步 Model 更新（如评论区排序）也能滑动。
+        .animation(reduceMotion ? nil : selectionSpring, value: selection)
+    }
+
+    /// 横向滚动模式：选项按内容宽度排列，选中项自动滚到轨道中心。
+    private var scrollableLayout: some View {
+        ScrollViewReader { proxy in
+            ZStack {
+                glassTrack
+
+                ScrollView(.horizontal) {
+                    HStack(spacing: 0) {
+                        ForEach(options) { option in
+                            tabButton(option)
+                        }
+                    }
+                    // 内边距需大于轨道胶囊端部圆弧带来的裁切，避免首尾选中胶囊被削角。
+                    .padding(.horizontal, AppSpacing.sm)
+                    .animation(reduceMotion ? nil : selectionSpring, value: selection)
+                }
+                .scrollIndicators(.hidden)
+                .frame(height: AppControlSize.minimumTouchTarget)
+                .clipShape(Capsule())
+            }
+            .frame(maxWidth: .infinity, minHeight: AppControlSize.minimumTouchTarget)
+            .onAppear {
+                scrollToSelection(proxy: proxy, animated: false)
+            }
+            .onChange(of: selection) { _, _ in
+                scrollToSelection(proxy: proxy, animated: !reduceMotion)
+            }
+        }
+    }
+
+    /// 与底部导航一致的弹簧参数。
+    private var selectionSpring: Animation {
+        .spring(response: 0.32, dampingFraction: 0.82)
+    }
+
+    private func tabButton(_ option: QsSegmentedTabOption<Value>) -> some View {
+        let isSelected = option.value == selection
+        return Button {
+            selection = option.value
+        } label: {
+            tabLabel(option, isSelected: isSelected)
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+
+    @ViewBuilder
+    private func tabLabel(_ option: QsSegmentedTabOption<Value>, isSelected: Bool) -> some View {
+        switch layout {
+        case .equalWidth:
+            tabTitle(option, isSelected: isSelected)
+                .font(AppTypography.secondary.weight(.semibold))
+                .minimumScaleFactor(0.8)
+                .frame(maxWidth: .infinity, minHeight: AppControlSize.segmentHeight - 8)
+                .background { selectionCapsule(isSelected: isSelected) }
+                .frame(maxWidth: .infinity, minHeight: AppControlSize.minimumTouchTarget)
+                .contentShape(Rectangle())
+        case .scrollable:
+            tabTitle(option, isSelected: isSelected)
+                .font(AppTypography.secondary.weight(isSelected ? .semibold : .medium))
+                .padding(.horizontal, AppSpacing.lg)
+                .frame(height: AppControlSize.segmentHeight - 8)
+                .background { selectionCapsule(isSelected: isSelected) }
+                .frame(minHeight: AppControlSize.minimumTouchTarget)
+                .contentShape(Rectangle())
+        }
+    }
+
+    private func tabTitle(_ option: QsSegmentedTabOption<Value>, isSelected: Bool) -> some View {
+        Text(option.title)
+            .foregroundStyle(isSelected ? AppColor.onBrand : AppColor.titanium)
+            .lineLimit(1)
+    }
+
+    @ViewBuilder
+    private func selectionCapsule(isSelected: Bool) -> some View {
+        if isSelected {
+            Capsule()
+                .fill(AppColor.brand)
+                .matchedGeometryEffect(id: "qsSegmentedTabsSelection", in: selectionNamespace)
+        }
+    }
+
+    private func scrollToSelection(proxy: ScrollViewProxy, animated: Bool) {
+        let scroll = {
+            proxy.scrollTo(selection, anchor: .center)
+        }
+        if animated {
+            withAnimation(.easeInOut(duration: 0.2), scroll)
+        }
+        else {
+            scroll()
+        }
+    }
+}

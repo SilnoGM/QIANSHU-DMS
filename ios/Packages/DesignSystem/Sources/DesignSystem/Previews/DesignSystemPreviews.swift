@@ -35,13 +35,14 @@ private struct DesignSystemPreviewContent: View {
                 VStack(alignment: .leading, spacing: AppSpacing.lg) {
                     GlassPageHeaderPreview()
 
-                    QsSegmentedCapsule(
+                    QsSegmentedTabs(
                         options: [
-                            QsSegmentedOption(title: "动态", value: "动态"),
-                            QsSegmentedOption(title: "关注", value: "关注"),
-                            QsSegmentedOption(title: "推荐", value: "推荐"),
+                            QsSegmentedTabOption(title: "动态", value: "动态"),
+                            QsSegmentedTabOption(title: "关注", value: "关注"),
+                            QsSegmentedTabOption(title: "推荐", value: "推荐"),
                         ],
-                        selection: $selectedSegment
+                        selection: $selectedSegment,
+                        layout: .equalWidth
                     )
 
                     QsSearchField("业务搜索", text: $searchText)
@@ -220,16 +221,17 @@ private struct ScrollableTabsAndGridPreviewContent: View {
             AirBackground()
 
             VStack(alignment: .leading, spacing: AppSpacing.lg) {
-                QsScrollableTabBar(
+                QsSegmentedTabs(
                     options: [
-                        QsScrollableTabOption(title: "运营", value: "operations"),
-                        QsScrollableTabOption(title: "报表", value: "reports"),
-                        QsScrollableTabOption(title: "财务", value: "finance"),
-                        QsScrollableTabOption(title: "采运", value: "purchaseTransport"),
-                        QsScrollableTabOption(title: "管理", value: "admin"),
-                        QsScrollableTabOption(title: "系统", value: "system"),
+                        QsSegmentedTabOption(title: "运营", value: "operations"),
+                        QsSegmentedTabOption(title: "报表", value: "reports"),
+                        QsSegmentedTabOption(title: "财务", value: "finance"),
+                        QsSegmentedTabOption(title: "采运", value: "purchaseTransport"),
+                        QsSegmentedTabOption(title: "管理", value: "admin"),
+                        QsSegmentedTabOption(title: "系统", value: "system"),
                     ],
-                    selection: $selectedTab
+                    selection: $selectedTab,
+                    layout: .scrollable
                 )
 
                 QsContentCard(padding: AppSpacing.cardPaddingCompact) {

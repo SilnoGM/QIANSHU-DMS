@@ -89,24 +89,14 @@ struct BusinessHomeView: View {
             set: { model.select($0) }
         )
 
-        if model.visibleWorkbenches.count <= 3 {
-            QsSegmentedCapsule(
-                options: model.visibleWorkbenches.map {
-                    QsSegmentedOption(title: $0.title, value: $0.id)
-                },
-                selection: selection
-            )
-            .padding(.horizontal, AppSpacing.pageHorizontal)
-        }
-        else {
-            QsScrollableTabBar(
-                options: model.visibleWorkbenches.map {
-                    QsScrollableTabOption(title: $0.title, value: $0.id)
-                },
-                selection: selection
-            )
-            .padding(.horizontal, AppSpacing.pageHorizontal)
-        }
+        QsSegmentedTabs(
+            options: model.visibleWorkbenches.map {
+                QsSegmentedTabOption(title: $0.title, value: $0.id)
+            },
+            selection: selection,
+            layout: model.visibleWorkbenches.count <= 3 ? .equalWidth : .scrollable
+        )
+        .padding(.horizontal, AppSpacing.pageHorizontal)
     }
 }
 
