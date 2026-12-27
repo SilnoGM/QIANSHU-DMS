@@ -195,13 +195,48 @@ public struct MobileAuthAPIClient: MobileAuthAPI, Sendable {
         catch is CancellationError {
             throw CancellationError()
         }
+        catch let error as URLError where error.code == .cancelled {
+            // URLSession 任务被取消时抛出 URLError.cancelled，而非 Swift CancellationError；
+            // 必须归一化为取消，否则搜索防抖切换会被上层误判为网络异常。
+            throw CancellationError()
+        }
         catch let error as NetworkError {
             throw error
         }
         catch {
+            if Self.isCancellation(error) {
+                throw CancellationError()
+            }
             // 底层 URLSession/解析异常可能包含请求细节，统一收敛为固定传输错误。
             throw NetworkError.transport
         }
+    }
+
+    /// 识别任务取消、URLError.cancelled、OpenAPI `ClientError` 包装及 NSError 嵌套中的取消错误。
+    ///
+    /// 生成客户端可能把底层传输错误包进 `ClientError.underlyingError`；只判断顶层类型会漏掉取消，
+    /// 最终被误收敛为 `NetworkError.transport`。
+    private static func isCancellation(_ error: Error) -> Bool {
+        if Task.isCancelled {
+            return true
+        }
+        if error is CancellationError {
+            return true
+        }
+        if let urlError = error as? URLError, urlError.code == .cancelled {
+            return true
+        }
+        if let clientError = error as? ClientError {
+            return isCancellation(clientError.underlyingError)
+        }
+        let nsError = error as NSError
+        if nsError.domain == NSURLErrorDomain && nsError.code == NSURLErrorCancelled {
+            return true
+        }
+        if let underlying = nsError.userInfo[NSUnderlyingErrorKey] as? Error {
+            return isCancellation(underlying)
+        }
+        return false
     }
 
     func apiError(

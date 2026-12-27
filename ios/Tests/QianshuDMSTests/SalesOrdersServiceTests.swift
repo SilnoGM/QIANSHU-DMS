@@ -360,6 +360,40 @@ struct SalesOrdersServiceTests {
         #expect(detailNotFound.receiptRequestsCalls.isEmpty)
     }
 
+    /// 搜索防抖取消在途请求时，即使传输层把取消包装成 transport 错误，也不应展示网络异常。
+    @Test
+    func cancelledSearchDoesNotShowTransportError() async throws {
+        let service = FakeSalesOrdersServing()
+        let item = salesOrderTestItem(id: "order-1")
+        service.listHandler = { query in
+            if query.keyword == "陈" {
+                try? await Task.sleep(for: .milliseconds(200))
+                if Task.isCancelled {
+                    throw SalesOrderError.network(.transport)
+                }
+            }
+            return SalesOrderPage(
+                items: [item],
+                page: query.page,
+                pageSize: query.pageSize,
+                total: 1
+            )
+        }
+        let model = SalesOrderListModel(viewMode: .pending, service: service, onUnauthorized: {})
+        await model.loadInitialIfNeeded()
+
+        model.updateKeyword("陈")
+        try await Task.sleep(for: .milliseconds(380))
+        model.updateKeyword("陈先生")
+        try await Task.sleep(for: .milliseconds(80))
+        #expect(model.errorMessage == nil)
+
+        try await Task.sleep(for: .milliseconds(500))
+        #expect(model.filters.keyword == "陈先生")
+        #expect(model.errorMessage == nil)
+        #expect(service.listQueries.last?.keyword == "陈先生")
+    }
+
     // MARK: - 私有
 
     private func decode<T: Decodable>(_ type: T.Type, _ json: String) throws -> T {

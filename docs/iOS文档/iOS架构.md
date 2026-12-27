@@ -88,6 +88,7 @@ App（入口、路由、DI 组合根）
 
 - 客户端由 `ios/Contract/openapi.json` 生成；接口变更通过契约版本升级，不手写 DTO。
 - 统一拦截器负责：鉴权头、请求 ID、语言、客户端版本、超时、重试、取消与错误归一化。
+- 取消归一化：URLSession 取消（`URLError.cancelled`）会被 OpenAPI 运行时包进 `ClientError.underlyingError`，网络层必须递归识别并统一转为 `CancellationError`；搜索防抖/筛选切换取消的请求不得展示为网络异常，调用模型在取消分支重置加载态且不写错误信息。
 - 错误映射为 `AppError(code, message, retryable)`；401/403/409/422 有固定处理策略。
 - 原生客户端使用移动 Bearer 会话，不复用 Web 的 Cookie + CSRF；契约要求写操作携带的 `X-Qianshu-CSRF: 1` 固定头由 Networking 自动注入。
 - 请求头统一携带 `X-Client-Version`、`X-Client-Platform`、`X-Contract-Version`（具体名称以鉴权评审和契约文档为准）。

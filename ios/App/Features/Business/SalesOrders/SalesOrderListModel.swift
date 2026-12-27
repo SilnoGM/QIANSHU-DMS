@@ -251,10 +251,19 @@ final class SalesOrderListModel {
             isRefreshing = false
         }
         catch is CancellationError {
-            return
+            guard generation == loadGeneration else {
+                return
+            }
+            isInitialLoading = false
+            isRefreshing = false
         }
         catch {
             guard generation == loadGeneration else {
+                return
+            }
+            if Task.isCancelled {
+                isInitialLoading = false
+                isRefreshing = false
                 return
             }
             isInitialLoading = false
@@ -297,10 +306,17 @@ final class SalesOrderListModel {
             isLoadingMore = false
         }
         catch is CancellationError {
+            guard generation == loadGeneration else {
+                return
+            }
             isLoadingMore = false
         }
         catch {
             guard generation == loadGeneration else {
+                return
+            }
+            if Task.isCancelled {
+                isLoadingMore = false
                 return
             }
             isLoadingMore = false
@@ -335,10 +351,17 @@ final class SalesOrderListModel {
             isCountsLoading = false
         }
         catch is CancellationError {
-            return
+            guard generation == countsGeneration else {
+                return
+            }
+            isCountsLoading = false
         }
         catch {
             guard generation == countsGeneration else {
+                return
+            }
+            if Task.isCancelled {
+                isCountsLoading = false
                 return
             }
             isCountsLoading = false
@@ -378,6 +401,10 @@ final class SalesOrderListModel {
             isIssuerOptionsLoading = false
         }
         catch {
+            if Task.isCancelled {
+                isIssuerOptionsLoading = false
+                return
+            }
             isIssuerOptionsLoading = false
             if let salesOrderError = error as? SalesOrderError {
                 if salesOrderError.isUnauthorized {
