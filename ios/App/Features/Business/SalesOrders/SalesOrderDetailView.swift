@@ -183,7 +183,9 @@ struct SalesOrderDetailView: View {
                         style: detail.paymentStatus.microTagStyle
                     )
                     if detail.isReplacementParts {
-                        SalesOrderReplacementTag()
+                        Text("补发配件")
+                            .font(AppTypography.caption)
+                            .foregroundStyle(AppColor.titanium2Text)
                     }
                 }
 
@@ -254,7 +256,7 @@ struct SalesOrderDetailView: View {
                     .truncationMode(.tail)
                     .frame(maxWidth: .infinity, alignment: .leading)
 
-                SalesOrderPhoneButton(phone: customer.phone)
+                detailPhoneLink(customer.phone)
                     .fixedSize(horizontal: true, vertical: false)
                     .layoutPriority(1)
             }
@@ -321,6 +323,39 @@ struct SalesOrderDetailView: View {
         return "未填写地址"
     }
 
+    /// 详情页电话：无底色胶囊的蓝字 + 电话小图标，整行保持 44pt 可点击拨号。
+    @ViewBuilder
+    private func detailPhoneLink(_ rawPhone: String) -> some View {
+        let phone = rawPhone.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !phone.isEmpty, let url = telephoneURL(phone) {
+            let display = SalesOrdersFormatting.formatPhone(phone)
+            Link(destination: url) {
+                HStack(spacing: 4) {
+                    Image(systemName: "phone.fill")
+                        .font(.system(size: 11, weight: .semibold))
+                    Text(display)
+                        .font(AppTypography.secondary.weight(.medium).monospacedDigit())
+                        .lineLimit(1)
+                }
+                .foregroundStyle(AppColor.info)
+                .frame(minHeight: AppControlSize.minimumTouchTarget)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("拨打电话 \(display)")
+        }
+        else if !phone.isEmpty {
+            Text(phone)
+                .font(AppTypography.secondary.monospacedDigit())
+                .foregroundStyle(AppColor.titanium)
+        }
+        else {
+            Text("未填电话")
+                .font(AppTypography.captionSmall)
+                .foregroundStyle(AppColor.titanium2Text)
+        }
+    }
+
     // MARK: - 金额与收款进度
 
     private func amountCard(_ detail: SalesOrderDetail) -> some View {
@@ -342,7 +377,7 @@ struct SalesOrderDetailView: View {
         let balanceTone = isZero(amounts.balanceDueAmount) ? AppColor.titanium2Text : AppColor.titanium
         let shape = RoundedRectangle(cornerRadius: AppRadius.innerTile, style: .continuous)
 
-        return detailCard("金额与收款进度", trailingBadge: detail.currency.rawValue) {
+        return detailCard("金额与收款进度", trailing: detail.currency.rawValue) {
             VStack(spacing: 0) {
                 HStack(alignment: .top, spacing: 0) {
                     primaryAmountColumn(
@@ -557,16 +592,10 @@ struct SalesOrderDetailView: View {
 
     private func lineRow(_ line: SalesOrderLine) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            HStack(alignment: .firstTextBaseline, spacing: AppSpacing.sm) {
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
                 Text("#\(line.lineNumber)")
                     .font(AppTypography.caption.weight(.semibold).monospacedDigit())
-                    .foregroundStyle(AppColor.titanium)
-                    .padding(.horizontal, 6)
-                    .frame(height: 24)
-                    .background(
-                        AppColor.tile,
-                        in: RoundedRectangle(cornerRadius: AppRadius.small, style: .continuous)
-                    )
+                    .foregroundStyle(AppColor.titanium2Text)
                     .fixedSize()
 
                 Text(line.productName)
@@ -585,31 +614,19 @@ struct SalesOrderDetailView: View {
                     .minimumScaleFactor(0.8)
             }
 
-            HStack(alignment: .center, spacing: AppSpacing.xs) {
-                if !line.productNo.isEmpty {
-                    Text(line.productNo)
-                        .font(AppTypography.secondary.monospacedDigit())
-                        .foregroundStyle(AppColor.titanium)
-                        .lineLimit(1)
-                }
-
-                SalesOrderMicroTag(
-                    title: line.lineType.title,
-                    style: .neutral
-                )
-            }
+            Text(metaLine([
+                line.productNo.isEmpty ? nil : line.productNo,
+                line.lineType.title,
+            ]))
+            .font(AppTypography.secondary)
+            .foregroundStyle(AppColor.titanium)
+            .lineLimit(1)
 
             if !line.attributes.isEmpty {
-                QsFlowLayout(spacing: 6) {
-                    ForEach(line.attributes) { attribute in
-                        Text("\(attribute.title)：\(attribute.value)")
-                            .font(AppTypography.captionSmall)
-                            .foregroundStyle(AppColor.titanium)
-                            .padding(.horizontal, 7)
-                            .padding(.vertical, 3)
-                            .background(AppColor.tile, in: Capsule())
-                    }
-                }
+                Text(line.attributes.map { "\($0.title)：\($0.value)" }.joined(separator: " · "))
+                    .font(AppTypography.caption)
+                    .foregroundStyle(AppColor.titanium2Text)
+                    .fixedSize(horizontal: false, vertical: true)
             }
 
             if !line.description.isEmpty {
@@ -639,7 +656,7 @@ struct SalesOrderDetailView: View {
     // MARK: - 收款记录与申请
 
     private func receiptsCard(_ detail: SalesOrderDetail) -> some View {
-        detailCard("收款与申请", trailingBadge: detail.currency.rawValue) {
+        detailCard("收款与申请", trailing: detail.currency.rawValue) {
             HStack(alignment: .center, spacing: AppSpacing.xs) {
                 Text("收款记录")
                     .font(AppTypography.secondary)
@@ -658,9 +675,13 @@ struct SalesOrderDetailView: View {
                 }
             }
             if !detail.payments.isEmpty {
-                VStack(spacing: AppSpacing.sm) {
-                    ForEach(detail.payments) { payment in
+                VStack(spacing: 0) {
+                    ForEach(Array(detail.payments.enumerated()), id: \.element.id) { index, payment in
                         paymentRow(payment)
+                        if index < detail.payments.count - 1 {
+                            hairline
+                                .padding(.vertical, AppSpacing.xs)
+                        }
                     }
                 }
             }
@@ -706,13 +727,18 @@ struct SalesOrderDetailView: View {
 
     private func paymentRow(_ payment: SalesOrderPayment) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            HStack(alignment: .center, spacing: AppSpacing.xs) {
+            HStack(alignment: .center, spacing: 5) {
                 Text(payment.paymentType.title)
                     .font(AppTypography.accountName)
                     .foregroundStyle(payment.isVoided ? AppColor.titanium : AppColor.ink)
 
                 if payment.isVoided {
-                    SalesOrderMicroTag(title: "已作废", style: SalesOrderTone.danger.microTagStyle)
+                    Text("·")
+                        .font(AppTypography.caption)
+                        .foregroundStyle(AppColor.titanium2Text)
+                    Text("已作废")
+                        .font(AppTypography.caption.weight(.semibold))
+                        .foregroundStyle(AppColor.destructive)
                 }
 
                 Spacer(minLength: 0)
@@ -751,7 +777,6 @@ struct SalesOrderDetailView: View {
             }
 
             if let voucher = payment.voucher {
-                hairline
                 voucherButton(accessibilityLabel: "查看收款凭证") {
                     viewerTarget = SalesOrderFileTarget(
                         id: "doc-\(voucher.id)",
@@ -767,15 +792,6 @@ struct SalesOrderDetailView: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(AppSpacing.md)
-        .background(
-            AppColor.tile,
-            in: RoundedRectangle(cornerRadius: AppRadius.innerTile, style: .continuous)
-        )
-        .overlay {
-            RoundedRectangle(cornerRadius: AppRadius.innerTile, style: .continuous)
-                .strokeBorder(AppColor.hair, lineWidth: 0.75)
-        }
     }
 
     @ViewBuilder
@@ -800,9 +816,13 @@ struct SalesOrderDetailView: View {
             }
 
             if !page.items.isEmpty {
-                VStack(spacing: AppSpacing.sm) {
-                    ForEach(page.items) { request in
+                VStack(spacing: 0) {
+                    ForEach(Array(page.items.enumerated()), id: \.element.id) { index, request in
                         receiptRequestRow(request)
+                        if index < page.items.count - 1 {
+                            hairline
+                                .padding(.vertical, AppSpacing.xs)
+                        }
                     }
                 }
                 if page.total > page.items.count {
@@ -828,14 +848,21 @@ struct SalesOrderDetailView: View {
     private func receiptRequestRow(_ request: SalesReceiptRequest) -> some View {
         let tone = SalesOrdersLogic.receiptStatusTone(request.status)
         return VStack(alignment: .leading, spacing: 6) {
-            HStack(alignment: .center, spacing: AppSpacing.xs) {
+            HStack(alignment: .center, spacing: 5) {
                 Text(request.displayNo)
                     .font(AppTypography.accountName.monospacedDigit())
                     .foregroundStyle(AppColor.ink)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
 
-                SalesOrderMicroTag(title: request.status.title, style: tone.microTagStyle)
+                Text("·")
+                    .font(AppTypography.caption)
+                    .foregroundStyle(AppColor.titanium2Text)
+
+                Text(request.status.title)
+                    .font(AppTypography.caption.weight(.semibold))
+                    .foregroundStyle(tone.foreground)
+                    .fixedSize()
 
                 Spacer(minLength: 4)
 
@@ -880,7 +907,6 @@ struct SalesOrderDetailView: View {
             }
 
             if let voucher = request.voucher {
-                hairline
                 voucherButton(accessibilityLabel: "查看收款申请凭证") {
                     viewerTarget = SalesOrderFileTarget(
                         id: "voucher-\(request.id)",
@@ -892,15 +918,6 @@ struct SalesOrderDetailView: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(AppSpacing.md)
-        .background(
-            AppColor.tile,
-            in: RoundedRectangle(cornerRadius: AppRadius.innerTile, style: .continuous)
-        )
-        .overlay {
-            RoundedRectangle(cornerRadius: AppRadius.innerTile, style: .continuous)
-                .strokeBorder(AppColor.hair, lineWidth: 0.75)
-        }
     }
 
     /// 收款申请提交行：`提交人 提交于 MM-dd HH:mm`，无提交人时仅显示提交时间。
@@ -910,21 +927,18 @@ struct SalesOrderDetailView: View {
         return name.isEmpty ? submitted : "\(name) \(submitted)"
     }
 
-    /// 凭证入口：品牌绿浅底描边胶囊，视觉高 32pt，外层保留 44pt 命中区。
+    /// 凭证入口：无底色/描边的品牌绿文字 + 文档图标，保持 44pt 命中区。
     private func voucherButton(accessibilityLabel: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Label("查看凭证", systemImage: "doc.text.image")
-                .font(AppTypography.caption.weight(.semibold))
-                .foregroundStyle(AppColor.brand)
-                .padding(.horizontal, 10)
-                .frame(height: 32)
-                .background(AppColor.brandWash, in: Capsule())
-                .overlay {
-                    Capsule()
-                        .strokeBorder(AppColor.brandBorder, lineWidth: 0.75)
-                }
-                .padding(.vertical, 6)
-                .contentShape(Rectangle())
+            HStack(spacing: 4) {
+                Image(systemName: "doc.text.image")
+                    .font(.system(size: 12, weight: .medium))
+                Text("查看凭证")
+                    .font(AppTypography.secondary.weight(.semibold))
+            }
+            .foregroundStyle(AppColor.brand)
+            .frame(minHeight: AppControlSize.minimumTouchTarget)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(accessibilityLabel)
@@ -988,9 +1002,10 @@ struct SalesOrderDetailView: View {
     private func documentRow(_ document: SalesOrderDocument) -> some View {
         let title = documentDisplayTitle(document)
         let meta = metaLine([
+            document.documentType.title,
             document.createdBy.name.isEmpty ? nil : document.createdBy.name,
             SalesOrdersFormatting.formatShortDateTime(document.createdAt),
-            document.sizeBytes.isEmpty ? nil : SalesOrdersFormatting.formatFileSize(document.sizeBytes),
+            document.isDetached ? "已解除" : nil,
         ])
         return Button {
             openDocument(document)
@@ -1013,18 +1028,10 @@ struct SalesOrderDetailView: View {
                         .lineLimit(1)
                         .truncationMode(.tail)
 
-                    HStack(alignment: .center, spacing: 6) {
-                        SalesOrderMicroTag(title: document.documentType.title, style: .neutral)
-                        if document.isDetached {
-                            SalesOrderMicroTag(title: "已解除", style: .neutral)
-                        }
-                        if !meta.isEmpty {
-                            Text(meta)
-                                .font(AppTypography.secondary)
-                                .foregroundStyle(AppColor.titanium)
-                                .lineLimit(1)
-                        }
-                    }
+                    Text(meta)
+                        .font(AppTypography.secondary)
+                        .foregroundStyle(AppColor.titanium)
+                        .lineLimit(1)
                 }
 
                 Spacer(minLength: 0)
@@ -1159,11 +1166,14 @@ struct SalesOrderDetailView: View {
             .frame(width: 8)
 
             VStack(alignment: .leading, spacing: 5) {
-                HStack(alignment: .center, spacing: 6) {
-                    SalesOrderMicroTag(
-                        title: item.dimension.title,
-                        style: .neutral
-                    )
+                HStack(alignment: .firstTextBaseline, spacing: 4) {
+                    Text(item.dimension.title)
+                        .font(AppTypography.caption.weight(.semibold))
+                        .foregroundStyle(AppColor.titanium2Text)
+                        .fixedSize()
+                    Text("·")
+                        .font(AppTypography.caption)
+                        .foregroundStyle(AppColor.titanium2Text)
                     Text(title)
                         .font(AppTypography.accountName)
                         .foregroundStyle(AppColor.ink)
@@ -1292,11 +1302,10 @@ struct SalesOrderDetailView: View {
     private func detailCard<Content: View>(
         _ title: String,
         trailing: String? = nil,
-        trailingBadge: String? = nil,
         @ViewBuilder content: () -> Content
     ) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            sectionHeader(title, trailing: trailing, trailingBadge: trailingBadge)
+            sectionHeader(title, trailing: trailing)
             QsContentCard(padding: AppSpacing.cardPaddingCompact) {
                 VStack(alignment: .leading, spacing: AppSpacing.sm) {
                     content()
@@ -1306,11 +1315,10 @@ struct SalesOrderDetailView: View {
         }
     }
 
-    /// 卡片外部分组标题行：左侧 13pt 浅灰标题，右侧可选数量/币种徽标。
+    /// 卡片外部分组标题行：左侧 13pt 浅灰标题，右侧可选数量/币种纯文字。
     private func sectionHeader(
         _ title: String,
         trailing: String? = nil,
-        trailingBadge: String? = nil,
         trailingChevron: String? = nil
     ) -> some View {
         HStack(alignment: .center, spacing: AppSpacing.xs) {
@@ -1319,10 +1327,7 @@ struct SalesOrderDetailView: View {
                 .foregroundStyle(AppColor.titanium)
                 .accessibilityAddTraits(.isHeader)
             Spacer(minLength: 0)
-            if let trailingBadge {
-                sectionBadge(trailingBadge)
-            }
-            else if let trailing {
+            if let trailing {
                 Text(trailing)
                     .font(AppTypography.caption)
                     .foregroundStyle(AppColor.titanium2Text)
@@ -1334,23 +1339,6 @@ struct SalesOrderDetailView: View {
                     .foregroundStyle(AppColor.titanium)
             }
         }
-    }
-
-    /// 分组标题右侧币种徽标：air 背景上使用白色 surface + hair 描边，避免 tile 与背景融为一体。
-    private func sectionBadge(_ text: String) -> some View {
-        Text(text)
-            .font(AppTypography.caption.weight(.semibold))
-            .foregroundStyle(AppColor.titanium)
-            .padding(.horizontal, 8)
-            .frame(height: 24)
-            .background(
-                AppColor.surface,
-                in: RoundedRectangle(cornerRadius: AppRadius.small, style: .continuous)
-            )
-            .overlay {
-                RoundedRectangle(cornerRadius: AppRadius.small, style: .continuous)
-                    .strokeBorder(AppColor.hair, lineWidth: 0.75)
-            }
     }
 
     private func detailTitle(_ title: String) -> some View {
@@ -1450,6 +1438,12 @@ struct SalesOrderDetailView: View {
             return false
         }
         return value == 0
+    }
+
+    private func telephoneURL(_ phone: String) -> URL? {
+        let digits = phone.filter { $0.isNumber || $0 == "+" }
+        guard !digits.isEmpty else { return nil }
+        return URL(string: "tel:\(digits)")
     }
 }
 

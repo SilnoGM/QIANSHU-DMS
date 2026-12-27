@@ -71,7 +71,7 @@ extension SalesOrderDocumentType {
     }
 }
 
-/// 内嵌看板微标签配色（圆角矩形、无圆点），与右上角全圆角主进度胶囊形成层级区隔。
+/// 核心状态微胶囊配色（圆角矩形、无圆点）：仅订单状态、履约、付款三个核心状态使用淡色胶囊。
 struct SalesOrderTagStyle: Sendable {
     let foreground: Color
     let background: Color
@@ -97,28 +97,6 @@ struct SalesOrderTagStyle: Sendable {
         background: AppColor.brandWash,
         border: AppColor.brandBorder
     )
-    static let neutral = SalesOrderTagStyle(
-        foreground: AppColor.titanium,
-        background: AppColor.tile,
-        border: AppColor.hair
-    )
-}
-
-extension SalesOrderTone {
-    /// 语义色转圆角矩形微标签配色（用于收款申请状态、单据类型等）。
-    var microTagStyle: SalesOrderTagStyle {
-        switch self {
-        case .success: .brand
-        case .warning: .warning
-        case .info: .info
-        case .danger: SalesOrderTagStyle(
-            foreground: AppColor.destructive,
-            background: AppColor.destructiveWash,
-            border: AppColor.destructiveBorder
-        )
-        case .neutral: .neutral
-        }
-    }
 }
 
 extension SalesOrderFulfillmentStatus {
@@ -144,7 +122,7 @@ extension SalesOrderPaymentStatus {
     }
 }
 
-/// 销售订单内嵌看板微标签：圆角矩形、无圆点、无前缀，仅体现持久化字段状态。
+/// 销售订单核心状态微胶囊（履约/付款）：圆角矩形、无圆点、无前缀，仅体现持久化字段状态。
 struct SalesOrderMicroTag: View {
     let title: String
     let style: SalesOrderTagStyle
