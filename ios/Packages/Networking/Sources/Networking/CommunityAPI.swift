@@ -256,37 +256,6 @@ extension MobileAuthAPIClient: CommunityAPI {
         }
     }
 
-    public func communityPostNeighbors(
-        token: String,
-        id: String,
-        category: CommunityCategoryValue?
-    ) async throws -> CommunityPostNeighborsResponse {
-        let output = try await send(token: token) { client in
-            try await client.communityPostsNeighbors(.init(
-                path: .init(id: id),
-                query: .init(category: category.map(Self.neighborCategoryPayload))
-            ))
-        }
-        switch output {
-        case .ok(let response):
-            return try response.body.json
-        case .badRequest(let response):
-            throw apiError(statusCode: 400, payload: try? response.body.json, requestId: response.headers.xRequestId)
-        case .unauthorized(let response):
-            throw apiError(statusCode: 401, payload: try? response.body.json, requestId: response.headers.xRequestId)
-        case .forbidden(let response):
-            throw apiError(statusCode: 403, payload: try? response.body.json, requestId: response.headers.xRequestId)
-        case .notFound(let response):
-            throw apiError(statusCode: 404, payload: try? response.body.json, requestId: response.headers.xRequestId)
-        case .unprocessableContent(let response):
-            throw apiError(statusCode: 422, payload: try? response.body.json, requestId: response.headers.xRequestId)
-        case .internalServerError(let response):
-            throw apiError(statusCode: 500, payload: try? response.body.json, requestId: response.headers.xRequestId)
-        case .undocumented(let statusCode, _):
-            throw NetworkError.invalidResponse(statusCode: statusCode)
-        }
-    }
-
     public func listCommunityComments(
         token: String,
         postID: String,
@@ -549,17 +518,6 @@ extension MobileAuthAPIClient: CommunityAPI {
     private static func listCategoryPayload(
         _ value: CommunityCategoryValue
     ) -> Operations.CommunityPostsList.Input.Query.CategoryPayload {
-        switch value {
-        case .industryNews: .industryNews
-        case .experience: .experience
-        case .tips: .tips
-        case .chatter: .chatter
-        }
-    }
-
-    private static func neighborCategoryPayload(
-        _ value: CommunityCategoryValue
-    ) -> Operations.CommunityPostsNeighbors.Input.Query.CategoryPayload {
         switch value {
         case .industryNews: .industryNews
         case .experience: .experience

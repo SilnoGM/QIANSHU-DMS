@@ -2,7 +2,7 @@ import Community
 import DesignSystem
 import SwiftUI
 
-/// 社群帖子详情：富文本正文、点赞、评论树、评论输入 Sheet 与上一篇/下一篇。
+/// 社群帖子详情：富文本正文、点赞、评论树与评论输入 Sheet。
 ///
 /// 作为社群 Tab 导航栈中的压栈页面，自定义玻璃返回圆 + 边缘右滑返回；
 /// 进入后底部主导航隐藏（由 CommunityTabView 统一控制），底部仅保留写评论与点赞操作条。
@@ -15,7 +15,6 @@ struct CommunityPostDetailView: View {
     let onEdit: (String) -> Void
     let onDeleted: (String) -> Void
     let onChanged: (CommunityPost) -> Void
-    let onOpenPost: (CommunityPost, CommunityCategory?) -> Void
 
     @Environment(\.dismiss) private var dismiss
     @State private var model: CommunityPostDetailModel
@@ -28,13 +27,11 @@ struct CommunityPostDetailView: View {
         session: AppSession,
         imageStore: CommunityImageStore,
         postID: String,
-        categoryContext: CommunityCategory?,
         refreshToken: UUID,
         canManageCommunity: Bool,
         onEdit: @escaping (String) -> Void,
         onDeleted: @escaping (String) -> Void,
-        onChanged: @escaping (CommunityPost) -> Void,
-        onOpenPost: @escaping (CommunityPost, CommunityCategory?) -> Void
+        onChanged: @escaping (CommunityPost) -> Void
     ) {
         self.session = session
         self.imageStore = imageStore
@@ -44,10 +41,8 @@ struct CommunityPostDetailView: View {
         self.onEdit = onEdit
         self.onDeleted = onDeleted
         self.onChanged = onChanged
-        self.onOpenPost = onOpenPost
         _model = State(initialValue: CommunityPostDetailModel(
             postID: postID,
-            categoryContext: categoryContext,
             canManageCommunity: canManageCommunity,
             service: session.community,
             onUnauthorized: { @MainActor in
@@ -184,7 +179,6 @@ struct CommunityPostDetailView: View {
 
                     articleCard(post)
                     commentsSection(post)
-                    neighborsSection(post)
                 }
                 .padding(.horizontal, AppSpacing.pageHorizontal)
                 .padding(.top, AppSpacing.sm)
@@ -443,68 +437,6 @@ struct CommunityPostDetailView: View {
         QsContentCard(padding: AppSpacing.lg) {
             content()
         }
-    }
-
-    @ViewBuilder
-    private func neighborsSection(_ post: CommunityPost) -> some View {
-        if model.neighbors.previous != nil || model.neighbors.next != nil {
-            QsContentCard(padding: 0) {
-                VStack(spacing: 0) {
-                    if let previous = model.neighbors.previous {
-                        neighborButton(label: "上一篇", title: previous.title, icon: "chevron.left") {
-                            onOpenPost(previous, model.categoryContext)
-                        }
-                        if model.neighbors.next != nil {
-                            Rectangle()
-                                .fill(AppColor.hair)
-                                .frame(height: 0.5)
-                                .padding(.horizontal, AppSpacing.lg)
-                        }
-                    }
-                    if let next = model.neighbors.next {
-                        neighborButton(label: "下一篇", title: next.title, icon: "chevron.right") {
-                            onOpenPost(next, model.categoryContext)
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    private func neighborButton(
-        label: String,
-        title: String,
-        icon: String,
-        action: @escaping () -> Void
-    ) -> some View {
-        Button(action: action) {
-            HStack(alignment: .center, spacing: AppSpacing.md) {
-                Image(systemName: icon)
-                    .font(AppTypography.caption.weight(.semibold))
-                    .foregroundStyle(AppColor.titanium)
-                    .frame(width: 18)
-                    .accessibilityHidden(true)
-
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(label)
-                        .font(AppTypography.caption.weight(.medium))
-                        .foregroundStyle(AppColor.titanium)
-                    Text(title)
-                        .font(AppTypography.secondary.weight(.medium))
-                        .foregroundStyle(AppColor.ink)
-                        .lineLimit(2)
-                        .multilineTextAlignment(.leading)
-                }
-
-                Spacer(minLength: 0)
-            }
-            .padding(.horizontal, AppSpacing.lg)
-            .padding(.vertical, AppSpacing.md)
-            .frame(minHeight: AppControlSize.minimumTouchTarget)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("\(label)：\(title)")
     }
 
     private var bottomActionBar: some View {

@@ -33,11 +33,6 @@ public protocol CommunityServing: Sendable {
 
     func recordView(postID: String) async throws -> CommunityViewResult
 
-    func neighbors(
-        postID: String,
-        category: CommunityCategory?
-    ) async throws -> CommunityPostNeighbors
-
     func listComments(
         postID: String,
         page: Int,
@@ -174,23 +169,6 @@ public struct CommunityService: CommunityServing, Sendable {
         try await perform { token in
             let response = try await api.recordCommunityPostView(token: token, id: postID)
             return CommunityViewResult(counted: response.counted, viewCount: response.viewCount)
-        }
-    }
-
-    public func neighbors(
-        postID: String,
-        category: CommunityCategory?
-    ) async throws -> CommunityPostNeighbors {
-        try await perform { token in
-            let response = try await api.communityPostNeighbors(
-                token: token,
-                id: postID,
-                category: category?.apiValue
-            )
-            return CommunityPostNeighbors(
-                previous: response.previous.map { Self.mapPost($0.value1) },
-                next: response.next.map { Self.mapPost($0.value1) }
-            )
         }
     }
 

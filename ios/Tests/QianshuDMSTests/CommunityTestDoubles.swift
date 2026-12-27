@@ -29,10 +29,6 @@ final class FakeCommunityService: CommunityServing, @unchecked Sendable {
     var viewError: CommunityError?
     private(set) var viewCalls: [String] = []
 
-    var neighborsResponse = CommunityPostNeighbors(previous: nil, next: nil)
-    var neighborsError: CommunityError?
-    private(set) var neighborsCalls: [(id: String, category: CommunityCategory?)] = []
-
     var commentsHandler: ((String, Int, Int, CommunityCommentSort) async throws -> CommunityCommentPage)?
     var commentsResponse = CommunityCommentPage(items: [], page: 1, pageSize: 20, rootTotal: 0, total: 0)
     var commentsError: CommunityError?
@@ -125,17 +121,6 @@ final class FakeCommunityService: CommunityServing, @unchecked Sendable {
             throw viewError
         }
         return viewResponse
-    }
-
-    func neighbors(
-        postID: String,
-        category: CommunityCategory?
-    ) async throws -> CommunityPostNeighbors {
-        neighborsCalls.append((postID, category))
-        if let neighborsError {
-            throw neighborsError
-        }
-        return neighborsResponse
     }
 
     func listComments(

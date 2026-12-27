@@ -56,9 +56,9 @@ struct CommunityServiceTests {
         #expect(api.listCallCount == 0)
     }
 
-    /// 评论树映射嵌套回复与被回复人；相邻帖子和创建/更新参数正确透传。
+    /// 评论树映射嵌套回复与被回复人；创建/更新参数正确透传。
     @Test
-    func mapsCommentsNeighborsAndWritePayloads() async throws {
+    func mapsCommentsAndWritePayloads() async throws {
         let api = FakeCommunityAPI()
         let service = CommunityService(api: api, tokenStore: CommunityTestTokenStore(token: "token"))
         let reply = makeCommentDTO(id: "c2", depth: 1, parentID: "c1", replyToName: "张三")
@@ -75,15 +75,6 @@ struct CommunityServiceTests {
         #expect(page.items.first?.replies.first?.replyTo?.displayName == "张三")
         #expect(page.rootTotal == 1)
         #expect(page.total == 2)
-
-        api.neighborsResponse = CommunityPostNeighborsResponse(
-            previous: .init(value1: makePostDTO(id: "post-0")),
-            next: nil
-        )
-        let neighbors = try await service.neighbors(postID: "post-1", category: .experience)
-        #expect(api.neighborsInput?.category == .experience)
-        #expect(neighbors.previous?.id == "post-0")
-        #expect(neighbors.next == nil)
 
         api.createResponse = makePostDTO()
         _ = try await service.createPost(category: .experience, title: "标题", content: "正文", contentHTML: "  <p>正文</p>  ")
@@ -175,7 +166,6 @@ private final class FakeCommunityAPI: CommunityAPI, @unchecked Sendable {
     var getResponse: CommunityPostResponse?
     var getError: NetworkError?
     var updateResponse: CommunityPostResponse?
-    var neighborsResponse = CommunityPostNeighborsResponse(previous: nil, next: nil)
     var commentsResponse = CommunityCommentPageResponse(items: [], page: 1, pageSize: 20, rootTotal: 0, total: 0)
     var commentResponse: CommunityCommentResponse?
     var uploadResponse: CommunityPostImageUploadResponse?
@@ -185,7 +175,6 @@ private final class FakeCommunityAPI: CommunityAPI, @unchecked Sendable {
     private(set) var createInput: (category: CommunityCategoryValue, title: String, content: String, contentHTML: String?)?
     private(set) var updateInput: (id: String, category: CommunityCategoryValue, title: String, content: String, contentHTML: String?)?
     private(set) var commentsInput: (postID: String, page: Int, pageSize: Int, sort: CommunityCommentSortValue)?
-    private(set) var neighborsInput: (id: String, category: CommunityCategoryValue?)?
     private(set) var uploadInput: (token: String, data: Data, fileName: String, mimeType: String)?
     private(set) var imageInput: (token: String, assetID: String)?
 
@@ -220,11 +209,6 @@ private final class FakeCommunityAPI: CommunityAPI, @unchecked Sendable {
 
     func recordCommunityPostView(token: String, id: String) async throws -> CommunityViewResultResponse {
         CommunityViewResultResponse(counted: true, viewCount: 1)
-    }
-
-    func communityPostNeighbors(token: String, id: String, category: CommunityCategoryValue?) async throws -> CommunityPostNeighborsResponse {
-        neighborsInput = (id, category)
-        return neighborsResponse
     }
 
     func listCommunityComments(token: String, postID: String, page: Int, pageSize: Int, sort: CommunityCommentSortValue) async throws -> CommunityCommentPageResponse {

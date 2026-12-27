@@ -9,7 +9,7 @@ import Testing
 @MainActor
 struct CommunityPostDetailModelTests {
     @Test
-    func loadFetchesPostCommentsNeighborsAndRecordsView() async {
+    func loadFetchesPostCommentsAndRecordsView() async {
         let service = FakeCommunityService()
         let post = makeCommunityPost(id: "post-1", viewCount: 3, commentCount: 0)
         service.postResponse = post
@@ -20,13 +20,8 @@ struct CommunityPostDetailModelTests {
             rootTotal: 1,
             total: 2
         )
-        service.neighborsResponse = CommunityPostNeighbors(
-            previous: makeCommunityPost(id: "post-0"),
-            next: nil
-        )
         let model = CommunityPostDetailModel(
             postID: "post-1",
-            categoryContext: .tips,
             canManageCommunity: false,
             service: service,
             onUnauthorized: {}
@@ -41,8 +36,6 @@ struct CommunityPostDetailModelTests {
         #expect(model.comments.count == 1)
         #expect(model.commentTotal == 2)
         #expect(model.post?.commentCount == 2)
-        #expect(model.neighbors.previous?.id == "post-0")
-        #expect(service.neighborsCalls.first?.category == .tips)
         #expect(service.viewCalls == ["post-1"])
     }
 
@@ -52,7 +45,6 @@ struct CommunityPostDetailModelTests {
         service.postResponse = makeCommunityPost(id: "post-1", isOwn: false)
         let model = CommunityPostDetailModel(
             postID: "post-1",
-            categoryContext: nil,
             canManageCommunity: false,
             service: service,
             onUnauthorized: {}
@@ -69,7 +61,6 @@ struct CommunityPostDetailModelTests {
 
         let manager = CommunityPostDetailModel(
             postID: "post-1",
-            categoryContext: nil,
             canManageCommunity: true,
             service: service,
             onUnauthorized: {}
@@ -96,7 +87,6 @@ struct CommunityPostDetailModelTests {
         }
         let model = CommunityPostDetailModel(
             postID: "post-1",
-            categoryContext: nil,
             canManageCommunity: false,
             service: service,
             onUnauthorized: {}
@@ -127,7 +117,6 @@ struct CommunityPostDetailModelTests {
         )))
         let model = CommunityPostDetailModel(
             postID: "post-1",
-            categoryContext: nil,
             canManageCommunity: false,
             service: service,
             onUnauthorized: {}
@@ -157,7 +146,6 @@ struct CommunityPostDetailModelTests {
         )))
         let model = CommunityPostDetailModel(
             postID: "post-1",
-            categoryContext: nil,
             canManageCommunity: false,
             service: service,
             onUnauthorized: {}
@@ -167,7 +155,6 @@ struct CommunityPostDetailModelTests {
         var expired = false
         let unauthorizedModel = CommunityPostDetailModel(
             postID: "post-1",
-            categoryContext: nil,
             canManageCommunity: false,
             service: service,
             onUnauthorized: { expired = true }
