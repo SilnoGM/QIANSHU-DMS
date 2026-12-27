@@ -840,7 +840,7 @@ public enum SalesOrderLineType: String, Sendable, Equatable, CaseIterable {
     public var title: String {
         switch self {
         case .catalog: "产品库产品"
-        case .custom: "自定义"
+        case .custom: "自定义产品"
         }
     }
 }
