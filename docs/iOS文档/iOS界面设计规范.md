@@ -254,10 +254,10 @@
 | `QsGlassCapsuleButton` | 可复用的品牌绿/regular glass/Web 危险红胶囊基础 | 默认/按下/加载/禁用 |
 | `QsSegmentedCapsule` | 40pt 玻璃轨道、品牌绿选中胶囊、选项切换 | 选中/未选中/禁用/大字号换行 |
 | `QsScrollableTabBar` | 横向滚动 Tabs、40pt 玻璃轨道、品牌绿选中胶囊、自动滚到选中项 | 选中/未选中/Reduce Motion/大字号 |
-| `QsGridMenuItem` | 入口卡片：左侧 48pt tile 图标槽（品牌绿 SF Symbol）、右侧 17pt 标题 + 13pt 可选副标题；整卡 ≥ 44pt | 默认/按下/多行/大字号 |
+| `QsGridMenuItem` | 48pt 图标槽 + 最多 3 行标题、品牌绿 SF Symbol、整项 ≥ 44pt 命中；用于常用区四列宫格 | 默认/按下/多行/大字号 |
 | `QsStatusTag` | Web 五档状态标签（success / warning / danger / info / neutral） | 小面积状态标签；不用于主操作与大面积背景 |
 | `QsContentCard` | 26pt 内容卡容器；`QsContentCardModifier` 供页面使用 | 普通/Hero 28pt/内边距 14 或 20 |
-| `QsGroupCard` | 分组容器卡：tile 浅底、26pt 连续圆角、rim 轮廓光与轻阴影，承载白色入口子卡 | 有标题分组/无标题直接页面区 |
+| `QsEntryCard` | 分组入口卡：左侧 48pt tile 图标槽（品牌绿 SF Symbol）、右侧 17pt 标题 + 13pt 单行副标题（≤5 个汉字）；整卡 ≥ 44pt | 默认/按下/多行/大字号 |
 | `QsInnerTile` | 12/16pt 同心内嵌块、tile 填充 | 普通/大内边距 |
 | `QsStatTile` | 小 caption + 数值/单位，内嵌 tile | 默认/大字号 |
 | `QsHeroNumber` | 56–64pt 等宽相对缩放数字 + caption/单位 | 默认/最大 Dynamic Type 上限 |
@@ -412,10 +412,10 @@ air mesh 全屏
 
 **业务目录**
 
-- 顶栏为玻璃大标题「业务」；滚动内容依次为常用业务卡、吸顶工作台 Tabs、分组卡片。页面使用 air mesh 背景；常用与分组容器使用 26pt `QsGroupCard`（tile 浅底、rim 轮廓光与轻阴影，内边距 12pt），入口为两列白色 `QsGridMenuItem` 卡片（左侧 48pt tile 图标槽 + 品牌绿 SF Symbol，右侧 17pt 标题 + 13pt 说明副标题，最多 2–3 行；整卡命中区 ≥ 44pt，卡片间距 12pt）。入口图标沿用当前品牌绿单色，不做多色区分；副标题当前为静态业务说明文案（不含假统计数字），后续可由真实数据替换。
-- 常用业务：2 列 × 4 行最多 8 个；按本机打开次数降序、同次数按最近打开降序、再按目录展示顺序；无历史记录时按目录默认权重补满；只展示当前有权限的入口。记录按用户 ID 存本地 `UserDefaults`（`business.usage.v1.<userId>`），不跨设备同步、不随退出登录清除；不显示次数、不提供管理入口。
+- 顶栏为玻璃大标题「业务」；滚动内容依次为常用业务卡、吸顶工作台 Tabs、分组入口卡。页面使用 air mesh 背景；常用区为 26pt 白色 `QsContentCard`（14pt 内边距）+「常用」标题 + 4 列图标宫格 `QsGridMenuItem`（48pt tile 图标槽 + 品牌绿 SF Symbol + 13pt 标题，较大字号 3 列、辅助功能大字号 2 列）。分组不使用外层浅色容器：分组标题直接显示在页面上，下方为两列白色 `QsEntryCard`（左侧 48pt tile 图标槽 + 品牌绿 SF Symbol，右侧 17pt 标题 + 13pt 单行副标题，卡片间距 12pt）。入口图标沿用当前品牌绿单色，不做多色区分；副标题为静态业务说明文案（不含假统计数字），后续可由真实数据替换。
+- 常用业务：4 列 × 2 行最多 8 个；按本机打开次数降序、同次数按最近打开降序、再按目录展示顺序；无历史记录时按目录默认权重补满；只展示当前有权限的入口。记录按用户 ID 存本地 `UserDefaults`（`business.usage.v1.<userId>`），不跨设备同步、不随退出登录清除；不显示次数、不提供管理入口。
 - 工作台 Tabs：固定顺序为 运营 / 报表 / 财务 / 采运 / 管理 / 系统，与 Web 六个工作台对应；需要工作台准入码且至少有一个可见入口才显示；2–3 项使用 `QsSegmentedCapsule` 等分，4 项及以上使用 `QsScrollableTabBar`（40pt regular glass 轨道 + 实心品牌绿选中胶囊，选中项自动滚到轨道中心，Reduce Motion 取消滚动动画）；只有 1 个工作台时不显示 Tabs。报表不含「个人首页」（由首页 Tab 承担）。
-- 分组卡片：普通字号 2 列，辅助功能大字号 1 列；所有分组（包含只有一个入口的分组，如财务「发票管理 > 开票审批」、采运「优集渠道 > 优集海快」）都显示组标题卡（17pt semibold，titanium）；一级直接页面（如运营「产品库」「看机预约」）直接放在无标题容器卡中。分组与一级直接页面按 Web 菜单的顶级顺序交错排列，连续的一级直接页面合并为一张无标题卡；组内顺序同样与 Web 一致。权限过滤与 Web `meta.auth` any-of 一致，叶子未声明业务权限码时继承工作台准入码；过滤后只剩一个入口的分组仍保留组标题。
+- 分组卡片：普通字号 2 列，辅助功能大字号 1 列；分组标题直接放在页面背景上（17pt semibold，titanium），不使用外层浅色容器，白色入口卡紧跟标题下方；所有分组（包含只有一个入口的分组，如财务「发票管理 > 开票审批」、采运「优集渠道 > 优集海快」）都显示分组标题；一级直接页面（如运营「产品库」「看机预约」）直接放无标题的入口卡区。分组与一级直接页面按 Web 菜单的顶级顺序交错排列，连续的一级直接页面合并为一张无标题卡；组内顺序同样与 Web 一致。权限过滤与 Web `meta.auth` any-of 一致，叶子未声明业务权限码时继承工作台准入码；过滤后只剩一个入口的分组仍保留组标题。副标题强制单行，文案控制在 5 个汉字以内，避免换行或截断。
 - 点击入口：由业务模型统一记录一次打开次数并把 Tabs 切到入口所属工作台，再压栈进入空页面；点击不会重复计数模块内部跳转。
 
 **空页面**
@@ -482,7 +482,7 @@ DesignSystem/
 │   ├── QsGlassIconButton.swift  # 44pt 玻璃圆按钮
 │   ├── QsGlassCapsuleButton.swift
 │   ├── QsSegmentedCapsule.swift
-│   ├── QsContentCard.swift      # 26/28pt 内容卡、分组容器卡 QsGroupCard、内嵌 tile 与 qsInnerTile 修饰器
+│   ├── QsContentCard.swift      # 26/28pt 内容卡、内嵌 tile 与 qsInnerTile 修饰器
 │   ├── QsDataComponents.swift   # QsStatTile / QsHeroNumber / QsSparkline
 │   ├── QsGlassOrb.swift         # 64pt 玻璃圆图标/加载容器
 │   ├── QsStatusTag.swift        # Web 五档状态标签（success/warning/danger/info/neutral）

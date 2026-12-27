@@ -40,6 +40,7 @@ struct BusinessCatalogTests {
         for destination in BusinessCatalog.destinations {
             #expect(!destination.title.isEmpty)
             #expect(!destination.subtitle.isEmpty)
+            #expect(destination.subtitle.count <= 5, "副标题需控制在 5 个字以内：\(destination.subtitle)")
             #expect(
                 UIImage(systemName: destination.symbol) != nil,
                 "SF Symbol 不存在：\(destination.symbol)（\(destination.title)）"

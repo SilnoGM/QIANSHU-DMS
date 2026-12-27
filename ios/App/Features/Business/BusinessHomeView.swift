@@ -1,7 +1,7 @@
 import DesignSystem
 import SwiftUI
 
-/// 业务页主体：滚动内容顶部为常用业务卡，其后为吸顶的工作台 Tabs 与按分组排列的宫格卡。
+/// 业务页主体：滚动内容顶部为常用业务宫格卡，其后为吸顶的工作台 Tabs 与按分组排列的入口卡片。
 ///
 /// 工作台 Tabs 使用 Section Header 吸顶，常用卡随内容滚出；<=3 个工作台使用等分分段胶囊，
 /// 4 个及以上使用横向滚动 Tabs。当前账号无任何可见工作台时展示空态。
@@ -22,8 +22,7 @@ struct BusinessHomeView: View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: AppSpacing.cardGap, pinnedViews: [.sectionHeaders]) {
                 if !model.commonDestinations.isEmpty {
-                    BusinessDestinationCard(
-                        title: "常用",
+                    BusinessCommonGridCard(
                         destinations: model.commonDestinations,
                         onOpen: onOpen
                     )
@@ -32,7 +31,7 @@ struct BusinessHomeView: View {
 
                 if model.visibleWorkbenches.count > 1 {
                     Section {
-                        sectionCards
+                        sectionGroups
                     } header: {
                         workbenchSelector
                             .padding(.vertical, AppSpacing.sm)
@@ -41,23 +40,23 @@ struct BusinessHomeView: View {
                     }
                 }
                 else {
-                    // 仅有一个工作台时不需要 Tabs 切换，直接展示分组宫格。
-                    sectionCards
+                    // 仅有一个工作台时不需要 Tabs 切换，直接展示分组。
+                    sectionGroups
                 }
             }
             .padding(.top, AppSpacing.md)
-            // 主壳底部是浮空玻璃导航胶囊，未计入滚动安全区；留出胶囊高度避免末尾宫格被遮挡。
+            // 主壳底部是浮空玻璃导航胶囊，未计入滚动安全区；留出胶囊高度避免末尾卡片被遮挡。
             .padding(.bottom, AppSpacing.xxl + AppControlSize.glassCircle)
         }
         .scrollIndicators(.hidden)
         .scrollEdgeEffectStyle(.soft, for: .top)
     }
 
-    /// 当前选中工作台的分组宫格卡列表。
-    private var sectionCards: some View {
-        VStack(spacing: AppSpacing.cardGap) {
+    /// 当前选中工作台的分组列表：分组标题与两列白色入口卡直接放在页面上，组间留出更大间距。
+    private var sectionGroups: some View {
+        VStack(alignment: .leading, spacing: AppSpacing.xl) {
             ForEach(model.sections) { section in
-                BusinessDestinationCard(
+                BusinessDestinationGroup(
                     title: section.title,
                     destinations: section.destinations,
                     onOpen: onOpen
@@ -111,11 +110,59 @@ struct BusinessHomeView: View {
     }
 }
 
-/// 业务入口分组卡：浅色分组容器 + 可选分组标题 + 两列白色入口卡片。
+/// 常用业务宫格卡：白色内容卡 + 分组标题「常用」+ 4 列图标宫格（大字号降列）。
 ///
-/// 普通字号 2 列，辅助功能大字号降为 1 列，避免长标题/副标题在最大 Dynamic Type 下截断；
-/// 标题为 nil 时直接展示入口卡（一级直接页面区）。
-struct BusinessDestinationCard: View {
+/// 常用区保留图标在上、标题在下的宫格形式，与分组的两列入口卡片区分。
+struct BusinessCommonGridCard: View {
+    let destinations: [BusinessDestination]
+    let onOpen: (BusinessDestination) -> Void
+
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    var body: some View {
+        QsContentCard(padding: AppSpacing.cardPaddingCompact) {
+            VStack(alignment: .leading, spacing: AppSpacing.md) {
+                Text("常用")
+                    .font(AppTypography.secondary.weight(.semibold))
+                    .foregroundStyle(AppColor.ink)
+                    .accessibilityAddTraits(.isHeader)
+
+                LazyVGrid(columns: columns, alignment: .leading, spacing: AppSpacing.md) {
+                    ForEach(destinations) { destination in
+                        QsGridMenuItem(
+                            title: destination.title,
+                            systemImage: destination.symbol
+                        ) {
+                            onOpen(destination)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private var columns: [GridItem] {
+        let count: Int
+        if dynamicTypeSize.isAccessibilitySize {
+            count = 2
+        }
+        else if dynamicTypeSize >= .xxLarge {
+            count = 3
+        }
+        else {
+            count = 4
+        }
+        return Array(
+            repeating: GridItem(.flexible(), spacing: AppSpacing.sm, alignment: .top),
+            count: count
+        )
+    }
+}
+
+/// 业务分组区域：可选分组标题 + 两列白色入口卡，直接放在页面背景上（无外层浅色容器）。
+///
+/// 普通字号 2 列，辅助功能大字号降为 1 列；标题为 nil 时直接展示入口卡（一级直接页面区）。
+struct BusinessDestinationGroup: View {
     let title: String?
     let destinations: [BusinessDestination]
     let onOpen: (BusinessDestination) -> Void
@@ -123,24 +170,22 @@ struct BusinessDestinationCard: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
-        QsGroupCard(padding: AppSpacing.md) {
-            VStack(alignment: .leading, spacing: AppSpacing.md) {
-                if let title {
-                    Text(title)
-                        .font(AppTypography.accountName)
-                        .foregroundStyle(AppColor.titanium)
-                        .accessibilityAddTraits(.isHeader)
-                }
+        VStack(alignment: .leading, spacing: AppSpacing.md) {
+            if let title {
+                Text(title)
+                    .font(AppTypography.accountName)
+                    .foregroundStyle(AppColor.titanium)
+                    .accessibilityAddTraits(.isHeader)
+            }
 
-                LazyVGrid(columns: columns, alignment: .leading, spacing: AppSpacing.md) {
-                    ForEach(destinations) { destination in
-                        QsGridMenuItem(
-                            title: destination.title,
-                            subtitle: destination.subtitle,
-                            systemImage: destination.symbol
-                        ) {
-                            onOpen(destination)
-                        }
+            LazyVGrid(columns: columns, alignment: .leading, spacing: AppSpacing.md) {
+                ForEach(destinations) { destination in
+                    QsEntryCard(
+                        title: destination.title,
+                        subtitle: destination.subtitle,
+                        systemImage: destination.symbol
+                    ) {
+                        onOpen(destination)
                     }
                 }
             }

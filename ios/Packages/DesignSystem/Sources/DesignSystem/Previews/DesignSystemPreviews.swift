@@ -229,31 +229,51 @@ private struct ScrollableTabsAndGridPreviewContent: View {
                     selection: $selectedTab
                 )
 
-                QsGroupCard(padding: AppSpacing.md) {
+                QsContentCard(padding: AppSpacing.cardPaddingCompact) {
                     VStack(alignment: .leading, spacing: AppSpacing.md) {
-                        Text("销售订单")
-                            .font(AppTypography.accountName)
-                            .foregroundStyle(AppColor.titanium)
+                        Text("常用")
+                            .font(AppTypography.secondary.weight(.semibold))
+                            .foregroundStyle(AppColor.ink)
 
                         LazyVGrid(
                             columns: Array(
-                                repeating: GridItem(.flexible(), spacing: AppSpacing.md, alignment: .top),
-                                count: 2
+                                repeating: GridItem(.flexible(), spacing: AppSpacing.sm, alignment: .top),
+                                count: 4
                             ),
                             alignment: .leading,
                             spacing: AppSpacing.md
                         ) {
-                            QsGridMenuItem(
-                                title: "待办订单",
-                                subtitle: "待跟进销售订单",
-                                systemImage: "list.bullet.clipboard"
-                            ) {}
-                            QsGridMenuItem(
-                                title: "全部订单",
-                                subtitle: "全部销售订单",
-                                systemImage: "doc.text"
-                            ) {}
+                            QsGridMenuItem(title: "产品库", systemImage: "shippingbox") {}
+                            QsGridMenuItem(title: "看机预约", systemImage: "calendar") {}
+                            QsGridMenuItem(title: "待办订单", systemImage: "list.bullet.clipboard") {}
+                            QsGridMenuItem(title: "海运柜次", systemImage: "shippingbox.fill") {}
                         }
+                    }
+                }
+
+                VStack(alignment: .leading, spacing: AppSpacing.md) {
+                    Text("销售订单")
+                        .font(AppTypography.accountName)
+                        .foregroundStyle(AppColor.titanium)
+
+                    LazyVGrid(
+                        columns: Array(
+                            repeating: GridItem(.flexible(), spacing: AppSpacing.md, alignment: .top),
+                            count: 2
+                        ),
+                        alignment: .leading,
+                        spacing: AppSpacing.md
+                    ) {
+                        QsEntryCard(
+                            title: "待办订单",
+                            subtitle: "待跟进订单",
+                            systemImage: "list.bullet.clipboard"
+                        ) {}
+                        QsEntryCard(
+                            title: "全部订单",
+                            subtitle: "全部销售单",
+                            systemImage: "doc.text"
+                        ) {}
                     }
                 }
             }

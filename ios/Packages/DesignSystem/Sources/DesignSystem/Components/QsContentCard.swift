@@ -27,49 +27,18 @@ public struct QsContentCard<Content: View>: View {
     }
 }
 
-/// 分组容器卡：浅色 tile 底、26pt 连续圆角、rim 轮廓光与单层轻阴影。
-///
-/// 用于承载白色入口子卡片的分组区域（如业务目录的工作台分组）；与 `QsContentCard` 同一轮廓，
-/// 但用浅底与白色子卡形成层级；卡片本身不做玻璃，不使用模拟数据。
-public struct QsGroupCard<Content: View>: View {
-    private let padding: CGFloat
-    private let content: Content
-
-    public init(
-        padding: CGFloat = AppSpacing.cardPaddingCompact,
-        @ViewBuilder content: () -> Content
-    ) {
-        self.padding = padding
-        self.content = content()
-    }
-
-    public var body: some View {
-        content
-            .padding(padding)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .modifier(QsContentCardModifier(cornerRadius: AppRadius.card, fill: AppColor.tile))
-    }
-}
-
-/// 内容卡片外观修饰器：填充色（默认 surface）、rim 渐变描边与 5% 单层阴影。
-///
-/// 默认供 `QsContentCard` 使用 surface；分组容器通过 `fill` 传入 tile 复用同一轮廓与阴影。
+/// 内容卡片外观修饰器：surface 填充、rim 渐变描边与 5% 单层阴影。
 public struct QsContentCardModifier: ViewModifier {
     private let cornerRadius: CGFloat
-    private let fill: Color
 
-    public init(
-        cornerRadius: CGFloat = AppRadius.card,
-        fill: Color = AppColor.surface
-    ) {
+    public init(cornerRadius: CGFloat = AppRadius.card) {
         self.cornerRadius = cornerRadius
-        self.fill = fill
     }
 
     public func body(content: Content) -> some View {
         let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
         content
-            .background(fill, in: shape)
+            .background(AppColor.surface, in: shape)
             .overlay {
                 shape.strokeBorder(
                     LinearGradient(
