@@ -95,8 +95,6 @@ struct MachineViewingListView: View {
 
             Spacer(minLength: 0)
 
-            filterButton
-
             if canCreate {
                 QsGlassIconButton(
                     systemImage: "plus",
@@ -105,6 +103,8 @@ struct MachineViewingListView: View {
                     activeSheet = .form(nil)
                 }
             }
+
+            filterButton
         }
         .padding(.horizontal, AppSpacing.pageHorizontal)
         .padding(.vertical, AppSpacing.sm)
