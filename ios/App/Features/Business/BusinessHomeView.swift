@@ -36,7 +36,9 @@ struct BusinessHomeView: View {
                         workbenchSelector
                             .padding(.vertical, AppSpacing.sm)
                             .frame(maxWidth: .infinity)
-                            .background(.ultraThinMaterial)
+                            .background {
+                                pinnedTabsBackdrop
+                            }
                     }
                 }
                 else {
@@ -50,6 +52,21 @@ struct BusinessHomeView: View {
         }
         .scrollIndicators(.hidden)
         .scrollEdgeEffectStyle(.soft, for: .top)
+    }
+
+    /// 吸顶 Tabs 的柔和渐隐背景：用 air 色纵向渐变代替 `ultraThinMaterial` 矩形材质带，
+    /// 避免出现灰色层与上下硬边；顶部/底部渐隐、中间保持接近背景的遮挡盖住滚动内容。
+    private var pinnedTabsBackdrop: some View {
+        LinearGradient(
+            stops: [
+                .init(color: AppColor.air.opacity(0), location: 0),
+                .init(color: AppColor.air.opacity(0.94), location: 0.18),
+                .init(color: AppColor.air.opacity(0.94), location: 0.78),
+                .init(color: AppColor.air.opacity(0), location: 1),
+            ],
+            startPoint: .top,
+            endPoint: .bottom
+        )
     }
 
     /// 当前选中工作台的分组列表：分组标题与两列白色入口卡直接放在页面上，组间留出更大间距。
