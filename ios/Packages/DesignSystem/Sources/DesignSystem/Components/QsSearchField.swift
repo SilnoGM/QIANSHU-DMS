@@ -1,8 +1,9 @@
 import SwiftUI
 
-/// 搜索输入框：放大镜前置图标 + 占位文字 + 清空按钮，tile 内嵌表面与聚焦品牌绿描边。
+/// 搜索输入框：放大镜前置图标 + 占位文字 + 清空按钮，白色胶囊表面与聚焦品牌绿描边。
 ///
-/// 与 `QsTextField` 共用输入表面样式但没有外置标签，适合弹窗顶部或页面顶部的搜索场景；
+/// 页面级搜索框直接放在 air mesh 背景上，因此不复用表单字段的 tile 内嵌表面
+/// （tile 与 air 底色几乎相同会失去轮廓），改为 `surface` 胶囊 + hairline 描边；
 /// 焦点可由调用方通过 `focus` 绑定管理，自动聚焦用于弹窗搜索。
 public struct QsSearchField: View {
     @Binding private var text: String
@@ -56,7 +57,14 @@ public struct QsSearchField: View {
                 .accessibilityLabel("清空搜索")
             }
         }
-        .qsFieldSurface(isFocused: isFocused, hasError: false, isDisabled: false)
+        .padding(.horizontal, AppSpacing.md)
+        .frame(maxWidth: .infinity, minHeight: AppControlSize.inputHeight, alignment: .leading)
+        .background(AppColor.surface, in: Capsule())
+        .overlay {
+            Capsule()
+                .strokeBorder(isFocused ? AppColor.brand : AppColor.hair, lineWidth: isFocused ? 1.5 : 0.75)
+        }
+        .contentShape(Capsule())
     }
 
     private var isFocused: Bool {
