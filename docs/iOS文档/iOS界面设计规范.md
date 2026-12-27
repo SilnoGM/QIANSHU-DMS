@@ -255,6 +255,7 @@
 | `QsGlassCapsuleButton` | 可复用的品牌绿/regular glass/Web 危险红胶囊基础 | 默认/按下/加载/禁用 |
 | `QsSegmentedTabs` | 统一分段/标签切换：40pt 胶囊轨道 + hairline 描边（无玻璃）；`style: .brand`（默认，surface 轨道 + 品牌绿实心选中胶囊）或 `.light`（浅灰轨道 + 白色浮起选中胶囊 + 品牌绿文字，贴近原生分段控件）；选中胶囊弹簧滑动（与底部导航一致）；`layout: .equalWidth` 等分（2–3 项）/ `.scrollable` 内容宽度横向滚动并自动滚到选中项（4 项及以上）；支持禁用与 Reduce Motion | 选中/未选中/禁用/大字号/双布局/双风格 |
 | `QsFlowLayout` | 自动换行流式布局（Flex-Wrap）：按可用宽度从左到右排列子视图、超出换行并左对齐，行列间距共用 spacing；用于筛选项等宽度不一的胶囊标签，避免横向滚动截断 | 单行/多行/不同宽度/大字号 |
+| `QsSheetFooterBackdrop` | 抽屉吸底操作栏背景：`air` 色纵向柔和渐隐（顶部透明→0.94→0.96）并延伸覆盖底部安全区；替代 `surface` 白底避免与 air 网格形成矩形色块 | 筛选/别名等带吸底操作栏的 Sheet 统一使用 |
 | `QsSheetGrabber` | 统一抽屉顶部指示条：36×5pt 胶囊（`titanium2 @ 0.45`）、距 Sheet 顶边 12pt、水平居中、不随内容滚动、不参与命中与朗读；配合 `.presentationDragIndicator(.hidden)` 使用，占位总高 `occupiedHeight = 17pt` | 所有 `.sheet` 抽屉统一使用 |
 | `QsGridMenuItem` | 常用区方形入口块：1:1 白色 `surface` 圆角卡片（16pt、rim 轮廓光 + 紧凑轻阴影 radius 8 / y 3）+ 居中品牌绿 SF Symbol（20pt regular）+ 13pt 标题（间距 8pt，最多 2 行，允许 0.85 缩放）；整块 ≥ 44pt 命中 | 默认/按下/两行标题/大字号 |
 | `QsStatusTag` | Web 五档状态标签（success / warning / danger / info / neutral） | 小面积状态标签；不用于主操作与大面积背景 |
@@ -290,6 +291,7 @@
 - 退出全部登录、危险/不可逆动作必须二次确认，使用系统 `confirmationDialog` 或 `alert`；确认文案明确说明影响范围。
 - 普通信息提示使用行内 Banner 或系统 Alert，不引入自定义 HUD 和层层嵌套弹窗。
 - regular glass 按钮不添加自定义阴影、边框或背景色；开启 Reduce Transparency 时自动退回 `tile` 不透明表面；品牌绿/危险红实心胶囊不使用渐变。
+- 抽屉吸底操作栏背景统一使用 `QsSheetFooterBackdrop`（`air` 色纵向柔和渐隐 + 顶部分割线，延伸到底部安全区），不使用 `surface` 白底平铺，避免在 `AirBackground` 网格上出现白色矩形块与硬接缝。
 
 ### 6.4 卡片与数据组件
 

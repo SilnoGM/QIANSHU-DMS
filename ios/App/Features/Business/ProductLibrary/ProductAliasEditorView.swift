@@ -428,7 +428,7 @@ struct ProductAliasEditorView: View {
             .padding(.top, AppSpacing.md)
             .padding(.bottom, AppSpacing.sm)
         }
-        .background(AppColor.surface.ignoresSafeArea(edges: .bottom))
+        .background { QsSheetFooterBackdrop() }
         .onGeometryChange(for: CGFloat.self) { proxy in
             proxy.size.height
         } action: { newValue in
