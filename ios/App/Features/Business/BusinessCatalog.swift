@@ -330,27 +330,27 @@ enum BusinessCatalog {
         destination(
             "qsFinanceSeaExpressSlh", title: "顺联航海快对账", subtitle: "账单核对", symbol: "doc.text.magnifyingglass",
             workbench: "finance", group: "finance.seaExpress", permissions: ["sea-express:reconcile"],
-            order: 41, weight: 30, shortTitle: "顺联快对账"
+            order: 41, weight: 30, shortTitle: "顺海快对账"
         ),
         destination(
             "qsFinanceSeaExpressYouji", title: "优集海快对账", subtitle: "账单核对", symbol: "doc.text.magnifyingglass",
             workbench: "finance", group: "finance.seaExpress", permissions: ["sea-express:reconcile"],
-            order: 42, weight: 25, shortTitle: "优集对账"
+            order: 42, weight: 25, shortTitle: "优海快对账"
         ),
         destination(
             "qsFinanceBillReconciliationSlhBillManagement", title: "顺联航海运账单", subtitle: "账单管理", symbol: "doc.text",
             workbench: "finance", group: "finance.billReconciliation", permissions: ["slh-bills:read"],
-            order: 51, weight: 35, shortTitle: "海运账单"
+            order: 51, weight: 35, shortTitle: "顺海运账单"
         ),
         destination(
             "qsFinanceBillReconciliationSlhBillReconciliation", title: "顺联航账单对账", subtitle: "对账处理", symbol: "checklist",
             workbench: "finance", group: "finance.billReconciliation", permissions: ["slh-bills:reconcile"],
-            order: 52, weight: 40, shortTitle: "账单对账"
+            order: 52, weight: 40, shortTitle: "顺账单对账"
         ),
         destination(
             "qsFinanceBillReconciliationSlhReconciliationIssues", title: "海运对账挂起单", subtitle: "挂起处理", symbol: "exclamationmark.triangle",
             workbench: "finance", group: "finance.billReconciliation", permissions: ["slh-bills:reconcile"],
-            order: 53, weight: 20, shortTitle: "海运挂起单"
+            order: 53, weight: 20, shortTitle: "顺对账挂起"
         ),
 
         // MARK: 千树采运工作台
