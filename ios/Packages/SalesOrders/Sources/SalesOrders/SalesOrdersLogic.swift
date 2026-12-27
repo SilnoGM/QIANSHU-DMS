@@ -79,12 +79,19 @@ public enum SalesOrdersLogic {
         to rawTo: String,
         dimension: SalesOrderStatusDimension
     ) -> String {
+        let trimmedFrom = rawFrom.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmedTo = rawTo.trimmingCharacters(in: .whitespacesAndNewlines)
+        // 客户/销售信息编辑历史以 BEFORE/AFTER 占位，真实变更内容在 reason 中，不能展示占位文案。
+        if dimension == .customer || dimension == .salesInfo,
+           trimmedFrom == "BEFORE", trimmedTo == "AFTER" {
+            return ""
+        }
         let from = historyStatusText(rawFrom, dimension: dimension)
         let to = historyStatusText(rawTo, dimension: dimension)
-        if rawFrom.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+        if trimmedFrom.isEmpty {
             return to
         }
-        if rawTo.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+        if trimmedTo.isEmpty {
             return from
         }
         if from == to {

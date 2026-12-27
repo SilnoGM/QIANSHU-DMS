@@ -97,6 +97,28 @@ struct SalesOrderTagStyle: Sendable {
         background: AppColor.brandWash,
         border: AppColor.brandBorder
     )
+    static let neutral = SalesOrderTagStyle(
+        foreground: AppColor.titanium,
+        background: AppColor.tile,
+        border: AppColor.hair
+    )
+}
+
+extension SalesOrderTone {
+    /// 语义色转圆角矩形微标签配色（用于收款申请状态、单据类型等）。
+    var microTagStyle: SalesOrderTagStyle {
+        switch self {
+        case .success: .brand
+        case .warning: .warning
+        case .info: .info
+        case .danger: SalesOrderTagStyle(
+            foreground: AppColor.destructive,
+            background: AppColor.destructiveWash,
+            border: AppColor.destructiveBorder
+        )
+        case .neutral: .neutral
+        }
+    }
 }
 
 extension SalesOrderFulfillmentStatus {

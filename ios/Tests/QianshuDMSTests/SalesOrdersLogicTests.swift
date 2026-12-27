@@ -277,6 +277,9 @@ struct SalesOrdersLogicTests {
         #expect(SalesOrdersLogic.historyTransition(from: "", to: "CONFIRMED", dimension: .order) == "已确认")
         #expect(SalesOrdersLogic.historyTransition(from: "CONFIRMED", to: "CONFIRMED", dimension: .order) == "已确认")
         #expect(SalesOrdersLogic.historyTransition(from: "旧客户", to: "新客户", dimension: .customer) == "旧客户 → 新客户")
+        #expect(SalesOrdersLogic.historyTransition(from: "BEFORE", to: "AFTER", dimension: .customer) == "")
+        #expect(SalesOrdersLogic.historyTransition(from: "BEFORE", to: "AFTER", dimension: .salesInfo) == "")
+        #expect(SalesOrdersLogic.historyTransition(from: "BEFORE", to: "AFTER", dimension: .order) == "BEFORE → AFTER")
 
         let previews = (0..<5).map { index in
             SalesOrderLinePreview(
