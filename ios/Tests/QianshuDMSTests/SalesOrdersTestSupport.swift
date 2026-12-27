@@ -109,7 +109,6 @@ final class FakeSalesOrdersServing: SalesOrdersServing, @unchecked Sendable {
     var listHandler: (SalesOrderListQuery) async throws -> SalesOrderPage = { query in
         SalesOrderPage(
             items: [],
-            summariesByCurrency: [],
             page: query.page,
             pageSize: query.pageSize,
             total: 0

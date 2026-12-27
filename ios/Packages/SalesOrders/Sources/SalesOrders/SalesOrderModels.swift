@@ -553,57 +553,20 @@ public struct SalesOrderListItem: Equatable, Sendable, Identifiable {
     }
 }
 
-/// 列表金额汇总（按币种，统计整个筛选结果而不是当前页）。
-public struct SalesOrderCurrencySummary: Equatable, Sendable, Identifiable {
-    public let currency: SalesOrderCurrency
-    public let orderCount: Int
-    public let standardSubtotalAmount: String
-    public let agreedTotalAmount: String
-    public let depositDueAmount: String
-    public let balanceDueAmount: String
-    public let receivedAmount: String
-    public let outstandingAmount: String
-
-    public var id: String { currency.rawValue }
-
-    public init(
-        currency: SalesOrderCurrency,
-        orderCount: Int,
-        standardSubtotalAmount: String,
-        agreedTotalAmount: String,
-        depositDueAmount: String,
-        balanceDueAmount: String,
-        receivedAmount: String,
-        outstandingAmount: String
-    ) {
-        self.currency = currency
-        self.orderCount = orderCount
-        self.standardSubtotalAmount = standardSubtotalAmount
-        self.agreedTotalAmount = agreedTotalAmount
-        self.depositDueAmount = depositDueAmount
-        self.balanceDueAmount = balanceDueAmount
-        self.receivedAmount = receivedAmount
-        self.outstandingAmount = outstandingAmount
-    }
-}
-
 /// 销售订单列表分页结果。
 public struct SalesOrderPage: Equatable, Sendable {
     public let items: [SalesOrderListItem]
-    public let summariesByCurrency: [SalesOrderCurrencySummary]
     public let page: Int
     public let pageSize: Int
     public let total: Int
 
     public init(
         items: [SalesOrderListItem],
-        summariesByCurrency: [SalesOrderCurrencySummary],
         page: Int,
         pageSize: Int,
         total: Int
     ) {
         self.items = items
-        self.summariesByCurrency = summariesByCurrency
         self.page = page
         self.pageSize = pageSize
         self.total = total

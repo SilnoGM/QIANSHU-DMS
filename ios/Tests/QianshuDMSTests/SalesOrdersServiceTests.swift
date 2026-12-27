@@ -61,12 +61,6 @@ struct SalesOrdersServiceTests {
         #expect(item.remark == "尽快发货")
         #expect(item.pendingReceiptRequestCount == 2)
         #expect(item.createdAt == Date(timeIntervalSince1970: 1_798_358_400))
-        #expect(page.summariesByCurrency.count == 1)
-        let summary = try #require(page.summariesByCurrency.first)
-        #expect(summary.currency == .twd)
-        #expect(summary.orderCount == 1)
-        #expect(summary.outstandingAmount == "1500.00")
-
         let counts = try await service.statusCounts(query: SalesOrderCountsQuery(viewMode: .pending, filter: filter))
         #expect(api.lastCounts?.view == .pending)
         #expect(api.lastCounts?.keyword == "SO/20261227-0001")
@@ -219,16 +213,6 @@ struct SalesOrdersServiceTests {
         service.listHandler = { query in
             SalesOrderPage(
                 items: query.page == 1 ? [first] : [second],
-                summariesByCurrency: [SalesOrderCurrencySummary(
-                    currency: .twd,
-                    orderCount: 2,
-                    standardSubtotalAmount: "4000.00",
-                    agreedTotalAmount: "4000.00",
-                    depositDueAmount: "1000.00",
-                    balanceDueAmount: "3000.00",
-                    receivedAmount: "1000.00",
-                    outstandingAmount: "3000.00"
-                )],
                 page: query.page,
                 pageSize: query.pageSize,
                 total: 2
@@ -250,7 +234,6 @@ struct SalesOrdersServiceTests {
         #expect(model.items.map(\.id) == ["order-1"])
         #expect(model.total == 2)
         #expect(model.hasMore)
-        #expect(model.summaries.count == 1)
         #expect(model.filters.statusSelection == .all)
         #expect(service.listQueries.first?.viewMode == .pending)
         #expect(service.listQueries.first?.statusSelection == .all)

@@ -17,7 +17,6 @@ final class SalesOrderListModel {
     private(set) var filters: SalesOrderFilter
     var draftKeyword: String = ""
     private(set) var items: [SalesOrderListItem] = []
-    private(set) var summaries: [SalesOrderCurrencySummary] = []
     private(set) var total = 0
     private(set) var page = 1
     private(set) var isInitialLoading = false
@@ -246,7 +245,6 @@ final class SalesOrderListModel {
                 return
             }
             items = response.items
-            summaries = response.summariesByCurrency
             total = response.total
             page = pageToLoad
             isInitialLoading = false
@@ -294,7 +292,6 @@ final class SalesOrderListModel {
                 return
             }
             items.append(contentsOf: response.items)
-            summaries = response.summariesByCurrency
             total = response.total
             page = nextPage
             isLoadingMore = false

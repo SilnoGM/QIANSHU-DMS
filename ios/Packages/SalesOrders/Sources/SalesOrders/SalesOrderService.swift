@@ -52,7 +52,6 @@ public struct SalesOrderService: SalesOrdersServing, Sendable {
             )
             return SalesOrderPage(
                 items: response.items.map(Self.mapListItem),
-                summariesByCurrency: response.summariesByCurrency.compactMap(Self.mapCurrencySummary),
                 page: response.page,
                 pageSize: response.pageSize,
                 total: response.total
@@ -450,24 +449,6 @@ public struct SalesOrderService: SalesOrdersServing, Sendable {
                 mimeType: voucher.mimeType ?? "",
                 mediaType: mapDocumentMediaType(voucher.mediaType)
             )
-        )
-    }
-
-    private static func mapCurrencySummary(
-        _ dto: Components.Schemas.SalesOrderCurrencySummaryDto
-    ) -> SalesOrderCurrencySummary? {
-        guard let currency = SalesOrderCurrency(rawValue: dto.currencyCode.rawValue) else {
-            return nil
-        }
-        return SalesOrderCurrencySummary(
-            currency: currency,
-            orderCount: dto.orderCount,
-            standardSubtotalAmount: dto.standardSubtotalAmount,
-            agreedTotalAmount: dto.agreedTotalAmount,
-            depositDueAmount: dto.depositDueAmount,
-            balanceDueAmount: dto.balanceDueAmount,
-            receivedAmount: dto.receivedAmount,
-            outstandingAmount: dto.outstandingAmount
         )
     }
 

@@ -278,10 +278,6 @@ struct SalesOrderListView: View {
                 })
             }
 
-            if !model.summaries.isEmpty {
-                SalesOrderSummaryCard(summaries: model.summaries)
-            }
-
             LazyVStack(spacing: AppSpacing.sm) {
                 ForEach(model.items) { item in
                     SalesOrderCard(
