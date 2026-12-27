@@ -1067,53 +1067,47 @@ struct SalesOrderDetailView: View {
 
     private func changesCard(_ detail: SalesOrderDetail) -> some View {
         let total = detail.statusHistory.count + detail.amountRevisions.count
-        return QsContentCard(padding: AppSpacing.cardPaddingCompact) {
-            VStack(alignment: .leading, spacing: AppSpacing.sm) {
-                Button {
-                    withAnimation(.easeInOut(duration: 0.18)) {
-                        isChangesExpanded.toggle()
-                    }
-                } label: {
-                    HStack(alignment: .center, spacing: AppSpacing.xs) {
-                        Text("变更记录")
-                            .font(AppTypography.sectionTitle)
-                            .foregroundStyle(AppColor.ink)
-                        Spacer(minLength: 0)
-                        Text("\(total) 条")
-                            .font(AppTypography.caption)
-                            .foregroundStyle(AppColor.titanium)
-                            .monospacedDigit()
-                        Image(systemName: isChangesExpanded ? "chevron.up" : "chevron.down")
-                            .font(.system(size: 12, weight: .semibold))
-                            .foregroundStyle(AppColor.titanium)
-                    }
-                    .frame(minHeight: AppControlSize.minimumTouchTarget)
-                    .contentShape(Rectangle())
+        return VStack(alignment: .leading, spacing: 0) {
+            Button {
+                withAnimation(.easeInOut(duration: 0.18)) {
+                    isChangesExpanded.toggle()
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel(isChangesExpanded ? "收起变更记录" : "展开变更记录")
-                .accessibilityAddTraits(.isHeader)
-
-                if isChangesExpanded {
-                    QsSegmentedTabs(
-                        options: [
-                            QsSegmentedTabOption(title: "状态变更 \(detail.statusHistory.count)", value: SalesOrderChangeTab.status),
-                            QsSegmentedTabOption(title: "金额变更 \(detail.amountRevisions.count)", value: SalesOrderChangeTab.amount),
-                        ],
-                        selection: $changeTab,
-                        layout: .equalWidth,
-                        style: .light
-                    )
-
-                    switch changeTab {
-                    case .status:
-                        statusHistoryContent(detail.statusHistory)
-                    case .amount:
-                        amountRevisionContent(detail.amountRevisions)
-                    }
-                }
+            } label: {
+                sectionHeader(
+                    "变更记录",
+                    trailing: "\(total) 条",
+                    trailingChevron: isChangesExpanded ? "chevron.up" : "chevron.down"
+                )
+                .frame(minHeight: AppControlSize.minimumTouchTarget)
+                .contentShape(Rectangle())
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .buttonStyle(.plain)
+            .accessibilityLabel(isChangesExpanded ? "收起变更记录" : "展开变更记录")
+
+            if isChangesExpanded {
+                QsContentCard(padding: AppSpacing.cardPaddingCompact) {
+                    VStack(alignment: .leading, spacing: AppSpacing.sm) {
+                        QsSegmentedTabs(
+                            options: [
+                                QsSegmentedTabOption(title: "状态变更 \(detail.statusHistory.count)", value: SalesOrderChangeTab.status),
+                                QsSegmentedTabOption(title: "金额变更 \(detail.amountRevisions.count)", value: SalesOrderChangeTab.amount),
+                            ],
+                            selection: $changeTab,
+                            layout: .equalWidth,
+                            style: .light
+                        )
+
+                        switch changeTab {
+                        case .status:
+                            statusHistoryContent(detail.statusHistory)
+                        case .amount:
+                            amountRevisionContent(detail.amountRevisions)
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .padding(.top, 2)
+            }
         }
     }
 
@@ -1294,42 +1288,69 @@ struct SalesOrderDetailView: View {
 
     // MARK: - 通用组件
 
+    /// iOS 分组风格内容卡：13pt 浅灰分组标题位于白卡上方，卡片内部只承载业务数据。
     private func detailCard<Content: View>(
         _ title: String,
         trailing: String? = nil,
         trailingBadge: String? = nil,
         @ViewBuilder content: () -> Content
     ) -> some View {
-        QsContentCard(padding: AppSpacing.cardPaddingCompact) {
-            VStack(alignment: .leading, spacing: AppSpacing.sm) {
-                HStack(alignment: .center, spacing: AppSpacing.sm) {
-                    Text(title)
-                        .font(AppTypography.sectionTitle)
-                        .foregroundStyle(AppColor.ink)
-                        .accessibilityAddTraits(.isHeader)
-                    Spacer(minLength: 0)
-                    if let trailingBadge {
-                        Text(trailingBadge)
-                            .font(AppTypography.caption.weight(.semibold))
-                            .foregroundStyle(AppColor.titanium)
-                            .padding(.horizontal, 8)
-                            .frame(height: 26)
-                            .background(
-                                AppColor.tile,
-                                in: RoundedRectangle(cornerRadius: AppRadius.small, style: .continuous)
-                            )
-                    }
-                    else if let trailing {
-                        Text(trailing)
-                            .font(AppTypography.caption)
-                            .foregroundStyle(AppColor.titanium)
-                            .monospacedDigit()
-                    }
+        VStack(alignment: .leading, spacing: 6) {
+            sectionHeader(title, trailing: trailing, trailingBadge: trailingBadge)
+            QsContentCard(padding: AppSpacing.cardPaddingCompact) {
+                VStack(alignment: .leading, spacing: AppSpacing.sm) {
+                    content()
                 }
-                content()
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
         }
+    }
+
+    /// 卡片外部分组标题行：左侧 13pt 浅灰标题，右侧可选数量/币种徽标。
+    private func sectionHeader(
+        _ title: String,
+        trailing: String? = nil,
+        trailingBadge: String? = nil,
+        trailingChevron: String? = nil
+    ) -> some View {
+        HStack(alignment: .center, spacing: AppSpacing.xs) {
+            Text(title)
+                .font(AppTypography.caption.weight(.semibold))
+                .foregroundStyle(AppColor.titanium)
+                .accessibilityAddTraits(.isHeader)
+            Spacer(minLength: 0)
+            if let trailingBadge {
+                sectionBadge(trailingBadge)
+            }
+            else if let trailing {
+                Text(trailing)
+                    .font(AppTypography.caption)
+                    .foregroundStyle(AppColor.titanium2Text)
+                    .monospacedDigit()
+            }
+            if let trailingChevron {
+                Image(systemName: trailingChevron)
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(AppColor.titanium)
+            }
+        }
+    }
+
+    /// 分组标题右侧币种徽标：air 背景上使用白色 surface + hair 描边，避免 tile 与背景融为一体。
+    private func sectionBadge(_ text: String) -> some View {
+        Text(text)
+            .font(AppTypography.caption.weight(.semibold))
+            .foregroundStyle(AppColor.titanium)
+            .padding(.horizontal, 8)
+            .frame(height: 24)
+            .background(
+                AppColor.surface,
+                in: RoundedRectangle(cornerRadius: AppRadius.small, style: .continuous)
+            )
+            .overlay {
+                RoundedRectangle(cornerRadius: AppRadius.small, style: .continuous)
+                    .strokeBorder(AppColor.hair, lineWidth: 0.75)
+            }
     }
 
     private func detailTitle(_ title: String) -> some View {
