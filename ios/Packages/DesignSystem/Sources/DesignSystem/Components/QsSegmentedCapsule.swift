@@ -35,14 +35,16 @@ public struct QsSegmentedCapsule<Value: Hashable>: View {
 
     public var body: some View {
         ZStack {
-            Capsule()
+            // 轨道必须用透明内容承载玻璃材质；直接放 Capsule() 会按默认前景色填黑，叠玻璃后整体发暗。
+            Color.clear
+                .frame(maxWidth: .infinity)
+                .frame(height: AppControlSize.segmentHeight)
                 .modifier(QsGlassShapeModifier(
                     shape: Capsule(),
                     fallbackFill: AppColor.tile,
                     tint: nil,
                     interactive: false
                 ))
-                .frame(height: AppControlSize.segmentHeight)
 
             HStack(spacing: 0) {
                 ForEach(options) { option in
