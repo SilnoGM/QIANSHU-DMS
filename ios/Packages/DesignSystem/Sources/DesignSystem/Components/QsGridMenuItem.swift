@@ -1,10 +1,10 @@
 import SwiftUI
 
-/// 常用区方形入口块：1:1 tile 圆角方块，图标与标题居中内置，供四列宫格使用。
+/// 常用区方形入口块：1:1 白色圆角卡片，图标与标题居中内置，供四列宫格使用。
 ///
-/// 代替旧「图标槽 + 外部标题」形式：每个常用项本身是一个独立方形小区块（tile 填充、
+/// 每个常用项是一个独立方形小区块（与入口卡一致的 surface 表面、rim 轮廓光与轻阴影，
 /// 16pt 连续圆角），品牌绿 SF Symbol 在上、13pt 标题在下（最多 2 行且允许轻微缩放）；
-/// 图标槽为装饰性元素，可访问名称只读标题文本；整块命中区随方块尺寸 ≥ 44pt。
+/// 图标为装饰性元素，可访问名称只读标题文本；整块命中区随方块尺寸 ≥ 44pt。
 public struct QsGridMenuItem: View {
     private let title: String
     private let systemImage: String
@@ -23,8 +23,7 @@ public struct QsGridMenuItem: View {
     public var body: some View {
         Button(action: action) {
             ZStack {
-                RoundedRectangle(cornerRadius: AppRadius.innerTileLarge, style: .continuous)
-                    .fill(AppColor.tile)
+                Color.clear
 
                 VStack(spacing: AppSpacing.xs) {
                     Image(systemName: systemImage)
@@ -44,6 +43,7 @@ public struct QsGridMenuItem: View {
                 .padding(.vertical, AppSpacing.xs)
             }
             .aspectRatio(1, contentMode: .fit)
+            .modifier(QsContentCardModifier(cornerRadius: AppRadius.innerTileLarge))
             .contentShape(RoundedRectangle(cornerRadius: AppRadius.innerTileLarge, style: .continuous))
         }
         .buttonStyle(.plain)
