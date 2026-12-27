@@ -47,7 +47,7 @@ public protocol ProductCatalogAPI: Sendable {
     /// 读取产品分类体系树（`products_taxonomy_tree`）。
     func productTaxonomyTree(token: String) async throws -> ProductTaxonomyTreeResponse
 
-    /// 读取产品媒体内容（`products_get_media_content`）；仅用于图片，`variant` 为 `thumb` 或 nil 原图。
+    /// 读取产品媒体内容字节（`products_get_media_content`）：图片或视频；`variant` 仅图片支持 `thumb` / nil 原图。
     func productMediaData(
         token: String,
         productID: String,

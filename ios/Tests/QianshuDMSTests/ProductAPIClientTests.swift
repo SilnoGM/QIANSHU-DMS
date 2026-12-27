@@ -65,6 +65,27 @@ struct ProductAPIClientTests {
         #expect(sentBody.contains("新别名"))
     }
 
+    /// 读取媒体内容：video/mp4 响应按原始字节返回，用于视频本地播放。
+    @Test
+    func mediaDataAcceptsVideoResponse() async throws {
+        let videoBytes = Data([0x00, 0x00, 0x00, 0x18, 0x66, 0x74, 0x79, 0x70])
+        let transport = ProductStubTransport(body: videoBytes)
+        transport.contentType = "video/mp4"
+        let client = MobileAuthAPIClient(baseURL: baseURL, metadata: metadata, transport: transport)
+
+        let data = try await client.productMediaData(
+            token: "mobile-token",
+            productID: "p-1",
+            mediaID: "v-1",
+            variant: nil
+        )
+
+        #expect(data == videoBytes)
+        #expect(transport.lastRequest?.method == .get)
+        #expect(transport.lastRequest?.path?.contains("/api/products/p-1/media/v-1/content") == true)
+        #expect(transport.lastRequest?.headerFields[.authorization] == "Bearer mobile-token")
+    }
+
     /// 清除个人别名：DELETE 携带 CSRF 头并处理 204 响应。
     @Test
     func clearAliasSendsDeleteAndAcceptsNoContent() async throws {
@@ -83,6 +104,7 @@ struct ProductAPIClientTests {
 private final class ProductStubTransport: ClientTransport, @unchecked Sendable {
     var status: HTTPResponse.Status = .ok
     var body: Data
+    var contentType = "application/json; charset=utf-8"
     private(set) var lastRequest: HTTPRequest?
     private(set) var lastBody: Data?
 
@@ -101,7 +123,7 @@ private final class ProductStubTransport: ClientTransport, @unchecked Sendable {
             lastBody = try? await Data(collecting: body, upTo: 1_000_000)
         }
         var headers = HTTPFields()
-        headers[.contentType] = "application/json; charset=utf-8"
+        headers[.contentType] = contentType
         headers[HTTPField.Name("X-Request-Id")!] = "req_test"
         return (HTTPResponse(status: status, headerFields: headers), HTTPBody(self.body))
     }

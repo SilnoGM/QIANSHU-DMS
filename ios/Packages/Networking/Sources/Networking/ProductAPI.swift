@@ -252,18 +252,22 @@ extension MobileAuthAPIClient: ProductCatalogAPI {
     }
 
     /// 产品媒体接口只读取图片内容；视频内容不通过该辅助方法加载。
+    /// 读取产品媒体字节：图片上限 32MB，视频上限 64MB（超限按解码失败处理）。
     private static func productImageData(
         from body: Operations.ProductsGetMediaContent.Output.Ok.Body
     ) async throws -> Data {
         let httpBody: HTTPBody
+        let maxBytes: Int
         switch body {
         case .jpeg(let payload), .png(let payload), .imageWebp(let payload):
             httpBody = payload
-        case .videoMp4, .videoQuicktime, .videoWebm, .videoXM4v:
-            throw NetworkError.decoding
+            maxBytes = 32 * 1024 * 1024
+        case .videoMp4(let payload), .videoQuicktime(let payload), .videoWebm(let payload), .videoXM4v(let payload):
+            httpBody = payload
+            maxBytes = 64 * 1024 * 1024
         }
         do {
-            return try await Data(collecting: httpBody, upTo: 32 * 1024 * 1024)
+            return try await Data(collecting: httpBody, upTo: maxBytes)
         }
         catch {
             throw NetworkError.decoding

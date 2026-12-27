@@ -12,6 +12,7 @@ struct ProductImageView: View {
     let preferredVariant: ProductImageVariant?
     let canReadMedia: Bool
     let accessibilityLabel: String
+    var backgroundColor: Color = AppColor.tile
     var onTap: ((UIImage) -> Void)?
 
     @State private var image: UIImage?
@@ -19,7 +20,7 @@ struct ProductImageView: View {
 
     var body: some View {
         ZStack {
-            AppColor.tile
+            backgroundColor
 
             if let image {
                 if let onTap {

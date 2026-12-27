@@ -28,6 +28,11 @@ final class ProductImageStore {
         images[Self.key(productID: productID, mediaID: mediaID, variant: variant)]
     }
 
+    /// 该图片是否已在本次会话内请求失败（避免画廊重复请求并展示失败占位）。
+    func didFail(productID: String, mediaID: String, variant: ProductImageVariant?) -> Bool {
+        failedKeys.contains(Self.key(productID: productID, mediaID: mediaID, variant: variant))
+    }
+
     /// 按需加载图片并返回结果（失败返回 nil）；同一资源的并发请求合并。
     func loadImage(
         productID: String,

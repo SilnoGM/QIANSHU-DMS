@@ -186,6 +186,68 @@ struct ProductCatalogLogicTests {
         #expect(ProductFilterOptions.productHeads(tree: tree, categoryID: "CAT_B1").isEmpty)
     }
 
+    /// 画廊图片：主图已存在于图片列表时不重复追加，仅在缺失时追加到末尾。
+    @Test
+    func galleryImagesDeduplicatesMainImage() {
+        let date = Date(timeIntervalSince1970: 1_800_000_000)
+        let main = ProductMediaItem(
+            id: "m1",
+            kind: .image,
+            originalFilename: "main.png",
+            width: 800,
+            height: 800,
+            isPrimary: true,
+            sortOrder: 0,
+            contentUrl: "/api/products/p1/media/m1/content"
+        )
+        let second = ProductMediaItem(
+            id: "m2",
+            kind: .image,
+            originalFilename: "second.png",
+            width: 800,
+            height: 800,
+            isPrimary: false,
+            sortOrder: 1,
+            contentUrl: "/api/products/p1/media/m2/content"
+        )
+        func makeProduct(mainImage: ProductMediaItem?, images: [ProductMediaItem]) -> Product {
+            Product(
+                id: "p1",
+                name: "产品",
+                productNo: "P1",
+                defaultAlias: nil,
+                status: .active,
+                supplier: nil,
+                categoryId: nil,
+                categoryName: nil,
+                productHeadId: nil,
+                productHeadName: nil,
+                media: ProductMedia(mainImage: mainImage, images: images, videos: []),
+                twdSalePrice: ProductMoney(amount: nil, currency: "TWD"),
+                myrSalePrice: ProductMoney(amount: nil, currency: "MYR"),
+                purchaseCost: ProductMoney(amount: nil, currency: "CNY"),
+                attributes: [],
+                remark: nil,
+                excludeFromShippingMark: false,
+                excludeFromSalesReport: false,
+                createdBy: nil,
+                updatedBy: nil,
+                version: 1,
+                createdAt: date,
+                updatedAt: date
+            )
+        }
+
+        let overlapping = makeProduct(mainImage: main, images: [main, second])
+        #expect(ProductMediaLogic.galleryImages(for: overlapping).map(\.id) == ["m1", "m2"])
+
+        let mainOnly = makeProduct(mainImage: main, images: [second])
+        #expect(ProductMediaLogic.galleryImages(for: mainOnly).map(\.id) == ["m2", "m1"])
+
+        let empty = makeProduct(mainImage: nil, images: [])
+        #expect(ProductMediaLogic.galleryImages(for: empty).isEmpty)
+    }
+
     /// 金额格式化：字符串转 Decimal，不换算币种，空金额显示「—」。
     @Test
     func moneyFormatting() {
