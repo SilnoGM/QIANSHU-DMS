@@ -60,23 +60,28 @@ struct SalesTargetEditorSheet: View {
             }
             .toolbar(.hidden, for: .navigationBar)
             .safeAreaBar(edge: .top, spacing: 0) {
-                HStack(spacing: AppSpacing.sm) {
-                    QsGlassIconButton(
-                        systemImage: "xmark",
-                        accessibilityLabel: "取消",
-                        isDisabled: gate.isSubmitting
-                    ) {
-                        gate.dismissSelfEditor()
-                        dismiss()
+                VStack(spacing: 0) {
+                    QsSheetGrabber()
+
+                    HStack(spacing: AppSpacing.sm) {
+                        QsGlassIconButton(
+                            systemImage: "xmark",
+                            accessibilityLabel: "取消",
+                            isDisabled: gate.isSubmitting
+                        ) {
+                            gate.dismissSelfEditor()
+                            dismiss()
+                        }
+                        Spacer(minLength: 0)
                     }
-                    Spacer(minLength: 0)
+                    .padding(.horizontal, AppSpacing.pageHorizontal)
+                    .padding(.vertical, AppSpacing.sm)
+                    .frame(maxWidth: .infinity)
                 }
-                .padding(.horizontal, AppSpacing.pageHorizontal)
-                .padding(.vertical, AppSpacing.sm)
-                .frame(maxWidth: .infinity)
             }
         }
         .presentationDetents([.large])
+        .presentationDragIndicator(.hidden)
         .interactiveDismissDisabled(gate.isSubmitting)
     }
 }

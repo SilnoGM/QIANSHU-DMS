@@ -77,7 +77,7 @@ struct ProductFilterSheet: View {
             }
         }
         .presentationDetents([.height(sheetHeight)])
-        .presentationDragIndicator(.visible)
+        .presentationDragIndicator(.hidden)
         .task {
             await model.loadFilterOptionsIfNeeded()
         }
@@ -90,6 +90,8 @@ struct ProductFilterSheet: View {
 
     private var headerSection: some View {
         VStack(spacing: 0) {
+            QsSheetGrabber()
+
             HStack(alignment: .center, spacing: AppSpacing.md) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("筛选产品")
@@ -111,7 +113,7 @@ struct ProductFilterSheet: View {
                 }
             }
             .padding(.horizontal, AppSpacing.pageHorizontal)
-            .padding(.top, AppSpacing.xl)
+            .padding(.top, AppSpacing.md)
             .padding(.bottom, AppSpacing.md)
 
             Divider()

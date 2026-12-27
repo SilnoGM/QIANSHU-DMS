@@ -99,6 +99,8 @@ struct ProductAliasEditorView: View {
             AirBackground()
 
             VStack(spacing: 0) {
+                QsSheetGrabber()
+
                 ScrollView {
                     content
                         .onGeometryChange(for: CGFloat.self) { proxy in
@@ -115,8 +117,8 @@ struct ProductAliasEditorView: View {
                 footerSection
             }
         }
-        .presentationDetents([.height(min(contentHeight + footerHeight, Self.maxSheetHeight))])
-        .presentationDragIndicator(.visible)
+        .presentationDetents([.height(min(contentHeight + footerHeight + QsSheetGrabber.occupiedHeight, Self.maxSheetHeight))])
+        .presentationDragIndicator(.hidden)
     }
 
     private var content: some View {
@@ -133,7 +135,7 @@ struct ProductAliasEditorView: View {
             }
         }
         .padding(.horizontal, AppSpacing.pageHorizontal)
-        .padding(.top, AppSpacing.xl)
+        .padding(.top, AppSpacing.md)
         .padding(.bottom, AppSpacing.lg)
         .frame(maxWidth: .infinity, alignment: .leading)
     }

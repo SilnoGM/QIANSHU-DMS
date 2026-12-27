@@ -210,25 +210,31 @@ struct CommunityCommentComposerSheet: View {
         ZStack {
             AirBackground()
 
-            VStack(alignment: .leading, spacing: AppSpacing.lg) {
-                header
-                composer
-                errorBanner
-                Spacer(minLength: 0)
-                QsPrimaryButton(
-                    "发布评论",
-                    isLoading: isSubmitting,
-                    isDisabled: !canSubmit
-                ) {
-                    submit()
+            VStack(spacing: 0) {
+                QsSheetGrabber()
+
+                VStack(alignment: .leading, spacing: AppSpacing.lg) {
+                    header
+                    composer
+                    errorBanner
+                    Spacer(minLength: 0)
+                    QsPrimaryButton(
+                        "发布评论",
+                        isLoading: isSubmitting,
+                        isDisabled: !canSubmit
+                    ) {
+                        submit()
+                    }
                 }
+                .padding(.top, AppSpacing.md)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             }
             .padding(.horizontal, AppSpacing.pageHorizontal)
-            .padding(.top, AppSpacing.lg)
             .padding(.bottom, AppSpacing.lg)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         }
         .presentationDetents([.medium, .large])
-        .presentationDragIndicator(.visible)
+        .presentationDragIndicator(.hidden)
         .interactiveDismissDisabled(isSubmitting)
         .onAppear {
             isFocused = true

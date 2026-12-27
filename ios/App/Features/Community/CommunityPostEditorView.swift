@@ -315,39 +315,47 @@ struct CommunityPostEditorView: View {
         ZStack {
             AirBackground()
 
-            VStack(alignment: .leading, spacing: AppSpacing.lg) {
-                Text("插入链接")
-                    .font(AppTypography.pageTitle)
-                    .foregroundStyle(AppColor.ink)
+            VStack(spacing: 0) {
+                QsSheetGrabber()
 
-                Text("对已选中的文字应用 http 或 https 链接；输入空内容可移除链接。")
-                    .font(AppTypography.secondary)
-                    .foregroundStyle(AppColor.titanium)
-                    .fixedSize(horizontal: false, vertical: true)
+                VStack(alignment: .leading, spacing: AppSpacing.lg) {
+                    Text("插入链接")
+                        .font(AppTypography.pageTitle)
+                        .foregroundStyle(AppColor.ink)
 
-                QsTextField(
-                    "链接地址",
-                    text: $linkInput,
-                    placeholder: "https://",
-                    leadingSystemImage: "link",
-                    submitLabel: .done
-                )
+                    Text("对已选中的文字应用 http 或 https 链接；输入空内容可移除链接。")
+                        .font(AppTypography.secondary)
+                        .foregroundStyle(AppColor.titanium)
+                        .fixedSize(horizontal: false, vertical: true)
 
-                Spacer(minLength: 0)
+                    QsTextField(
+                        "链接地址",
+                        text: $linkInput,
+                        placeholder: "https://",
+                        leadingSystemImage: "link",
+                        submitLabel: .done
+                    )
 
-                HStack(spacing: AppSpacing.md) {
-                    QsSecondaryButton("取消") {
-                        isShowingLinkPrompt = false
-                    }
-                    QsPrimaryButton("应用链接") {
-                        applyLink()
+                    Spacer(minLength: 0)
+
+                    HStack(spacing: AppSpacing.md) {
+                        QsSecondaryButton("取消") {
+                            isShowingLinkPrompt = false
+                        }
+                        QsPrimaryButton("应用链接") {
+                            applyLink()
+                        }
                     }
                 }
+                .padding(.horizontal, AppSpacing.pageHorizontal)
+                .padding(.top, AppSpacing.md)
+                .padding(.bottom, AppSpacing.xl)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             }
-            .padding(.horizontal, AppSpacing.pageHorizontal)
-            .padding(.vertical, AppSpacing.xl)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         }
         .presentationDetents([.medium])
+        .presentationDragIndicator(.hidden)
     }
 
     private var submitBar: some View {

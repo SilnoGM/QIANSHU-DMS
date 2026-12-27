@@ -420,38 +420,42 @@ private struct CalendarLegendSheet: View {
             AirBackground()
 
             ScrollView {
-                VStack(alignment: .leading, spacing: AppSpacing.lg) {
-                    HStack(alignment: .center, spacing: AppSpacing.md) {
-                        Text("图例说明")
-                            .font(AppTypography.pageTitle)
-                            .foregroundStyle(AppColor.ink)
-                            .accessibilityAddTraits(.isHeader)
-                        Spacer(minLength: 0)
-                        QsGlassIconButton(
-                            systemImage: "xmark",
-                            accessibilityLabel: "关闭"
-                        ) {
-                            dismiss()
-                        }
-                    }
+                VStack(alignment: .leading, spacing: 0) {
+                    QsSheetGrabber()
 
-                    QsContentCard(padding: AppSpacing.cardPaddingCompact) {
-                        VStack(alignment: .leading, spacing: AppSpacing.md) {
-                            ForEach(calendarLegendItems(for: viewerKind)) { item in
-                                legendRow(item)
+                    VStack(alignment: .leading, spacing: AppSpacing.lg) {
+                        HStack(alignment: .center, spacing: AppSpacing.md) {
+                            Text("图例说明")
+                                .font(AppTypography.pageTitle)
+                                .foregroundStyle(AppColor.ink)
+                                .accessibilityAddTraits(.isHeader)
+                            Spacer(minLength: 0)
+                            QsGlassIconButton(
+                                systemImage: "xmark",
+                                accessibilityLabel: "关闭"
+                            ) {
+                                dismiss()
                             }
                         }
-                        .frame(maxWidth: .infinity, alignment: .leading)
+
+                        QsContentCard(padding: AppSpacing.cardPaddingCompact) {
+                            VStack(alignment: .leading, spacing: AppSpacing.md) {
+                                ForEach(calendarLegendItems(for: viewerKind)) { item in
+                                    legendRow(item)
+                                }
+                            }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        }
                     }
+                    .padding(.top, AppSpacing.md)
                 }
                 .padding(.horizontal, AppSpacing.pageHorizontal)
-                .padding(.top, AppSpacing.lg)
                 .padding(.bottom, AppSpacing.xl)
             }
             .scrollIndicators(.hidden)
         }
         .presentationDetents([.height(360)])
-        .presentationDragIndicator(.visible)
+        .presentationDragIndicator(.hidden)
     }
 
     private func legendRow(_ item: CalendarLegendItem) -> some View {

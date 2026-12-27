@@ -255,6 +255,7 @@
 | `QsGlassCapsuleButton` | 可复用的品牌绿/regular glass/Web 危险红胶囊基础 | 默认/按下/加载/禁用 |
 | `QsSegmentedTabs` | 统一分段/标签切换：40pt 胶囊轨道 + hairline 描边（无玻璃）；`style: .brand`（默认，surface 轨道 + 品牌绿实心选中胶囊）或 `.light`（浅灰轨道 + 白色浮起选中胶囊 + 品牌绿文字，贴近原生分段控件）；选中胶囊弹簧滑动（与底部导航一致）；`layout: .equalWidth` 等分（2–3 项）/ `.scrollable` 内容宽度横向滚动并自动滚到选中项（4 项及以上）；支持禁用与 Reduce Motion | 选中/未选中/禁用/大字号/双布局/双风格 |
 | `QsFlowLayout` | 自动换行流式布局（Flex-Wrap）：按可用宽度从左到右排列子视图、超出换行并左对齐，行列间距共用 spacing；用于筛选项等宽度不一的胶囊标签，避免横向滚动截断 | 单行/多行/不同宽度/大字号 |
+| `QsSheetGrabber` | 统一抽屉顶部指示条：36×5pt 胶囊（`titanium2 @ 0.45`）、距 Sheet 顶边 12pt、水平居中、不随内容滚动、不参与命中与朗读；配合 `.presentationDragIndicator(.hidden)` 使用，占位总高 `occupiedHeight = 17pt` | 所有 `.sheet` 抽屉统一使用 |
 | `QsGridMenuItem` | 常用区方形入口块：1:1 白色 `surface` 圆角卡片（16pt、rim 轮廓光 + 紧凑轻阴影 radius 8 / y 3）+ 居中品牌绿 SF Symbol（20pt regular）+ 13pt 标题（间距 8pt，最多 2 行，允许 0.85 缩放）；整块 ≥ 44pt 命中 | 默认/按下/两行标题/大字号 |
 | `QsStatusTag` | Web 五档状态标签（success / warning / danger / info / neutral） | 小面积状态标签；不用于主操作与大面积背景 |
 | `QsContentCard` | 26pt 内容卡容器；`QsContentCardModifier` 供页面使用 | 普通/Hero 28pt/内边距 14 或 20 |
@@ -297,6 +298,14 @@
 - 图表：曲线 ink 1.6–2pt、圆头圆角、Catmull-Rom 平滑；面积渐变 ink 0.08 → brand 0；末点 6pt 品牌绿圆 + 14pt 品牌绿 @ 0.18 光晕；仅 3 条水平 hairline，无纵向网格与轴线；轴说明 11pt titanium2Text。
 - 多序列业务图表使用 ink 明度层次与 Web 语义色（品牌绿/危险红/琥珀/天蓝小面积），不使用彩虹色板；天蓝不用于主序列。
 - Liquid Glass 必须套在真实内容视图或 `Color.clear` 上；不要对未填充的空 Shape（如 `Capsule()`）直接使用 `.glassEffect`，空 Shape 的默认黑色前景会把玻璃轨道整体染深（普通玻璃控件均按此实现；`QsSegmentedTabs` 轨道已改为 surface 无阴影轨道，不使用玻璃）。
+
+### 6.5 抽屉（Sheet）顶部指示条
+
+- 所有 `.sheet` 抽屉统一关闭系统 grabber（`.presentationDragIndicator(.hidden)`），并在抽屉固定顶部放置 `QsSheetGrabber()`；禁止再使用 `.presentationDragIndicator(.visible)` 或页面各自绘制不同尺寸/位置的横条。原因：系统 grabber 贴顶约 5–6pt 且偏移不可调，统一自绘以保证全 App 一致。
+- `QsSheetGrabber` 规格：36×5pt 胶囊、`titanium2 @ 0.45` 填充，距 Sheet 顶边 `QsSheetGrabber.topSpacing = 12pt`，水平居中、固定不随滚动内容移动；不参与命中测试（下滑关闭仍由系统 Sheet 提供），不参与无障碍朗读。
+- 指示条下方内容与指示条保持 `AppSpacing.md = 12pt` 间距，使正文从 Sheet 顶边约 29pt 开始；原来 24pt 顶部留白的抽屉改为「指示条区域（17pt）+ 12pt」。
+- 列表/表单型抽屉（筛选、别名编辑、业务搜索、评论输入等）把指示条放在固定顶部区，不放进 `ScrollView`；自适应高度 detent 计算需叠加 `QsSheetGrabber.occupiedHeight`（17pt）。
+- 全屏页面（强制改密、月初目标弹窗）与压栈页面不使用抽屉指示条。
 
 ## 7. 页面模式
 

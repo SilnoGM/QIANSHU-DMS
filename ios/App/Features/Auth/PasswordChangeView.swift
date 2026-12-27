@@ -32,12 +32,16 @@ struct PasswordChangeView: View {
                     content
                         .toolbar(.hidden, for: .navigationBar)
                         .safeAreaBar(edge: .top, spacing: 0) {
-                            if !didSucceed {
-                                sheetTopBar
+                            VStack(spacing: 0) {
+                                QsSheetGrabber()
+                                if !didSucceed {
+                                    sheetTopBar
+                                }
                             }
                         }
                 }
                 .presentationDetents([.large])
+                .presentationDragIndicator(.hidden)
             }
             else {
                 content

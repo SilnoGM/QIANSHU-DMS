@@ -35,53 +35,58 @@ struct BusinessSearchView: View {
         ZStack {
             AirBackground()
 
-            VStack(alignment: .leading, spacing: AppSpacing.lg) {
-                searchHeader
+            VStack(spacing: 0) {
+                QsSheetGrabber()
 
-                if trimmedQuery.isEmpty {
-                    Spacer(minLength: 0)
-                    QsEmptyState(
-                        title: "搜索业务",
-                        message: "输入业务名称、分组或工作台关键词",
-                        systemImage: "magnifyingglass"
-                    )
-                    Spacer(minLength: 0)
-                }
-                else if results.isEmpty {
-                    Spacer(minLength: 0)
-                    QsEmptyState(
-                        title: "未找到匹配业务",
-                        message: "换一个关键词试试",
-                        systemImage: "magnifyingglass"
-                    )
-                    Spacer(minLength: 0)
-                }
-                else {
-                    Text("匹配到 \(results.count) 个业务入口")
-                        .font(AppTypography.caption)
-                        .foregroundStyle(AppColor.titanium)
-                        .padding(.horizontal, AppSpacing.pageHorizontal)
+                VStack(alignment: .leading, spacing: AppSpacing.lg) {
+                    searchHeader
 
-                    ScrollView {
-                        LazyVStack(spacing: AppSpacing.sm) {
-                            ForEach(results) { destination in
-                                BusinessSearchResultRow(destination: destination) {
-                                    onSelect(destination)
+                    if trimmedQuery.isEmpty {
+                        Spacer(minLength: 0)
+                        QsEmptyState(
+                            title: "搜索业务",
+                            message: "输入业务名称、分组或工作台关键词",
+                            systemImage: "magnifyingglass"
+                        )
+                        Spacer(minLength: 0)
+                    }
+                    else if results.isEmpty {
+                        Spacer(minLength: 0)
+                        QsEmptyState(
+                            title: "未找到匹配业务",
+                            message: "换一个关键词试试",
+                            systemImage: "magnifyingglass"
+                        )
+                        Spacer(minLength: 0)
+                    }
+                    else {
+                        Text("匹配到 \(results.count) 个业务入口")
+                            .font(AppTypography.caption)
+                            .foregroundStyle(AppColor.titanium)
+                            .padding(.horizontal, AppSpacing.pageHorizontal)
+
+                        ScrollView {
+                            LazyVStack(spacing: AppSpacing.sm) {
+                                ForEach(results) { destination in
+                                    BusinessSearchResultRow(destination: destination) {
+                                        onSelect(destination)
+                                    }
                                 }
                             }
+                            .padding(.horizontal, AppSpacing.pageHorizontal)
+                            .padding(.bottom, AppSpacing.xxl)
                         }
-                        .padding(.horizontal, AppSpacing.pageHorizontal)
-                        .padding(.bottom, AppSpacing.xxl)
+                        .scrollIndicators(.hidden)
+                        .scrollDismissesKeyboard(.interactively)
                     }
-                    .scrollIndicators(.hidden)
-                    .scrollDismissesKeyboard(.interactively)
                 }
+                .padding(.top, AppSpacing.md)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             }
-            // 顶部留白避开 Sheet 圆角与拖拽指示条。
-            .padding(.top, AppSpacing.xl)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         }
         .presentationDetents([.large])
-        .presentationDragIndicator(.visible)
+        .presentationDragIndicator(.hidden)
         .task {
             try? await Task.sleep(for: .milliseconds(300))
             isSearchFocused = true
