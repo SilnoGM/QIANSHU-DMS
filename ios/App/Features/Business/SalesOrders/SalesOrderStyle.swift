@@ -129,7 +129,7 @@ struct SalesOrderMicroTag: View {
 
     var body: some View {
         Text(title)
-            .font(AppTypography.captionSmall.weight(.semibold))
+            .font(AppTypography.captionSmall.weight(.medium))
             .foregroundStyle(style.foreground)
             .lineLimit(1)
             .padding(.horizontal, 6)
@@ -151,7 +151,7 @@ struct SalesOrderMicroTag: View {
 struct SalesOrderReplacementTag: View {
     var body: some View {
         Text("补发配件")
-            .font(AppTypography.captionSmall.weight(.semibold))
+            .font(AppTypography.captionSmall.weight(.medium))
             .foregroundStyle(AppColor.accentViolet)
             .lineLimit(1)
             .padding(.horizontal, 7)
@@ -238,7 +238,7 @@ struct SalesOrderStatusBadge: View {
                 .accessibilityHidden(true)
 
             Text(title)
-                .font(AppTypography.caption.weight(.semibold))
+                .font(AppTypography.caption.weight(.medium))
                 .foregroundStyle(tone.foreground)
                 .lineLimit(1)
         }

@@ -123,7 +123,7 @@ struct SalesOrderDetailView: View {
     private var topBar: some View {
         ZStack {
             Text("订单详情")
-                .font(AppTypography.sectionTitle)
+                .font(AppTypography.sectionTitle.weight(.medium))
                 .foregroundStyle(AppColor.ink)
                 .accessibilityAddTraits(.isHeader)
 
@@ -345,10 +345,10 @@ struct SalesOrderDetailView: View {
                 HStack(alignment: .firstTextBaseline, spacing: AppSpacing.sm) {
                     HStack(alignment: .firstTextBaseline, spacing: 4) {
                         Text(detail.currency.rawValue)
-                            .font(AppTypography.caption.weight(.semibold))
+                            .font(AppTypography.caption.weight(.medium))
                             .foregroundStyle(AppColor.titanium2Text)
                         Text(SalesOrdersFormatting.formatAmount(amounts.agreedTotalAmount))
-                            .font(AppTypography.feedNumber.weight(.bold).monospacedDigit())
+                            .font(AppTypography.feedNumber.monospacedDigit())
                             .foregroundStyle(AppColor.ink)
                             .lineLimit(1)
                             .minimumScaleFactor(0.5)
@@ -455,7 +455,7 @@ struct SalesOrderDetailView: View {
                     } label: {
                         HStack(spacing: 4) {
                             Text(isLinesExpanded ? "收起商品" : "展开其余 \(total - 4) 项商品")
-                                .font(AppTypography.caption.weight(.semibold))
+                                .font(AppTypography.caption.weight(.medium))
                             Image(systemName: isLinesExpanded ? "chevron.up" : "chevron.down")
                                 .font(.system(size: 10, weight: .semibold))
                         }
@@ -477,19 +477,19 @@ struct SalesOrderDetailView: View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 Text("#\(line.lineNumber)")
-                    .font(AppTypography.caption.weight(.semibold).monospacedDigit())
+                    .font(AppTypography.caption.weight(.medium).monospacedDigit())
                     .foregroundStyle(AppColor.titanium2Text)
                     .fixedSize()
 
                 Text(line.productName)
-                    .font(AppTypography.accountName)
+                    .font(AppTypography.body.weight(.medium))
                     .foregroundStyle(AppColor.ink)
                     .fixedSize(horizontal: false, vertical: true)
 
                 Spacer(minLength: 8)
 
                 Text(SalesOrdersFormatting.formatAmount(line.lineTotalAmount))
-                    .font(AppTypography.accountName.weight(.bold).monospacedDigit())
+                    .font(AppTypography.body.weight(.medium).monospacedDigit())
                     .foregroundStyle(
                         isZero(line.lineTotalAmount) ? AppColor.titanium2Text : AppColor.ink
                     )
@@ -538,8 +538,21 @@ struct SalesOrderDetailView: View {
 
     // MARK: - 收款记录与申请
 
+    @ViewBuilder
     private func receiptsCard(_ detail: SalesOrderDetail) -> some View {
-        detailCard("收款与申请", trailing: detail.currency.rawValue) {
+        if detail.payments.isEmpty, isReceiptRequestsEmpty {
+            VStack(alignment: .leading, spacing: 6) {
+                sectionHeader("收款与申请")
+                QsContentCard(padding: AppSpacing.cardPaddingCompact) {
+                    Text("暂无收款记录与收款申请")
+                        .font(AppTypography.secondary)
+                        .foregroundStyle(AppColor.titanium2Text)
+                        .frame(maxWidth: .infinity, minHeight: 28, alignment: .leading)
+                }
+            }
+        }
+        else {
+            detailCard("收款与申请", trailing: detail.currency.rawValue) {
             HStack(alignment: .center, spacing: AppSpacing.xs) {
                 Text("收款记录")
                     .font(AppTypography.secondary)
@@ -590,13 +603,14 @@ struct SalesOrderDetailView: View {
                        let value = SalesOrdersFormatting.parseDecimal(pendingAmount),
                        value > 0 {
                         Text("在途 \(SalesOrdersFormatting.formatAmount(pendingAmount))")
-                            .font(AppTypography.secondary.weight(.semibold))
+                            .font(AppTypography.secondary.weight(.medium))
                             .foregroundStyle(AppColor.info)
                             .monospacedDigit()
                     }
                 }
 
                 receiptRequestSection(detail)
+            }
             }
         }
     }
@@ -612,7 +626,7 @@ struct SalesOrderDetailView: View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(alignment: .center, spacing: 5) {
                 Text(payment.paymentType.title)
-                    .font(AppTypography.accountName)
+                    .font(AppTypography.body.weight(.medium))
                     .foregroundStyle(payment.isVoided ? AppColor.titanium : AppColor.ink)
 
                 if payment.isVoided {
@@ -620,14 +634,14 @@ struct SalesOrderDetailView: View {
                         .font(AppTypography.caption)
                         .foregroundStyle(AppColor.titanium2Text)
                     Text("已作废")
-                        .font(AppTypography.caption.weight(.semibold))
+                        .font(AppTypography.caption.weight(.medium))
                         .foregroundStyle(AppColor.destructive)
                 }
 
                 Spacer(minLength: 0)
 
                 Text(SalesOrdersFormatting.formatAmount(payment.amount))
-                    .font(AppTypography.accountName.weight(.bold).monospacedDigit())
+                    .font(AppTypography.body.weight(.medium).monospacedDigit())
                     .foregroundStyle(payment.isVoided ? AppColor.titanium : AppColor.ink)
             }
 
@@ -733,7 +747,7 @@ struct SalesOrderDetailView: View {
         return VStack(alignment: .leading, spacing: 6) {
             HStack(alignment: .center, spacing: 5) {
                 Text(request.displayNo)
-                    .font(AppTypography.accountName.monospacedDigit())
+                    .font(AppTypography.body.weight(.medium).monospacedDigit())
                     .foregroundStyle(AppColor.ink)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
@@ -743,14 +757,14 @@ struct SalesOrderDetailView: View {
                     .foregroundStyle(AppColor.titanium2Text)
 
                 Text(request.status.title)
-                    .font(AppTypography.caption.weight(.semibold))
+                    .font(AppTypography.caption.weight(.medium))
                     .foregroundStyle(tone.foreground)
                     .fixedSize()
 
                 Spacer(minLength: 4)
 
                 Text(SalesOrdersFormatting.formatAmount(request.amount))
-                    .font(AppTypography.accountName.weight(.bold).monospacedDigit())
+                    .font(AppTypography.body.weight(.medium).monospacedDigit())
                     .foregroundStyle(AppColor.ink)
             }
 
@@ -817,7 +831,7 @@ struct SalesOrderDetailView: View {
                 Image(systemName: "doc.text.image")
                     .font(.system(size: 12, weight: .medium))
                 Text("查看凭证")
-                    .font(AppTypography.secondary.weight(.semibold))
+                    .font(AppTypography.secondary.weight(.medium))
             }
             .foregroundStyle(AppColor.brand)
             .frame(minHeight: AppControlSize.minimumTouchTarget)
@@ -906,7 +920,7 @@ struct SalesOrderDetailView: View {
 
                 VStack(alignment: .leading, spacing: 5) {
                     Text(title)
-                        .font(AppTypography.accountName)
+                        .font(AppTypography.body.weight(.medium))
                         .foregroundStyle(AppColor.ink)
                         .lineLimit(1)
                         .truncationMode(.tail)
@@ -1051,14 +1065,14 @@ struct SalesOrderDetailView: View {
             VStack(alignment: .leading, spacing: 5) {
                 HStack(alignment: .firstTextBaseline, spacing: 4) {
                     Text(item.dimension.title)
-                        .font(AppTypography.caption.weight(.semibold))
+                        .font(AppTypography.caption.weight(.medium))
                         .foregroundStyle(AppColor.titanium2Text)
                         .fixedSize()
                     Text("·")
                         .font(AppTypography.caption)
                         .foregroundStyle(AppColor.titanium2Text)
                     Text(title)
-                        .font(AppTypography.accountName)
+                        .font(AppTypography.body.weight(.medium))
                         .foregroundStyle(AppColor.ink)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -1206,7 +1220,7 @@ struct SalesOrderDetailView: View {
     ) -> some View {
         HStack(alignment: .center, spacing: AppSpacing.xs) {
             Text(title)
-                .font(AppTypography.caption.weight(.semibold))
+                .font(AppTypography.caption.weight(.medium))
                 .foregroundStyle(AppColor.titanium)
                 .accessibilityAddTraits(.isHeader)
             Spacer(minLength: 0)
@@ -1226,7 +1240,7 @@ struct SalesOrderDetailView: View {
 
     private func detailTitle(_ title: String) -> some View {
         Text(title)
-            .font(AppTypography.secondary.weight(.semibold))
+            .font(AppTypography.secondary.weight(.medium))
             .foregroundStyle(AppColor.ink)
     }
 
@@ -1271,7 +1285,7 @@ struct SalesOrderDetailView: View {
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
             Button("重试", action: onRetry)
-                .font(AppTypography.caption.weight(.semibold))
+                .font(AppTypography.caption.weight(.medium))
                 .foregroundStyle(AppColor.brand)
                 .frame(minHeight: AppControlSize.minimumTouchTarget)
                 .buttonStyle(.plain)
