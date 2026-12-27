@@ -363,6 +363,7 @@ struct SalesOrderDetailView: View {
         let percent = Int((segments.received * 100).rounded())
         let receivedTone = isZero(amounts.receivedAmount) ? AppColor.titanium2Text : AppColor.ink
         let depositTone = isZero(amounts.depositDueAmount) ? AppColor.titanium2Text : AppColor.ink
+        let balanceTone = isZero(amounts.balanceDueAmount) ? AppColor.titanium2Text : AppColor.ink
         let hasReceivedLegend = isPositive(amounts.receivedAmount)
         let hasPendingLegend = pendingRaw != nil && segments.pending > 0
         let pendingTitle = pendingLegendTitle
@@ -445,29 +446,40 @@ struct SalesOrderDetailView: View {
 
                 hairline
 
-                // 左/中/右三列撑满整行，左右边界与顶部 TWD 总额、已收百分比对齐。
-                HStack(alignment: .top, spacing: AppSpacing.sm) {
-                    secondaryAmountColumn(
-                        "已收",
-                        raw: amounts.receivedAmount,
-                        currency: detail.currency,
-                        tone: receivedTone,
-                        alignment: .leading
-                    )
-                    secondaryAmountColumn(
-                        "未结",
-                        raw: amounts.outstandingAmount,
-                        currency: detail.currency,
-                        tone: isPositive(amounts.outstandingAmount) ? AppColor.warning : AppColor.titanium,
-                        alignment: .center
-                    )
-                    secondaryAmountColumn(
-                        "约定定金",
-                        raw: amounts.depositDueAmount,
-                        currency: detail.currency,
-                        tone: depositTone,
-                        alignment: .trailing
-                    )
+                // 两行两列：每行左列左对齐、右列右对齐，左右边界与顶部 TWD 总额、已收百分比对齐。
+                VStack(alignment: .leading, spacing: AppSpacing.md) {
+                    HStack(alignment: .top, spacing: AppSpacing.sm) {
+                        secondaryAmountColumn(
+                            "已收",
+                            raw: amounts.receivedAmount,
+                            currency: detail.currency,
+                            tone: receivedTone,
+                            alignment: .leading
+                        )
+                        secondaryAmountColumn(
+                            "未结",
+                            raw: amounts.outstandingAmount,
+                            currency: detail.currency,
+                            tone: isPositive(amounts.outstandingAmount) ? AppColor.warning : AppColor.titanium,
+                            alignment: .trailing
+                        )
+                    }
+                    HStack(alignment: .top, spacing: AppSpacing.sm) {
+                        secondaryAmountColumn(
+                            "约定定金",
+                            raw: amounts.depositDueAmount,
+                            currency: detail.currency,
+                            tone: depositTone,
+                            alignment: .leading
+                        )
+                        secondaryAmountColumn(
+                            "约定尾款",
+                            raw: amounts.balanceDueAmount,
+                            currency: detail.currency,
+                            tone: balanceTone,
+                            alignment: .trailing
+                        )
+                    }
                 }
             }
         }
