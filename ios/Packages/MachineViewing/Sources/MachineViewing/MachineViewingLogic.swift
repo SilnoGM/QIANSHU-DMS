@@ -235,6 +235,14 @@ public struct MachineViewingCountsQuery: Equatable, Sendable {
 /// 看机预约纯逻辑：上海日期、草稿、校验、格式化、状态动作与查询映射。
 public enum MachineViewingLogic {
     private static let shanghaiTimeZone = TimeZone(identifier: "Asia/Shanghai") ?? .current
+    private static let shortDateTimeFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.timeZone = shanghaiTimeZone
+        formatter.dateFormat = "MM-dd HH:mm"
+        return formatter
+    }()
+
     private static let dateTimeFormatter: DateFormatter = {
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_US_POSIX")
@@ -568,19 +576,36 @@ public enum MachineViewingLogic {
         return "\(month)月\(day)日 \(period.title)\(hourText)"
     }
 
-    /// 列表展示时间：`M月D日 上午/下午 [H点]`。
+    /// 列表时间拆分为日期与时段/时刻两部分：`("12月25日", "上午 10:00")` / `("12月24日", "下午")`。
+    public static func listTimeParts(
+        appointmentDate: String,
+        period: MachineViewingPeriod,
+        hour: Int?
+    ) -> (date: String, time: String) {
+        guard let parts = parseDateString(appointmentDate) else {
+            return (appointmentDate, "")
+        }
+        let hourText = hour.map { String(format: " %02d:00", $0) } ?? ""
+        return (
+            date: "\(parts.month)月\(parts.day)日",
+            time: period.title + hourText
+        )
+    }
+
+    /// 列表展示时间：`M月D日 上午/下午 [HH:00]`。
     public static func formatListTime(
         appointmentDate: String,
         period: MachineViewingPeriod,
         hour: Int?
     ) -> String {
-        guard let parts = parseDateString(appointmentDate) else {
-            return appointmentDate
+        let parts = listTimeParts(appointmentDate: appointmentDate, period: period, hour: hour)
+        guard !parts.time.isEmpty else {
+            return parts.date
         }
-        return previewTime(month: parts.month, day: parts.day, period: period, hour: hour)
+        return "\(parts.date) \(parts.time)"
     }
 
-    /// 详情展示时间：`YYYY年M月D日 上午/下午 [H点]`。
+    /// 详情展示时间：`YYYY年M月D日 上午/下午 [HH:00]`。
     public static func formatFullTime(
         appointmentDate: String,
         period: MachineViewingPeriod,
@@ -589,13 +614,18 @@ public enum MachineViewingLogic {
         guard let parts = parseDateString(appointmentDate) else {
             return appointmentDate
         }
-        let hourText = hour.map { " \($0)点" } ?? ""
+        let hourText = hour.map { String(format: " %02d:00", $0) } ?? ""
         return "\(parts.year)年\(parts.month)月\(parts.day)日 \(period.title)\(hourText)"
     }
 
     /// 提交/更新时间展示：`yyyy-MM-dd HH:mm`（Asia/Shanghai）。
     public static func formatDateTime(_ date: Date) -> String {
         dateTimeFormatter.string(from: date)
+    }
+
+    /// 列表底部审计栏时间：`MM-dd HH:mm`（Asia/Shanghai），省略年份压缩行高。
+    public static func formatShortDateTime(_ date: Date) -> String {
+        shortDateTimeFormatter.string(from: date)
     }
 
     // MARK: - 状态动作

@@ -167,9 +167,11 @@ struct MachineViewingLogicTests {
         #expect(update?.appointmentDate == "2027-01-05")
 
         #expect(MachineViewingLogic.previewTime(draft) == "12月28日 下午 3点")
-        #expect(MachineViewingLogic.formatListTime(appointmentDate: "2026-12-28", period: .am, hour: 9) == "12月28日 上午 9点")
+        #expect(MachineViewingLogic.formatListTime(appointmentDate: "2026-12-28", period: .am, hour: 9) == "12月28日 上午 09:00")
+        #expect(MachineViewingLogic.listTimeParts(appointmentDate: "2026-12-25", period: .am, hour: 10) == ("12月25日", "上午 10:00"))
         #expect(MachineViewingLogic.formatListTime(appointmentDate: "2026-12-28", period: .pm, hour: nil) == "12月28日 下午")
-        #expect(MachineViewingLogic.formatFullTime(appointmentDate: "2026-12-28", period: .am, hour: 9) == "2026年12月28日 上午 9点")
+        #expect(MachineViewingLogic.formatFullTime(appointmentDate: "2026-12-28", period: .am, hour: 9) == "2026年12月28日 上午 09:00")
+        #expect(MachineViewingLogic.formatShortDateTime(shanghaiDate(year: 2026, month: 12, day: 24, hour: 16) + 43 * 60) == "12-24 16:43")
     }
 
     /// 状态动作矩阵：按状态、是否今天与更新权限输出有序操作。

@@ -501,6 +501,14 @@ private struct MachineViewingCard: View {
         return trimmed.isEmpty ? nil : trimmed
     }
 
+    private var timeParts: (date: String, time: String) {
+        MachineViewingLogic.listTimeParts(
+            appointmentDate: viewing.appointmentDate,
+            period: viewing.period,
+            hour: viewing.hour
+        )
+    }
+
     var body: some View {
         QsContentCard(padding: AppSpacing.cardPaddingCompact) {
             VStack(alignment: .leading, spacing: AppSpacing.sm) {
@@ -510,8 +518,8 @@ private struct MachineViewingCard: View {
                     } label: {
                         HStack(spacing: AppSpacing.xs) {
                             Text(viewing.appointmentNo)
-                                .font(AppTypography.captionData.weight(.semibold))
-                                .foregroundStyle(AppColor.ink)
+                                .font(AppTypography.captionData)
+                                .foregroundStyle(AppColor.titanium)
                                 .lineLimit(1)
                             Image(systemName: copiedNo ? "checkmark" : "doc.on.doc")
                                 .font(.system(size: 12, weight: .semibold))
@@ -529,77 +537,51 @@ private struct MachineViewingCard: View {
 
                     Spacer(minLength: 0)
 
-                    QsStatusTag(viewing.status.title, tone: statusTone(viewing.status))
+                    MachineViewingStatusBadge(status: viewing.status)
                 }
 
                 Button(action: onOpen) {
                     VStack(alignment: .leading, spacing: AppSpacing.sm) {
-                        HStack(alignment: .firstTextBaseline, spacing: AppSpacing.sm) {
-                            Text(MachineViewingLogic.formatListTime(
-                                appointmentDate: viewing.appointmentDate,
-                                period: viewing.period,
-                                hour: viewing.hour
-                            ))
-                            .font(AppTypography.accountName)
-                            .foregroundStyle(AppColor.ink)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.85)
+                        HStack(alignment: .firstTextBaseline, spacing: AppSpacing.xs) {
+                            Text(timeParts.date)
+                                .font(AppTypography.sectionTitle)
+                                .foregroundStyle(AppColor.ink)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.85)
+
+                            if !timeParts.time.isEmpty {
+                                Text(timeParts.time)
+                                    .font(AppTypography.sectionTitle)
+                                    .foregroundStyle(accentColor)
+                                    .lineLimit(1)
+                                    .minimumScaleFactor(0.85)
+                            }
 
                             Spacer(minLength: 0)
-
-                            Text("\(viewing.site.title) · \(viewing.machineType.title)")
-                                .font(AppTypography.caption)
-                                .foregroundStyle(AppColor.titanium)
-                                .lineLimit(1)
                         }
 
-                        VStack(alignment: .leading, spacing: 2) {
-                            HStack(spacing: AppSpacing.sm) {
-                                Text(viewing.customerName)
-                                    .font(AppTypography.secondary.weight(.medium))
-                                    .foregroundStyle(AppColor.ink)
-                                    .lineLimit(1)
-
-                                if let phone = viewing.customerPhone, !phone.isEmpty {
-                                    Text(phone)
-                                        .font(AppTypography.caption.monospacedDigit())
-                                        .foregroundStyle(AppColor.titanium)
-                                        .lineLimit(1)
-                                }
-                                else {
-                                    Text("未填写电话")
-                                        .font(AppTypography.caption)
-                                        .foregroundStyle(AppColor.titanium2Text)
-                                }
-                            }
-
-                            Text("对接人：\(viewing.contactPerson)")
-                                .font(AppTypography.caption)
-                                .foregroundStyle(AppColor.titanium)
-                                .lineLimit(1)
+                        HStack(spacing: AppSpacing.xs) {
+                            pill(
+                                icon: "mappin",
+                                text: viewing.site.title,
+                                foreground: AppColor.titanium,
+                                background: AppColor.tile,
+                                border: nil
+                            )
+                            pill(
+                                icon: "shippingbox",
+                                text: viewing.machineType.title,
+                                foreground: AppColor.accentViolet,
+                                background: AppColor.accentVioletWash,
+                                border: AppColor.accentVioletBorder
+                            )
+                            Spacer(minLength: 0)
                         }
+
+                        customerBlock
 
                         if let feedbackText {
-                            HStack(alignment: .top, spacing: AppSpacing.xs) {
-                                Image(systemName: "text.bubble")
-                                    .font(.system(size: 12, weight: .medium))
-                                    .foregroundStyle(AppColor.titanium2Text)
-                                    .padding(.top, 1)
-                                    .accessibilityHidden(true)
-
-                                Text(feedbackText)
-                                    .font(AppTypography.caption)
-                                    .foregroundStyle(AppColor.titanium)
-                                    .lineLimit(2)
-                                    .multilineTextAlignment(.leading)
-                            }
-                            .padding(.horizontal, AppSpacing.sm)
-                            .padding(.vertical, 6)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .background(
-                                AppColor.tile.opacity(0.7),
-                                in: RoundedRectangle(cornerRadius: AppRadius.small, style: .continuous)
-                            )
+                            feedbackQuote(feedbackText)
                         }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -615,9 +597,11 @@ private struct MachineViewingCard: View {
                     .frame(height: 0.5)
 
                 HStack(spacing: AppSpacing.xs) {
-                    Image(systemName: "person.crop.circle")
-                        .font(.system(size: 13, weight: .regular))
-                        .foregroundStyle(AppColor.titanium2)
+                    Text(avatarInitial)
+                        .font(AppTypography.captionSmall.weight(.semibold))
+                        .foregroundStyle(AppColor.titanium)
+                        .frame(width: 22, height: 22)
+                        .background(AppColor.tile, in: Circle())
                         .accessibilityHidden(true)
 
                     Text(viewing.createdBy.name)
@@ -630,7 +614,7 @@ private struct MachineViewingCard: View {
                         .foregroundStyle(AppColor.titanium2Text)
                         .accessibilityHidden(true)
 
-                    Text(MachineViewingLogic.formatDateTime(viewing.createdAt))
+                    Text(MachineViewingLogic.formatShortDateTime(viewing.createdAt))
                         .font(AppTypography.caption.monospacedDigit())
                         .foregroundStyle(AppColor.titanium2Text)
                         .lineLimit(1)
@@ -666,14 +650,214 @@ private struct MachineViewingCard: View {
                                 .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
+                        // 视觉/命中区保持 44pt，负 padding 收紧审计栏行高。
+                        .padding(.vertical, -8)
                         .accessibilityLabel("\(viewing.appointmentNo) 更多操作")
                     }
                 }
+                .frame(minHeight: 28)
             }
         }
         .onDisappear {
             copyTask?.cancel()
         }
+    }
+
+    private var avatarInitial: String {
+        let trimmed = viewing.createdBy.name.trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmed.isEmpty ? "?" : String(trimmed.prefix(1))
+    }
+
+    private var accentColor: Color {
+        switch viewing.status {
+        case .pendingAppointment: AppColor.warning
+        case .appointed: AppColor.info
+        case .feedbackGiven: AppColor.brand
+        case .cancelled: AppColor.titanium
+        }
+    }
+
+    private var customerBlock: some View {
+        HStack(alignment: .center, spacing: AppSpacing.md) {
+            VStack(alignment: .leading, spacing: 3) {
+                HStack(spacing: AppSpacing.xs) {
+                    Text(viewing.customerName)
+                        .font(AppTypography.secondary.weight(.semibold))
+                        .foregroundStyle(AppColor.ink)
+                        .lineLimit(1)
+
+                    phoneBadge
+                }
+
+                Text("预约客户")
+                    .font(AppTypography.captionSmall)
+                    .foregroundStyle(AppColor.titanium2Text)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+
+            Rectangle()
+                .fill(AppColor.hair)
+                .frame(width: 0.5, height: 32)
+
+            VStack(alignment: .leading, spacing: 3) {
+                Text(viewing.contactPerson)
+                    .font(AppTypography.secondary.weight(.semibold))
+                    .foregroundStyle(AppColor.ink)
+                    .lineLimit(1)
+
+                Text("对接人")
+                    .font(AppTypography.captionSmall)
+                    .foregroundStyle(AppColor.titanium2Text)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(.horizontal, AppSpacing.md)
+        .padding(.vertical, AppSpacing.sm)
+        .background(
+            AppColor.tile,
+            in: RoundedRectangle(cornerRadius: AppRadius.innerTile, style: .continuous)
+        )
+    }
+
+    @ViewBuilder
+    private var phoneBadge: some View {
+        if let phone = normalizedPhone {
+            if let url = telephoneURL(phone) {
+                Link(destination: url) {
+                    HStack(spacing: 3) {
+                        Image(systemName: "phone.fill")
+                            .font(.system(size: 10, weight: .semibold))
+                        Text(phone)
+                            .font(AppTypography.caption.monospacedDigit())
+                            .lineLimit(1)
+                    }
+                    .foregroundStyle(AppColor.info)
+                    .padding(.horizontal, 6)
+                    .frame(height: 24)
+                    .background(
+                        AppColor.infoWash,
+                        in: RoundedRectangle(cornerRadius: 6, style: .continuous)
+                    )
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 6, style: .continuous)
+                            .strokeBorder(AppColor.infoBorder, lineWidth: 0.5)
+                    }
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("拨打客户电话 \(phone)")
+            }
+            else {
+                phoneTextBadge(phone)
+            }
+        }
+        else {
+            Text("未填电话")
+                .font(AppTypography.captionSmall)
+                .foregroundStyle(AppColor.titanium2Text)
+                .padding(.horizontal, 6)
+                .frame(height: 24)
+                .background(
+                    AppColor.surface,
+                    in: RoundedRectangle(cornerRadius: 6, style: .continuous)
+                )
+                .overlay {
+                    RoundedRectangle(cornerRadius: 6, style: .continuous)
+                        .strokeBorder(AppColor.hair, lineWidth: 0.5)
+                }
+                .accessibilityLabel("未填写客户电话")
+        }
+    }
+
+    private var normalizedPhone: String? {
+        guard let phone = viewing.customerPhone else {
+            return nil
+        }
+        let trimmed = phone.trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmed.isEmpty ? nil : trimmed
+    }
+
+    private func phoneTextBadge(_ phone: String) -> some View {
+        Text(phone)
+            .font(AppTypography.caption.monospacedDigit())
+            .foregroundStyle(AppColor.titanium)
+            .lineLimit(1)
+            .padding(.horizontal, 6)
+            .frame(height: 24)
+            .background(
+                AppColor.surface,
+                in: RoundedRectangle(cornerRadius: 6, style: .continuous)
+            )
+            .overlay {
+                RoundedRectangle(cornerRadius: 6, style: .continuous)
+                    .strokeBorder(AppColor.hair, lineWidth: 0.5)
+            }
+    }
+
+    private func telephoneURL(_ phone: String) -> URL? {
+        let cleaned = phone.filter { $0.isNumber || $0 == "+" }
+        guard !cleaned.isEmpty else {
+            return nil
+        }
+        return URL(string: "tel:\(cleaned)")
+    }
+
+    private func pill(
+        icon: String,
+        text: String,
+        foreground: Color,
+        background: Color,
+        border: Color?
+    ) -> some View {
+        HStack(spacing: AppSpacing.xs) {
+            Image(systemName: icon)
+                .font(.system(size: 11, weight: .semibold))
+                .accessibilityHidden(true)
+            Text(text)
+                .font(AppTypography.caption.weight(.medium))
+                .lineLimit(1)
+        }
+        .foregroundStyle(foreground)
+        .padding(.horizontal, AppSpacing.sm)
+        .frame(height: 30)
+        .background(
+            background,
+            in: RoundedRectangle(cornerRadius: AppRadius.small, style: .continuous)
+        )
+        .overlay {
+            if let border {
+                RoundedRectangle(cornerRadius: AppRadius.small, style: .continuous)
+                    .strokeBorder(border, lineWidth: 0.5)
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private func feedbackQuote(_ feedback: String) -> some View {
+        HStack(spacing: AppSpacing.xs) {
+            Image(systemName: "text.bubble")
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(AppColor.brand)
+                .accessibilityHidden(true)
+
+            Text(feedback)
+                .font(AppTypography.caption)
+                .foregroundStyle(AppColor.ink)
+                .lineLimit(1)
+
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, AppSpacing.sm)
+        .frame(height: 34)
+        .background(
+            AppColor.brandWash,
+            in: RoundedRectangle(cornerRadius: AppRadius.innerTile, style: .continuous)
+        )
+        .overlay {
+            RoundedRectangle(cornerRadius: AppRadius.innerTile, style: .continuous)
+                .strokeBorder(AppColor.brandBorder, lineWidth: 0.75)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("反馈：\(feedback)")
     }
 
     private func copyAppointmentNo() {
@@ -693,13 +877,44 @@ private struct MachineViewingCard: View {
             }
         }
     }
+}
 
-    private func statusTone(_ status: MachineViewingStatus) -> QsStatusTagTone {
+/// 列表状态徽标：微型状态圆点 + 文字 + 浅色胶囊底与同色描边。
+private struct MachineViewingStatusBadge: View {
+    let status: MachineViewingStatus
+
+    var body: some View {
+        HStack(spacing: 4) {
+            Circle()
+                .fill(style.dot)
+                .frame(width: 6, height: 6)
+                .accessibilityHidden(true)
+
+            Text(status.title)
+                .font(AppTypography.caption.weight(.semibold))
+                .foregroundStyle(style.text)
+        }
+        .padding(.horizontal, AppSpacing.sm)
+        .frame(height: 28)
+        .background(style.background, in: Capsule())
+        .overlay {
+            Capsule()
+                .strokeBorder(style.border, lineWidth: 0.75)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("状态：\(status.title)")
+    }
+
+    private var style: (dot: Color, text: Color, background: Color, border: Color) {
         switch status {
-        case .pendingAppointment: .warning
-        case .appointed: .info
-        case .feedbackGiven: .success
-        case .cancelled: .neutral
+        case .pendingAppointment:
+            (AppColor.warningFill, AppColor.warning, AppColor.warningWash, AppColor.warningBorder)
+        case .appointed:
+            (AppColor.infoFill, AppColor.info, AppColor.infoWash, AppColor.infoBorder)
+        case .feedbackGiven:
+            (AppColor.brand, AppColor.brand, AppColor.brandWash, AppColor.brandBorder)
+        case .cancelled:
+            (AppColor.titanium2, AppColor.titanium, AppColor.titanium2.opacity(0.16), AppColor.hair)
         }
     }
 }
