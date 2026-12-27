@@ -305,7 +305,7 @@
 - `QsSheetGrabber` 规格：36×5pt 胶囊、`titanium2 @ 0.45` 填充，距 Sheet 顶边 `QsSheetGrabber.topSpacing = 12pt`，水平居中、固定不随滚动内容移动；不参与命中测试（下滑关闭仍由系统 Sheet 提供），不参与无障碍朗读。
 - 指示条下方内容与指示条保持 `AppSpacing.md = 12pt` 间距，使正文从 Sheet 顶边约 29pt 开始；原来 24pt 顶部留白的抽屉改为「指示条区域（17pt）+ 12pt」。
 - 列表/表单型抽屉（筛选、别名编辑、业务搜索、评论输入等）把指示条放在固定顶部区，不放进 `ScrollView`；自适应高度 detent 计算需叠加 `QsSheetGrabber.occupiedHeight`（17pt）。
-- 抽屉呈现动效：`QsSheetGrabber` 内部使用 `KeyframeAnimator`，抽屉呈现后延迟 80ms 播放一次三阶段关键帧：0–140ms 拉伸（scaleX 1→1.75、scaleY 1→0.90，easeOut）→ 140–260ms 回缩（scaleX →0.78、scaleY →1.10，easeInOut）→ 260–620ms 弹回正常（Spring response 0.36 / dampingRatio 0.64 回到 1×1）。仅 `scaleEffect` 缩放内部胶囊，不改变布局占位、`occupiedHeight` 与 detent；筛选条件变更/键盘/滚动等状态刷新不重播，关闭再打开会重新播放；开启 Reduce Motion 时跳过动画保持静态。
+- 抽屉呈现动效：`QsSheetGrabber` 内部使用 `KeyframeAnimator`，抽屉呈现后延迟 400ms（待系统 Sheet 上滑动效基本落定）播放一次三阶段关键帧：0–140ms 拉伸（scaleX 1→1.75、scaleY 1→0.90，easeOut）→ 140–260ms 回缩（scaleX →0.78、scaleY →1.10，easeInOut）→ 260–620ms 弹回正常（Spring response 0.36 / dampingRatio 0.64 回到 1×1）。仅 `scaleEffect` 缩放内部胶囊，不改变布局占位、`occupiedHeight` 与 detent；筛选条件变更/键盘/滚动等状态刷新不重播，关闭再打开会重新播放；开启 Reduce Motion 时跳过动画保持静态。
 - 全屏页面（强制改密、月初目标弹窗）与压栈页面不使用抽屉指示条。
 
 ## 7. 页面模式
