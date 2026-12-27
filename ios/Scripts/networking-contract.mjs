@@ -33,6 +33,15 @@ export const NETWORKING_CONTRACT_OPERATIONS = [
   'product_aliases_upsert_mine',
   'product_aliases_clear_mine',
   'dictionary_catalog_get_by_code',
+  'machine_viewings_list',
+  'machine_viewings_status_counts',
+  'machine_viewings_create',
+  'machine_viewings_update',
+  'machine_viewings_transition_status',
+  'machine_viewings_manual_notification_text',
+  'machine_viewings_mark_manually_notified',
+  'machine_viewings_upload_photo',
+  'machine_viewings_photo_content',
 ]
 
 function isRecord(value) {

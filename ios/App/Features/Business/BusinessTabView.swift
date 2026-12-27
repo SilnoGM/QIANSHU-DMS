@@ -111,6 +111,9 @@ struct BusinessTabView: View {
                     path.append(.productDetail(productID))
                 }
             }
+            else if Self.machineViewingDestinationIDs.contains(id.rawValue) {
+                MachineViewingListView(session: session, context: context)
+            }
             else {
                 BusinessPlaceholderView(destinationID: id)
             }
@@ -126,6 +129,12 @@ struct BusinessTabView: View {
 
     /// 产品库入口的目录 ID（与 Web 路由 name 对齐）。
     private static let productLibraryDestinationID = "qsOperationsProducts"
+
+    /// 看机预约入口：运营与采运共用同一页面，数据范围由服务端判定。
+    private static let machineViewingDestinationIDs: Set<String> = [
+        "qsOperationsMachineViewings",
+        "qsPurchaseTransportMachineViewings",
+    ]
 }
 
 /// 业务 Tab 的压栈路由：目录入口或产品详情。

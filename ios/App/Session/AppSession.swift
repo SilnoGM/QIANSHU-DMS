@@ -3,6 +3,7 @@ import Community
 import CoreKit
 import Foundation
 import Home
+import MachineViewing
 import Observation
 import ProductCatalog
 
@@ -29,8 +30,10 @@ final class AppSession {
     private let communityService: (any CommunityServing)?
     private let homeService: (any HomeServing)?
     private let productCatalogService: (any ProductCatalogServing)?
+    private let machineViewingService: (any MachineViewingServing)?
     let communityImages: CommunityImageStore
     let productImages: ProductImageStore
+    let machineViewingPhotos: MachineViewingPhotoStore
     private var hasBootstrapped = false
 
     /// 当前受限会话对应的用户上下文；仅强制改密与已登录状态有值，供页面展示当前账号。
@@ -49,6 +52,7 @@ final class AppSession {
         communityService: (any CommunityServing)? = nil,
         homeService: (any HomeServing)? = nil,
         productCatalogService: (any ProductCatalogServing)? = nil,
+        machineViewingService: (any MachineViewingServing)? = nil,
         configuration: AppConfiguration
     ) {
         self.authService = authService
@@ -56,6 +60,7 @@ final class AppSession {
         self.communityService = communityService
         self.homeService = homeService
         self.productCatalogService = productCatalogService
+        self.machineViewingService = machineViewingService
         self.configuration = configuration
         let imageStore = CommunityImageStore()
         if let profileService {
@@ -80,6 +85,13 @@ final class AppSession {
             }
         }
         self.productImages = productImageStore
+        let viewingPhotoStore = MachineViewingPhotoStore()
+        if let machineViewingService {
+            viewingPhotoStore.configure { [machineViewingService] assetID in
+                try await machineViewingService.photoData(assetID: assetID)
+            }
+        }
+        self.machineViewingPhotos = viewingPhotoStore
         if authService == nil {
             self.state = .configurationError("API 地址未配置，请检查当前环境的 API_BASE_URL")
         }
@@ -195,6 +207,11 @@ final class AppSession {
         productCatalogService
     }
 
+    /// 看机预约服务入口；未注入时返回 nil，由页面展示配置错误。
+    var machineViewing: (any MachineViewingServing)? {
+        machineViewingService
+    }
+
     /// 处理任意业务请求的登录失效：清空会话相关缓存并回到登录页。
     func handleSessionExpiry() {
         // 401 表示当前会话已失效：先清除 Keychain 中的旧 token，避免下次启动继续携带。
@@ -208,6 +225,7 @@ final class AppSession {
     private func clearSessionCaches() {
         communityImages.clear()
         productImages.clear()
+        machineViewingPhotos.clear()
     }
 
     /// 清除一次性登录页提示。

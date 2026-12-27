@@ -2,6 +2,7 @@ import Auth
 import Community
 import CoreKit
 import Home
+import MachineViewing
 import Networking
 import ProductCatalog
 import SwiftUI
@@ -18,6 +19,7 @@ struct QianshuDMSApp: App {
         let communityService: (any CommunityServing)?
         let homeService: (any HomeServing)?
         let productCatalogService: (any ProductCatalogServing)?
+        let machineViewingService: (any MachineViewingServing)?
         if let baseURL = configuration.apiBaseURL {
             let metadata = ClientMetadata(
                 clientVersion: configuration.appVersion,
@@ -30,6 +32,7 @@ struct QianshuDMSApp: App {
             communityService = CommunityService(api: api, tokenStore: tokenStore)
             homeService = HomeService(api: api, tokenStore: tokenStore)
             productCatalogService = ProductCatalogService(api: api, tokenStore: tokenStore)
+            machineViewingService = MachineViewingService(api: api, tokenStore: tokenStore)
         }
         else {
             authService = nil
@@ -37,6 +40,7 @@ struct QianshuDMSApp: App {
             communityService = nil
             homeService = nil
             productCatalogService = nil
+            machineViewingService = nil
         }
         _session = State(initialValue: AppSession(
             authService: authService,
@@ -44,6 +48,7 @@ struct QianshuDMSApp: App {
             communityService: communityService,
             homeService: homeService,
             productCatalogService: productCatalogService,
+            machineViewingService: machineViewingService,
             configuration: configuration
         ))
     }
