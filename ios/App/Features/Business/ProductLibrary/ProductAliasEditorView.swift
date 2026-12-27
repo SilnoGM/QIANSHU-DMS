@@ -17,8 +17,9 @@ struct ProductAliasEditorView: View {
     @State private var isSaving = false
     @State private var isClearing = false
     @State private var errorMessage: String?
+    @State private var headerHeight: CGFloat = 110
     @State private var contentHeight: CGFloat = 360
-    @State private var footerHeight: CGFloat = 80
+    @State private var footerHeight: CGFloat = 76
     @FocusState private var isFieldFocused: Bool
 
     /// Sheet 总高度上限；超出后内容区独立滚动，标题/表单/底部按钮仍保持紧凑。
@@ -99,7 +100,24 @@ struct ProductAliasEditorView: View {
             AirBackground()
 
             VStack(spacing: 0) {
-                QsSheetGrabber()
+                VStack(spacing: 0) {
+                    QsSheetGrabber()
+                    QsSheetHeader(
+                        title: "设置自定义别名",
+                        isCloseDisabled: isSubmitting
+                    ) {
+                        if !isSubmitting {
+                            dismiss()
+                        }
+                    }
+                }
+                .onGeometryChange(for: CGFloat.self) { proxy in
+                    proxy.size.height
+                } action: { newValue in
+                    if abs(newValue - headerHeight) > 0.5 {
+                        headerHeight = newValue
+                    }
+                }
 
                 ScrollView {
                     content
@@ -117,13 +135,12 @@ struct ProductAliasEditorView: View {
                 footerSection
             }
         }
-        .presentationDetents([.height(min(contentHeight + footerHeight + QsSheetGrabber.occupiedHeight, Self.maxSheetHeight))])
+        .presentationDetents([.height(min(headerHeight + contentHeight + footerHeight, Self.maxSheetHeight))])
         .presentationDragIndicator(.hidden)
     }
 
     private var content: some View {
         VStack(alignment: .leading, spacing: AppSpacing.md) {
-            header
             productChip
             formCard
             warningCallout
@@ -141,21 +158,6 @@ struct ProductAliasEditorView: View {
     }
 
     // MARK: - 头部与产品标识
-
-    private var header: some View {
-        HStack(alignment: .center, spacing: AppSpacing.md) {
-            Text("设置自定义别名")
-                .font(AppTypography.pageTitle)
-                .foregroundStyle(AppColor.ink)
-                .accessibilityAddTraits(.isHeader)
-
-            Spacer(minLength: 0)
-
-            QsGlassIconButton(systemImage: "xmark", accessibilityLabel: "关闭别名编辑") {
-                dismiss()
-            }
-        }
-    }
 
     /// 产品标识胶囊：状态圆点 + 产品名 + 等宽编号。
     private var productChip: some View {
@@ -399,36 +401,21 @@ struct ProductAliasEditorView: View {
 
     /// 吸底操作栏：左 35% 取消 + 右 65% 保存别名；未改动时保存为中性浅灰禁用态。
     private var footerSection: some View {
-        VStack(spacing: 0) {
-            Divider()
-                .overlay(AppColor.hair)
-
-            GeometryReader { proxy in
-                let cancelWidth = max((proxy.size.width - AppSpacing.sm) * 0.35, 0)
-                HStack(spacing: AppSpacing.sm) {
-                    QsSecondaryButton("取消", isDisabled: isSubmitting) {
-                        dismiss()
-                    }
-                    .frame(width: cancelWidth)
-
-                    QsPrimaryButton(
-                        "保存别名",
-                        isLoading: isSaving,
-                        isDisabled: !canSave || isSubmitting
-                    ) {
-                        Task {
-                            await save()
-                        }
-                    }
-                    .frame(maxWidth: .infinity)
+        QsSheetFooter {
+            QsSecondaryButton("取消", isDisabled: isSubmitting) {
+                dismiss()
+            }
+        } trailing: {
+            QsPrimaryButton(
+                "保存别名",
+                isLoading: isSaving,
+                isDisabled: !canSave || isSubmitting
+            ) {
+                Task {
+                    await save()
                 }
             }
-            .frame(height: AppControlSize.primaryButtonHeight)
-            .padding(.horizontal, AppSpacing.pageHorizontal)
-            .padding(.top, AppSpacing.md)
-            .padding(.bottom, AppSpacing.sm)
         }
-        .background { QsSheetFooterBackdrop() }
         .onGeometryChange(for: CGFloat.self) { proxy in
             proxy.size.height
         } action: { newValue in

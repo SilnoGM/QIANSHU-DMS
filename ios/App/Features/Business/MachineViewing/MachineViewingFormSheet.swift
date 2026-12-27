@@ -67,7 +67,7 @@ struct MachineViewingFormSheet: View {
             VStack(spacing: 0) {
                 QsSheetGrabber()
 
-                MachineViewingSheetHeader(
+                QsSheetHeader(
                     title: model.title,
                     subtitle: editing?.appointmentNo,
                     isCloseDisabled: isBusy
@@ -76,12 +76,6 @@ struct MachineViewingFormSheet: View {
                         dismiss()
                     }
                 }
-                .padding(.horizontal, AppSpacing.pageHorizontal)
-                .padding(.top, AppSpacing.md)
-                .padding(.bottom, AppSpacing.md)
-
-                Divider()
-                    .overlay(AppColor.hair)
 
                 ScrollView {
                     VStack(alignment: .leading, spacing: AppSpacing.cardGap) {
@@ -494,7 +488,7 @@ struct MachineViewingFormSheet: View {
     // MARK: - 底部操作栏
 
     private var footer: some View {
-        MachineViewingCompactFooter {
+        QsSheetFooter {
             QsSecondaryButton("取消", isDisabled: isBusy) {
                 dismiss()
             }

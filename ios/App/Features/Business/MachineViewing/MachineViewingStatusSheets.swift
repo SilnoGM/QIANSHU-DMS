@@ -47,15 +47,18 @@ struct MachineViewingFeedbackSheet: View {
     }
 
     var body: some View {
-        MachineViewingAdaptiveSheet(maxContentHeight: 520, maxSheetHeight: 720) {
+        MachineViewingAdaptiveSheet(
+            title: title,
+            subtitle: "\(viewing.appointmentNo) · \(MachineViewingLogic.formatListTime(appointmentDate: viewing.appointmentDate, period: viewing.period, hour: viewing.hour))",
+            isCloseDisabled: isSubmitting,
+            maxContentHeight: 520,
+            maxSheetHeight: 720
+        ) {
+            if !isSubmitting {
+                dismiss()
+            }
+        } content: {
             VStack(alignment: .leading, spacing: AppSpacing.lg) {
-                MachineViewingSheetHeader(
-                    title: title,
-                    subtitle: "\(viewing.appointmentNo) · \(MachineViewingLogic.formatListTime(appointmentDate: viewing.appointmentDate, period: viewing.period, hour: viewing.hour))"
-                ) {
-                    dismiss()
-                }
-
                 if let errorMessage {
                     QsErrorBanner(errorMessage)
                 }
@@ -81,7 +84,7 @@ struct MachineViewingFeedbackSheet: View {
             .padding(.bottom, AppSpacing.xl)
             .frame(maxWidth: .infinity, alignment: .leading)
         } footer: {
-            MachineViewingCompactFooter {
+            QsSheetFooter {
                 QsSecondaryButton("取消", isDisabled: isSubmitting) {
                     dismiss()
                 }
@@ -151,15 +154,18 @@ struct MachineViewingCancelSheet: View {
     }
 
     var body: some View {
-        MachineViewingAdaptiveSheet(maxContentHeight: 480, maxSheetHeight: 680) {
+        MachineViewingAdaptiveSheet(
+            title: "取消看机预约",
+            subtitle: "\(viewing.appointmentNo) · \(MachineViewingLogic.formatListTime(appointmentDate: viewing.appointmentDate, period: viewing.period, hour: viewing.hour))",
+            isCloseDisabled: isSubmitting,
+            maxContentHeight: 480,
+            maxSheetHeight: 680
+        ) {
+            if !isSubmitting {
+                dismiss()
+            }
+        } content: {
             VStack(alignment: .leading, spacing: AppSpacing.lg) {
-                MachineViewingSheetHeader(
-                    title: "取消看机预约",
-                    subtitle: "\(viewing.appointmentNo) · \(MachineViewingLogic.formatListTime(appointmentDate: viewing.appointmentDate, period: viewing.period, hour: viewing.hour))"
-                ) {
-                    dismiss()
-                }
-
                 if let errorMessage {
                     QsErrorBanner(errorMessage)
                 }
@@ -189,7 +195,7 @@ struct MachineViewingCancelSheet: View {
             .padding(.bottom, AppSpacing.xl)
             .frame(maxWidth: .infinity, alignment: .leading)
         } footer: {
-            MachineViewingCompactFooter {
+            QsSheetFooter {
                 QsSecondaryButton("取消", isDisabled: isSubmitting) {
                     dismiss()
                 }
@@ -258,15 +264,18 @@ struct MachineViewingManualNotifySheet: View {
     @State private var didCopy = false
 
     var body: some View {
-        MachineViewingAdaptiveSheet(maxContentHeight: 480, maxSheetHeight: 700) {
+        MachineViewingAdaptiveSheet(
+            title: "手动标记已预约",
+            subtitle: "\(viewing.appointmentNo) · \(MachineViewingLogic.formatListTime(appointmentDate: viewing.appointmentDate, period: viewing.period, hour: viewing.hour)) · \(viewing.customerName)",
+            isCloseDisabled: isMarking,
+            maxContentHeight: 480,
+            maxSheetHeight: 700
+        ) {
+            if !isMarking {
+                dismiss()
+            }
+        } content: {
             VStack(alignment: .leading, spacing: AppSpacing.lg) {
-                MachineViewingSheetHeader(
-                    title: "手动标记已预约",
-                    subtitle: "\(viewing.appointmentNo) · \(MachineViewingLogic.formatListTime(appointmentDate: viewing.appointmentDate, period: viewing.period, hour: viewing.hour)) · \(viewing.customerName)"
-                ) {
-                    dismiss()
-                }
-
                 if let errorMessage {
                     QsErrorBanner(errorMessage, onRetry: {
                         Task {
@@ -326,7 +335,7 @@ struct MachineViewingManualNotifySheet: View {
             .padding(.bottom, AppSpacing.xl)
             .frame(maxWidth: .infinity, alignment: .leading)
         } footer: {
-            MachineViewingCompactFooter {
+            QsSheetFooter {
                 QsSecondaryButton("取消", isDisabled: isMarking) {
                     dismiss()
                 }

@@ -1,27 +1,40 @@
 import DesignSystem
 import SwiftUI
 
-/// 紧凑型自适应高度底部抽屉骨架：顶部指示条 + 可滚动内容 + 吸底操作栏。
+/// 看机预约紧凑型自适应高度底部抽屉骨架：固定指示条 + 固定头部（含底部分割线）+ 可滚动内容 + 吸底操作栏。
 ///
-/// 高度按内容测量并限制内容区上限；键盘弹出时内容区可滚动、操作栏保持可见；
-/// 统一隐藏系统 grabber，使用 `QsSheetGrabber` 与 `QsSheetFooterBackdrop`。
+/// 高度 = 固定头部（含 grabber/标题/分割线）+ 可见内容（上限）+ 底部操作栏；键盘弹出时内容区可滚动、
+/// 头部与操作栏保持可见；统一使用 `QsSheetGrabber`、`QsSheetHeader` 与 `QsSheetFooter`。
 struct MachineViewingAdaptiveSheet<Content: View, Footer: View>: View {
+    private let title: String
+    private let subtitle: String?
+    private let isCloseDisabled: Bool
     private let maxContentHeight: CGFloat
     private let maxSheetHeight: CGFloat
+    private let onClose: () -> Void
     private let content: Content
     private let footer: Footer
 
+    @State private var headerHeight: CGFloat = 110
     @State private var contentHeight: CGFloat = 320
     @State private var footerHeight: CGFloat = 76
 
     init(
+        title: String,
+        subtitle: String? = nil,
+        isCloseDisabled: Bool = false,
         maxContentHeight: CGFloat = 520,
-        maxSheetHeight: CGFloat = 720,
+        maxSheetHeight: CGFloat = 760,
+        onClose: @escaping () -> Void,
         @ViewBuilder content: () -> Content,
         @ViewBuilder footer: () -> Footer
     ) {
+        self.title = title
+        self.subtitle = subtitle
+        self.isCloseDisabled = isCloseDisabled
         self.maxContentHeight = maxContentHeight
         self.maxSheetHeight = maxSheetHeight
+        self.onClose = onClose
         self.content = content()
         self.footer = footer()
     }
@@ -31,7 +44,7 @@ struct MachineViewingAdaptiveSheet<Content: View, Footer: View>: View {
     }
 
     private var sheetHeight: CGFloat {
-        min(visibleContentHeight + footerHeight + QsSheetGrabber.occupiedHeight, maxSheetHeight)
+        min(headerHeight + visibleContentHeight + footerHeight, maxSheetHeight)
     }
 
     var body: some View {
@@ -39,7 +52,22 @@ struct MachineViewingAdaptiveSheet<Content: View, Footer: View>: View {
             AirBackground()
 
             VStack(spacing: 0) {
-                QsSheetGrabber()
+                VStack(spacing: 0) {
+                    QsSheetGrabber()
+                    QsSheetHeader(
+                        title: title,
+                        subtitle: subtitle,
+                        isCloseDisabled: isCloseDisabled,
+                        onClose: onClose
+                    )
+                }
+                .onGeometryChange(for: CGFloat.self) { proxy in
+                    proxy.size.height
+                } action: { newValue in
+                    if abs(newValue - headerHeight) > 0.5 {
+                        headerHeight = newValue
+                    }
+                }
 
                 ScrollView {
                     content
@@ -67,87 +95,5 @@ struct MachineViewingAdaptiveSheet<Content: View, Footer: View>: View {
         }
         .presentationDetents([.height(sheetHeight)])
         .presentationDragIndicator(.hidden)
-    }
-}
-
-/// 紧凑抽屉固定头部：居中/左对齐标题 + 副标题 + 右侧关闭玻璃圆。
-struct MachineViewingSheetHeader: View {
-    let title: String
-    let subtitle: String?
-    let isCloseDisabled: Bool
-    let onClose: () -> Void
-
-    init(
-        title: String,
-        subtitle: String? = nil,
-        isCloseDisabled: Bool = false,
-        onClose: @escaping () -> Void
-    ) {
-        self.title = title
-        self.subtitle = subtitle
-        self.isCloseDisabled = isCloseDisabled
-        self.onClose = onClose
-    }
-
-    var body: some View {
-        HStack(alignment: .center, spacing: AppSpacing.md) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title)
-                    .font(AppTypography.pageTitle)
-                    .foregroundStyle(AppColor.ink)
-                    .accessibilityAddTraits(.isHeader)
-
-                if let subtitle, !subtitle.isEmpty {
-                    Text(subtitle)
-                        .font(AppTypography.caption)
-                        .foregroundStyle(AppColor.titanium)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.85)
-                }
-            }
-
-            Spacer(minLength: 0)
-
-            QsGlassIconButton(
-                systemImage: "xmark",
-                accessibilityLabel: "关闭",
-                isDisabled: isCloseDisabled,
-                action: onClose
-            )
-        }
-    }
-}
-
-/// 紧凑抽屉底部操作栏：35% 取消/重置 + 65% 主操作。
-struct MachineViewingCompactFooter<Leading: View, Trailing: View>: View {
-    private let leading: Leading
-    private let trailing: Trailing
-
-    init(@ViewBuilder leading: () -> Leading, @ViewBuilder trailing: () -> Trailing) {
-        self.leading = leading()
-        self.trailing = trailing()
-    }
-
-    var body: some View {
-        VStack(spacing: 0) {
-            Divider()
-                .overlay(AppColor.hair)
-
-            GeometryReader { proxy in
-                let leadingWidth = max((proxy.size.width - AppSpacing.sm) * 0.35, 0)
-                HStack(spacing: AppSpacing.sm) {
-                    leading
-                        .frame(width: leadingWidth)
-
-                    trailing
-                        .frame(maxWidth: .infinity)
-                }
-            }
-            .frame(height: AppControlSize.primaryButtonHeight)
-            .padding(.horizontal, AppSpacing.pageHorizontal)
-            .padding(.top, AppSpacing.md)
-            .padding(.bottom, AppSpacing.sm)
-        }
-        .background { QsSheetFooterBackdrop() }
     }
 }

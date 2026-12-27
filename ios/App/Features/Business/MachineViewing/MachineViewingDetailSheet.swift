@@ -27,18 +27,12 @@ struct MachineViewingDetailSheet: View {
             VStack(spacing: 0) {
                 QsSheetGrabber()
 
-                MachineViewingSheetHeader(
+                QsSheetHeader(
                     title: "看机预约详情",
                     subtitle: viewing.appointmentNo
                 ) {
                     dismiss()
                 }
-                .padding(.horizontal, AppSpacing.pageHorizontal)
-                .padding(.top, AppSpacing.md)
-                .padding(.bottom, AppSpacing.md)
-
-                Divider()
-                    .overlay(AppColor.hair)
 
                 ScrollView {
                     VStack(alignment: .leading, spacing: AppSpacing.cardGap) {
@@ -214,10 +208,7 @@ struct MachineViewingDetailSheet: View {
 
     @ViewBuilder
     private var footer: some View {
-        VStack(spacing: 0) {
-            Divider()
-                .overlay(AppColor.hair)
-
+        QsSheetFooterBar {
             if footerActions.isEmpty {
                 QsSecondaryButton("关闭") {
                     dismiss()
@@ -261,7 +252,6 @@ struct MachineViewingDetailSheet: View {
                 .padding(.bottom, AppSpacing.sm)
             }
         }
-        .background { QsSheetFooterBackdrop() }
     }
 
     private func color(for action: MachineViewingAction) -> Color {

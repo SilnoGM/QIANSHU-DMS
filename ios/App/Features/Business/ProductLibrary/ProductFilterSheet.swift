@@ -91,33 +91,12 @@ struct ProductFilterSheet: View {
     private var headerSection: some View {
         VStack(spacing: 0) {
             QsSheetGrabber()
-
-            HStack(alignment: .center, spacing: AppSpacing.md) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("筛选产品")
-                        .font(AppTypography.pageTitle)
-                        .foregroundStyle(AppColor.ink)
-                        .accessibilityAddTraits(.isHeader)
-
-                    Text("当前条件：\(conditionSummary)")
-                        .font(AppTypography.caption)
-                        .foregroundStyle(AppColor.titanium)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.85)
-                }
-
-                Spacer(minLength: 0)
-
-                QsGlassIconButton(systemImage: "xmark", accessibilityLabel: "关闭筛选") {
-                    dismiss()
-                }
+            QsSheetHeader(
+                title: "筛选产品",
+                subtitle: "当前条件：\(conditionSummary)"
+            ) {
+                dismiss()
             }
-            .padding(.horizontal, AppSpacing.pageHorizontal)
-            .padding(.top, AppSpacing.md)
-            .padding(.bottom, AppSpacing.md)
-
-            Divider()
-                .overlay(AppColor.hair)
         }
         .onGeometryChange(for: CGFloat.self) { proxy in
             proxy.size.height
@@ -260,30 +239,15 @@ struct ProductFilterSheet: View {
 
     /// 吸底操作栏：左侧重置（1/3）+ 右侧查看结果主按钮（2/3）；主按钮显示实时匹配数量。
     private var footerSection: some View {
-        VStack(spacing: 0) {
-            Divider()
-                .overlay(AppColor.hair)
-
-            GeometryReader { proxy in
-                let resetWidth = max((proxy.size.width - AppSpacing.sm) / 3, 0)
-                HStack(spacing: AppSpacing.sm) {
-                    QsSecondaryButton("重置", systemImage: "arrow.counterclockwise") {
-                        resetDraft()
-                    }
-                    .frame(width: resetWidth)
-
-                    QsPrimaryButton(primaryButtonTitle, isDisabled: previewTotal == 0) {
-                        apply()
-                    }
-                    .frame(maxWidth: .infinity)
-                }
+        QsSheetFooter(leadingFraction: 1.0 / 3.0) {
+            QsSecondaryButton("重置", systemImage: "arrow.counterclockwise") {
+                resetDraft()
             }
-            .frame(height: AppControlSize.primaryButtonHeight)
-            .padding(.horizontal, AppSpacing.pageHorizontal)
-            .padding(.top, AppSpacing.md)
-            .padding(.bottom, AppSpacing.sm)
+        } trailing: {
+            QsPrimaryButton(primaryButtonTitle, isDisabled: previewTotal == 0) {
+                apply()
+            }
         }
-        .background { QsSheetFooterBackdrop() }
         .onGeometryChange(for: CGFloat.self) { proxy in
             proxy.size.height
         } action: { newValue in

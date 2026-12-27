@@ -255,6 +255,8 @@
 | `QsGlassCapsuleButton` | 可复用的品牌绿/regular glass/Web 危险红胶囊基础 | 默认/按下/加载/禁用 |
 | `QsSegmentedTabs` | 统一分段/标签切换：40pt 胶囊轨道 + hairline 描边（无玻璃）；`style: .brand`（默认，surface 轨道 + 品牌绿实心选中胶囊）或 `.light`（浅灰轨道 + 白色浮起选中胶囊 + 品牌绿文字，贴近原生分段控件）；选中胶囊弹簧滑动（与底部导航一致）；`layout: .equalWidth` 等分（2–3 项）/ `.scrollable` 内容宽度横向滚动并自动滚到选中项（4 项及以上）；支持禁用与 Reduce Motion | 选中/未选中/禁用/大字号/双布局/双风格 |
 | `QsFlowLayout` | 自动换行流式布局（Flex-Wrap）：按可用宽度从左到右排列子视图、超出换行并左对齐，行列间距共用 spacing；用于筛选项等宽度不一的胶囊标签，避免横向滚动截断 | 单行/多行/不同宽度/大字号 |
+| `QsSheetHeader` | 抽屉固定头部：标题 + 可选副标题 + 右侧关闭玻璃圆，水平 16pt / 上下 12pt，不绘制分割线；位于 `QsSheetGrabber` 下方且固定在滚动内容之外 | 所有带标题的 `.sheet` 抽屉统一使用 |
+| `QsSheetFooter` / `QsSheetFooterBar` | 抽屉固定底部操作栏：`QsSheetFooterBar` 提供渐隐底背景容器（无分割线）；`QsSheetFooter` 为 35% 左 + 65% 右双按钮布局（可改 leadingFraction，如筛选 1/3）；统一吸底间距与安全区 | 所有带吸底操作栏的 `.sheet` 抽屉统一使用 |
 | `QsSheetFooterBackdrop` | 抽屉吸底操作栏背景：`air` 色纵向柔和渐隐（顶部透明→0.94→0.96）并延伸覆盖底部安全区；替代 `surface` 白底避免与 air 网格形成矩形色块 | 筛选/别名等带吸底操作栏的 Sheet 统一使用 |
 | `QsSheetGrabber` | 统一抽屉顶部指示条：36×5pt 胶囊（`titanium2 @ 0.45`）、距 Sheet 顶边 12pt、水平居中、不随内容滚动、不参与命中与朗读；配合 `.presentationDragIndicator(.hidden)` 使用，占位总高 `occupiedHeight = 17pt` | 所有 `.sheet` 抽屉统一使用 |
 | `QsGridMenuItem` | 常用区方形入口块：1:1 白色 `surface` 圆角卡片（16pt、rim 轮廓光 + 紧凑轻阴影 radius 8 / y 3）+ 居中品牌绿 SF Symbol（20pt regular）+ 13pt 标题（间距 8pt，最多 2 行，允许 0.85 缩放）；整块 ≥ 44pt 命中 | 默认/按下/两行标题/大字号 |
@@ -308,6 +310,7 @@
 - 指示条下方内容与指示条保持 `AppSpacing.md = 12pt` 间距，使正文从 Sheet 顶边约 29pt 开始；原来 24pt 顶部留白的抽屉改为「指示条区域（17pt）+ 12pt」。
 - 列表/表单型抽屉（筛选、别名编辑、业务搜索、评论输入等）把指示条放在固定顶部区，不放进 `ScrollView`；自适应高度 detent 计算需叠加 `QsSheetGrabber.occupiedHeight`（17pt）。
 - 抽屉呈现动效：`QsSheetGrabber` 内部使用 `KeyframeAnimator`，抽屉呈现后延迟 300ms（待系统 Sheet 上滑动效基本落定）播放一次三阶段关键帧：0–140ms 拉伸（scaleX 1→1.75、scaleY 1→0.90，easeOut）→ 140–260ms 回缩（scaleX →0.78、scaleY →1.10，easeInOut）→ 260–620ms 弹回正常（Spring response 0.36 / dampingRatio 0.64 回到 1×1）。仅 `scaleEffect` 缩放内部胶囊，不改变布局占位、`occupiedHeight` 与 detent；筛选条件变更/键盘/滚动等状态刷新不重播，关闭再打开会重新播放；开启 Reduce Motion 时跳过动画保持静态。
+- 抽屉固定头部与底部操作栏统一使用 `QsSheetHeader` 与 `QsSheetFooter` / `QsSheetFooterBar`，**顶部与底部都不绘制分割线**：头部位于 `QsSheetGrabber` 下方并固定于滚动内容之外（水平 16pt、上下 12pt）；底部靠 `QsSheetFooterBackdrop` 柔和渐隐与留白过渡；关闭按钮可按提交中状态禁用。产品库与看机预约的筛选、别名、详情、表单及状态操作抽屉均遵守此规范。
 - 全屏页面（强制改密、月初目标弹窗）与压栈页面不使用抽屉指示条。
 
 ## 7. 页面模式

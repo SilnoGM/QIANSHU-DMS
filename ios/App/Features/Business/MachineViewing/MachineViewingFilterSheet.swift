@@ -28,12 +28,14 @@ struct MachineViewingFilterSheet: View {
     }
 
     var body: some View {
-        MachineViewingAdaptiveSheet(maxContentHeight: 520, maxSheetHeight: 760) {
+        MachineViewingAdaptiveSheet(
+            title: "筛选预约",
+            maxContentHeight: 520,
+            maxSheetHeight: 760
+        ) {
+            dismiss()
+        } content: {
             VStack(alignment: .leading, spacing: AppSpacing.xl) {
-                MachineViewingSheetHeader(title: "筛选预约") {
-                    dismiss()
-                }
-
                 section("预约状态") {
                     VStack(alignment: .leading, spacing: AppSpacing.sm) {
                         QsFlowLayout(spacing: AppSpacing.sm) {
@@ -122,7 +124,7 @@ struct MachineViewingFilterSheet: View {
             .padding(.bottom, AppSpacing.xl)
             .frame(maxWidth: .infinity, alignment: .leading)
         } footer: {
-            MachineViewingCompactFooter {
+            QsSheetFooter {
                 QsSecondaryButton("重置", systemImage: "arrow.counterclockwise") {
                     resetDraft()
                 }
