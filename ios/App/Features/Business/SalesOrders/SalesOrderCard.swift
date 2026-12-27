@@ -243,60 +243,65 @@ struct SalesOrderCard: View {
         .padding(.vertical, AppSpacing.sm)
     }
 
-    @ViewBuilder
     private var productThumbs: some View {
+        let thumbSize: CGFloat = 28
+        let step = thumbSize / 2
         let images = item.lineSummary.visibleImages
-        if images.isEmpty {
-            Image(systemName: "shippingbox")
-                .font(.system(size: 13, weight: .medium))
-                .foregroundStyle(AppColor.titanium2)
-                .frame(width: 28, height: 28)
-                .background(
-                    AppColor.surface,
-                    in: RoundedRectangle(cornerRadius: AppRadius.small, style: .continuous)
-                )
-                .overlay {
-                    RoundedRectangle(cornerRadius: AppRadius.small, style: .continuous)
-                        .strokeBorder(AppColor.hair, lineWidth: 0.75)
-                }
-                .accessibilityHidden(true)
-        }
-        else {
-            HStack(spacing: -6) {
-                ForEach(Array(images.enumerated()), id: \.element.id) { index, preview in
-                    if let image = preview.mainImage {
-                        SalesOrderLinePreviewImageView(
-                            orderID: item.id,
-                            lineID: preview.lineID,
-                            mediaID: image.mediaID,
-                            store: imageStore
-                        )
-                        .frame(width: 28, height: 28)
-                        .clipShape(RoundedRectangle(cornerRadius: AppRadius.small, style: .continuous))
-                        .overlay {
-                            RoundedRectangle(cornerRadius: AppRadius.small, style: .continuous)
-                                .strokeBorder(AppColor.surface, lineWidth: 1.5)
+        let extraCount = item.lineSummary.hiddenImageCount
+        let totalCards = images.count + (extraCount > 0 ? 1 : 0)
+        let stackWidth = thumbSize + CGFloat(max(totalCards - 1, 0)) * step
+        let shape = RoundedRectangle(cornerRadius: AppRadius.small, style: .continuous)
+
+        return Group {
+            if images.isEmpty {
+                Image(systemName: "shippingbox")
+                    .font(.system(size: 13, weight: .medium))
+                    .foregroundStyle(AppColor.titanium2)
+                    .frame(width: thumbSize, height: thumbSize)
+                    .background(AppColor.surface, in: shape)
+                    .overlay {
+                        shape.strokeBorder(AppColor.hair, lineWidth: 0.75)
+                    }
+            }
+            else {
+                // 后一张卡片覆盖前一张右半部（步长 = 1/2 缩略图），最右 +N 完整露出。
+                ZStack(alignment: .leading) {
+                    ForEach(Array(images.enumerated()), id: \.element.id) { index, preview in
+                        if let image = preview.mainImage {
+                            SalesOrderLinePreviewImageView(
+                                orderID: item.id,
+                                lineID: preview.lineID,
+                                mediaID: image.mediaID,
+                                store: imageStore
+                            )
+                            .frame(width: thumbSize, height: thumbSize)
+                            .clipShape(shape)
+                            .overlay {
+                                // 白色细描边在相邻缩略图之间形成清晰分层，避免半叠时色块互相粘连。
+                                shape.strokeBorder(AppColor.surface, lineWidth: 1.5)
+                            }
+                            .offset(x: CGFloat(index) * step)
+                            .zIndex(Double(index))
                         }
-                        .zIndex(Double(images.count - index))
+                    }
+
+                    if extraCount > 0 {
+                        Text("+\(extraCount)")
+                            .font(AppTypography.captionSmall.weight(.semibold))
+                            .foregroundStyle(AppColor.ink)
+                            .frame(width: thumbSize, height: thumbSize)
+                            .background(AppColor.surface, in: shape)
+                            .overlay {
+                                shape.strokeBorder(AppColor.hair, lineWidth: 0.75)
+                            }
+                            .offset(x: CGFloat(images.count) * step)
+                            .zIndex(Double(images.count))
                     }
                 }
-
-                if item.lineSummary.hiddenImageCount > 0 {
-                    Text("+\(item.lineSummary.hiddenImageCount)")
-                        .font(AppTypography.captionSmall.weight(.semibold))
-                        .foregroundStyle(AppColor.titanium)
-                        .frame(width: 28, height: 28)
-                        .background(
-                            AppColor.surface,
-                            in: RoundedRectangle(cornerRadius: AppRadius.small, style: .continuous)
-                        )
-                        .overlay {
-                            RoundedRectangle(cornerRadius: AppRadius.small, style: .continuous)
-                                .strokeBorder(AppColor.hair, lineWidth: 0.75)
-                        }
-                }
+                .frame(width: stackWidth, height: thumbSize, alignment: .leading)
             }
         }
+        .accessibilityHidden(true)
     }
 
     private var amountRow: some View {
