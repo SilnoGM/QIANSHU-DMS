@@ -5,6 +5,7 @@ import Home
 import MachineViewing
 import Networking
 import ProductCatalog
+import SalesOrders
 import SwiftUI
 
 /// 千树DMS iOS 应用入口与依赖组合根。
@@ -20,6 +21,7 @@ struct QianshuDMSApp: App {
         let homeService: (any HomeServing)?
         let productCatalogService: (any ProductCatalogServing)?
         let machineViewingService: (any MachineViewingServing)?
+        let salesOrderService: (any SalesOrdersServing)?
         if let baseURL = configuration.apiBaseURL {
             let metadata = ClientMetadata(
                 clientVersion: configuration.appVersion,
@@ -33,6 +35,7 @@ struct QianshuDMSApp: App {
             homeService = HomeService(api: api, tokenStore: tokenStore)
             productCatalogService = ProductCatalogService(api: api, tokenStore: tokenStore)
             machineViewingService = MachineViewingService(api: api, tokenStore: tokenStore)
+            salesOrderService = SalesOrderService(api: api, tokenStore: tokenStore)
         }
         else {
             authService = nil
@@ -41,6 +44,7 @@ struct QianshuDMSApp: App {
             homeService = nil
             productCatalogService = nil
             machineViewingService = nil
+            salesOrderService = nil
         }
         _session = State(initialValue: AppSession(
             authService: authService,
@@ -49,6 +53,7 @@ struct QianshuDMSApp: App {
             homeService: homeService,
             productCatalogService: productCatalogService,
             machineViewingService: machineViewingService,
+            salesOrderService: salesOrderService,
             configuration: configuration
         ))
     }

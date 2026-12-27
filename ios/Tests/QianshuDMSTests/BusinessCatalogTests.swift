@@ -74,10 +74,15 @@ struct BusinessCatalogTests {
     /// 准入码与叶子权限必须同时满足；没有可见入口的工作台整体隐藏，不留空 Tab。
     @Test
     func emptyOrUnauthorizedWorkbenchIsHidden() {
-        // 销售订单两个叶子无独立业务码，依赖工作台准入码继承，因此仅准入码也能看到该组。
+        // 销售订单两个叶子同样要求 sales-orders:read；只持工作台准入码看不到该组。
         let workbenchOnlyOperations = BusinessCatalog.sections(for: "operations", permissions: ["workbench:operations"])
-        #expect(workbenchOnlyOperations.compactMap(\.title) == ["销售订单"])
-        #expect(workbenchOnlyOperations.first?.destinations.map(\.title) == ["待办订单", "全部订单"])
+        #expect(workbenchOnlyOperations.isEmpty)
+        let salesOrderReadOnly = BusinessCatalog.sections(
+            for: "operations",
+            permissions: ["workbench:operations", "sales-orders:read"]
+        )
+        #expect(salesOrderReadOnly.map(\.title) == ["销售订单", "仓储运输"])
+        #expect(salesOrderReadOnly.first?.destinations.map(\.title) == ["待办订单", "全部订单"])
         #expect(BusinessCatalog.sections(for: "finance", permissions: ["workbench:finance"]).isEmpty)
         #expect(BusinessCatalog.sections(for: "purchase-transport", permissions: ["workbench:purchase-transport"]).isEmpty)
         #expect(BusinessCatalog.sections(for: "admin", permissions: ["workbench:admin"]).isEmpty)
@@ -96,9 +101,15 @@ struct BusinessCatalogTests {
             for: "operations",
             permissions: ["workbench:operations", "products:read"]
         )
-        #expect(productOnly.map(\.title) == [nil, "销售订单"])
-        #expect(productOnly.first { $0.title == nil }?.destinations.map(\.id.rawValue) == ["qsOperationsProducts"])
-        #expect(productOnly.first { $0.title == "销售订单" }?.destinations.map(\.id.rawValue) == [
+        #expect(productOnly.map(\.title) == [nil])
+        #expect(productOnly.first?.destinations.map(\.id.rawValue) == ["qsOperationsProducts"])
+
+        let productAndSales = BusinessCatalog.sections(
+            for: "operations",
+            permissions: ["workbench:operations", "products:read", "sales-orders:read"]
+        )
+        #expect(productAndSales.map(\.title) == [nil, "销售订单", "仓储运输"])
+        #expect(productAndSales.first { $0.title == "销售订单" }?.destinations.map(\.id.rawValue) == [
             "qsOperationsPendingSalesOrders",
             "qsOperationsSalesOrders",
         ])

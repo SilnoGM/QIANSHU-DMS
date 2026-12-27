@@ -1,5 +1,6 @@
 import Auth
 import DesignSystem
+import SalesOrders
 import SwiftUI
 
 /// 业务 Tab 根视图：持有独立 NavigationStack，根页面为业务目录（常用业务 + 工作台 Tabs + 分组宫格）。
@@ -114,6 +115,9 @@ struct BusinessTabView: View {
             else if Self.machineViewingDestinationIDs.contains(id.rawValue) {
                 MachineViewingListView(session: session, context: context)
             }
+            else if let mode = Self.salesOrderDestinationModes[id.rawValue] {
+                SalesOrderListView(mode: mode, session: session, context: context)
+            }
             else {
                 BusinessPlaceholderView(destinationID: id)
             }
@@ -134,6 +138,12 @@ struct BusinessTabView: View {
     private static let machineViewingDestinationIDs: Set<String> = [
         "qsOperationsMachineViewings",
         "qsPurchaseTransportMachineViewings",
+    ]
+
+    /// 销售订单两个入口共用同一列表页，仅视图模式不同。
+    private static let salesOrderDestinationModes: [String: SalesOrderViewMode] = [
+        "qsOperationsPendingSalesOrders": .pending,
+        "qsOperationsSalesOrders": .all,
     ]
 }
 

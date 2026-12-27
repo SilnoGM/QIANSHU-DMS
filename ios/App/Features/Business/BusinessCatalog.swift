@@ -168,12 +168,12 @@ enum BusinessCatalog {
         ),
         destination(
             "qsOperationsPendingSalesOrders", title: "待办订单", subtitle: "待跟进订单", symbol: "list.bullet.clipboard",
-            workbench: "operations", group: "operations.salesOrders", permissions: [],
+            workbench: "operations", group: "operations.salesOrders", permissions: ["sales-orders:read"],
             order: 31, weight: 100
         ),
         destination(
             "qsOperationsSalesOrders", title: "全部订单", subtitle: "全部销售单", symbol: "doc.text",
-            workbench: "operations", group: "operations.salesOrders", permissions: [],
+            workbench: "operations", group: "operations.salesOrders", permissions: ["sales-orders:read"],
             order: 32, weight: 55
         ),
         destination(

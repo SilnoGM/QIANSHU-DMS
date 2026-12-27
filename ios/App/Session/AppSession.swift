@@ -6,6 +6,7 @@ import Home
 import MachineViewing
 import Observation
 import ProductCatalog
+import SalesOrders
 
 /// App 层登录状态与鉴权动作协调器。
 ///
@@ -31,9 +32,11 @@ final class AppSession {
     private let homeService: (any HomeServing)?
     private let productCatalogService: (any ProductCatalogServing)?
     private let machineViewingService: (any MachineViewingServing)?
+    private let salesOrderService: (any SalesOrdersServing)?
     let communityImages: CommunityImageStore
     let productImages: ProductImageStore
     let machineViewingPhotos: MachineViewingPhotoStore
+    let salesOrderImages: SalesOrderImageStore
     private var hasBootstrapped = false
 
     /// 当前受限会话对应的用户上下文；仅强制改密与已登录状态有值，供页面展示当前账号。
@@ -53,6 +56,7 @@ final class AppSession {
         homeService: (any HomeServing)? = nil,
         productCatalogService: (any ProductCatalogServing)? = nil,
         machineViewingService: (any MachineViewingServing)? = nil,
+        salesOrderService: (any SalesOrdersServing)? = nil,
         configuration: AppConfiguration
     ) {
         self.authService = authService
@@ -61,6 +65,7 @@ final class AppSession {
         self.homeService = homeService
         self.productCatalogService = productCatalogService
         self.machineViewingService = machineViewingService
+        self.salesOrderService = salesOrderService
         self.configuration = configuration
         let imageStore = CommunityImageStore()
         if let profileService {
@@ -92,6 +97,17 @@ final class AppSession {
             }
         }
         self.machineViewingPhotos = viewingPhotoStore
+        let salesOrderImageStore = SalesOrderImageStore()
+        if let salesOrderService {
+            salesOrderImageStore.configure { [salesOrderService] orderID, lineID, mediaID in
+                try await salesOrderService.linePreviewImageData(
+                    orderID: orderID,
+                    lineID: lineID,
+                    productMediaID: mediaID
+                )
+            }
+        }
+        self.salesOrderImages = salesOrderImageStore
         if authService == nil {
             self.state = .configurationError("API 地址未配置，请检查当前环境的 API_BASE_URL")
         }
@@ -212,6 +228,11 @@ final class AppSession {
         machineViewingService
     }
 
+    /// 销售订单服务入口（Phase 1 只读查询）；未注入时返回 nil，由页面展示配置错误。
+    var salesOrders: (any SalesOrdersServing)? {
+        salesOrderService
+    }
+
     /// 处理任意业务请求的登录失效：清空会话相关缓存并回到登录页。
     func handleSessionExpiry() {
         // 401 表示当前会话已失效：先清除 Keychain 中的旧 token，避免下次启动继续携带。
@@ -226,6 +247,7 @@ final class AppSession {
         communityImages.clear()
         productImages.clear()
         machineViewingPhotos.clear()
+        salesOrderImages.clear()
     }
 
     /// 清除一次性登录页提示。

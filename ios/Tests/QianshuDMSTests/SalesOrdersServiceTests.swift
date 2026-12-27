@@ -1,0 +1,798 @@
+import Foundation
+import Networking
+import SalesOrders
+import Testing
+
+@testable import QianshuDMS
+
+@Suite("销售订单服务与列表/详情模型")
+@MainActor
+struct SalesOrdersServiceTests {
+    /// 服务层请求参数映射与核心 DTO 回映射（列表/计数/出单人/详情/收款申请/媒体）。
+    @Test
+    func serviceMapsRequestsAndResponses() async throws {
+        let api = FakeSalesOrdersAPI()
+        api.listPage = try decode(SalesOrderPageResponse.self, Self.listPageJSON)
+        api.counts = try decode(SalesOrderStatusCountsResponse.self, Self.countsJSON)
+        api.issuerOptions = try decode(SalesOrderIssuerOptionsResponse.self, Self.issuerOptionsJSON)
+        api.detail = try decode(SalesOrderDetailResponse.self, Self.detailJSON)
+        api.receiptPage = try decode(SalesReceiptRequestPageResponse.self, Self.receiptPageJSON)
+        api.lineImage = Data([1, 2, 3])
+        api.documentData = Data([4, 5])
+        api.voucherData = Data([6])
+        let service = SalesOrderService(api: api, tokenStore: SalesOrderTestTokenStore(token: "token-1"))
+
+        let filter = SalesOrderFilter(
+            viewMode: .pending,
+            keyword: " SO/20261227-0001 ",
+            statusSelection: .awaitingPurchaseReview,
+            currency: .twd,
+            issuer: SalesOrderIssuerOption(id: "u-1", displayName: "张三", isDisabled: false),
+            dateFrom: "2026-12-01",
+            dateTo: "2026-12-31"
+        )
+        let page = try await service.list(query: SalesOrderListQuery(viewMode: .pending, filter: filter, page: 2))
+        #expect(api.lastList?.token == "token-1")
+        #expect(api.lastList?.view == .pending)
+        #expect(api.lastList?.statusSelection == .awaitingPurchaseReview)
+        #expect(api.lastList?.keyword == "SO/20261227-0001")
+        #expect(api.lastList?.currency == .twd)
+        #expect(api.lastList?.issuerUserID == "u-1")
+        #expect(api.lastList?.paymentStatus == nil)
+        #expect(api.lastList?.orderDateFrom == "2026-12-01")
+        #expect(api.lastList?.orderDateTo == "2026-12-31")
+        #expect(api.lastList?.page == 2)
+        #expect(api.lastList?.pageSize == 20)
+
+        #expect(page.total == 1)
+        #expect(page.page == 1)
+        #expect(page.items.count == 1)
+        let item = try #require(page.items.first)
+        #expect(item.orderNo == "SO/20261227-0001")
+        #expect(item.currency == .twd)
+        #expect(item.orderStatus == .confirmed)
+        #expect(item.fulfillmentStatus == .pending)
+        #expect(item.paymentStatus == .unpaid)
+        #expect(item.purchaseHold?.pendingReviewOrderCount == 2)
+        #expect(item.completionHold == nil)
+        #expect(item.lineSummary.lineCount == 2)
+        #expect(item.lineSummary.visibleImages.count == 1)
+        #expect(item.lineSummary.visibleImages.first?.mainImage?.mediaID == "media-1")
+        #expect(item.remark == "尽快发货")
+        #expect(item.pendingReceiptRequestCount == 2)
+        #expect(item.createdAt == Date(timeIntervalSince1970: 1_798_358_400))
+        #expect(page.summariesByCurrency.count == 1)
+        let summary = try #require(page.summariesByCurrency.first)
+        #expect(summary.currency == .twd)
+        #expect(summary.orderCount == 1)
+        #expect(summary.outstandingAmount == "1500.00")
+
+        let counts = try await service.statusCounts(query: SalesOrderCountsQuery(viewMode: .pending, filter: filter))
+        #expect(api.lastCounts?.view == .pending)
+        #expect(api.lastCounts?.keyword == "SO/20261227-0001")
+        #expect(api.lastCounts?.paymentStatus == nil)
+        #expect(counts.viewMode == .pending)
+        #expect(counts.count(for: .all) == 5)
+        #expect(counts.count(for: .awaitingPurchaseReview) == 1)
+        #expect(counts.count(for: .waitingPayment) == 1)
+
+        let issuers = try await service.issuerOptions()
+        #expect(issuers.map(\.displayName) == ["张三", "李四"])
+        #expect(issuers.map(\.isDisabled) == [false, true])
+        #expect(issuers.last?.title == "李四（已停用）")
+
+        let detail = try await service.detail(id: "order-1")
+        #expect(api.lastDetailID == "order-1")
+        #expect(detail.customer.provinceStateName == "广东省")
+        #expect(detail.customer.socialNames == "FB：Chen")
+        #expect(detail.amounts.agreedTotalAmount == "2000.00")
+        #expect(detail.lines.count == 1)
+        let line = try #require(detail.lines.first)
+        #expect(line.productNo == "P-001")
+        #expect(line.attributes.map(\.title).sorted() == ["数量", "颜色"])
+        #expect(Set(line.attributes.map(\.value)) == Set(["2", "黑色"]))
+        #expect(line.hasPriceDifference)
+        #expect(detail.payments.count == 1)
+        #expect(detail.payments.first?.paymentType == .deposit)
+        #expect(detail.payments.first?.origin == .reviewed)
+        #expect(detail.activeDocuments.count == 1)
+        #expect(detail.activeDocuments.first?.documentType == .orderIssuanceVoucher)
+        #expect(detail.statusHistory.first?.dimension == .fulfillment)
+        #expect(detail.statusHistory.first?.changedAt == Date(timeIntervalSince1970: 1_798_362_000))
+
+        let receiptPage = try await service.receiptRequests(orderID: "order-1", page: 1, pageSize: 20)
+        #expect(api.lastReceiptRequests?.salesOrderID == "order-1")
+        #expect(receiptPage.pendingAmount == "1500.00")
+        let receipt = try #require(receiptPage.items.first)
+        #expect(receipt.collectionNo == "SR/001")
+        #expect(receipt.status == .pendingReview)
+        #expect(receipt.paymentType == .deposit)
+        #expect(receipt.voucher?.mimeType == "image/jpeg")
+        #expect(receipt.submittedBy.name == "张三")
+
+        let lineImage = try await service.linePreviewImageData(
+            orderID: "order-1",
+            lineID: "line-1",
+            productMediaID: "media-1"
+        )
+        #expect(lineImage == Data([1, 2, 3]))
+        #expect(api.lastLineImage?.productMediaID == "media-1")
+        let documentData = try await service.documentData(orderID: "order-1", documentID: "doc-1")
+        #expect(documentData == Data([4, 5]))
+        #expect(api.lastDocumentID == "doc-1")
+        let voucherData = try await service.receiptVoucherData(orderID: "order-1", requestID: "req-1")
+        #expect(voucherData == Data([6]))
+        #expect(api.lastVoucherRequestID == "req-1")
+    }
+
+    /// 错误归一化：缺少 token、401/403/404/409 与取消错误。
+    @Test
+    func serviceNormalizesErrors() async throws {
+        let api = FakeSalesOrdersAPI()
+        let missingTokenService = SalesOrderService(api: api, tokenStore: SalesOrderTestTokenStore(token: nil))
+        await #expect(throws: SalesOrderError.missingToken) {
+            _ = try await missingTokenService.detail(id: "order-1")
+        }
+
+        let service = SalesOrderService(api: api, tokenStore: SalesOrderTestTokenStore(token: "token"))
+
+        api.error = NetworkError.api(APIErrorResponse(
+            statusCode: 401,
+            code: "UNAUTHORIZED",
+            message: "登录已失效",
+            fieldErrors: [:],
+            requestId: nil
+        ))
+        do {
+            _ = try await service.detail(id: "order-1")
+            Issue.record("应当抛出 401 错误")
+        }
+        catch let error as SalesOrderError {
+            #expect(error.isUnauthorized)
+            #expect(error.userMessage == "登录已失效，请重新登录")
+        }
+
+        api.error = NetworkError.api(APIErrorResponse(
+            statusCode: 403,
+            code: "FORBIDDEN",
+            message: "无权限",
+            fieldErrors: [:],
+            requestId: nil
+        ))
+        do {
+            _ = try await service.detail(id: "order-1")
+            Issue.record("应当抛出 403 错误")
+        }
+        catch let error as SalesOrderError {
+            #expect(error.isForbidden)
+            #expect(error.userMessage == "当前账号没有访问销售订单的权限")
+        }
+
+        api.error = NetworkError.api(APIErrorResponse(
+            statusCode: 404,
+            code: "SALES_ORDER_NOT_FOUND",
+            message: "订单不存在",
+            fieldErrors: [:],
+            requestId: nil
+        ))
+        do {
+            _ = try await service.detail(id: "order-1")
+            Issue.record("应当抛出 404 错误")
+        }
+        catch let error as SalesOrderError {
+            #expect(error.isNotFound)
+            #expect(error.userMessage == "订单不存在")
+        }
+
+        api.error = NetworkError.api(APIErrorResponse(
+            statusCode: 409,
+            code: "SALES_ORDER_STATE_CHANGED",
+            message: "订单状态已变化",
+            fieldErrors: [:],
+            requestId: nil
+        ))
+        do {
+            _ = try await service.detail(id: "order-1")
+            Issue.record("应当抛出 409 错误")
+        }
+        catch let error as SalesOrderError {
+            #expect(error.isConflict)
+            #expect(error.userMessage == "订单状态已变化")
+        }
+
+        api.error = CancellationError()
+        do {
+            _ = try await service.detail(id: "order-1")
+            Issue.record("应当抛出取消错误")
+        }
+        catch is CancellationError {
+            // 取消错误必须原样透传，便于筛选切换时取消旧请求。
+        }
+    }
+
+    /// 列表模型：首屏加载列表与计数；筛选应用/移除刷新列表与计数；搜索防抖提交；401 交给会话。
+    @Test
+    func listModelLoadsFiltersCountsAndPagination() async throws {
+        let service = FakeSalesOrdersServing()
+        let first = salesOrderTestItem(id: "order-1")
+        let second = salesOrderTestItem(id: "order-2")
+        service.listHandler = { query in
+            SalesOrderPage(
+                items: query.page == 1 ? [first] : [second],
+                summariesByCurrency: [SalesOrderCurrencySummary(
+                    currency: .twd,
+                    orderCount: 2,
+                    standardSubtotalAmount: "4000.00",
+                    agreedTotalAmount: "4000.00",
+                    depositDueAmount: "1000.00",
+                    balanceDueAmount: "3000.00",
+                    receivedAmount: "1000.00",
+                    outstandingAmount: "3000.00"
+                )],
+                page: query.page,
+                pageSize: query.pageSize,
+                total: 2
+            )
+        }
+        service.countsHandler = { query in
+            SalesOrderStatusCounts(viewMode: query.viewMode, counts: [.all: 2, .pending: 1, .waitingPayment: 1])
+        }
+
+        var unauthorizedCount = 0
+        let model = SalesOrderListModel(
+            viewMode: .pending,
+            service: service,
+            onUnauthorized: { unauthorizedCount += 1 }
+        )
+
+        await model.loadInitialIfNeeded()
+        #expect(model.hasLoaded)
+        #expect(model.items.map(\.id) == ["order-1"])
+        #expect(model.total == 2)
+        #expect(model.hasMore)
+        #expect(model.summaries.count == 1)
+        #expect(model.filters.statusSelection == .all)
+        #expect(service.listQueries.first?.viewMode == .pending)
+        #expect(service.listQueries.first?.statusSelection == .all)
+        #expect(service.countsQueries.count == 1)
+        #expect(service.countsQueries.first?.viewMode == .pending)
+
+        await model.loadMoreIfNeeded(currentItem: first)
+        #expect(model.items.map(\.id) == ["order-1", "order-2"])
+        #expect(model.page == 2)
+        #expect(!model.hasMore)
+        #expect(service.listQueries.last?.page == 2)
+
+        // 出单人选项懒加载一次后复用；强制刷新不会重复。
+        await model.loadIssuerOptionsIfNeeded()
+        await model.loadIssuerOptionsIfNeeded()
+        #expect(service.issuerOptionsCallCount == 1)
+
+        var next = SalesOrderFilter.defaults(for: .pending)
+        next.statusSelection = .waitingPayment
+        next.paymentStatus = .unpaid
+        next.currency = .twd
+        next.issuer = SalesOrderIssuerOption(id: "u-1", displayName: "张三", isDisabled: false)
+        await model.applyFilters(next)
+        #expect(model.filters.paymentStatus == nil)
+        #expect(model.filters.statusSelection == .waitingPayment)
+        #expect(service.listQueries.last?.page == 1)
+        #expect(service.listQueries.last?.statusSelection == .waitingPayment)
+        #expect(service.listQueries.last?.paymentStatus == nil)
+        #expect(service.countsQueries.last?.paymentStatus == nil)
+        #expect(service.countsQueries.count == 2)
+
+        await model.removeStatusFilter()
+        #expect(model.filters.statusSelection == .all)
+        await model.removeCurrencyFilter()
+        #expect(model.filters.currency == nil)
+        await model.removeIssuerFilter()
+        #expect(model.filters.issuer == nil)
+        await model.resetAllFilters()
+        #expect(model.filters == .defaults(for: .pending))
+        #expect(model.draftKeyword.isEmpty)
+
+        // 搜索防抖提交（回车立即提交）。
+        model.updateKeyword("  SO-2  ")
+        await model.submitKeyword()
+        #expect(model.filters.keyword == "SO-2")
+        #expect(service.listQueries.last?.keyword == "SO-2")
+        #expect(unauthorizedCount == 0)
+    }
+
+    /// 列表模型：401 触发会话失效；详情模型：收款申请失败不阻塞主详情，可单独重试。
+    @Test
+    func modelsHandleUnauthorizedAndPartialFailure() async throws {
+        let listService = FakeSalesOrdersServing()
+        listService.listHandler = { _ in throw SalesOrderError.missingToken }
+        var listUnauthorized = 0
+        let listModel = SalesOrderListModel(
+            viewMode: .all,
+            service: listService,
+            onUnauthorized: { listUnauthorized += 1 }
+        )
+        await listModel.loadInitialIfNeeded()
+        #expect(listUnauthorized == 1)
+        #expect(listModel.errorMessage == nil)
+
+        let detailService = FakeSalesOrdersServing()
+        detailService.detailHandler = { id in salesOrderTestDetail(id: id) }
+        var failReceipts = true
+        detailService.receiptRequestsHandler = { _, _, _ in
+            if failReceipts {
+                throw SalesOrderError.network(.api(APIErrorResponse(
+                    statusCode: 403,
+                    code: "FORBIDDEN",
+                    message: "无权限",
+                    fieldErrors: [:],
+                    requestId: nil
+                )))
+            }
+            return SalesReceiptRequestPage(
+                items: [],
+                pendingAmount: nil,
+                total: 0,
+                page: 1,
+                pageSize: 20
+            )
+        }
+        var detailUnauthorized = 0
+        let detailModel = SalesOrderDetailModel(
+            orderID: "order-1",
+            service: detailService,
+            onUnauthorized: { detailUnauthorized += 1 }
+        )
+        await detailModel.loadInitialIfNeeded()
+        #expect(detailModel.detail?.id == "order-1")
+        #expect(detailModel.errorMessage == nil)
+        #expect(detailModel.receiptPage == nil)
+        #expect(detailModel.receiptErrorMessage != nil)
+        #expect(detailService.detailIDs == ["order-1"])
+        #expect(detailService.receiptRequestsCalls.first?.0 == "order-1")
+
+        failReceipts = false
+        await detailModel.retryReceiptRequests()
+        #expect(detailModel.receiptErrorMessage == nil)
+        #expect(detailModel.receiptPage != nil)
+        #expect(detailUnauthorized == 0)
+
+        let detailNotFound = FakeSalesOrdersServing()
+        detailNotFound.detailHandler = { _ in
+            throw SalesOrderError.network(.api(APIErrorResponse(
+                statusCode: 404,
+                code: "SALES_ORDER_NOT_FOUND",
+                message: "订单不存在",
+                fieldErrors: [:],
+                requestId: nil
+            )))
+        }
+        let notFoundModel = SalesOrderDetailModel(
+            orderID: "missing",
+            service: detailNotFound,
+            onUnauthorized: {}
+        )
+        await notFoundModel.loadInitialIfNeeded()
+        #expect(notFoundModel.isNotFound)
+        #expect(notFoundModel.errorMessage == "订单不存在或已不可见")
+        #expect(detailNotFound.receiptRequestsCalls.isEmpty)
+    }
+
+    // MARK: - 私有
+
+    private func decode<T: Decodable>(_ type: T.Type, _ json: String) throws -> T {
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        return try decoder.decode(type, from: Data(json.utf8))
+    }
+
+    private static let listPageJSON = """
+    {
+      "items": [{
+        "id": "order-1",
+        "orderNo": "SO/20261227-0001",
+        "orderDate": "2026-12-27",
+        "issuer": {"id": "u-1", "displayName": "张三", "avatarUrl": "/avatar/u-1"},
+        "currencyCode": "TWD",
+        "customerName": "陈先生",
+        "customerPhone": "0912345678",
+        "customerProvinceStateName": "广东省",
+        "customerCityName": "深圳市",
+        "customerFullAddress": "南山区测试路 1 号",
+        "standardSubtotalAmount": "2000.00",
+        "lineSubtotalAmount": "1900.00",
+        "agreedTotalAmount": "2000.00",
+        "depositDueAmount": "500.00",
+        "balanceDueAmount": "1500.00",
+        "receivedAmount": "500.00",
+        "outstandingAmount": "1500.00",
+        "remark": "尽快发货",
+        "isReplacementParts": false,
+        "orderStatus": "CONFIRMED",
+        "fulfillmentStatus": "PENDING",
+        "paymentStatus": "UNPAID",
+        "completionHold": null,
+        "purchaseHold": {"reason": "AWAITING_PURCHASE_REVIEW", "pendingReviewOrderCount": 2},
+        "activePurchaseOrderCount": 1,
+        "paymentRecordCount": 1,
+        "validPaymentRecordCount": 1,
+        "pendingReceiptRequestCount": 2,
+        "statusChangeRecordCount": 3,
+        "amountChangeRecordCount": 1,
+        "version": 4,
+        "lineSummary": {
+          "lineCount": 2,
+          "totalQuantity": 3,
+          "catalogCount": 1,
+          "customCount": 1,
+          "previews": [{
+            "lineId": "line-1",
+            "productName": "产品 1",
+            "mainImage": {"id": "media-1", "contentUrl": "/api/sales-orders/order-1/lines/line-1/main-image/media-1/content"}
+          }]
+        },
+        "documentSummary": {"count": 1, "imageCount": 1, "previews": []},
+        "createdAt": "2026-12-27T08:00:00Z",
+        "updatedAt": "2026-12-27T09:30:00Z"
+      }],
+      "summariesByCurrency": [{
+        "currencyCode": "TWD",
+        "orderCount": 1,
+        "standardSubtotalAmount": "2000.00",
+        "agreedTotalAmount": "2000.00",
+        "depositDueAmount": "500.00",
+        "balanceDueAmount": "1500.00",
+        "receivedAmount": "500.00",
+        "outstandingAmount": "1500.00"
+      }],
+      "page": 1,
+      "pageSize": 20,
+      "total": 1
+    }
+    """
+
+    private static let countsJSON = """
+    {
+      "view": "pending",
+      "items": [
+        {"value": "ALL", "count": 5},
+        {"value": "PENDING", "count": 2},
+        {"value": "AWAITING_PURCHASE_REVIEW", "count": 1},
+        {"value": "PREPARING", "count": 1},
+        {"value": "LAND_TRANSIT", "count": 0},
+        {"value": "WAREHOUSE_ARRIVED", "count": 0},
+        {"value": "SEA_TRANSIT", "count": 0},
+        {"value": "WAITING_PAYMENT", "count": 1}
+      ]
+    }
+    """
+
+    private static let issuerOptionsJSON = """
+    {
+      "items": [
+        {"id": "u-1", "displayName": "张三", "status": "ACTIVE"},
+        {"id": "u-2", "displayName": "李四", "status": "DISABLED"}
+      ]
+    }
+    """
+
+    private static let detailJSON = """
+    {
+      "id": "order-1",
+      "orderNo": "SO/20261227-0001",
+      "orderDate": "2026-12-27",
+      "issuer": {"id": "u-1", "displayName": "张三", "avatarUrl": null},
+      "currencyCode": "TWD",
+      "customer": {
+        "name": "陈先生",
+        "phone": "0912345678",
+        "fbName": "Chen",
+        "lineName": null,
+        "countryRegion": {"id": "r-1", "code": "CN", "name": "中国"},
+        "provinceState": {"id": "r-2", "code": "GD", "name": "广东省"},
+        "city": {"id": "r-3", "code": "SZ", "name": "深圳市"},
+        "addressDetail": "测试路 1 号",
+        "fullAddress": "广东省深圳市南山区测试路 1 号"
+      },
+      "amounts": {
+        "lineSubtotalAmount": "1900.00",
+        "agreedTotalAmount": "2000.00",
+        "depositDueAmount": "500.00",
+        "balanceDueAmount": "1500.00",
+        "receivedAmount": "500.00",
+        "outstandingAmount": "1500.00"
+      },
+      "orderStatus": "CONFIRMED",
+      "fulfillmentStatus": "PREPARING",
+      "paymentStatus": "PARTIALLY_PAID",
+      "completionHold": null,
+      "remark": "尽快发货",
+      "isReplacementParts": false,
+      "version": 5,
+      "lines": [{
+        "id": "line-1",
+        "lineNumber": 1,
+        "lineType": "CATALOG",
+        "productId": "p-1",
+        "productNo": "P-001",
+        "productName": "产品 A",
+        "productAttributes": [{"颜色": "黑色", "数量": 2}],
+        "description": "行备注",
+        "standardUnitPriceAmount": "100.00",
+        "actualUnitPriceAmount": "95.00",
+        "quantity": 2,
+        "lineTotalAmount": "190.00"
+      }],
+      "payments": [{
+        "origin": "REVIEWED",
+        "fundPostingBatchId": null,
+        "fundReversalBatchId": null,
+        "foreignUnitsPerCnySnapshot": null,
+        "exchangeRateCapturedAt": null,
+        "id": "pay-1",
+        "paymentType": "DEPOSIT",
+        "amount": "500.00",
+        "receivedAt": "2026-12-27T08:00:00Z",
+        "paymentMethod": "银行转账",
+        "remark": "首款",
+        "createdBy": {"id": "u-1", "displayName": "张三", "avatarUrl": null},
+        "createdAt": "2026-12-27T08:05:00Z",
+        "voidedAt": null,
+        "voidedBy": null,
+        "voidReason": null,
+        "voucher": null
+      }],
+      "documents": [{
+        "id": "doc-1",
+        "mediaAssetId": "asset-1",
+        "paymentId": null,
+        "documentType": "ORDER_ISSUANCE_VOUCHER",
+        "title": "出单凭证",
+        "remark": null,
+        "originalFilename": "voucher.jpg",
+        "mimeType": "image/jpeg",
+        "mediaType": "IMAGE",
+        "sizeBytes": "1024",
+        "contentUrl": "/api/sales-orders/order-1/documents/doc-1/content",
+        "createdBy": {"id": "u-1", "displayName": "张三", "avatarUrl": null},
+        "createdAt": "2026-12-27T08:00:00Z",
+        "detachedAt": null,
+        "detachedBy": null
+      }],
+      "statusHistory": [{
+        "id": "h-1",
+        "dimension": "FULFILLMENT",
+        "fromStatus": "PENDING",
+        "toStatus": "PREPARING",
+        "reason": "采购完成",
+        "changedBy": {"id": "u-1", "displayName": "张三", "avatarUrl": null},
+        "changedAt": "2026-12-27T09:00:00Z"
+      }],
+      "amountRevisions": [],
+      "createdAt": "2026-12-27T08:00:00Z",
+      "updatedAt": "2026-12-27T09:00:00Z"
+    }
+    """
+
+    private static let receiptPageJSON = """
+    {
+      "pendingAmount": "1500.00",
+      "items": [{
+        "numberingIssuanceId": null,
+        "collectionNo": "SR/001",
+        "id": "req-1",
+        "salesOrderId": "order-1",
+        "paymentType": "DEPOSIT",
+        "amount": "500.00",
+        "currencyCode": "TWD",
+        "receivedAt": "2026-12-27T08:00:00Z",
+        "paymentMethod": "BANK",
+        "paymentMethodNameSnapshot": "银行转账",
+        "remark": "首款",
+        "status": "PENDING_REVIEW",
+        "submittedAt": "2026-12-27T08:10:00Z",
+        "voucherSendSkipped": false,
+        "voucherSentAt": null,
+        "confirmedAt": null,
+        "reviewedAt": null,
+        "reviewRemark": null,
+        "cancelledAt": null,
+        "cancelReason": null,
+        "version": 1.0,
+        "resubmittedFromId": null,
+        "salesOrder": {
+          "id": "order-1",
+          "orderNo": "SO/20261227-0001",
+          "version": 4.0,
+          "customerName": "陈先生",
+          "orderStatus": "CONFIRMED"
+        },
+        "accountOwner": {"id": "u-1", "name": "张三", "avatarUrl": null},
+        "submittedBy": {"id": "u-1", "name": "张三", "avatarUrl": null},
+        "voucherSentBy": null,
+        "confirmedBy": null,
+        "reviewedBy": null,
+        "cancelledBy": null,
+        "voucher": {
+          "mediaType": "IMAGE",
+          "mimeType": "image/jpeg",
+          "mediaAssetId": "asset-v",
+          "title": "收款凭证"
+        },
+        "approvedPayment": null
+      }],
+      "total": 1,
+      "page": 1,
+      "pageSize": 20,
+      "statusCounts": {
+        "PENDING_REVIEW": 1,
+        "PENDING_CONFIRM": 0,
+        "PENDING_POSTING": 0,
+        "APPROVED": 0,
+        "REJECTED": 0,
+        "CANCELLED": 0,
+        "VOIDED": 0
+      }
+    }
+    """
+}
+
+private enum FakeAPIError: Error {
+    case missingResponse
+}
+
+private final class FakeSalesOrdersAPI: SalesOrdersAPI, @unchecked Sendable {
+    struct ListCall {
+        let token: String
+        let view: SalesOrderListViewValue
+        let statusSelection: SalesOrderStatusSelectionValue
+        let keyword: String?
+        let currency: SalesOrderCurrencyValue?
+        let issuerUserID: String?
+        let paymentStatus: SalesOrderPaymentStatusValue?
+        let orderDateFrom: String?
+        let orderDateTo: String?
+        let page: Int
+        let pageSize: Int
+    }
+
+    struct CountsCall {
+        let token: String
+        let view: SalesOrderListViewValue
+        let keyword: String?
+        let currency: SalesOrderCurrencyValue?
+        let issuerUserID: String?
+        let paymentStatus: SalesOrderPaymentStatusValue?
+        let orderDateFrom: String?
+        let orderDateTo: String?
+    }
+
+    var listPage: SalesOrderPageResponse?
+    var counts: SalesOrderStatusCountsResponse?
+    var issuerOptions: SalesOrderIssuerOptionsResponse?
+    var detail: SalesOrderDetailResponse?
+    var receiptPage: SalesReceiptRequestPageResponse?
+    var lineImage = Data()
+    var documentData = Data()
+    var voucherData = Data()
+    var error: Error?
+
+    private(set) var lastList: ListCall?
+    private(set) var lastCounts: CountsCall?
+    private(set) var lastDetailID: String?
+    private(set) var lastReceiptRequests: (salesOrderID: String, page: Int, pageSize: Int)?
+    private(set) var lastLineImage: (salesOrderID: String, lineID: String, productMediaID: String)?
+    private(set) var lastDocumentID: String?
+    private(set) var lastVoucherRequestID: String?
+
+    func listSalesOrders(
+        token: String,
+        view: SalesOrderListViewValue,
+        statusSelection: SalesOrderStatusSelectionValue,
+        keyword: String?,
+        currency: SalesOrderCurrencyValue?,
+        issuerUserID: String?,
+        paymentStatus: SalesOrderPaymentStatusValue?,
+        orderDateFrom: String?,
+        orderDateTo: String?,
+        page: Int,
+        pageSize: Int
+    ) async throws -> SalesOrderPageResponse {
+        if let error { throw error }
+        lastList = ListCall(
+            token: token,
+            view: view,
+            statusSelection: statusSelection,
+            keyword: keyword,
+            currency: currency,
+            issuerUserID: issuerUserID,
+            paymentStatus: paymentStatus,
+            orderDateFrom: orderDateFrom,
+            orderDateTo: orderDateTo,
+            page: page,
+            pageSize: pageSize
+        )
+        guard let listPage else { throw FakeAPIError.missingResponse }
+        return listPage
+    }
+
+    func salesOrderStatusCounts(
+        token: String,
+        view: SalesOrderListViewValue,
+        keyword: String?,
+        currency: SalesOrderCurrencyValue?,
+        issuerUserID: String?,
+        paymentStatus: SalesOrderPaymentStatusValue?,
+        orderDateFrom: String?,
+        orderDateTo: String?
+    ) async throws -> SalesOrderStatusCountsResponse {
+        if let error { throw error }
+        lastCounts = CountsCall(
+            token: token,
+            view: view,
+            keyword: keyword,
+            currency: currency,
+            issuerUserID: issuerUserID,
+            paymentStatus: paymentStatus,
+            orderDateFrom: orderDateFrom,
+            orderDateTo: orderDateTo
+        )
+        guard let counts else { throw FakeAPIError.missingResponse }
+        return counts
+    }
+
+    func salesOrderIssuerOptions(token: String) async throws -> SalesOrderIssuerOptionsResponse {
+        if let error { throw error }
+        guard let issuerOptions else { throw FakeAPIError.missingResponse }
+        return issuerOptions
+    }
+
+    func getSalesOrder(token: String, id: String) async throws -> SalesOrderDetailResponse {
+        if let error { throw error }
+        lastDetailID = id
+        guard let detail else { throw FakeAPIError.missingResponse }
+        return detail
+    }
+
+    func listSalesOrderReceiptRequests(
+        token: String,
+        salesOrderID: String,
+        page: Int,
+        pageSize: Int
+    ) async throws -> SalesReceiptRequestPageResponse {
+        if let error { throw error }
+        lastReceiptRequests = (salesOrderID, page, pageSize)
+        guard let receiptPage else { throw FakeAPIError.missingResponse }
+        return receiptPage
+    }
+
+    func salesOrderLinePreviewImageData(
+        token: String,
+        salesOrderID: String,
+        lineID: String,
+        productMediaID: String
+    ) async throws -> Data {
+        if let error { throw error }
+        lastLineImage = (salesOrderID, lineID, productMediaID)
+        return lineImage
+    }
+
+    func salesOrderDocumentData(
+        token: String,
+        salesOrderID: String,
+        documentID: String
+    ) async throws -> Data {
+        if let error { throw error }
+        lastDocumentID = documentID
+        return documentData
+    }
+
+    func salesOrderReceiptVoucherData(
+        token: String,
+        salesOrderID: String,
+        requestID: String
+    ) async throws -> Data {
+        if let error { throw error }
+        lastVoucherRequestID = requestID
+        return voucherData
+    }
+}

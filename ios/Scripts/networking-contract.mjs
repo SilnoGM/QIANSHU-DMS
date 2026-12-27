@@ -42,6 +42,14 @@ export const NETWORKING_CONTRACT_OPERATIONS = [
   'machine_viewings_mark_manually_notified',
   'machine_viewings_upload_photo',
   'machine_viewings_photo_content',
+  'sales_orders_list',
+  'sales_orders_status_counts',
+  'sales_orders_issuer_options',
+  'sales_orders_get_by_id',
+  'sales_orders_list_receipt_requests',
+  'sales_orders_get_product_preview_main_image',
+  'sales_orders_get_document_content',
+  'sales_orders_get_receipt_voucher',
 ]
 
 function isRecord(value) {
