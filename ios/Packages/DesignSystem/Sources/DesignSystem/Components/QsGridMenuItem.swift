@@ -4,18 +4,22 @@ import SwiftUI
 ///
 /// 每个常用项是一个独立方形小区块（surface 表面、rim 轮廓光与紧凑轻阴影 radius 8 / y 3，
 /// 16pt 连续圆角），品牌绿 SF Symbol（20pt regular）在上、13pt 标题在下（间距 8pt，最多 2 行
-/// 且允许轻微缩放）；图标为装饰性元素，可访问名称只读标题文本；整块命中区 ≥ 44pt。
+/// 且允许轻微缩放）；标题建议使用 ≤5 字短名保持单行，`accessibilityTitle` 可传完整名称；
+/// 图标为装饰性元素，整块命中区 ≥ 44pt。
 public struct QsGridMenuItem: View {
     private let title: String
+    private let accessibilityTitle: String
     private let systemImage: String
     private let action: () -> Void
 
     public init(
         title: String,
+        accessibilityTitle: String? = nil,
         systemImage: String,
         action: @escaping () -> Void
     ) {
         self.title = title
+        self.accessibilityTitle = accessibilityTitle ?? title
         self.systemImage = systemImage
         self.action = action
     }
@@ -64,6 +68,6 @@ public struct QsGridMenuItem: View {
             .contentShape(RoundedRectangle(cornerRadius: AppRadius.innerTileLarge, style: .continuous))
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(title)
+        .accessibilityLabel(accessibilityTitle)
     }
 }

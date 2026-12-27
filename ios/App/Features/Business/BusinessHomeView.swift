@@ -129,7 +129,8 @@ struct BusinessCommonRow: View {
             HStack(spacing: AppSpacing.sm) {
                 ForEach(destinations) { destination in
                     QsGridMenuItem(
-                        title: destination.title,
+                        title: destination.compactTitle,
+                        accessibilityTitle: destination.title,
                         systemImage: destination.symbol
                     ) {
                         onOpen(destination)

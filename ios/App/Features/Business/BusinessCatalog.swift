@@ -42,6 +42,8 @@ struct BusinessGroup: Identifiable, Hashable, Sendable {
 struct BusinessDestination: Identifiable, Hashable, Sendable {
     let id: BusinessDestinationID
     let title: String
+    /// 常用方形区块使用的短标题（≤5 个汉字，保证 80pt 方块内单行）；为空时使用 `title`。
+    let shortTitle: String?
     let subtitle: String
     let symbol: String
     let workbenchID: String
@@ -49,6 +51,11 @@ struct BusinessDestination: Identifiable, Hashable, Sendable {
     let permissionCodes: [String]
     let order: Int
     let defaultWeight: Int
+
+    /// 常用方形区块展示标题：优先短标题，避免 6–7 字标题在 80pt 方块内换行撑高。
+    var compactTitle: String {
+        shortTitle ?? title
+    }
 }
 
 /// 工作台内容分区：`title == nil` 表示无标题平铺宫格区，用于一级直接页面
@@ -255,17 +262,17 @@ enum BusinessCatalog {
         destination(
             "qsOperationsReportShipmentReport", title: "货件仓运报表", subtitle: "仓运时效", symbol: "truck.box",
             workbench: "operations-report", group: nil, permissions: [],
-            order: 30, weight: 40
+            order: 30, weight: 40, shortTitle: "仓运报表"
         ),
         destination(
             "qsOperationsReportOrderProfitReport", title: "订单利润报表", subtitle: "利润分析", symbol: "chart.line.uptrend.xyaxis",
             workbench: "operations-report", group: nil, permissions: [],
-            order: 40, weight: 35
+            order: 40, weight: 35, shortTitle: "利润报表"
         ),
         destination(
             "qsOperationsReportDailyOperationsReport", title: "日常运营报表", subtitle: "运营汇总", symbol: "calendar",
             workbench: "operations-report", group: nil, permissions: [],
-            order: 50, weight: 30
+            order: 50, weight: 30, shortTitle: "运营报表"
         ),
 
         // MARK: 千树财务工作台
@@ -308,42 +315,42 @@ enum BusinessCatalog {
         destination(
             "qsFinanceFundAccountList", title: "资金账户列表", subtitle: "全部账户", symbol: "creditcard",
             workbench: "finance", group: "finance.fundAccounts", permissions: ["fund-accounts:read"],
-            order: 31, weight: 55
+            order: 31, weight: 55, shortTitle: "账户列表"
         ),
         destination(
             "qsFinanceFundAccountTransactions", title: "资金账户流水", subtitle: "资金流水", symbol: "list.bullet.rectangle",
             workbench: "finance", group: "finance.fundAccounts", permissions: ["fund-accounts:read"],
-            order: 32, weight: 65
+            order: 32, weight: 65, shortTitle: "账户流水"
         ),
         destination(
             "qsFinanceFundWithdrawalApprovals", title: "账户提款审批", subtitle: "提款审批", symbol: "arrow.down.circle",
             workbench: "finance", group: "finance.fundAccounts", permissions: ["fund-withdrawals:review"],
-            order: 33, weight: 60
+            order: 33, weight: 60, shortTitle: "提款审批"
         ),
         destination(
             "qsFinanceSeaExpressSlh", title: "顺联航海快对账", subtitle: "账单核对", symbol: "doc.text.magnifyingglass",
             workbench: "finance", group: "finance.seaExpress", permissions: ["sea-express:reconcile"],
-            order: 41, weight: 30
+            order: 41, weight: 30, shortTitle: "顺联快对账"
         ),
         destination(
             "qsFinanceSeaExpressYouji", title: "优集海快对账", subtitle: "账单核对", symbol: "doc.text.magnifyingglass",
             workbench: "finance", group: "finance.seaExpress", permissions: ["sea-express:reconcile"],
-            order: 42, weight: 25
+            order: 42, weight: 25, shortTitle: "优集对账"
         ),
         destination(
             "qsFinanceBillReconciliationSlhBillManagement", title: "顺联航海运账单", subtitle: "账单管理", symbol: "doc.text",
             workbench: "finance", group: "finance.billReconciliation", permissions: ["slh-bills:read"],
-            order: 51, weight: 35
+            order: 51, weight: 35, shortTitle: "海运账单"
         ),
         destination(
             "qsFinanceBillReconciliationSlhBillReconciliation", title: "顺联航账单对账", subtitle: "对账处理", symbol: "checklist",
             workbench: "finance", group: "finance.billReconciliation", permissions: ["slh-bills:reconcile"],
-            order: 52, weight: 40
+            order: 52, weight: 40, shortTitle: "账单对账"
         ),
         destination(
             "qsFinanceBillReconciliationSlhReconciliationIssues", title: "海运对账挂起单", subtitle: "挂起处理", symbol: "exclamationmark.triangle",
             workbench: "finance", group: "finance.billReconciliation", permissions: ["slh-bills:reconcile"],
-            order: 53, weight: 20
+            order: 53, weight: 20, shortTitle: "海运挂起单"
         ),
 
         // MARK: 千树采运工作台
@@ -391,7 +398,7 @@ enum BusinessCatalog {
         destination(
             "qsPurchaseTransportLeopardAdAccounts", title: "猎豹广告户管理", subtitle: "广告账户", symbol: "megaphone",
             workbench: "purchase-transport", group: nil, permissions: ["ad-accounts:manage"],
-            order: 90, weight: 60
+            order: 90, weight: 60, shortTitle: "广告户管理"
         ),
 
         // MARK: 管理员工作台
@@ -449,12 +456,12 @@ enum BusinessCatalog {
         destination(
             "adminSupplierPaymentProfiles", title: "收款资料配置", subtitle: "收款资料", symbol: "creditcard",
             workbench: "admin", group: nil, permissions: ["supplier-payment-profiles:read"],
-            order: 40, weight: 40
+            order: 40, weight: 40, shortTitle: "收款资料"
         ),
         destination(
             "adminSalesPerformanceTargets", title: "业绩目标配置", subtitle: "目标设置", symbol: "target",
             workbench: "admin", group: nil, permissions: ["sales-performance:manage"],
-            order: 50, weight: 45
+            order: 50, weight: 45, shortTitle: "业绩目标"
         ),
         destination(
             "adminAnnouncements", title: "通知公告", subtitle: "公告维护", symbol: "megaphone",
@@ -660,11 +667,13 @@ enum BusinessCatalog {
         group: String?,
         permissions: [String],
         order: Int,
-        weight: Int
+        weight: Int,
+        shortTitle: String? = nil
     ) -> BusinessDestination {
         BusinessDestination(
             id: BusinessDestinationID(id),
             title: title,
+            shortTitle: shortTitle,
             subtitle: subtitle,
             symbol: symbol,
             workbenchID: workbench,
