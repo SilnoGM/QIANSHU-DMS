@@ -9,6 +9,9 @@ import SwiftUI
 /// 使用约定：抽屉页面设置 `.presentationDragIndicator(.hidden)`，在固定顶部放置 `QsSheetGrabber()`，
 /// 其下方内容与指示条保持 `AppSpacing.md`（12pt）间距，使正文从 Sheet 顶边约 29pt 开始；
 /// 自适应高度 detent 计算时需额外叠加 `QsSheetGrabber.occupiedHeight`。
+///
+/// 动效：抽屉首次呈现延迟 80ms 播放一次「拉伸 → 回缩 → 弹回」三阶段关键帧动画，
+/// 仅缩放内部胶囊（不触发布局与 detent 变化）；Reduce Motion 时保持静态。
 public struct QsSheetGrabber: View {
     /// 指示条胶囊距 Sheet 顶边的统一留白。
     public static let topSpacing: CGFloat = 12
@@ -19,15 +22,60 @@ public struct QsSheetGrabber: View {
     /// 指示条顶部区域占用总高度（顶部留白 + 胶囊高度），供自适应 detent 叠加。
     public static let occupiedHeight: CGFloat = topSpacing + size.height
 
+    /// 抽屉呈现后延迟播放动效，避开系统 Sheet 上滑动效。
+    private static let playDelay: Duration = .milliseconds(80)
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var playToken = 0
+
     public init() {}
 
     public var body: some View {
         Capsule()
             .fill(AppColor.titanium2.opacity(0.45))
             .frame(width: Self.size.width, height: Self.size.height)
+            .keyframeAnimator(initialValue: GrabberPose(), trigger: playToken) { content, pose in
+                content.scaleEffect(x: pose.scaleX, y: pose.scaleY)
+            } keyframes: { _ in
+                // 拉伸：水平拉长并轻微压扁，略带橡皮筋手感。
+                KeyframeTrack(\.scaleX) {
+                    LinearKeyframe(1.75, duration: 0.14, timingCurve: .easeOut)
+                    LinearKeyframe(0.78, duration: 0.12, timingCurve: .easeInOut)
+                    SpringKeyframe(
+                        1.0,
+                        duration: 0.36,
+                        spring: .init(response: 0.36, dampingRatio: 0.64)
+                    )
+                }
+                KeyframeTrack(\.scaleY) {
+                    LinearKeyframe(0.90, duration: 0.14, timingCurve: .easeOut)
+                    LinearKeyframe(1.10, duration: 0.12, timingCurve: .easeInOut)
+                    SpringKeyframe(
+                        1.0,
+                        duration: 0.36,
+                        spring: .init(response: 0.36, dampingRatio: 0.64)
+                    )
+                }
+            }
             .frame(maxWidth: .infinity)
             .padding(.top, Self.topSpacing)
             .accessibilityHidden(true)
             .allowsHitTesting(false)
+            .task {
+                guard !reduceMotion else {
+                    return
+                }
+                try? await Task.sleep(for: Self.playDelay)
+                guard !Task.isCancelled, !reduceMotion else {
+                    return
+                }
+                playToken += 1
+            }
     }
+}
+
+/// 指示条关键帧动画的可动画属性。
+private struct GrabberPose {
+    var scaleX: CGFloat = 1
+    var scaleY: CGFloat = 1
 }
