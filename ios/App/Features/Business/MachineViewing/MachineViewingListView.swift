@@ -521,8 +521,8 @@ private struct MachineViewingCard: View {
                                 .font(AppTypography.captionData)
                                 .foregroundStyle(AppColor.titanium)
                                 .lineLimit(1)
-                            Image(systemName: copiedNo ? "checkmark" : "doc.on.doc")
-                                .font(.system(size: 12, weight: .semibold))
+                            Image(systemName: copiedNo ? "checkmark" : "square.on.square")
+                                .font(.system(size: 12, weight: copiedNo ? .semibold : .medium))
                                 .foregroundStyle(copiedNo ? AppColor.brand : AppColor.titanium)
                         }
                         .frame(minHeight: 32)
@@ -562,7 +562,7 @@ private struct MachineViewingCard: View {
 
                         HStack(spacing: AppSpacing.xs) {
                             pill(
-                                icon: "mappin",
+                                icon: "mappin.and.ellipse",
                                 text: viewing.site.title,
                                 foreground: AppColor.titanium,
                                 background: AppColor.tile,
@@ -810,7 +810,7 @@ private struct MachineViewingCard: View {
     ) -> some View {
         HStack(spacing: AppSpacing.xs) {
             Image(systemName: icon)
-                .font(.system(size: 11, weight: .semibold))
+                .font(.system(size: 11, weight: .medium))
                 .accessibilityHidden(true)
             Text(text)
                 .font(AppTypography.caption.weight(.medium))
