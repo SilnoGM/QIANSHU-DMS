@@ -180,7 +180,7 @@ struct SalesOrderDetailView: View {
                 QsStatusTag(fulfillment.title, tone: fulfillment.tone.tagTone)
                 QsStatusTag(payment.title, tone: payment.tone.tagTone)
                 if detail.isReplacementParts {
-                    QsStatusTag("补发配件", tone: .neutral)
+                    SalesOrderReplacementTag()
                 }
             }
 
@@ -192,9 +192,11 @@ struct SalesOrderDetailView: View {
 
             detailRow("下单日期", SalesOrdersFormatting.formatOrderDate(detail.orderDate))
             hairline
-            detailRow("出单人", SalesOrdersLogic.displayName(detail.issuer))
-            hairline
-            detailRow("订单币种", detail.currency.title, showsHairline: detail.remark.isEmpty == false)
+            detailRow(
+                "出单人",
+                SalesOrdersLogic.displayName(detail.issuer),
+                showsHairline: !detail.remark.isEmpty
+            )
 
             if !detail.remark.isEmpty {
                 VStack(alignment: .leading, spacing: AppSpacing.xs) {
@@ -220,17 +222,18 @@ struct SalesOrderDetailView: View {
     private func customerCard(_ detail: SalesOrderDetail) -> some View {
         let customer = detail.customer
         return detailCard("客户信息") {
-            HStack(alignment: .center, spacing: AppSpacing.xs) {
+            HStack(alignment: .center, spacing: AppSpacing.sm) {
                 Text(customer.name)
                     .font(AppTypography.accountName)
                     .foregroundStyle(AppColor.ink)
                     .lineLimit(1)
+                    .truncationMode(.tail)
+                    .frame(maxWidth: .infinity, alignment: .leading)
 
-                phoneView(customer.phone)
-
-                Spacer(minLength: 0)
+                SalesOrderPhoneButton(phone: customer.phone)
+                    .fixedSize(horizontal: true, vertical: false)
+                    .layoutPriority(1)
             }
-            .frame(minHeight: 32)
 
             if let socialNames = customer.socialNames {
                 hairline
@@ -243,9 +246,7 @@ struct SalesOrderDetailView: View {
 
             VStack(alignment: .leading, spacing: AppSpacing.xs) {
                 detailTitle("详细地址")
-                Text(customer.fullAddress.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-                     ? "未填写地址"
-                     : customer.fullAddress)
+                Text(customerAddressText(customer))
                     .font(AppTypography.secondary)
                     .foregroundStyle(AppColor.ink)
                     .fixedSize(horizontal: false, vertical: true)
@@ -256,35 +257,15 @@ struct SalesOrderDetailView: View {
         }
     }
 
-    @ViewBuilder
-    private func phoneView(_ rawPhone: String) -> some View {
-        let phone = rawPhone.trimmingCharacters(in: .whitespacesAndNewlines)
-        if !phone.isEmpty, let url = telephoneURL(phone) {
-            Link(destination: url) {
-                HStack(spacing: 3) {
-                    Image(systemName: "phone.fill")
-                        .font(.system(size: 10, weight: .semibold))
-                    Text(phone)
-                        .font(AppTypography.caption.monospacedDigit())
-                        .lineLimit(1)
-                }
-                .foregroundStyle(AppColor.info)
-                .padding(.horizontal, 6)
-                .frame(minHeight: 26)
-                .background(AppColor.infoWash, in: Capsule())
-            }
-            .accessibilityLabel("拨打电话 \(phone)")
+    /// 详细地址优先使用独立的街道地址字段，避免与上方「地区」行重复省市；
+    /// 历史数据缺少 addressDetail 时回退完整地址，仍为空则显示未填写占位。
+    private func customerAddressText(_ customer: SalesOrderCustomer) -> String {
+        let detail = customer.addressDetail.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !detail.isEmpty {
+            return detail
         }
-        else if !phone.isEmpty {
-            Text(phone)
-                .font(AppTypography.caption.monospacedDigit())
-                .foregroundStyle(AppColor.info)
-        }
-        else {
-            Text("未填电话")
-                .font(AppTypography.captionSmall)
-                .foregroundStyle(AppColor.titanium2Text)
-        }
+        let full = customer.fullAddress.trimmingCharacters(in: .whitespacesAndNewlines)
+        return full.isEmpty ? "未填写地址" : full
     }
 
     // MARK: - 金额与收款进度
@@ -296,17 +277,26 @@ struct SalesOrderDetailView: View {
             agreed: amounts.agreedTotalAmount
         )
         let percent = Int((fraction * 100).rounded())
-        return detailCard("金额与收款进度") {
-            LazyVGrid(
-                columns: [GridItem(.flexible(), spacing: AppSpacing.sm), GridItem(.flexible(), spacing: AppSpacing.sm)],
-                spacing: AppSpacing.sm
-            ) {
-                amountTile("行小计", raw: amounts.lineSubtotalAmount, currency: detail.currency)
-                amountTile("约定合计", raw: amounts.agreedTotalAmount, currency: detail.currency, emphasized: true)
-                amountTile("定金", raw: amounts.depositDueAmount, currency: detail.currency)
-                amountTile("尾款", raw: amounts.balanceDueAmount, currency: detail.currency)
-                amountTile("已收", raw: amounts.receivedAmount, currency: detail.currency, tone: AppColor.brand)
-                amountTile(
+        let receivedTone = isZero(amounts.receivedAmount) ? AppColor.titanium2Text : AppColor.brand
+        return detailCard("金额与收款进度", trailing: detail.currency.rawValue) {
+            HStack(alignment: .top, spacing: 0) {
+                primaryAmountColumn(
+                    "约定合计",
+                    raw: amounts.agreedTotalAmount,
+                    currency: detail.currency,
+                    tone: AppColor.ink,
+                    emphasized: true
+                )
+                amountDivider(height: 36)
+                primaryAmountColumn(
+                    "已收",
+                    raw: amounts.receivedAmount,
+                    currency: detail.currency,
+                    tone: receivedTone,
+                    emphasized: false
+                )
+                amountDivider(height: 36)
+                primaryAmountColumn(
                     "未结",
                     raw: amounts.outstandingAmount,
                     currency: detail.currency,
@@ -314,6 +304,12 @@ struct SalesOrderDetailView: View {
                     emphasized: true
                 )
             }
+            .padding(.horizontal, AppSpacing.md)
+            .padding(.vertical, 10)
+            .background(
+                AppColor.tile,
+                in: RoundedRectangle(cornerRadius: AppRadius.innerTile, style: .continuous)
+            )
 
             VStack(alignment: .leading, spacing: AppSpacing.xs) {
                 HStack(alignment: .firstTextBaseline, spacing: AppSpacing.xs) {
@@ -338,51 +334,90 @@ struct SalesOrderDetailView: View {
                 }
                 .frame(height: 6)
                 .accessibilityHidden(true)
-
-                Text(
-                    "已收 \(SalesOrdersFormatting.formatAmount(amounts.receivedAmount, currency: detail.currency)) / 约定 \(SalesOrdersFormatting.formatAmount(amounts.agreedTotalAmount, currency: detail.currency))"
-                )
-                .font(AppTypography.caption)
-                .foregroundStyle(AppColor.titanium2Text)
-                .monospacedDigit()
             }
-            .padding(.top, AppSpacing.xs)
             .accessibilityElement(children: .combine)
             .accessibilityLabel("收款进度 \(percent)%")
+
+            hairline
+
+            HStack(alignment: .top, spacing: 0) {
+                secondaryAmountColumn(
+                    "行小计",
+                    raw: amounts.lineSubtotalAmount,
+                    currency: detail.currency
+                )
+                amountDivider(height: 28)
+                secondaryAmountColumn(
+                    "定金",
+                    raw: amounts.depositDueAmount,
+                    currency: detail.currency
+                )
+                amountDivider(height: 28)
+                secondaryAmountColumn(
+                    "尾款",
+                    raw: amounts.balanceDueAmount,
+                    currency: detail.currency
+                )
+            }
+            .padding(.horizontal, AppSpacing.md)
+            .padding(.top, AppSpacing.xs)
         }
     }
 
-    private func amountTile(
+    private func primaryAmountColumn(
         _ title: String,
         raw: String,
         currency: SalesOrderCurrency,
-        tone: Color = AppColor.ink,
-        emphasized: Bool = false
+        tone: Color,
+        emphasized: Bool
     ) -> some View {
         VStack(alignment: .leading, spacing: 3) {
-            HStack(spacing: 4) {
-                Text(title)
-                    .font(AppTypography.captionSmall)
-                    .foregroundStyle(AppColor.titanium2Text)
-                Text(currency.rawValue)
-                    .font(AppTypography.captionSmall.weight(.semibold))
-                    .foregroundStyle(AppColor.titanium2)
-            }
+            Text(title)
+                .font(AppTypography.captionSmall)
+                .foregroundStyle(AppColor.titanium2Text)
+                .lineLimit(1)
             Text(SalesOrdersFormatting.formatAmount(raw))
-                .font((emphasized ? AppTypography.accountName : AppTypography.secondary.weight(.semibold)).monospacedDigit())
+                .font(
+                    (emphasized
+                        ? AppTypography.accountName.weight(.bold)
+                        : AppTypography.accountName)
+                        .monospacedDigit()
+                )
                 .foregroundStyle(tone)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("\(title) \(currency.rawValue) \(raw)")
+    }
+
+    private func secondaryAmountColumn(
+        _ title: String,
+        raw: String,
+        currency: SalesOrderCurrency
+    ) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(title)
+                .font(AppTypography.captionSmall)
+                .foregroundStyle(AppColor.titanium2Text)
+                .lineLimit(1)
+            Text(SalesOrdersFormatting.formatAmount(raw))
+                .font(AppTypography.secondary.weight(.semibold).monospacedDigit())
+                .foregroundStyle(AppColor.ink)
                 .lineLimit(1)
                 .minimumScaleFactor(0.75)
         }
-        .padding(.horizontal, AppSpacing.sm)
-        .padding(.vertical, AppSpacing.sm)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            AppColor.tile,
-            in: RoundedRectangle(cornerRadius: AppRadius.innerTile, style: .continuous)
-        )
         .accessibilityElement(children: .combine)
         .accessibilityLabel("\(title) \(currency.rawValue) \(raw)")
+    }
+
+    private func amountDivider(height: CGFloat) -> some View {
+        Rectangle()
+            .fill(AppColor.hair)
+            .frame(width: 0.5, height: height)
+            .padding(.horizontal, AppSpacing.sm)
     }
 
     // MARK: - 商品明细
@@ -478,8 +513,17 @@ struct SalesOrderDetailView: View {
     // MARK: - 收款记录与申请
 
     private func receiptsCard(_ detail: SalesOrderDetail) -> some View {
-        detailCard("收款与申请") {
-            detailTitle("收款记录")
+        detailCard("收款与申请", trailing: detail.currency.rawValue) {
+            HStack(alignment: .firstTextBaseline, spacing: AppSpacing.xs) {
+                detailTitle("收款记录")
+                Spacer(minLength: 0)
+                if !detail.payments.isEmpty {
+                    Text("\(detail.payments.count) 笔")
+                        .font(AppTypography.caption)
+                        .foregroundStyle(AppColor.titanium2Text)
+                        .monospacedDigit()
+                }
+            }
             if detail.payments.isEmpty {
                 emptyInline("暂无收款记录")
             }
@@ -555,7 +599,7 @@ struct SalesOrderDetailView: View {
             }
 
             if let voucher = payment.voucher {
-                Button("查看凭证") {
+                Button {
                     viewerTarget = SalesOrderFileTarget(
                         id: "doc-\(voucher.id)",
                         orderID: orderID,
@@ -566,6 +610,8 @@ struct SalesOrderDetailView: View {
                             mimeType: voucher.mimeType
                         )
                     )
+                } label: {
+                    Label("查看凭证", systemImage: "doc.text.image")
                 }
                 .font(AppTypography.caption.weight(.semibold))
                 .foregroundStyle(AppColor.brand)
@@ -650,7 +696,6 @@ struct SalesOrderDetailView: View {
 
             Text(metaLine([
                 request.paymentType.title,
-                request.currency.rawValue,
                 "收款 \(SalesOrdersFormatting.formatDateTime(request.receivedAt))",
             ]))
             .font(AppTypography.caption)
@@ -688,13 +733,15 @@ struct SalesOrderDetailView: View {
             }
 
             if let voucher = request.voucher {
-                Button("查看凭证") {
+                Button {
                     viewerTarget = SalesOrderFileTarget(
                         id: "voucher-\(request.id)",
                         orderID: orderID,
                         title: voucher.title.isEmpty ? "收款申请凭证" : voucher.title,
                         source: .receiptVoucher(requestID: request.id, mimeType: voucher.mimeType)
                     )
+                } label: {
+                    Label("查看凭证", systemImage: "doc.text.image")
                 }
                 .font(AppTypography.caption.weight(.semibold))
                 .foregroundStyle(AppColor.brand)
@@ -992,8 +1039,8 @@ struct SalesOrderDetailView: View {
 
     private func detailTitle(_ title: String) -> some View {
         Text(title)
-            .font(AppTypography.caption)
-            .foregroundStyle(AppColor.titanium)
+            .font(AppTypography.secondary.weight(.semibold))
+            .foregroundStyle(AppColor.ink)
     }
 
     private func detailRow(
@@ -1096,10 +1143,11 @@ struct SalesOrderDetailView: View {
         return value > 0
     }
 
-    private func telephoneURL(_ phone: String) -> URL? {
-        let digits = phone.filter { $0.isNumber || $0 == "+" }
-        guard !digits.isEmpty else { return nil }
-        return URL(string: "tel:\(digits)")
+    private func isZero(_ raw: String) -> Bool {
+        guard let value = SalesOrdersFormatting.parseDecimal(raw) else {
+            return false
+        }
+        return value == 0
     }
 }
 

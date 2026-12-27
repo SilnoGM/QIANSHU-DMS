@@ -147,6 +147,84 @@ struct SalesOrderMicroTag: View {
     }
 }
 
+/// 补发配件标签：淡紫胶囊，用于列表顶栏编号前与详情页标签区。
+struct SalesOrderReplacementTag: View {
+    var body: some View {
+        Text("补发配件")
+            .font(AppTypography.captionSmall.weight(.semibold))
+            .foregroundStyle(AppColor.accentViolet)
+            .lineLimit(1)
+            .padding(.horizontal, 7)
+            .frame(height: 24)
+            .background(AppColor.accentVioletWash, in: Capsule())
+            .overlay {
+                Capsule()
+                    .strokeBorder(AppColor.accentVioletBorder, lineWidth: 0.75)
+            }
+            .fixedSize()
+            .accessibilityLabel("补发配件订单")
+    }
+}
+
+/// 电话拨号胶囊：浅灰底 + 深色字 + 蓝色电话小图标，号码分段展示，44pt 命中区。
+///
+/// 列表卡片与详情页客户信息共用，避免两处样式或格式化行为分叉；拨号仍使用原始号码提取数字。
+struct SalesOrderPhoneButton: View {
+    let phone: String
+
+    private var normalized: String {
+        phone.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    private var display: String {
+        SalesOrdersFormatting.formatPhone(normalized)
+    }
+
+    var body: some View {
+        if normalized.isEmpty {
+            Text("未填电话")
+                .font(AppTypography.captionSmall)
+                .foregroundStyle(AppColor.titanium2Text)
+        }
+        else if let url = telephoneURL(normalized) {
+            Link(destination: url) {
+                capsule
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("拨打电话 \(display)")
+        }
+        else {
+            capsule
+                .accessibilityLabel("联系电话 \(display)")
+        }
+    }
+
+    private var capsule: some View {
+        HStack(spacing: 5) {
+            Image(systemName: "phone.fill")
+                .font(.system(size: 10, weight: .semibold))
+                .foregroundStyle(AppColor.info)
+                .accessibilityHidden(true)
+
+            Text(display)
+                .font(AppTypography.caption.weight(.medium).monospacedDigit())
+                .foregroundStyle(AppColor.ink)
+                .lineLimit(1)
+        }
+        .padding(.horizontal, 10)
+        .frame(height: 32)
+        .background(AppColor.tile, in: Capsule())
+        .contentShape(Capsule())
+        .padding(.vertical, 6)
+    }
+
+    private func telephoneURL(_ raw: String) -> URL? {
+        let digits = raw.filter { $0.isNumber || $0 == "+" }
+        guard !digits.isEmpty else { return nil }
+        return URL(string: "tel:\(digits)")
+    }
+}
+
 /// 销售订单主要状态徽标：6pt 圆点 + 语义色文字 + 浅色胶囊（沿用看机预约状态徽标）。
 struct SalesOrderStatusBadge: View {
     let title: String

@@ -21,11 +21,6 @@ struct SalesOrderCard: View {
         SalesOrdersPresentation.primaryStatus(for: item, viewMode: viewMode)
     }
 
-    private var normalizedPhone: String? {
-        let trimmed = item.customerPhone.trimmingCharacters(in: .whitespacesAndNewlines)
-        return trimmed.isEmpty ? nil : trimmed
-    }
-
     private var remarkText: String? {
         let trimmed = item.remark.trimmingCharacters(in: .whitespacesAndNewlines)
         return trimmed.isEmpty ? nil : trimmed
@@ -83,7 +78,7 @@ struct SalesOrderCard: View {
     private var headerRow: some View {
         HStack(alignment: .center, spacing: AppSpacing.sm) {
             if item.isReplacementParts {
-                replacementPartsTag
+                SalesOrderReplacementTag()
             }
 
             Button {
@@ -112,23 +107,6 @@ struct SalesOrderCard: View {
         }
     }
 
-    /// 补发配件标签：淡紫胶囊，放在订单编号之前。
-    private var replacementPartsTag: some View {
-        Text("补发配件")
-            .font(AppTypography.captionSmall.weight(.semibold))
-            .foregroundStyle(AppColor.accentViolet)
-            .lineLimit(1)
-            .padding(.horizontal, 7)
-            .frame(height: 24)
-            .background(AppColor.accentVioletWash, in: Capsule())
-            .overlay {
-                Capsule()
-                    .strokeBorder(AppColor.accentVioletBorder, lineWidth: 0.75)
-            }
-            .fixedSize()
-            .accessibilityLabel("补发配件订单")
-    }
-
     // MARK: - 客户与地址
 
     private var customerBlock: some View {
@@ -141,7 +119,7 @@ struct SalesOrderCard: View {
                     .truncationMode(.tail)
                     .frame(maxWidth: .infinity, alignment: .leading)
 
-                phoneAccessory
+                SalesOrderPhoneButton(phone: item.customerPhone)
                     .fixedSize(horizontal: true, vertical: false)
                     .layoutPriority(1)
             }
@@ -159,49 +137,6 @@ struct SalesOrderCard: View {
                     .truncationMode(.tail)
             }
         }
-    }
-
-    @ViewBuilder
-    private var phoneAccessory: some View {
-        if let normalizedPhone {
-            let display = SalesOrdersFormatting.formatPhone(normalizedPhone)
-            if let url = telephoneURL(normalizedPhone) {
-                Link(destination: url) {
-                    phoneCapsule(display: display)
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("拨打电话 \(display)")
-            }
-            else {
-                phoneCapsule(display: display)
-                    .accessibilityLabel("联系电话 \(display)")
-            }
-        }
-        else {
-            Text("未填电话")
-                .font(AppTypography.captionSmall)
-                .foregroundStyle(AppColor.titanium2Text)
-        }
-    }
-
-    /// 弱化电话胶囊：浅灰底 + 深色字 + 蓝色电话小图标，命中区通过上下留白扩到 44pt。
-    private func phoneCapsule(display: String) -> some View {
-        HStack(spacing: 5) {
-            Image(systemName: "phone.fill")
-                .font(.system(size: 10, weight: .semibold))
-                .foregroundStyle(AppColor.info)
-                .accessibilityHidden(true)
-
-            Text(display)
-                .font(AppTypography.caption.weight(.medium).monospacedDigit())
-                .foregroundStyle(AppColor.ink)
-                .lineLimit(1)
-        }
-        .padding(.horizontal, 10)
-        .frame(height: 32)
-        .background(AppColor.tile, in: Capsule())
-        .contentShape(Capsule())
-        .padding(.vertical, 6)
     }
 
     // MARK: - 聚合看板（货品 / 持久化状态 / 金额 / 在途收款）
@@ -541,12 +476,6 @@ struct SalesOrderCard: View {
             return false
         }
         return value > 0
-    }
-
-    private func telephoneURL(_ phone: String) -> URL? {
-        let digits = phone.filter { $0.isNumber || $0 == "+" }
-        guard !digits.isEmpty else { return nil }
-        return URL(string: "tel:\(digits)")
     }
 
     private var accessibilitySummary: String {
