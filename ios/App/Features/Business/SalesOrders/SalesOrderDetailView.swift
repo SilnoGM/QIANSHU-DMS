@@ -26,6 +26,9 @@ struct SalesOrderDetailView: View {
     @State private var isLinesExpanded = false
     @State private var isDetachedExpanded = false
 
+    /// 详情页白卡统一使用 16pt 圆角，避免单行卡片在高度较矮时接近药丸形。
+    private static let cardCornerRadius: CGFloat = 16
+
     init(orderID: String, session: AppSession, context: AuthContext) {
         self.orderID = orderID
         self.session = session
@@ -44,7 +47,8 @@ struct SalesOrderDetailView: View {
             AirBackground()
 
             ScrollView {
-                VStack(alignment: .leading, spacing: AppSpacing.cardGap) {
+                // 分组标题距上一张卡片 20pt；标题与所属卡片之间的 6pt 间距由各分区内部维护。
+                VStack(alignment: .leading, spacing: 20) {
                     if model.isInitialLoading, model.detail == nil {
                         QsLoadingView("正在加载订单详情…")
                             .frame(maxWidth: .infinity)
@@ -146,8 +150,11 @@ struct SalesOrderDetailView: View {
 
     private func overviewCard(_ detail: SalesOrderDetail) -> some View {
         let orderStatus = SalesOrdersPresentation.orderStatus(detail.orderStatus)
-        return QsContentCard(padding: AppSpacing.cardPaddingCompact) {
-            VStack(alignment: .leading, spacing: AppSpacing.sm) {
+        return QsContentCard(
+            padding: AppSpacing.cardPaddingCompact,
+            cornerRadius: Self.cardCornerRadius
+        ) {
+            VStack(alignment: .leading, spacing: 10) {
                 HStack(alignment: .center, spacing: AppSpacing.sm) {
                     Button {
                         copyOrderNo(detail.orderNo)
@@ -220,59 +227,64 @@ struct SalesOrderDetailView: View {
         let customer = detail.customer
         let address = customerAddressLine(customer)
         return detailCard("客户信息") {
-            HStack(alignment: .center, spacing: AppSpacing.sm) {
-                Text(customer.name)
-                    .font(AppTypography.sectionTitle)
-                    .foregroundStyle(AppColor.ink)
-                    .lineLimit(1)
-                    .truncationMode(.tail)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-
-                detailPhoneLink(customer.phone)
-                    .fixedSize(horizontal: true, vertical: false)
-                    .layoutPriority(1)
-            }
-
-            hairline
-
             VStack(alignment: .leading, spacing: 0) {
-                HStack(alignment: .center, spacing: AppSpacing.xs) {
-                    Text("收货地址")
-                        .font(AppTypography.caption)
-                        .foregroundStyle(AppColor.titanium2Text)
-                    Spacer(minLength: 0)
-                    Button {
-                        copyAddress(address)
-                    } label: {
-                        HStack(spacing: 4) {
-                            Image(systemName: copiedAddress ? "checkmark" : "square.on.square")
-                                .font(.system(size: 11, weight: copiedAddress ? .semibold : .medium))
-                            Text(copiedAddress ? "已复制" : "复制")
-                                .font(AppTypography.caption.weight(.medium))
+                HStack(alignment: .center, spacing: AppSpacing.sm) {
+                    Text(customer.name)
+                        .font(AppTypography.sectionTitle)
+                        .foregroundStyle(AppColor.ink)
+                        .lineLimit(1)
+                        .truncationMode(.tail)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+
+                    detailPhoneLink(customer.phone)
+                        .fixedSize(horizontal: true, vertical: false)
+                        .layoutPriority(1)
+                }
+
+                // 姓名行与地址区仅保留视觉 12pt 间距，避免 44pt 命中区把分割线上下撑出大空白。
+                hairline
+                    .padding(.vertical, 12)
+
+                VStack(alignment: .leading, spacing: 0) {
+                    HStack(alignment: .center, spacing: AppSpacing.xs) {
+                        Text("收货地址")
+                            .font(AppTypography.caption)
+                            .foregroundStyle(AppColor.titanium2Text)
+                        Spacer(minLength: 0)
+                        Button {
+                            copyAddress(address)
+                        } label: {
+                            expandedVerticalHitArea(expansion: 13) {
+                                HStack(spacing: 4) {
+                                    Image(systemName: copiedAddress ? "checkmark" : "square.on.square")
+                                        .font(.system(size: 11, weight: copiedAddress ? .semibold : .medium))
+                                    Text(copiedAddress ? "已复制" : "复制")
+                                        .font(AppTypography.caption.weight(.medium))
+                                }
+                                .foregroundStyle(copiedAddress ? AppColor.brand : AppColor.titanium)
+                            }
                         }
-                        .foregroundStyle(copiedAddress ? AppColor.brand : AppColor.titanium)
-                        .frame(minHeight: AppControlSize.minimumTouchTarget)
-                        .contentShape(Rectangle())
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(copiedAddress ? "已复制收货地址" : "复制收货地址")
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(copiedAddress ? "已复制收货地址" : "复制收货地址")
-                }
 
-                Text(address)
-                    .font(AppTypography.body)
-                    .foregroundStyle(AppColor.ink)
-                    .lineSpacing(2)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .textSelection(.enabled)
-                    .padding(.top, AppSpacing.xs)
-
-                if let socialNames = customer.socialNames {
-                    Text(socialNames)
-                        .font(AppTypography.caption)
-                        .foregroundStyle(AppColor.titanium)
+                    Text(address)
+                        .font(AppTypography.body)
+                        .foregroundStyle(AppColor.ink)
+                        .lineSpacing(2)
                         .fixedSize(horizontal: false, vertical: true)
-                        .padding(.top, 6)
+                        .textSelection(.enabled)
+                        .padding(.top, AppSpacing.xs)
+
+                    if let socialNames = customer.socialNames {
+                        Text(socialNames)
+                            .font(AppTypography.caption)
+                            .foregroundStyle(AppColor.titanium)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .padding(.top, 6)
+                    }
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
@@ -302,16 +314,16 @@ struct SalesOrderDetailView: View {
         if !phone.isEmpty, let url = telephoneURL(phone) {
             let display = SalesOrdersFormatting.formatPhone(phone)
             Link(destination: url) {
-                HStack(spacing: 4) {
-                    Image(systemName: "phone.fill")
-                        .font(.system(size: 11, weight: .semibold))
-                    Text(display)
-                        .font(AppTypography.secondary.weight(.medium).monospacedDigit())
-                        .lineLimit(1)
+                expandedVerticalHitArea(expansion: 12) {
+                    HStack(spacing: 4) {
+                        Image(systemName: "phone.fill")
+                            .font(.system(size: 11, weight: .semibold))
+                        Text(display)
+                            .font(AppTypography.secondary.weight(.medium).monospacedDigit())
+                            .lineLimit(1)
+                    }
+                    .foregroundStyle(AppColor.info)
                 }
-                .foregroundStyle(AppColor.info)
-                .frame(minHeight: AppControlSize.minimumTouchTarget)
-                .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel("拨打电话 \(display)")
@@ -380,24 +392,28 @@ struct SalesOrderDetailView: View {
                 .frame(height: 4)
                 .accessibilityHidden(true)
 
-                HStack(alignment: .top, spacing: AppSpacing.md) {
+                // 左/中/右三列撑满整行，左右边界与顶部 TWD 总额、已收百分比对齐。
+                HStack(alignment: .top, spacing: AppSpacing.sm) {
                     secondaryAmountColumn(
                         "已收",
                         raw: amounts.receivedAmount,
                         currency: detail.currency,
-                        tone: receivedTone
+                        tone: receivedTone,
+                        alignment: .leading
                     )
                     secondaryAmountColumn(
                         "未结",
                         raw: amounts.outstandingAmount,
                         currency: detail.currency,
-                        tone: isPositive(amounts.outstandingAmount) ? AppColor.warning : AppColor.titanium
+                        tone: isPositive(amounts.outstandingAmount) ? AppColor.warning : AppColor.titanium,
+                        alignment: .center
                     )
                     secondaryAmountColumn(
                         "定金",
                         raw: amounts.depositDueAmount,
                         currency: detail.currency,
-                        tone: depositTone
+                        tone: depositTone,
+                        alignment: .trailing
                     )
                 }
                 .padding(.top, 2)
@@ -409,20 +425,24 @@ struct SalesOrderDetailView: View {
         _ title: String,
         raw: String,
         currency: SalesOrderCurrency,
-        tone: Color = AppColor.titanium
+        tone: Color = AppColor.titanium,
+        alignment: HorizontalAlignment = .leading
     ) -> some View {
-        VStack(alignment: .leading, spacing: 3) {
+        let frameAlignment = Alignment(horizontal: alignment, vertical: .center)
+        return VStack(alignment: alignment, spacing: 3) {
             Text(title)
                 .font(AppTypography.caption)
                 .foregroundStyle(AppColor.titanium2Text)
                 .lineLimit(1)
+                .frame(maxWidth: .infinity, alignment: frameAlignment)
             Text(SalesOrdersFormatting.formatAmount(raw))
                 .font(AppTypography.accountName.weight(.medium).monospacedDigit())
                 .foregroundStyle(tone)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
+                .frame(maxWidth: .infinity, alignment: frameAlignment)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, alignment: frameAlignment)
         .accessibilityElement(children: .combine)
         .accessibilityLabel("\(title) \(currency.rawValue) \(raw)")
     }
@@ -475,13 +495,9 @@ struct SalesOrderDetailView: View {
 
     private func lineRow(_ line: SalesOrderLine) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            HStack(alignment: .firstTextBaseline, spacing: 6) {
-                Text("#\(line.lineNumber)")
-                    .font(AppTypography.caption.weight(.medium).monospacedDigit())
-                    .foregroundStyle(AppColor.titanium2Text)
-                    .fixedSize()
-
-                Text(line.productName)
+            // 序号直接并入商品名前缀，去掉独立序号列，保证商品名/编码/单价三行共享同一左轴线。
+            HStack(alignment: .firstTextBaseline, spacing: AppSpacing.sm) {
+                Text("\(line.lineNumber). \(line.productName)")
                     .font(AppTypography.body.weight(.medium))
                     .foregroundStyle(AppColor.ink)
                     .fixedSize(horizontal: false, vertical: true)
@@ -543,7 +559,10 @@ struct SalesOrderDetailView: View {
         if detail.payments.isEmpty, isReceiptRequestsEmpty {
             VStack(alignment: .leading, spacing: 6) {
                 sectionHeader("收款与申请")
-                QsContentCard(padding: AppSpacing.cardPaddingCompact) {
+                QsContentCard(
+                    padding: AppSpacing.cardPaddingCompact,
+                    cornerRadius: Self.cardCornerRadius
+                ) {
                     Text("暂无收款记录与收款申请")
                         .font(AppTypography.secondary)
                         .foregroundStyle(AppColor.titanium2Text)
@@ -971,34 +990,37 @@ struct SalesOrderDetailView: View {
 
     private func changesCard(_ detail: SalesOrderDetail) -> some View {
         let total = detail.statusHistory.count + detail.amountRevisions.count
-        return VStack(alignment: .leading, spacing: 0) {
+        return VStack(alignment: .leading, spacing: 6) {
             Button {
                 withAnimation(.easeInOut(duration: 0.18)) {
                     isChangesExpanded.toggle()
                 }
             } label: {
-                sectionHeader(
-                    "变更记录",
-                    trailing: "\(total) 条",
-                    trailingChevron: isChangesExpanded ? "chevron.up" : "chevron.down"
-                )
-                .frame(minHeight: AppControlSize.minimumTouchTarget)
-                .contentShape(Rectangle())
+                // 视觉保持 13pt 标题紧贴卡片，纵向热区通过负 padding 扩展到 44pt，不撑开间距。
+                expandedVerticalHitArea(expansion: 13) {
+                    sectionHeader(
+                        "变更记录",
+                        trailing: "\(total) 条",
+                        trailingChevron: isChangesExpanded ? "chevron.up" : "chevron.down"
+                    )
+                }
             }
             .buttonStyle(.plain)
             .accessibilityLabel(isChangesExpanded ? "收起变更记录" : "展开变更记录")
 
             if isChangesExpanded {
-                QsContentCard(padding: AppSpacing.cardPaddingCompact) {
-                    VStack(alignment: .leading, spacing: AppSpacing.sm) {
-                        QsSegmentedTabs(
+                QsContentCard(
+                    padding: AppSpacing.cardPaddingCompact,
+                    cornerRadius: Self.cardCornerRadius
+                ) {
+                    // 轻量分段器与下方正文保持 14pt 呼吸间距。
+                    VStack(alignment: .leading, spacing: 14) {
+                        SalesOrderCompactSegmentedTabs(
                             options: [
                                 QsSegmentedTabOption(title: "状态变更 \(detail.statusHistory.count)", value: SalesOrderChangeTab.status),
                                 QsSegmentedTabOption(title: "金额变更 \(detail.amountRevisions.count)", value: SalesOrderChangeTab.amount),
                             ],
-                            selection: $changeTab,
-                            layout: .equalWidth,
-                            style: .light
+                            selection: $changeTab
                         )
 
                         switch changeTab {
@@ -1010,7 +1032,6 @@ struct SalesOrderDetailView: View {
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                .padding(.top, 2)
             }
         }
     }
@@ -1030,7 +1051,6 @@ struct SalesOrderDetailView: View {
                     )
                 }
             }
-            .padding(.top, AppSpacing.xs)
         }
     }
 
@@ -1203,7 +1223,10 @@ struct SalesOrderDetailView: View {
     ) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             sectionHeader(title, trailing: trailing)
-            QsContentCard(padding: AppSpacing.cardPaddingCompact) {
+            QsContentCard(
+                padding: AppSpacing.cardPaddingCompact,
+                cornerRadius: Self.cardCornerRadius
+            ) {
                 VStack(alignment: .leading, spacing: AppSpacing.sm) {
                     content()
                 }
@@ -1212,7 +1235,7 @@ struct SalesOrderDetailView: View {
         }
     }
 
-    /// 卡片外部分组标题行：左侧 13pt 浅灰标题，右侧可选数量/币种纯文字。
+    /// 卡片外部分组标题行：左右内缩 12pt，使标题与右侧计数不贴齐卡片外边缘。
     private func sectionHeader(
         _ title: String,
         trailing: String? = nil,
@@ -1236,6 +1259,18 @@ struct SalesOrderDetailView: View {
                     .foregroundStyle(AppColor.titanium)
             }
         }
+        .padding(.horizontal, 12)
+    }
+
+    /// 纵向扩展点击热区但不改变视觉行高；用于 13pt 文本按钮同时维持 44pt 触控标准。
+    private func expandedVerticalHitArea<Content: View>(
+        expansion: CGFloat,
+        @ViewBuilder content: () -> Content
+    ) -> some View {
+        content()
+            .padding(.vertical, expansion)
+            .contentShape(Rectangle())
+            .padding(.vertical, -expansion)
     }
 
     private func detailTitle(_ title: String) -> some View {
@@ -1341,6 +1376,77 @@ struct SalesOrderDetailView: View {
         let digits = phone.filter { $0.isNumber || $0 == "+" }
         guard !digits.isEmpty else { return nil }
         return URL(string: "tel:\(digits)")
+    }
+}
+
+/// 详情页变更记录专用轻量分段器：32pt 浅灰轨道、13pt 小字号、白色选中胶囊。
+///
+/// 相比通用 40pt `QsSegmentedTabs` 更紧凑，避免详情页卡片内视觉过重；沿用
+/// `matchedGeometryEffect` + 隐式动画保证同步/异步切换都能滑动，Reduce Motion 时直接切换。
+private struct SalesOrderCompactSegmentedTabs<Value: Hashable>: View {
+    let options: [QsSegmentedTabOption<Value>]
+    @Binding var selection: Value
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Namespace private var selectionNamespace
+
+    private let trackHeight: CGFloat = 32
+
+    var body: some View {
+        ZStack {
+            Capsule()
+                .fill(AppColor.titanium2.opacity(0.18))
+                .overlay {
+                    Capsule()
+                        .strokeBorder(AppColor.hair, lineWidth: 0.5)
+                }
+
+            HStack(spacing: 0) {
+                ForEach(options) { option in
+                    tabButton(option)
+                }
+            }
+            .padding(.horizontal, 3)
+        }
+        .frame(maxWidth: .infinity)
+        .frame(height: trackHeight)
+        .animation(reduceMotion ? nil : selectionSpring, value: selection)
+    }
+
+    private var selectionSpring: Animation {
+        .spring(response: 0.32, dampingFraction: 0.82)
+    }
+
+    private func tabButton(_ option: QsSegmentedTabOption<Value>) -> some View {
+        let isSelected = option.value == selection
+        return Button {
+            selection = option.value
+        } label: {
+            Text(option.title)
+                .font(AppTypography.caption.weight(isSelected ? .semibold : .medium))
+                .foregroundStyle(isSelected ? AppColor.brand : AppColor.titanium)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+                .frame(maxWidth: .infinity, minHeight: trackHeight - 6)
+                .background {
+                    if isSelected {
+                        Capsule()
+                            .fill(AppColor.surface)
+                            .overlay {
+                                Capsule()
+                                    .strokeBorder(AppColor.hair, lineWidth: 0.5)
+                            }
+                            .shadow(color: AppColor.cardShadow, radius: 3, x: 0, y: 1)
+                            .matchedGeometryEffect(
+                                id: "salesOrderCompactChangeTabSelection",
+                                in: selectionNamespace
+                            )
+                    }
+                }
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }
 
