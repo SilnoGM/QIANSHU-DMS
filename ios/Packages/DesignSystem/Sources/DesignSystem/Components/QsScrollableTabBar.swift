@@ -18,12 +18,13 @@ public struct QsScrollableTabOption<Value: Hashable>: Identifiable {
 /// 横向滚动 Liquid Glass Tabs：regular glass 轨道 + 实心品牌绿选中胶囊。
 ///
 /// 用于 4 项及以上的横向切换（如业务页工作台）；2–3 项由调用方使用 `QsSegmentedCapsule`
-/// 保持等分布局。轨道高 40pt、命中区高 44pt；选中变化时自动滚动到轨道中心，
-/// 开启 Reduce Motion 时直接定位不做动画。
+/// 保持等分布局。轨道高 40pt、命中区高 44pt；选中胶囊使用 `matchedGeometryEffect` 在选项间
+/// 弹簧滑动（与底部导航壳一致），同时自动滚动到轨道中心；开启 Reduce Motion 时直接切换/定位。
 public struct QsScrollableTabBar<Value: Hashable>: View {
     private let options: [QsScrollableTabOption<Value>]
     @Binding private var selection: Value
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Namespace private var selectionNamespace
 
     public init(
         options: [QsScrollableTabOption<Value>],
@@ -72,7 +73,7 @@ public struct QsScrollableTabBar<Value: Hashable>: View {
     private func tabButton(_ option: QsScrollableTabOption<Value>) -> some View {
         let isSelected = option.value == selection
         return Button {
-            selection = option.value
+            select(option.value)
         } label: {
             Text(option.title)
                 .font(AppTypography.secondary.weight(isSelected ? .semibold : .medium))
@@ -80,12 +81,29 @@ public struct QsScrollableTabBar<Value: Hashable>: View {
                 .lineLimit(1)
                 .padding(.horizontal, AppSpacing.lg)
                 .frame(height: AppControlSize.segmentHeight - 8)
-                .background(isSelected ? AppColor.brand : Color.clear, in: Capsule())
+                .background {
+                    if isSelected {
+                        Capsule()
+                            .fill(AppColor.brand)
+                            .matchedGeometryEffect(id: "scrollableTabSelection", in: selectionNamespace)
+                    }
+                }
                 .frame(minHeight: AppControlSize.minimumTouchTarget)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+
+    /// 与底部导航一致的弹簧切换；Reduce Motion 时直接切换避免滑动动画。
+    private func select(_ value: Value) {
+        guard !reduceMotion else {
+            selection = value
+            return
+        }
+        withAnimation(.spring(response: 0.32, dampingFraction: 0.82)) {
+            selection = value
+        }
     }
 
     private func scrollToSelection(proxy: ScrollViewProxy, animated: Bool) {
