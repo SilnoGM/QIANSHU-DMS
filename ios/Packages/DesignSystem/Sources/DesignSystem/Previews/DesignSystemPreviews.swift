@@ -25,6 +25,7 @@ private struct DesignSystemPreviewContent: View {
     @State private var password = ""
     @State private var showConfirmation = false
     @State private var selectedSegment = "动态"
+    @State private var searchText = ""
 
     var body: some View {
         ZStack {
@@ -42,6 +43,8 @@ private struct DesignSystemPreviewContent: View {
                         ],
                         selection: $selectedSegment
                     )
+
+                    QsSearchField("业务搜索", text: $searchText)
 
                     QsContentCard(padding: AppSpacing.cardPaddingHero) {
                         VStack(alignment: .leading, spacing: AppSpacing.lg) {

@@ -192,6 +192,43 @@ struct BusinessCatalogTests {
         #expect(sections.first { $0.title == "仓储运输" }?.destinations.map(\.title) == ["海运柜次"])
     }
 
+    /// 搜索仅匹配当前可见入口，支持标题、副标题、工作台与分组名称；空关键字返回空。
+    @Test
+    func searchMatchesVisibleDestinationsByTitleSubtitleAndContext() {
+        let operationsMatches = BusinessCatalog.search(
+            "看机",
+            permissions: BusinessTestSupport.operationsPermissions
+        )
+        #expect(operationsMatches.map(\.id.rawValue) == ["qsOperationsMachineViewings"])
+
+        let allMatches = BusinessCatalog.search("看机", permissions: BusinessTestSupport.allPermissions)
+        #expect(allMatches.map(\.id.rawValue) == [
+            "qsOperationsMachineViewings",
+            "qsPurchaseTransportMachineViewings",
+        ])
+
+        let subtitleMatches = BusinessCatalog.search(
+            "账单核对",
+            permissions: BusinessTestSupport.allPermissions
+        )
+        #expect(subtitleMatches.map(\.title) == ["顺联航海快对账", "优集海快对账"])
+
+        let groupMatches = BusinessCatalog.search(
+            "销售订单",
+            permissions: BusinessTestSupport.operationsPermissions
+        )
+        #expect(groupMatches.map(\.title) == ["待办订单", "全部订单"])
+
+        let financeMatches = BusinessCatalog.search(
+            "财务",
+            permissions: BusinessTestSupport.financePermissions
+        )
+        #expect(financeMatches.count == 15)
+
+        #expect(BusinessCatalog.search("   ", permissions: BusinessTestSupport.allPermissions).isEmpty)
+        #expect(BusinessCatalog.search("不存在", permissions: BusinessTestSupport.allPermissions).isEmpty)
+    }
+
     private func tabTitles(_ permissions: Set<String>) -> [String] {
         BusinessCatalog.visibleWorkbenches(permissions: permissions).map(\.title)
     }

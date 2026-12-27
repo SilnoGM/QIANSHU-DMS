@@ -11,6 +11,7 @@ struct BusinessTabView: View {
     @Binding var isBottomBarHidden: Bool
     @State private var model: BusinessTabModel
     @State private var path: [BusinessDestinationID] = []
+    @State private var isSearchPresented = false
 
     init(context: AuthContext, isBottomBarHidden: Binding<Bool>) {
         self.context = context
@@ -28,11 +29,19 @@ struct BusinessTabView: View {
                 }
             }
             .safeAreaBar(edge: .top, spacing: 0) {
-                GlassPageHeader(title: "业务")
+                GlassPageHeader(title: "业务") {
+                    searchEntryButton
+                }
             }
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(for: BusinessDestinationID.self) { id in
                 BusinessPlaceholderView(destinationID: id)
+            }
+        }
+        .sheet(isPresented: $isSearchPresented) {
+            BusinessSearchView(model: model) { destination in
+                isSearchPresented = false
+                open(destination)
             }
         }
         .onChange(of: path.isEmpty) { _, isEmpty in
@@ -41,6 +50,36 @@ struct BusinessTabView: View {
         .onAppear {
             isBottomBarHidden = !path.isEmpty
         }
+    }
+
+    /// 顶栏右侧搜索入口：固定宽度 120pt、44pt 命中区的常规玻璃胶囊，点击打开搜索弹窗。
+    private var searchEntryButton: some View {
+        Button {
+            isSearchPresented = true
+        } label: {
+            HStack(spacing: AppSpacing.xs) {
+                Image(systemName: "magnifyingglass")
+                    .font(.system(size: 15, weight: .medium))
+                    .foregroundStyle(AppColor.titanium)
+                    .accessibilityHidden(true)
+
+                Text("业务搜索")
+                    .font(AppTypography.secondary.weight(.medium))
+                    .foregroundStyle(AppColor.titanium)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, AppSpacing.md)
+            // 总长度固定不变，不随字数或状态伸缩；高度直接取 44pt 最小触控高度。
+            .frame(width: 120, height: AppControlSize.minimumTouchTarget)
+            .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .qsGlassCapsule(interactive: true)
+        .accessibilityLabel("业务搜索")
+        .accessibilityHint("打开业务搜索")
     }
 
     /// 进入业务入口：先计数并切换所属工作台，再压栈到对应页面。

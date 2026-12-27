@@ -41,6 +41,11 @@ final class BusinessTabModel {
         return BusinessCatalog.sections(for: selectedWorkbenchID, permissions: permissionSet)
     }
 
+    /// 在当前账号可见业务入口中按关键字搜索（供业务搜索弹窗调用）。
+    func search(_ query: String) -> [BusinessDestination] {
+        BusinessCatalog.search(query, permissions: permissionSet)
+    }
+
     /// 切换工作台 Tab；不在当前可见列表中的工作台会被忽略。
     func select(_ workbenchID: String) {
         guard visibleWorkbenches.contains(where: { $0.id == workbenchID }) else {

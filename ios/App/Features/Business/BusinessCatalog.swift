@@ -618,6 +618,32 @@ enum BusinessCatalog {
             .filter { !sections(for: $0.id, permissions: permissions).isEmpty }
     }
 
+    /// 在当前权限可见的业务入口中按关键字搜索：匹配入口标题、说明副标题、工作台短名/全名
+    /// 与分组名称（不区分大小写，忽略首尾空白）；空关键字返回空，结果保持目录展示顺序。
+    static func search(_ query: String, permissions: Set<String>) -> [BusinessDestination] {
+        let keyword = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !keyword.isEmpty else {
+            return []
+        }
+        return visibleDestinations(permissions: permissions).filter { destination in
+            if destination.title.localizedCaseInsensitiveContains(keyword)
+                || destination.subtitle.localizedCaseInsensitiveContains(keyword) {
+                return true
+            }
+            if let workbench = workbench(withID: destination.workbenchID),
+               workbench.title.localizedCaseInsensitiveContains(keyword)
+                || workbench.fullTitle.localizedCaseInsensitiveContains(keyword) {
+                return true
+            }
+            if let groupID = destination.groupID,
+               let group = group(withID: groupID),
+               group.title.localizedCaseInsensitiveContains(keyword) {
+                return true
+            }
+            return false
+        }
+    }
+
     /// 返回当前权限下所有可见入口，按工作台、Web 菜单分区与组内顺序展平；用于常用业务补位与排序。
     static func visibleDestinations(permissions: Set<String>) -> [BusinessDestination] {
         visibleWorkbenches(permissions: permissions).flatMap { workbench in
