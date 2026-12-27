@@ -23,6 +23,7 @@ struct SalesOrderDetailView: View {
     @State private var addressCopyTask: Task<Void, Never>?
     @State private var isChangesExpanded = true
     @State private var changeTab: SalesOrderChangeTab = .status
+    @State private var isLinesExpanded = false
     @State private var isDetachedExpanded = false
 
     init(orderID: String, session: AppSession, context: AuthContext) {
@@ -260,7 +261,7 @@ struct SalesOrderDetailView: View {
 
             hairline
 
-            VStack(alignment: .leading, spacing: AppSpacing.xs) {
+            VStack(alignment: .leading, spacing: 0) {
                 HStack(alignment: .center, spacing: AppSpacing.xs) {
                     Text("收货地址")
                         .font(AppTypography.caption)
@@ -284,16 +285,19 @@ struct SalesOrderDetailView: View {
                 }
 
                 Text(address)
-                    .font(AppTypography.accountName)
+                    .font(AppTypography.body)
                     .foregroundStyle(AppColor.ink)
+                    .lineSpacing(2)
                     .fixedSize(horizontal: false, vertical: true)
                     .textSelection(.enabled)
+                    .padding(.top, AppSpacing.xs)
 
                 if let socialNames = customer.socialNames {
                     Text(socialNames)
                         .font(AppTypography.caption)
                         .foregroundStyle(AppColor.titanium)
                         .fixedSize(horizontal: false, vertical: true)
+                        .padding(.top, 6)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -335,7 +339,7 @@ struct SalesOrderDetailView: View {
         let receivedPercent = Int((receivedFraction * 100).rounded())
         let pendingPercent = Int((pendingFraction * 100).rounded())
         let receivedTone = isZero(amounts.receivedAmount) ? AppColor.titanium2Text : AppColor.brand
-        let balanceTone = isZero(amounts.balanceDueAmount) ? AppColor.titanium2Text : AppColor.ink
+        let balanceTone = isZero(amounts.balanceDueAmount) ? AppColor.titanium2Text : AppColor.titanium
         let shape = RoundedRectangle(cornerRadius: AppRadius.innerTile, style: .continuous)
 
         return detailCard("金额与收款进度", trailingBadge: detail.currency.rawValue) {
@@ -467,9 +471,11 @@ struct SalesOrderDetailView: View {
                 .font(AppTypography.sectionTitle.weight(.bold).monospacedDigit())
                 .foregroundStyle(tone)
                 .lineLimit(1)
-                .minimumScaleFactor(0.65)
+                .minimumScaleFactor(0.45)
+                .allowsTightening(true)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.trailing, 2)
         .accessibilityElement(children: .combine)
         .accessibilityLabel("\(title) \(currency.rawValue) \(raw)")
     }
@@ -478,7 +484,7 @@ struct SalesOrderDetailView: View {
         _ title: String,
         raw: String,
         currency: SalesOrderCurrency,
-        tone: Color = AppColor.ink
+        tone: Color = AppColor.titanium
     ) -> some View {
         VStack(alignment: .leading, spacing: 3) {
             Text(title)
@@ -486,10 +492,10 @@ struct SalesOrderDetailView: View {
                 .foregroundStyle(AppColor.titanium2Text)
                 .lineLimit(1)
             Text(SalesOrdersFormatting.formatAmount(raw))
-                .font(AppTypography.accountName.weight(.semibold).monospacedDigit())
+                .font(AppTypography.accountName.weight(.medium).monospacedDigit())
                 .foregroundStyle(tone)
                 .lineLimit(1)
-                .minimumScaleFactor(0.75)
+                .minimumScaleFactor(0.7)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
@@ -506,17 +512,44 @@ struct SalesOrderDetailView: View {
     // MARK: - 商品明细
 
     private func linesCard(_ detail: SalesOrderDetail) -> some View {
-        detailCard("商品明细", trailing: "共 \(detail.lines.count) 项") {
+        let total = detail.lines.count
+        let shouldCollapse = total > 5
+        let visibleCount = shouldCollapse && !isLinesExpanded ? 4 : total
+        let displayedLines = Array(detail.lines.prefix(visibleCount))
+        return detailCard("商品明细", trailing: "共 \(total) 项") {
             if detail.lines.isEmpty {
                 emptyInline("暂无商品明细")
             }
             else {
-                ForEach(Array(detail.lines.enumerated()), id: \.element.id) { index, line in
+                ForEach(Array(displayedLines.enumerated()), id: \.element.id) { index, line in
                     lineRow(line)
-                    if index < detail.lines.count - 1 {
+                    if index < displayedLines.count - 1 {
                         hairline
                             .padding(.vertical, AppSpacing.sm)
                     }
+                }
+
+                if shouldCollapse {
+                    Button {
+                        withAnimation(.easeInOut(duration: 0.18)) {
+                            isLinesExpanded.toggle()
+                        }
+                    } label: {
+                        HStack(spacing: 4) {
+                            Text(isLinesExpanded ? "收起商品" : "展开其余 \(total - 4) 项商品")
+                                .font(AppTypography.caption.weight(.semibold))
+                            Image(systemName: isLinesExpanded ? "chevron.up" : "chevron.down")
+                                .font(.system(size: 10, weight: .semibold))
+                        }
+                        .foregroundStyle(AppColor.brand)
+                        .frame(maxWidth: .infinity, minHeight: AppControlSize.minimumTouchTarget)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .padding(.top, AppSpacing.xs)
+                    .accessibilityLabel(
+                        isLinesExpanded ? "收起商品明细" : "展开其余 \(total - 4) 项商品"
+                    )
                 }
             }
         }
@@ -562,7 +595,7 @@ struct SalesOrderDetailView: View {
 
                 SalesOrderMicroTag(
                     title: line.lineType.title,
-                    style: line.lineType == .catalog ? .brand : .neutral
+                    style: .neutral
                 )
             }
 
@@ -634,21 +667,41 @@ struct SalesOrderDetailView: View {
 
             hairline
 
-            HStack(alignment: .firstTextBaseline, spacing: AppSpacing.xs) {
-                detailTitle("收款申请")
-                Spacer(minLength: 0)
-                if let pendingAmount = model.receiptPage?.pendingAmount,
-                   let value = SalesOrdersFormatting.parseDecimal(pendingAmount),
-                   value > 0 {
-                    Text("在途 \(SalesOrdersFormatting.formatAmount(pendingAmount))")
-                        .font(AppTypography.secondary.weight(.semibold))
-                        .foregroundStyle(AppColor.info)
-                        .monospacedDigit()
+            if isReceiptRequestsEmpty {
+                HStack(alignment: .center, spacing: AppSpacing.xs) {
+                    Text("收款申请")
+                        .font(AppTypography.secondary)
+                        .foregroundStyle(AppColor.titanium)
+                    Spacer(minLength: 0)
+                    Text("暂无申请")
+                        .font(AppTypography.secondary)
+                        .foregroundStyle(AppColor.titanium2Text)
                 }
             }
+            else {
+                HStack(alignment: .firstTextBaseline, spacing: AppSpacing.xs) {
+                    detailTitle("收款申请")
+                    Spacer(minLength: 0)
+                    if let pendingAmount = model.receiptPage?.pendingAmount,
+                       let value = SalesOrdersFormatting.parseDecimal(pendingAmount),
+                       value > 0 {
+                        Text("在途 \(SalesOrdersFormatting.formatAmount(pendingAmount))")
+                            .font(AppTypography.secondary.weight(.semibold))
+                            .foregroundStyle(AppColor.info)
+                            .monospacedDigit()
+                    }
+                }
 
-            receiptRequestSection(detail)
+                receiptRequestSection(detail)
+            }
         }
+    }
+
+    /// 收款申请已加载为空且无错误时，与「收款记录」保持同一单行左右对齐空态。
+    private var isReceiptRequestsEmpty: Bool {
+        model.receiptPage?.items.isEmpty == true
+            && model.receiptErrorMessage == nil
+            && !model.isReceiptLoading
     }
 
     private func paymentRow(_ payment: SalesOrderPayment) -> some View {
@@ -746,10 +799,7 @@ struct SalesOrderDetailView: View {
                 }
             }
 
-            if page.items.isEmpty, model.receiptErrorMessage == nil {
-                emptyInline("暂无收款申请")
-            }
-            else if !page.items.isEmpty {
+            if !page.items.isEmpty {
                 VStack(spacing: AppSpacing.sm) {
                     ForEach(page.items) { request in
                         receiptRequestRow(request)
@@ -1073,7 +1123,7 @@ struct SalesOrderDetailView: View {
             emptyInline("暂无状态变更")
         }
         else {
-            VStack(alignment: .leading, spacing: AppSpacing.md) {
+            VStack(alignment: .leading, spacing: 0) {
                 ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
                     statusHistoryRow(
                         item,
@@ -1099,18 +1149,18 @@ struct SalesOrderDetailView: View {
         let isValueDimension = item.dimension == .customer || item.dimension == .salesInfo
         let title = statusHistoryTitle(item, transition: transition)
         return HStack(alignment: .top, spacing: AppSpacing.sm) {
-            VStack(spacing: 0) {
-                Circle()
-                    .fill(isFirst ? AppColor.brand : AppColor.titanium2)
-                    .frame(width: 8, height: 8)
-                    .padding(.top, 6)
+            ZStack(alignment: .top) {
                 if !isLast {
                     Rectangle()
                         .fill(AppColor.hair)
                         .frame(width: 1)
-                        .frame(maxHeight: .infinity)
-                        .padding(.top, 4)
+                        .padding(.top, 16)
+                        .frame(maxHeight: .infinity, alignment: .top)
                 }
+                Circle()
+                    .fill(isFirst ? AppColor.brand : AppColor.titanium2)
+                    .frame(width: 8, height: 8)
+                    .padding(.top, 6)
             }
             .frame(width: 8)
 
@@ -1118,7 +1168,7 @@ struct SalesOrderDetailView: View {
                 HStack(alignment: .center, spacing: 6) {
                     SalesOrderMicroTag(
                         title: item.dimension.title,
-                        style: historyDimensionStyle(item.dimension)
+                        style: .neutral
                     )
                     Text(title)
                         .font(AppTypography.accountName)
@@ -1149,6 +1199,7 @@ struct SalesOrderDetailView: View {
                 .foregroundStyle(AppColor.titanium2Text)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.bottom, isLast ? 0 : AppSpacing.md)
         }
     }
 
@@ -1194,16 +1245,6 @@ struct SalesOrderDetailView: View {
             lines.append(item.reason)
         }
         return lines
-    }
-
-    private func historyDimensionStyle(_ dimension: SalesOrderStatusDimension) -> SalesOrderTagStyle {
-        switch dimension {
-        case .order: .accentViolet
-        case .fulfillment: .brand
-        case .payment: .info
-        case .customer: .warning
-        case .salesInfo: .neutral
-        }
     }
 
     @ViewBuilder
