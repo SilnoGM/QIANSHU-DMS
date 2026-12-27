@@ -71,6 +71,82 @@ extension SalesOrderDocumentType {
     }
 }
 
+/// 内嵌看板微标签配色（圆角矩形、无圆点），与右上角全圆角主进度胶囊形成层级区隔。
+struct SalesOrderTagStyle: Sendable {
+    let foreground: Color
+    let background: Color
+    let border: Color
+
+    static let warning = SalesOrderTagStyle(
+        foreground: AppColor.warning,
+        background: AppColor.warningWash,
+        border: AppColor.warningBorder
+    )
+    static let info = SalesOrderTagStyle(
+        foreground: AppColor.info,
+        background: AppColor.infoWash,
+        border: AppColor.infoBorder
+    )
+    static let accentViolet = SalesOrderTagStyle(
+        foreground: AppColor.accentViolet,
+        background: AppColor.accentVioletWash,
+        border: AppColor.accentVioletBorder
+    )
+    static let brand = SalesOrderTagStyle(
+        foreground: AppColor.brand,
+        background: AppColor.brandWash,
+        border: AppColor.brandBorder
+    )
+}
+
+extension SalesOrderFulfillmentStatus {
+    /// 履约状态微标签配色：琥珀（待采购）→ 天蓝（待发货/待入仓）→ 淡紫（待装柜/待签收）→ 品牌绿（已签收）。
+    var microTagStyle: SalesOrderTagStyle {
+        switch self {
+        case .pending: .warning
+        case .preparing, .landTransit: .info
+        case .warehouseArrived, .seaTransit: .accentViolet
+        case .signed: .brand
+        }
+    }
+}
+
+extension SalesOrderPaymentStatus {
+    /// 付款状态微标签配色：琥珀（未付款）/ 天蓝（部分已付）/ 品牌绿（已付清）。
+    var microTagStyle: SalesOrderTagStyle {
+        switch self {
+        case .unpaid: .warning
+        case .partiallyPaid: .info
+        case .paid: .brand
+        }
+    }
+}
+
+/// 销售订单内嵌看板微标签：圆角矩形、无圆点、无前缀，仅体现持久化字段状态。
+struct SalesOrderMicroTag: View {
+    let title: String
+    let style: SalesOrderTagStyle
+
+    var body: some View {
+        Text(title)
+            .font(AppTypography.captionSmall.weight(.semibold))
+            .foregroundStyle(style.foreground)
+            .lineLimit(1)
+            .padding(.horizontal, 6)
+            .frame(height: 22)
+            .background(
+                style.background,
+                in: RoundedRectangle(cornerRadius: AppRadius.small, style: .continuous)
+            )
+            .overlay {
+                RoundedRectangle(cornerRadius: AppRadius.small, style: .continuous)
+                    .strokeBorder(style.border, lineWidth: 0.75)
+            }
+            .fixedSize()
+            .accessibilityLabel(title)
+    }
+}
+
 /// 销售订单主要状态徽标：6pt 圆点 + 语义色文字 + 浅色胶囊（沿用看机预约状态徽标）。
 struct SalesOrderStatusBadge: View {
     let title: String

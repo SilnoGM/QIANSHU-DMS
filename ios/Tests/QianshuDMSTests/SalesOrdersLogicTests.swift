@@ -199,6 +199,68 @@ struct SalesOrdersLogicTests {
         #expect(SalesOrdersFormatting.formatFileSize("bad") == "bad")
     }
 
+    /// 电话空格格式化与地址省市前缀去重（覆盖截图中台湾/臺中市重复前缀场景）。
+    @Test
+    func phoneAndAddressFormatting() {
+        #expect(SalesOrdersFormatting.formatPhone("0912345678") == "0912 345 678")
+        #expect(SalesOrdersFormatting.formatPhone("0985-001-562") == "0985 001 562")
+        #expect(SalesOrdersFormatting.formatPhone("+886912345678") == "+886 912 345 678")
+        #expect(SalesOrdersFormatting.formatPhone("02-12345678") == "02 1234 5678")
+        #expect(SalesOrdersFormatting.formatPhone("912345678") == "912 345 678")
+        #expect(SalesOrdersFormatting.formatPhone("12345") == "12345")
+        #expect(SalesOrdersFormatting.formatPhone("  ") == "")
+
+        #expect(
+            SalesOrdersFormatting.formatAddressLine(
+                province: "台湾",
+                city: "臺中市",
+                fullAddress: "中国台湾台湾臺中市烏日區公園三街100號旁"
+            ) == "台湾 · 臺中市 · 烏日區公園三街100號旁"
+        )
+        #expect(
+            SalesOrdersFormatting.formatAddressLine(
+                province: "广东省",
+                city: "深圳市",
+                fullAddress: "广东省深圳市南山区测试路 1 号"
+            ) == "广东省 · 深圳市 · 南山区测试路 1 号"
+        )
+        #expect(
+            SalesOrdersFormatting.formatAddressLine(
+                province: "广东省",
+                city: "深圳市",
+                fullAddress: "深圳市南山区测试路 1 号"
+            ) == "广东省 · 深圳市 · 南山区测试路 1 号"
+        )
+        #expect(
+            SalesOrdersFormatting.formatAddressLine(
+                province: "广东省",
+                city: "深圳市",
+                fullAddress: "测试路 1 号"
+            ) == "广东省 · 深圳市 · 测试路 1 号"
+        )
+        #expect(
+            SalesOrdersFormatting.formatAddressLine(
+                province: "广东省",
+                city: "深圳市",
+                fullAddress: ""
+            ) == "广东省 · 深圳市"
+        )
+        #expect(
+            SalesOrdersFormatting.formatAddressLine(
+                province: "",
+                city: "",
+                fullAddress: ""
+            ) == "未填写地址"
+        )
+        #expect(
+            SalesOrdersFormatting.formatAddressLine(
+                province: "广东省",
+                city: "深圳市",
+                fullAddress: "广东省深圳市"
+            ) == "广东省 · 深圳市"
+        )
+    }
+
     /// 收款申请语义色、状态历史文案、图片摘要上限与行价格差异判定。
     @Test
     func receiptAndLinePresentation() {

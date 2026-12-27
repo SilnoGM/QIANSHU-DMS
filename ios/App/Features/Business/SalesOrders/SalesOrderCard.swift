@@ -3,9 +3,11 @@ import SalesOrders
 import SwiftUI
 import UIKit
 
-/// 销售订单单列卡片：编号复制、主要状态、客户、产品缩略图、三列金额、状态与挂起提示、审计栏。
+/// 销售订单单列卡片：编号复制、订单进度、客户与电话、聚合看板（货品/履约/付款/金额/在途收款）、挂起提示与审计栏。
 ///
 /// 整体点击进入详情；电话可点击拨号；首期只读，不渲染未实现的快捷动作。
+/// 顶栏仅保留订单编号与主要进度胶囊，币种移入金额列；内嵌看板将货品、持久化状态、金额与
+/// 在途收款合并为同一浅灰卡片并以内部分隔线区隔，降低卡片高度与视觉噪声。
 struct SalesOrderCard: View {
     let item: SalesOrderListItem
     let viewMode: SalesOrderViewMode
@@ -29,6 +31,21 @@ struct SalesOrderCard: View {
         return trimmed.isEmpty ? nil : trimmed
     }
 
+    private var addressLine: String {
+        SalesOrdersFormatting.formatAddressLine(
+            province: item.customerProvinceStateName,
+            city: item.customerCityName,
+            fullAddress: item.customerFullAddress
+        )
+    }
+
+    private var isReceivedZero: Bool {
+        guard let value = SalesOrdersFormatting.parseDecimal(item.receivedAmount) else {
+            return false
+        }
+        return value == 0
+    }
+
     var body: some View {
         QsContentCard(padding: AppSpacing.cardPaddingCompact) {
             VStack(alignment: .leading, spacing: AppSpacing.sm) {
@@ -37,10 +54,14 @@ struct SalesOrderCard: View {
                 Button(action: onOpen) {
                     VStack(alignment: .leading, spacing: AppSpacing.sm) {
                         customerBlock
-                        productRow
-                        amountRow
-                        statusRow
-                        notices
+                        insightPanel
+                        if item.isReplacementParts {
+                            HStack {
+                                SalesOrderMicroTag(title: "补发配件", style: .accentViolet)
+                                Spacer(minLength: 0)
+                            }
+                        }
+                        holdNotices
                         if let remarkText {
                             remarkQuote(remarkText)
                         }
@@ -87,221 +108,318 @@ struct SalesOrderCard: View {
                 copiedNo ? "已复制订单编号 \(item.orderNo)" : "复制订单编号 \(item.orderNo)"
             )
 
-            Text(item.currency.rawValue)
-                .font(AppTypography.captionSmall.weight(.semibold))
-                .foregroundStyle(AppColor.titanium)
-                .padding(.horizontal, 6)
-                .padding(.vertical, 2)
-                .background(AppColor.tile, in: Capsule())
-
-            if item.isReplacementParts {
-                Text("补发配件")
-                    .font(AppTypography.captionSmall.weight(.semibold))
-                    .foregroundStyle(AppColor.accentViolet)
-                    .padding(.horizontal, 6)
-                    .padding(.vertical, 2)
-                    .background(AppColor.accentVioletWash, in: Capsule())
-            }
-
             Spacer(minLength: 0)
 
             SalesOrderStatusBadge(title: primaryStatus.title, tone: primaryStatus.tone)
         }
     }
 
-    // MARK: - 客户与产品
+    // MARK: - 客户与地址
 
     private var customerBlock: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            HStack(alignment: .center, spacing: AppSpacing.xs) {
+        VStack(alignment: .leading, spacing: 5) {
+            HStack(alignment: .center, spacing: AppSpacing.sm) {
                 Text(item.customerName)
                     .font(AppTypography.accountName)
                     .foregroundStyle(AppColor.ink)
                     .lineLimit(1)
+                    .truncationMode(.tail)
+                    .frame(maxWidth: .infinity, alignment: .leading)
 
-                if let normalizedPhone {
-                    if let url = telephoneURL(normalizedPhone) {
-                        Link(destination: url) {
-                            HStack(spacing: 3) {
-                                Image(systemName: "phone.fill")
-                                    .font(.system(size: 10, weight: .semibold))
-                                Text(normalizedPhone)
-                                    .font(AppTypography.caption.monospacedDigit())
-                                    .lineLimit(1)
-                            }
-                            .foregroundStyle(AppColor.info)
-                            .padding(.horizontal, 6)
-                            .frame(minHeight: 26)
-                            .background(AppColor.infoWash, in: Capsule())
-                        }
-                        .accessibilityLabel("拨打电话 \(normalizedPhone)")
-                    }
-                    else {
-                        phoneText(normalizedPhone)
-                    }
-                }
-                else {
-                    Text("未填电话")
-                        .font(AppTypography.captionSmall)
-                        .foregroundStyle(AppColor.titanium2Text)
-                }
-
-                Spacer(minLength: 0)
+                phoneAccessory
+                    .fixedSize(horizontal: true, vertical: false)
+                    .layoutPriority(1)
             }
 
-            HStack(alignment: .top, spacing: 4) {
+            HStack(alignment: .firstTextBaseline, spacing: 4) {
                 Image(systemName: "mappin.and.ellipse")
                     .font(.system(size: 11, weight: .medium))
                     .foregroundStyle(AppColor.titanium2)
-                    .padding(.top, 2)
                     .accessibilityHidden(true)
 
                 Text(addressLine)
                     .font(AppTypography.caption)
                     .foregroundStyle(AppColor.titanium)
                     .lineLimit(1)
+                    .truncationMode(.tail)
             }
-        }
-    }
-
-    private func phoneText(_ phone: String) -> some View {
-        HStack(spacing: 3) {
-            Image(systemName: "phone.fill")
-                .font(.system(size: 10, weight: .semibold))
-            Text(phone)
-                .font(AppTypography.caption.monospacedDigit())
-                .lineLimit(1)
-        }
-        .foregroundStyle(AppColor.info)
-    }
-
-    private var addressLine: String {
-        let region = item.regionText
-        let address = item.customerFullAddress.trimmingCharacters(in: .whitespacesAndNewlines)
-        switch (region.isEmpty, address.isEmpty) {
-        case (true, true): return "未填写地址"
-        case (true, false): return address
-        case (false, true): return region
-        case (false, false): return "\(region) · \(address)"
         }
     }
 
     @ViewBuilder
-    private var productRow: some View {
-        let images = item.lineSummary.visibleImages
-        HStack(spacing: AppSpacing.sm) {
-            if !images.isEmpty {
-                HStack(spacing: -8) {
-                    ForEach(Array(images.enumerated()), id: \.element.id) { index, preview in
-                        if let image = preview.mainImage {
-                            SalesOrderLinePreviewImageView(
-                                orderID: item.id,
-                                lineID: preview.lineID,
-                                mediaID: image.mediaID,
-                                store: imageStore
-                            )
-                            .frame(width: 38, height: 38)
-                            .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-                            .overlay {
-                                RoundedRectangle(cornerRadius: 10, style: .continuous)
-                                    .strokeBorder(AppColor.surface, lineWidth: 1.5)
-                            }
-                            .zIndex(Double(images.count - index))
-                        }
-                    }
-
-                    if item.lineSummary.hiddenImageCount > 0 {
-                        Text("+\(item.lineSummary.hiddenImageCount)")
-                            .font(AppTypography.captionSmall.weight(.semibold))
-                            .foregroundStyle(AppColor.titanium)
-                            .frame(width: 38, height: 38)
-                            .background(AppColor.tile, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-                    }
+    private var phoneAccessory: some View {
+        if let normalizedPhone {
+            let display = SalesOrdersFormatting.formatPhone(normalizedPhone)
+            if let url = telephoneURL(normalizedPhone) {
+                Link(destination: url) {
+                    phoneCapsule(display: display)
                 }
-                .padding(.vertical, 2)
+                .buttonStyle(.plain)
+                .accessibilityLabel("拨打电话 \(display)")
             }
             else {
-                Image(systemName: "shippingbox")
-                    .font(.system(size: 15, weight: .medium))
-                    .foregroundStyle(AppColor.titanium2)
-                    .frame(width: 38, height: 38)
-                    .background(AppColor.tile, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-                    .accessibilityHidden(true)
+                phoneCapsule(display: display)
+                    .accessibilityLabel("联系电话 \(display)")
             }
-
-            Text(item.lineSummary.summaryText)
-                .font(AppTypography.caption)
-                .foregroundStyle(AppColor.titanium)
-                .lineLimit(1)
-
-            Spacer(minLength: 0)
+        }
+        else {
+            Text("未填电话")
+                .font(AppTypography.captionSmall)
+                .foregroundStyle(AppColor.titanium2Text)
         }
     }
 
-    // MARK: - 金额与状态
+    /// 弱化电话胶囊：浅灰底 + 深色字 + 蓝色电话小图标，命中区通过上下留白扩到 44pt。
+    private func phoneCapsule(display: String) -> some View {
+        HStack(spacing: 5) {
+            Image(systemName: "phone.fill")
+                .font(.system(size: 10, weight: .semibold))
+                .foregroundStyle(AppColor.info)
+                .accessibilityHidden(true)
+
+            Text(display)
+                .font(AppTypography.caption.weight(.medium).monospacedDigit())
+                .foregroundStyle(AppColor.ink)
+                .lineLimit(1)
+        }
+        .padding(.horizontal, 10)
+        .frame(height: 32)
+        .background(AppColor.tile, in: Capsule())
+        .contentShape(Capsule())
+        .padding(.vertical, 6)
+    }
+
+    // MARK: - 聚合看板（货品 / 持久化状态 / 金额 / 在途收款）
+
+    private var insightPanel: some View {
+        let shape = RoundedRectangle(cornerRadius: AppRadius.innerTile, style: .continuous)
+        return VStack(spacing: 0) {
+            insightTopRow
+
+            Rectangle()
+                .fill(AppColor.hair)
+                .frame(height: 0.5)
+
+            amountRow
+
+            if item.pendingReceiptRequestCount > 0 {
+                pendingReceiptBar
+            }
+        }
+        .background(AppColor.tile)
+        .clipShape(shape)
+        .overlay {
+            shape.strokeBorder(AppColor.hair, lineWidth: 0.75)
+        }
+    }
+
+    private var insightTopRow: some View {
+        HStack(alignment: .center, spacing: AppSpacing.sm) {
+            HStack(spacing: 6) {
+                productThumbs
+                Text(item.lineSummary.summaryText)
+                    .font(AppTypography.caption.weight(.medium))
+                    .foregroundStyle(AppColor.titanium)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.85)
+            }
+
+            Spacer(minLength: 4)
+
+            HStack(spacing: 5) {
+                SalesOrderMicroTag(
+                    title: item.fulfillmentStatus.title,
+                    style: item.fulfillmentStatus.microTagStyle
+                )
+                SalesOrderMicroTag(
+                    title: item.paymentStatus.title,
+                    style: item.paymentStatus.microTagStyle
+                )
+            }
+            .fixedSize(horizontal: true, vertical: false)
+            .layoutPriority(1)
+        }
+        .padding(.horizontal, AppSpacing.md)
+        .padding(.vertical, AppSpacing.sm)
+    }
+
+    @ViewBuilder
+    private var productThumbs: some View {
+        let images = item.lineSummary.visibleImages
+        if images.isEmpty {
+            Image(systemName: "shippingbox")
+                .font(.system(size: 13, weight: .medium))
+                .foregroundStyle(AppColor.titanium2)
+                .frame(width: 28, height: 28)
+                .background(
+                    AppColor.surface,
+                    in: RoundedRectangle(cornerRadius: AppRadius.small, style: .continuous)
+                )
+                .overlay {
+                    RoundedRectangle(cornerRadius: AppRadius.small, style: .continuous)
+                        .strokeBorder(AppColor.hair, lineWidth: 0.75)
+                }
+                .accessibilityHidden(true)
+        }
+        else {
+            HStack(spacing: -6) {
+                ForEach(Array(images.enumerated()), id: \.element.id) { index, preview in
+                    if let image = preview.mainImage {
+                        SalesOrderLinePreviewImageView(
+                            orderID: item.id,
+                            lineID: preview.lineID,
+                            mediaID: image.mediaID,
+                            store: imageStore
+                        )
+                        .frame(width: 28, height: 28)
+                        .clipShape(RoundedRectangle(cornerRadius: AppRadius.small, style: .continuous))
+                        .overlay {
+                            RoundedRectangle(cornerRadius: AppRadius.small, style: .continuous)
+                                .strokeBorder(AppColor.surface, lineWidth: 1.5)
+                        }
+                        .zIndex(Double(images.count - index))
+                    }
+                }
+
+                if item.lineSummary.hiddenImageCount > 0 {
+                    Text("+\(item.lineSummary.hiddenImageCount)")
+                        .font(AppTypography.captionSmall.weight(.semibold))
+                        .foregroundStyle(AppColor.titanium)
+                        .frame(width: 28, height: 28)
+                        .background(
+                            AppColor.surface,
+                            in: RoundedRectangle(cornerRadius: AppRadius.small, style: .continuous)
+                        )
+                        .overlay {
+                            RoundedRectangle(cornerRadius: AppRadius.small, style: .continuous)
+                                .strokeBorder(AppColor.hair, lineWidth: 0.75)
+                        }
+                }
+            }
+        }
+    }
 
     private var amountRow: some View {
         HStack(alignment: .top, spacing: 0) {
-            amountColumn("约定合计", raw: item.agreedTotalAmount, tone: AppColor.ink)
-            amountColumn("已收", raw: item.receivedAmount, tone: AppColor.titanium)
             amountColumn(
-                "未结",
+                title: "约定合计",
+                currency: item.currency.rawValue,
+                raw: item.agreedTotalAmount,
+                tone: AppColor.ink,
+                isEmphasized: true
+            )
+
+            amountDivider
+
+            amountColumn(
+                title: "已收",
+                raw: item.receivedAmount,
+                tone: isReceivedZero ? AppColor.titanium2Text : AppColor.ink,
+                isEmphasized: false
+            )
+
+            amountDivider
+
+            amountColumn(
+                title: "未结",
                 raw: item.outstandingAmount,
-                tone: isPositive(item.outstandingAmount) ? AppColor.warning : AppColor.titanium
+                tone: isPositive(item.outstandingAmount) ? AppColor.warning : AppColor.titanium,
+                isEmphasized: true
             )
         }
-        .padding(.horizontal, AppSpacing.sm)
+        .padding(.horizontal, AppSpacing.md)
         .padding(.vertical, AppSpacing.sm)
-        .background(
-            AppColor.tile,
-            in: RoundedRectangle(cornerRadius: AppRadius.innerTile, style: .continuous)
-        )
     }
 
-    private func amountColumn(_ title: String, raw: String, tone: Color) -> some View {
+    private var amountDivider: some View {
+        Rectangle()
+            .fill(AppColor.hair)
+            .frame(width: 0.5, height: 34)
+            .padding(.horizontal, AppSpacing.sm)
+    }
+
+    private func amountColumn(
+        title: String,
+        currency: String? = nil,
+        raw: String,
+        tone: Color,
+        isEmphasized: Bool
+    ) -> some View {
         VStack(alignment: .leading, spacing: 3) {
-            Text(title)
-                .font(AppTypography.captionSmall)
-                .foregroundStyle(AppColor.titanium2Text)
-                .lineLimit(1)
+            HStack(alignment: .firstTextBaseline, spacing: 4) {
+                Text(title)
+                    .font(AppTypography.captionSmall)
+                    .foregroundStyle(AppColor.titanium2Text)
+                    .lineLimit(1)
+
+                if let currency {
+                    Text(currency)
+                        .font(AppTypography.captionSmall.weight(.semibold))
+                        .foregroundStyle(AppColor.titanium2)
+                        .lineLimit(1)
+                }
+            }
+
             Text(SalesOrdersFormatting.formatAmount(raw))
-                .font(AppTypography.secondary.weight(.semibold))
+                .font(
+                    (isEmphasized
+                        ? AppTypography.accountName.weight(.bold)
+                        : AppTypography.accountName)
+                        .monospacedDigit()
+                )
                 .foregroundStyle(tone)
                 .lineLimit(1)
-                .minimumScaleFactor(0.75)
-                .monospacedDigit()
+                .minimumScaleFactor(0.7)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
         .accessibilityLabel("\(title) \(item.currency.rawValue) \(raw)")
     }
 
-    private var statusRow: some View {
-        let fulfillment = SalesOrdersPresentation.fulfillmentStatus(item.fulfillmentStatus)
-        let payment = SalesOrdersPresentation.paymentStatus(item.paymentStatus)
-        return QsFlowLayout(spacing: AppSpacing.xs) {
-            QsStatusTag(fulfillment.title, tone: fulfillment.tone.tagTone)
-            QsStatusTag(payment.title, tone: payment.tone.tagTone)
+    private var pendingReceiptBar: some View {
+        VStack(spacing: 0) {
+            Rectangle()
+                .fill(AppColor.infoBorder.opacity(0.45))
+                .frame(height: 0.5)
+
+            HStack(spacing: AppSpacing.xs) {
+                Image(systemName: "clock")
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundStyle(AppColor.info)
+                    .accessibilityHidden(true)
+
+                Text(item.pendingReceiptText)
+                    .font(AppTypography.caption.weight(.medium))
+                    .foregroundStyle(AppColor.info)
+                    .lineLimit(1)
+
+                Spacer(minLength: 0)
+
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 10, weight: .semibold))
+                    .foregroundStyle(AppColor.info.opacity(0.75))
+                    .accessibilityHidden(true)
+            }
+            .padding(.horizontal, AppSpacing.md)
+            .padding(.vertical, AppSpacing.sm)
         }
+        .background(AppColor.infoWash)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(item.pendingReceiptText)
     }
 
+    // MARK: - 挂起与备注
+
     @ViewBuilder
-    private var notices: some View {
+    private var holdNotices: some View {
         let holdMessages = item.holdMessages
-        if !holdMessages.isEmpty || item.pendingReceiptRequestCount > 0 {
+        if !holdMessages.isEmpty {
             VStack(alignment: .leading, spacing: AppSpacing.xs) {
                 ForEach(holdMessages, id: \.self) { message in
                     noticeRow(
                         systemImage: "exclamationmark.triangle.fill",
                         text: message,
                         color: AppColor.warning
-                    )
-                }
-                if item.pendingReceiptRequestCount > 0 {
-                    noticeRow(
-                        systemImage: "clock",
-                        text: item.pendingReceiptText,
-                        color: AppColor.info
                     )
                 }
             }
@@ -365,7 +483,7 @@ struct SalesOrderCard: View {
                 .accessibilityHidden(true)
 
             Text("下单 \(SalesOrdersFormatting.formatShortOrderDate(item.orderDate))")
-                .font(AppTypography.caption)
+                .font(AppTypography.caption.monospacedDigit())
                 .foregroundStyle(AppColor.titanium2Text)
                 .lineLimit(1)
 
@@ -412,7 +530,7 @@ struct SalesOrderCard: View {
     }
 
     private var accessibilitySummary: String {
-        "\(item.orderNo)，\(primaryStatus.title)，\(item.customerName)，约定合计 \(item.currency.rawValue) \(item.agreedTotalAmount)，未结 \(item.outstandingAmount)"
+        "\(item.orderNo)，\(primaryStatus.title)，\(item.customerName)，履约 \(item.fulfillmentStatus.title)，付款 \(item.paymentStatus.title)，约定合计 \(item.currency.rawValue) \(item.agreedTotalAmount)，未结 \(item.outstandingAmount)"
     }
 }
 
@@ -425,7 +543,7 @@ struct SalesOrderLinePreviewImageView: View {
 
     var body: some View {
         ZStack {
-            AppColor.tile
+            AppColor.surface
 
             if let image = store.image(orderID: orderID, lineID: lineID, mediaID: mediaID) {
                 Image(uiImage: image)
@@ -436,7 +554,7 @@ struct SalesOrderLinePreviewImageView: View {
             }
             else if store.didFail(orderID: orderID, lineID: lineID, mediaID: mediaID) {
                 Image(systemName: "photo")
-                    .font(.system(size: 14, weight: .regular))
+                    .font(.system(size: 12, weight: .regular))
                     .foregroundStyle(AppColor.titanium2)
                     .accessibilityLabel("产品图片加载失败")
             }

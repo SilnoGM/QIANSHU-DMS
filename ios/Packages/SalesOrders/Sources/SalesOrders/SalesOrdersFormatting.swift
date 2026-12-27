@@ -191,4 +191,99 @@ public enum SalesOrdersFormatting {
         let megabytes = kilobytes / 1024
         return String(format: "%.1f MB", megabytes)
     }
+
+    /// 电话号码展示格式化：台湾手机 `09xx xxx xxx`、带 `+886` 号码分段，其余保留原值。
+    ///
+    /// 仅影响展示；拨号仍由调用方从原始号码提取数字，避免格式化字符进入 `tel:`。
+    public static func formatPhone(_ raw: String) -> String {
+        let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else {
+            return trimmed
+        }
+        let digits = trimmed.filter(\.isNumber)
+        guard !digits.isEmpty else {
+            return trimmed
+        }
+        if trimmed.hasPrefix("+") {
+            if digits.hasPrefix("886"), digits.count == 12 {
+                let local = String(digits.dropFirst(3))
+                if let grouped = groupTaiwanMobile(local) {
+                    return "+886 \(grouped)"
+                }
+            }
+            return trimmed
+        }
+        return groupLocalPhone(digits) ?? trimmed
+    }
+
+    /// 列表地址行拼接：省市只显示一次，并去除完整地址前缀中重复的省/市快照。
+    ///
+    /// 例：省「台湾」、市「臺中市」、完整地址「中国台湾台湾臺中市烏日區…」→
+    /// 「台湾 · 臺中市 · 烏日區…」；完整地址为空时返回「未填写地址」。
+    public static func formatAddressLine(
+        province: String,
+        city: String,
+        fullAddress: String
+    ) -> String {
+        let provinceText = province.trimmingCharacters(in: .whitespacesAndNewlines)
+        let cityText = city.trimmingCharacters(in: .whitespacesAndNewlines)
+        let fullText = fullAddress.trimmingCharacters(in: .whitespacesAndNewlines)
+        let regionParts = [provinceText, cityText].filter { !$0.isEmpty }
+        guard !fullText.isEmpty else {
+            return regionParts.isEmpty ? "未填写地址" : regionParts.joined(separator: " · ")
+        }
+        var remainder = fullText
+        let anchors = [cityText, provinceText].filter { !$0.isEmpty }
+        let scanWindow = regionParts.joined().count + 12
+        for anchor in anchors {
+            guard let range = remainder.range(of: anchor) else {
+                continue
+            }
+            let distance = remainder.distance(from: remainder.startIndex, to: range.lowerBound)
+            guard distance <= scanWindow else {
+                continue
+            }
+            remainder = trimAddressSeparators(String(remainder[range.upperBound...]))
+            break
+        }
+        // 去掉残留的重复省市前缀（如完整地址为「台湾台湾南山区…」）。
+        var didTrim = true
+        while didTrim, !remainder.isEmpty {
+            didTrim = false
+            for token in regionParts where remainder.hasPrefix(token) {
+                remainder = trimAddressSeparators(String(remainder.dropFirst(token.count)))
+                didTrim = true
+            }
+        }
+        guard !remainder.isEmpty else {
+            return regionParts.joined(separator: " · ")
+        }
+        return (regionParts + [remainder]).joined(separator: " · ")
+    }
+
+    private static func groupLocalPhone(_ digits: String) -> String? {
+        let chars = Array(digits)
+        switch chars.count {
+        case 10 where digits.hasPrefix("09"):
+            return "\(String(chars[0..<4])) \(String(chars[4..<7])) \(String(chars[7..<10]))"
+        case 10 where digits.hasPrefix("0"):
+            return "\(String(chars[0..<2])) \(String(chars[2..<6])) \(String(chars[6..<10]))"
+        case 9:
+            return "\(String(chars[0..<3])) \(String(chars[3..<6])) \(String(chars[6..<9]))"
+        default:
+            return nil
+        }
+    }
+
+    private static func groupTaiwanMobile(_ localDigits: String) -> String? {
+        let chars = Array(localDigits)
+        guard chars.count == 9, localDigits.hasPrefix("9") else {
+            return nil
+        }
+        return "\(String(chars[0..<3])) \(String(chars[3..<6])) \(String(chars[6..<9]))"
+    }
+
+    private static func trimAddressSeparators(_ value: String) -> String {
+        value.trimmingCharacters(in: CharacterSet(charactersIn: " \t\n\r,，·-/"))
+    }
 }
