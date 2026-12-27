@@ -193,53 +193,25 @@ struct SalesOrderDetailView: View {
                     noticeRow(text: hold.message)
                 }
 
-                hairline
-
-                HStack(alignment: .top, spacing: 0) {
-                    overviewMeta("下单日期", value: detail.orderDate.isEmpty ? "—" : detail.orderDate)
-                    Rectangle()
-                        .fill(AppColor.hair)
-                        .frame(width: 0.5, height: 38)
-                        .padding(.horizontal, AppSpacing.md)
-                    overviewMeta("出单人", value: SalesOrdersLogic.displayName(detail.issuer))
-                }
+                Text(
+                    "\(detail.orderDate.isEmpty ? "—" : detail.orderDate) 下单 · 出单人 \(SalesOrdersLogic.displayName(detail.issuer))"
+                )
+                .font(AppTypography.caption)
+                .foregroundStyle(AppColor.titanium2Text)
+                .lineLimit(1)
+                .minimumScaleFactor(0.85)
 
                 if !detail.remark.isEmpty {
-                    hairline
-                    VStack(alignment: .leading, spacing: AppSpacing.xs) {
-                        detailTitle("业务备注")
-                        Text(detail.remark)
-                            .font(AppTypography.secondary)
-                            .foregroundStyle(AppColor.ink)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .padding(AppSpacing.md)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .background(
-                                AppColor.tile,
-                                in: RoundedRectangle(cornerRadius: AppRadius.innerTile, style: .continuous)
-                            )
-                            .textSelection(.enabled)
-                    }
+                    Text(detail.remark)
+                        .font(AppTypography.secondary)
+                        .foregroundStyle(AppColor.titanium)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .textSelection(.enabled)
+                        .padding(.top, 2)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-    }
-
-    private func overviewMeta(_ title: String, value: String) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(title)
-                .font(AppTypography.caption)
-                .foregroundStyle(AppColor.titanium2Text)
-            Text(value)
-                .font(AppTypography.accountName)
-                .foregroundStyle(AppColor.ink)
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(title) \(value)")
     }
 
     // MARK: - 客户信息
@@ -360,159 +332,77 @@ struct SalesOrderDetailView: View {
 
     private func amountCard(_ detail: SalesOrderDetail) -> some View {
         let amounts = detail.amounts
-        let agreed = amounts.agreedTotalAmount
-        let receivedFraction = SalesOrdersFormatting.progressFraction(
+        let fraction = SalesOrdersFormatting.progressFraction(
             received: amounts.receivedAmount,
-            agreed: agreed
+            agreed: amounts.agreedTotalAmount
         )
-        let pendingAmount = model.receiptPage?.pendingAmount ?? ""
-        let pendingFraction = SalesOrdersFormatting.progressFraction(
-            received: pendingAmount,
-            agreed: agreed
-        )
-        let hasPending = (SalesOrdersFormatting.parseDecimal(pendingAmount) ?? 0) > 0
-        let receivedPercent = Int((receivedFraction * 100).rounded())
-        let pendingPercent = Int((pendingFraction * 100).rounded())
-        let receivedTone = isZero(amounts.receivedAmount) ? AppColor.titanium2Text : AppColor.brand
-        let balanceTone = isZero(amounts.balanceDueAmount) ? AppColor.titanium2Text : AppColor.titanium
-        let shape = RoundedRectangle(cornerRadius: AppRadius.innerTile, style: .continuous)
+        let percent = Int((fraction * 100).rounded())
+        let receivedTone = isZero(amounts.receivedAmount) ? AppColor.titanium2Text : AppColor.titanium
+        let depositTone = isZero(amounts.depositDueAmount) ? AppColor.titanium2Text : AppColor.titanium
 
-        return detailCard("金额与收款进度", trailing: detail.currency.rawValue) {
-            VStack(spacing: 0) {
-                HStack(alignment: .top, spacing: 0) {
-                    primaryAmountColumn(
-                        "约定合计",
-                        raw: agreed,
-                        currency: detail.currency,
-                        tone: AppColor.ink
-                    )
-                    amountDivider(height: 40)
-                    primaryAmountColumn(
+        return detailCard("金额与收款进度") {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(alignment: .firstTextBaseline, spacing: AppSpacing.sm) {
+                    HStack(alignment: .firstTextBaseline, spacing: 4) {
+                        Text(detail.currency.rawValue)
+                            .font(AppTypography.caption.weight(.semibold))
+                            .foregroundStyle(AppColor.titanium2Text)
+                        Text(SalesOrdersFormatting.formatAmount(amounts.agreedTotalAmount))
+                            .font(AppTypography.feedNumber.weight(.bold).monospacedDigit())
+                            .foregroundStyle(AppColor.ink)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.5)
+                            .allowsTightening(true)
+                    }
+                    Spacer(minLength: 4)
+                    Text("已收 \(percent)%")
+                        .font(AppTypography.caption)
+                        .foregroundStyle(AppColor.titanium2Text)
+                        .monospacedDigit()
+                        .fixedSize()
+                }
+                .accessibilityElement(children: .combine)
+                .accessibilityLabel(
+                    "约定合计 \(detail.currency.rawValue) \(amounts.agreedTotalAmount)，已收 \(percent)%"
+                )
+
+                GeometryReader { proxy in
+                    ZStack(alignment: .leading) {
+                        Capsule()
+                            .fill(AppColor.titanium2.opacity(0.18))
+                        if fraction > 0 {
+                            Capsule()
+                                .fill(AppColor.brand)
+                                .frame(width: max(proxy.size.width * fraction, 4))
+                        }
+                    }
+                }
+                .frame(height: 4)
+                .accessibilityHidden(true)
+
+                HStack(alignment: .top, spacing: AppSpacing.md) {
+                    secondaryAmountColumn(
                         "已收",
                         raw: amounts.receivedAmount,
                         currency: detail.currency,
                         tone: receivedTone
                     )
-                    amountDivider(height: 40)
-                    primaryAmountColumn(
+                    secondaryAmountColumn(
                         "未结",
                         raw: amounts.outstandingAmount,
                         currency: detail.currency,
                         tone: isPositive(amounts.outstandingAmount) ? AppColor.warning : AppColor.titanium
                     )
+                    secondaryAmountColumn(
+                        "定金",
+                        raw: amounts.depositDueAmount,
+                        currency: detail.currency,
+                        tone: depositTone
+                    )
                 }
-                .padding(.horizontal, AppSpacing.md)
-                .padding(.vertical, 10)
-
-                Rectangle()
-                    .fill(AppColor.hair)
-                    .frame(height: 0.5)
-                    .padding(.horizontal, AppSpacing.md)
-
-                VStack(alignment: .leading, spacing: AppSpacing.xs) {
-                    HStack(alignment: .firstTextBaseline, spacing: 4) {
-                        Text("收款进度")
-                            .font(AppTypography.secondary)
-                            .foregroundStyle(AppColor.titanium)
-                        Spacer(minLength: 0)
-                        Text("已收 \(receivedPercent)%")
-                            .font(AppTypography.caption.weight(.medium))
-                            .foregroundStyle(AppColor.titanium)
-                        if hasPending {
-                            Text("·")
-                                .font(AppTypography.caption)
-                                .foregroundStyle(AppColor.titanium2Text)
-                            Text("在途 \(pendingPercent)%")
-                                .font(AppTypography.caption.weight(.semibold))
-                                .foregroundStyle(AppColor.info)
-                        }
-                    }
-                    .monospacedDigit()
-
-                    GeometryReader { proxy in
-                        let width = proxy.size.width
-                        let receivedWidth = min(max(width * receivedFraction, 0), width)
-                        let pendingCapacity = max(1 - receivedFraction, 0)
-                        let pendingWidth = min(max(width * min(pendingFraction, pendingCapacity), 0), max(width - receivedWidth, 0))
-                        ZStack(alignment: .leading) {
-                            Capsule()
-                                .fill(AppColor.titanium2.opacity(0.18))
-                            HStack(spacing: 0) {
-                                if receivedWidth > 0 {
-                                    Rectangle()
-                                        .fill(AppColor.brand)
-                                        .frame(width: max(receivedWidth, 6))
-                                }
-                                if hasPending, pendingWidth > 0 {
-                                    Rectangle()
-                                        .fill(AppColor.info)
-                                        .frame(width: max(pendingWidth, 6))
-                                }
-                            }
-                            .clipShape(Capsule())
-                        }
-                    }
-                    .frame(height: 8)
-                    .accessibilityHidden(true)
-                }
-                .padding(.horizontal, AppSpacing.md)
-                .padding(.vertical, 10)
-                .accessibilityElement(children: .combine)
-                .accessibilityLabel(
-                    "收款进度 已收 \(receivedPercent)%"
-                        + (hasPending ? "，在途 \(pendingPercent)%" : "")
-                )
+                .padding(.top, 2)
             }
-            .background(AppColor.tile)
-            .clipShape(shape)
-            .overlay {
-                shape.strokeBorder(AppColor.hair, lineWidth: 0.75)
-            }
-
-            HStack(alignment: .top, spacing: AppSpacing.md) {
-                secondaryAmountColumn(
-                    "行小计",
-                    raw: amounts.lineSubtotalAmount,
-                    currency: detail.currency
-                )
-                secondaryAmountColumn(
-                    "定金",
-                    raw: amounts.depositDueAmount,
-                    currency: detail.currency
-                )
-                secondaryAmountColumn(
-                    "尾款",
-                    raw: amounts.balanceDueAmount,
-                    currency: detail.currency,
-                    tone: balanceTone
-                )
-            }
-            .padding(.top, AppSpacing.xs)
         }
-    }
-
-    private func primaryAmountColumn(
-        _ title: String,
-        raw: String,
-        currency: SalesOrderCurrency,
-        tone: Color
-    ) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(title)
-                .font(AppTypography.secondary)
-                .foregroundStyle(AppColor.titanium2Text)
-                .lineLimit(1)
-            Text(SalesOrdersFormatting.formatAmount(raw))
-                .font(AppTypography.sectionTitle.weight(.bold).monospacedDigit())
-                .foregroundStyle(tone)
-                .lineLimit(1)
-                .minimumScaleFactor(0.45)
-                .allowsTightening(true)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.trailing, 2)
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(title) \(currency.rawValue) \(raw)")
     }
 
     private func secondaryAmountColumn(
@@ -523,7 +413,7 @@ struct SalesOrderDetailView: View {
     ) -> some View {
         VStack(alignment: .leading, spacing: 3) {
             Text(title)
-                .font(AppTypography.secondary)
+                .font(AppTypography.caption)
                 .foregroundStyle(AppColor.titanium2Text)
                 .lineLimit(1)
             Text(SalesOrdersFormatting.formatAmount(raw))
@@ -535,13 +425,6 @@ struct SalesOrderDetailView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
         .accessibilityLabel("\(title) \(currency.rawValue) \(raw)")
-    }
-
-    private func amountDivider(height: CGFloat) -> some View {
-        Rectangle()
-            .fill(AppColor.hair)
-            .frame(width: 0.5, height: height)
-            .padding(.horizontal, AppSpacing.sm)
     }
 
     // MARK: - 商品明细
