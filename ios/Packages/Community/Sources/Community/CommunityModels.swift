@@ -52,7 +52,7 @@ public enum CommunityPostFilter: Hashable, Sendable {
         }
     }
 
-    /// 与详情页“上一篇/下一篇”联动时使用的分类上下文；精选与全部不限定分类。
+    /// 当前筛选对应的具体分类；精选与全部不限定分类（新建帖子时用作默认分类）。
     public var categoryContext: CommunityCategory? {
         if case .category(let category) = self {
             return category
@@ -259,17 +259,6 @@ public struct CommunityViewResult: Sendable, Equatable {
     public init(counted: Bool, viewCount: Int) {
         self.counted = counted
         self.viewCount = viewCount
-    }
-}
-
-/// 相邻帖子结果。
-public struct CommunityPostNeighbors: Sendable, Equatable {
-    public let previous: CommunityPost?
-    public let next: CommunityPost?
-
-    public init(previous: CommunityPost?, next: CommunityPost?) {
-        self.previous = previous
-        self.next = next
     }
 }
 

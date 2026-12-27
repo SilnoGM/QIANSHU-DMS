@@ -26,8 +26,6 @@ public typealias CommunityCommentPageResponse = Components.Schemas.CommunityComm
 public typealias CommunityLikeResultResponse = Components.Schemas.CommunityLikeResultDto
 /// 社群浏览结果类型别名。
 public typealias CommunityViewResultResponse = Components.Schemas.CommunityViewResultDto
-/// 社群相邻帖子响应类型别名。
-public typealias CommunityPostNeighborsResponse = Components.Schemas.CommunityPostNeighborsDto
 /// 社群图片上传结果类型别名。
 public typealias CommunityPostImageUploadResponse = Components.Schemas.CommunityPostImageUploadDto
 /// 社群作者类型别名。
@@ -73,12 +71,6 @@ public protocol CommunityAPI: Sendable {
     ) async throws -> CommunityLikeResultResponse
 
     func recordCommunityPostView(token: String, id: String) async throws -> CommunityViewResultResponse
-
-    func communityPostNeighbors(
-        token: String,
-        id: String,
-        category: CommunityCategoryValue?
-    ) async throws -> CommunityPostNeighborsResponse
 
     func listCommunityComments(
         token: String,

@@ -2,7 +2,7 @@ import Community
 import Foundation
 import Observation
 
-/// 帖子详情页面模型：帖子、富文本解析结果、点赞、评论树、置顶与相邻帖子。
+/// 帖子详情页面模型：帖子、富文本解析结果、点赞、评论树与置顶。
 ///
 /// 评论写操作成功后重新加载第一页，保持服务端置顶与热度排序权威；
 /// 加载失败区分首屏错误与操作错误；401 统一交给 AppSession 登出。
@@ -10,13 +10,11 @@ import Observation
 @Observable
 final class CommunityPostDetailModel {
     let postID: String
-    let categoryContext: CommunityCategory?
     let canManageCommunity: Bool
     let commentPageSize = 20
 
     private(set) var post: CommunityPost?
     private(set) var document: CommunityContentDocument?
-    private(set) var neighbors = CommunityPostNeighbors(previous: nil, next: nil)
     private(set) var isLoading = false
     private(set) var isRefreshing = false
     private(set) var loadErrorMessage: String?
@@ -46,13 +44,11 @@ final class CommunityPostDetailModel {
 
     init(
         postID: String,
-        categoryContext: CommunityCategory?,
         canManageCommunity: Bool,
         service: (any CommunityServing)?,
         onUnauthorized: @escaping @MainActor () -> Void
     ) {
         self.postID = postID
-        self.categoryContext = categoryContext
         self.canManageCommunity = canManageCommunity
         self.service = service
         self.onUnauthorized = onUnauthorized
@@ -78,7 +74,7 @@ final class CommunityPostDetailModel {
         comment.depth < 5
     }
 
-    /// 加载帖子、评论与相邻帖子；已有帖子时作为刷新，保留内容避免闪烁。
+    /// 加载帖子与评论；已有帖子时作为刷新，保留内容避免闪烁。
     func load() async {
         loadGeneration += 1
         let generation = loadGeneration
@@ -151,10 +147,9 @@ final class CommunityPostDetailModel {
             }
         }
         await loadComments(reset: true)
-        await loadNeighbors()
     }
 
-    /// 详情页刷新（例如从编辑页返回或从相邻帖子进入）。
+    /// 详情页刷新（例如从编辑页返回）。
     func reloadAfterEdit() async {
         await load()
     }
@@ -458,31 +453,6 @@ final class CommunityPostDetailModel {
             else {
                 commentsActionErrorMessage = "加载更多评论失败，请稍后重试"
             }
-        }
-    }
-
-    private func loadNeighbors() async {
-        guard let service else {
-            return
-        }
-        do {
-            neighbors = try await service.neighbors(
-                postID: postID,
-                category: categoryContext
-            )
-        }
-        catch is CancellationError {
-            return
-        }
-        catch let error as CommunityError {
-            if error.isUnauthorized {
-                onUnauthorized()
-                return
-            }
-            neighbors = CommunityPostNeighbors(previous: nil, next: nil)
-        }
-        catch {
-            neighbors = CommunityPostNeighbors(previous: nil, next: nil)
         }
     }
 

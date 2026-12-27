@@ -37,7 +37,7 @@ struct CommunityTabView: View {
                 imageStore: session.communityImages,
                 onCreate: { openEditor(postID: nil, initialCategory: model.filter.categoryContext ?? .experience) },
                 onOpenPost: { post in
-                    path.append(.detail(postID: post.id, categoryContext: model.filter.categoryContext))
+                    path.append(.detail(postID: post.id))
                 },
                 onEditPost: { postID in
                     openEditor(postID: postID, initialCategory: nil)
@@ -58,12 +58,11 @@ struct CommunityTabView: View {
     @ViewBuilder
     private func destination(for route: CommunityRoute) -> some View {
         switch route {
-        case .detail(let postID, let categoryContext):
+        case .detail(let postID):
             CommunityPostDetailView(
                 session: session,
                 imageStore: session.communityImages,
                 postID: postID,
-                categoryContext: categoryContext,
                 refreshToken: detailRefreshToken,
                 canManageCommunity: context.permissions.contains("community:manage"),
                 onEdit: { id in
@@ -75,9 +74,6 @@ struct CommunityTabView: View {
                 },
                 onChanged: { post in
                     model.applyUpdatedPost(post)
-                },
-                onOpenPost: { post, context in
-                    path.append(.detail(postID: post.id, categoryContext: context))
                 }
             )
 
@@ -108,14 +104,14 @@ struct CommunityTabView: View {
         }
         else {
             model.applyUpdatedPost(post, isNew: true)
-            path = [.detail(postID: post.id, categoryContext: post.category)]
+            path = [.detail(postID: post.id)]
         }
     }
 }
 
 /// 社群导航路由。
 enum CommunityRoute: Hashable {
-    case detail(postID: String, categoryContext: CommunityCategory?)
+    case detail(postID: String)
     case editor(postID: String?, initialCategory: CommunityCategory)
 }
 
