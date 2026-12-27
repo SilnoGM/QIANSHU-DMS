@@ -234,26 +234,18 @@ private struct ScrollableTabsAndGridPreviewContent: View {
                     layout: .scrollable
                 )
 
-                QsContentCard(padding: AppSpacing.cardPaddingCompact) {
-                    VStack(alignment: .leading, spacing: AppSpacing.md) {
-                        Text("常用")
-                            .font(AppTypography.secondary.weight(.semibold))
-                            .foregroundStyle(AppColor.ink)
-
-                        LazyVGrid(
-                            columns: Array(
-                                repeating: GridItem(.flexible(), spacing: AppSpacing.sm, alignment: .top),
-                                count: 4
-                            ),
-                            alignment: .leading,
-                            spacing: AppSpacing.md
-                        ) {
-                            QsGridMenuItem(title: "产品库", systemImage: "shippingbox") {}
-                            QsGridMenuItem(title: "看机预约", systemImage: "calendar") {}
-                            QsGridMenuItem(title: "待办订单", systemImage: "list.bullet.clipboard") {}
-                            QsGridMenuItem(title: "海运柜次", systemImage: "shippingbox.fill") {}
-                        }
-                    }
+                LazyVGrid(
+                    columns: Array(
+                        repeating: GridItem(.flexible(), spacing: AppSpacing.sm, alignment: .top),
+                        count: 4
+                    ),
+                    alignment: .leading,
+                    spacing: AppSpacing.md
+                ) {
+                    QsGridMenuItem(title: "产品库", systemImage: "shippingbox") {}
+                    QsGridMenuItem(title: "看机预约", systemImage: "calendar") {}
+                    QsGridMenuItem(title: "待办订单", systemImage: "list.bullet.clipboard") {}
+                    QsGridMenuItem(title: "海运柜次", systemImage: "shippingbox.fill") {}
                 }
 
                 VStack(alignment: .leading, spacing: AppSpacing.md) {

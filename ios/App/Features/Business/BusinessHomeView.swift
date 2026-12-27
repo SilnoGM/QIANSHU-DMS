@@ -1,7 +1,7 @@
 import DesignSystem
 import SwiftUI
 
-/// 业务页主体：滚动内容顶部为常用业务宫格卡，其后为吸顶的工作台 Tabs 与按分组排列的入口卡片。
+/// 业务页主体：滚动内容顶部为常用方形区块行，其后为吸顶的工作台 Tabs 与按分组排列的入口卡片。
 ///
 /// 工作台 Tabs 使用 Section Header 吸顶，常用卡随内容滚出；<=3 个工作台使用等分分段胶囊，
 /// 4 个及以上使用横向滚动 Tabs。当前账号无任何可见工作台时展示空态。
@@ -22,7 +22,7 @@ struct BusinessHomeView: View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: AppSpacing.cardGap, pinnedViews: [.sectionHeaders]) {
                 if !model.commonDestinations.isEmpty {
-                    BusinessCommonGridCard(
+                    BusinessCommonRow(
                         destinations: model.commonDestinations,
                         onOpen: onOpen
                     )
@@ -117,32 +117,23 @@ struct BusinessHomeView: View {
     }
 }
 
-/// 常用业务宫格卡：白色内容卡 + 分组标题「常用」+ 4 列图标宫格（大字号降列）。
+/// 常用入口行：最多 4 个方形小区块直接横向排列在页面背景上（无外层卡片、无「常用」标题）。
 ///
-/// 常用区保留图标在上、标题在下的宫格形式，与分组的两列入口卡片区分。
-struct BusinessCommonGridCard: View {
+/// 普通字号 4 列，较大字号 3 列，辅助功能大字号 2 列；不足 4 个按实际数量展示。
+struct BusinessCommonRow: View {
     let destinations: [BusinessDestination]
     let onOpen: (BusinessDestination) -> Void
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
-        QsContentCard(padding: AppSpacing.cardPaddingCompact) {
-            VStack(alignment: .leading, spacing: AppSpacing.md) {
-                Text("常用")
-                    .font(AppTypography.secondary.weight(.semibold))
-                    .foregroundStyle(AppColor.ink)
-                    .accessibilityAddTraits(.isHeader)
-
-                LazyVGrid(columns: columns, alignment: .leading, spacing: AppSpacing.md) {
-                    ForEach(destinations) { destination in
-                        QsGridMenuItem(
-                            title: destination.title,
-                            systemImage: destination.symbol
-                        ) {
-                            onOpen(destination)
-                        }
-                    }
+        LazyVGrid(columns: columns, alignment: .leading, spacing: AppSpacing.md) {
+            ForEach(destinations) { destination in
+                QsGridMenuItem(
+                    title: destination.title,
+                    systemImage: destination.symbol
+                ) {
+                    onOpen(destination)
                 }
             }
         }

@@ -71,8 +71,8 @@ private enum BusinessTopLevelNode {
 /// iOS 首页承担的个人首页）。新增 Web 业务入口时需同步本文件，并更新单元测试中的数量与
 /// 角色权限快照；客户端不读取 Web 源码，也不依赖服务端下发菜单。
 enum BusinessCatalog {
-    /// 常用业务展示上限：4 列 × 2 行。
-    static let commonLimit = 8
+    /// 常用业务展示上限：一行 4 个方形小区块。
+    static let commonLimit = 4
 
     /// 工作台顺序与 Web 顶部导航一致；报表紧随运营之后。
     static let workbenches: [BusinessWorkbench] = [
