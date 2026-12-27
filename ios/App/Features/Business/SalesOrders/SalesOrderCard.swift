@@ -55,12 +55,6 @@ struct SalesOrderCard: View {
                     VStack(alignment: .leading, spacing: AppSpacing.sm) {
                         customerBlock
                         insightPanel
-                        if item.isReplacementParts {
-                            HStack {
-                                SalesOrderMicroTag(title: "补发配件", style: .accentViolet)
-                                Spacer(minLength: 0)
-                            }
-                        }
                         holdNotices
                         if let remarkText {
                             remarkQuote(remarkText)
@@ -88,6 +82,10 @@ struct SalesOrderCard: View {
 
     private var headerRow: some View {
         HStack(alignment: .center, spacing: AppSpacing.sm) {
+            if item.isReplacementParts {
+                replacementPartsTag
+            }
+
             Button {
                 copyOrderNo()
             } label: {
@@ -112,6 +110,23 @@ struct SalesOrderCard: View {
 
             SalesOrderStatusBadge(title: primaryStatus.title, tone: primaryStatus.tone)
         }
+    }
+
+    /// 补发配件标签：淡紫胶囊，放在订单编号之前。
+    private var replacementPartsTag: some View {
+        Text("补发配件")
+            .font(AppTypography.captionSmall.weight(.semibold))
+            .foregroundStyle(AppColor.accentViolet)
+            .lineLimit(1)
+            .padding(.horizontal, 7)
+            .frame(height: 24)
+            .background(AppColor.accentVioletWash, in: Capsule())
+            .overlay {
+                Capsule()
+                    .strokeBorder(AppColor.accentVioletBorder, lineWidth: 0.75)
+            }
+            .fixedSize()
+            .accessibilityLabel("补发配件订单")
     }
 
     // MARK: - 客户与地址
