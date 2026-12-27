@@ -71,6 +71,29 @@ final class ProductLibraryModel {
         await loadTaxonomyIfNeeded()
     }
 
+    /// 按草稿筛选条件轻量查询匹配总数（每页 1 条，仅取 `total` 用于底部按钮实时计数）。
+    ///
+    /// 不修改列表、分页与已应用条件；查询失败或取消返回 nil（401 仍按会话失效处理），
+    /// 由调用方决定按钮回退文案。并发请求由调用方 `.task(id:)` 取消防抖。
+    func previewCount(for filters: ProductFilters) async -> Int? {
+        guard let service else {
+            return nil
+        }
+        do {
+            let response = try await service.listProducts(
+                query: ProductListQuery(filters: filters, page: 1, pageSize: 1)
+            )
+            return response.total
+        }
+        catch let error as ProductCatalogError where error.isUnauthorized {
+            onUnauthorized()
+            return nil
+        }
+        catch {
+            return nil
+        }
+    }
+
     /// 首次进入加载列表与筛选项。
     func loadInitialIfNeeded() async {
         guard !hasLoaded else {

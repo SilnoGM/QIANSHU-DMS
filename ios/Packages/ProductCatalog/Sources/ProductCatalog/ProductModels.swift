@@ -14,10 +14,10 @@ public enum ProductStatus: String, Sendable, Equatable, CaseIterable {
     }
 }
 
-/// 产品库状态筛选项。
+/// 产品库状态筛选项；`allCases` 按界面阅读顺序「全部 / 启用 / 停用」排列，默认仍为启用。
 public enum ProductStatusFilter: String, Sendable, Equatable, CaseIterable, Identifiable {
-    case active
     case all
+    case active
     case inactive
 
     public var id: String {

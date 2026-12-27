@@ -322,7 +322,7 @@ struct ProductLibraryView: View {
             })
         }
         if let categoryID = filters.categoryID {
-            let title = model.categoryOptions(for: nil).first { $0.id == categoryID }?.title ?? "已选分类"
+            let title = model.categoryOptions(for: filters.supplierValue).first { $0.id == categoryID }?.title ?? "已选分类"
             chips.append(ActiveFilterChipItem(id: "category", title: "分类：\(title)") {
                 Task {
                     await model.removeCategoryFilter()

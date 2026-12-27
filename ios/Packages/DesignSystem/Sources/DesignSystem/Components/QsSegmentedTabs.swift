@@ -8,6 +8,14 @@ public enum QsSegmentedTabsLayout: Sendable {
     case scrollable
 }
 
+/// 分段/标签选中态视觉风格。
+public enum QsSegmentedTabsStyle: Sendable {
+    /// 既有风格：surface 轨道 + 品牌绿实心选中胶囊（白字），用于工作台 Tabs、评论排序等。
+    case brand
+    /// 轻量风格：浅灰轨道 + 白色浮起选中胶囊 + 品牌绿文字，贴近 iOS 原生分段控件。
+    case light
+}
+
 /// 分段 Tabs 的单个选项。
 public struct QsSegmentedTabOption<Value: Hashable>: Identifiable {
     public let title: String
@@ -35,6 +43,7 @@ public struct QsSegmentedTabs<Value: Hashable>: View {
     private let options: [QsSegmentedTabOption<Value>]
     @Binding private var selection: Value
     private let layout: QsSegmentedTabsLayout
+    private let style: QsSegmentedTabsStyle
     private let isDisabled: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Namespace private var selectionNamespace
@@ -43,11 +52,13 @@ public struct QsSegmentedTabs<Value: Hashable>: View {
         options: [QsSegmentedTabOption<Value>],
         selection: Binding<Value>,
         layout: QsSegmentedTabsLayout,
+        style: QsSegmentedTabsStyle = .brand,
         isDisabled: Bool = false
     ) {
         self.options = options
         self._selection = selection
         self.layout = layout
+        self.style = style
         self.isDisabled = isDisabled
     }
 
@@ -64,10 +75,10 @@ public struct QsSegmentedTabs<Value: Hashable>: View {
         .opacity(isDisabled ? 0.55 : 1)
     }
 
-    /// 非玻璃轨道：surface 胶囊 + hairline 描边，不产生系统玻璃阴影。
+    /// 非玻璃轨道：不产生系统玻璃阴影；轻量风格使用浅灰轨道衬托白色滑块。
     private var trackBackground: some View {
         Capsule()
-            .fill(AppColor.surface)
+            .fill(style == .brand ? AppColor.surface : AppColor.titanium2.opacity(0.18))
             .frame(maxWidth: .infinity)
             .frame(height: AppControlSize.segmentHeight)
             .overlay {
@@ -144,7 +155,7 @@ public struct QsSegmentedTabs<Value: Hashable>: View {
         switch layout {
         case .equalWidth:
             tabTitle(option, isSelected: isSelected)
-                .font(AppTypography.secondary.weight(.semibold))
+                .font(AppTypography.secondary.weight(equalWidthWeight(isSelected: isSelected)))
                 .minimumScaleFactor(0.8)
                 .frame(maxWidth: .infinity, minHeight: AppControlSize.segmentHeight - 8)
                 .background { selectionCapsule(isSelected: isSelected) }
@@ -161,18 +172,47 @@ public struct QsSegmentedTabs<Value: Hashable>: View {
         }
     }
 
+    /// 等分模式下品牌风格保持统一 semibold；轻量风格让未选中项更轻，接近原生分段控件。
+    private func equalWidthWeight(isSelected: Bool) -> Font.Weight {
+        switch style {
+        case .brand:
+            .semibold
+        case .light:
+            isSelected ? .semibold : .medium
+        }
+    }
+
     private func tabTitle(_ option: QsSegmentedTabOption<Value>, isSelected: Bool) -> some View {
         Text(option.title)
-            .foregroundStyle(isSelected ? AppColor.onBrand : AppColor.titanium)
+            .foregroundStyle(tabTitleColor(isSelected: isSelected))
             .lineLimit(1)
+    }
+
+    private func tabTitleColor(isSelected: Bool) -> Color {
+        if isSelected {
+            return style == .brand ? AppColor.onBrand : AppColor.brand
+        }
+        return AppColor.titanium
     }
 
     @ViewBuilder
     private func selectionCapsule(isSelected: Bool) -> some View {
         if isSelected {
-            Capsule()
-                .fill(AppColor.brand)
-                .matchedGeometryEffect(id: "qsSegmentedTabsSelection", in: selectionNamespace)
+            switch style {
+            case .brand:
+                Capsule()
+                    .fill(AppColor.brand)
+                    .matchedGeometryEffect(id: "qsSegmentedTabsSelection", in: selectionNamespace)
+            case .light:
+                Capsule()
+                    .fill(AppColor.surface)
+                    .overlay {
+                        Capsule()
+                            .strokeBorder(AppColor.hair, lineWidth: 0.5)
+                    }
+                    .shadow(color: AppColor.cardShadow, radius: 3, x: 0, y: 1)
+                    .matchedGeometryEffect(id: "qsSegmentedTabsSelection", in: selectionNamespace)
+            }
         }
     }
 

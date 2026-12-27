@@ -34,7 +34,8 @@ public enum ProductFilterOptions {
         return labels
     }
 
-    /// 分类筛选项：选定供应商时只返回该供应商下分类；标题为「供应商 · 分类」。
+    /// 分类筛选项：选定供应商时只返回该供应商下分类，并省略重复的供应商前缀；
+    /// 未选供应商时返回全部「供应商 · 分类」。
     public static func categories(
         tree: ProductTaxonomyTree?,
         supplierValue: String?,
@@ -50,7 +51,7 @@ public enum ProductFilterOptions {
             return supplier.categories.map { category in
                 ProductFilterOption(
                     id: category.id,
-                    title: "\(supplierLabel) · \(category.name)"
+                    title: supplierValue == nil ? "\(supplierLabel) · \(category.name)" : category.name
                 )
             }
         }

@@ -144,6 +144,10 @@ struct ProductCatalogLogicTests {
             supplierLabels: labels
         )
         #expect(filteredCategories.map(\.id) == ["CAT_B1"])
+        // 已选供应商时分类标题省略重复的供应商前缀。
+        #expect(filteredCategories.map(\.title) == ["餐桌"])
+        #expect(ProductStatusFilter.allCases == [.all, .active, .inactive])
+        #expect(ProductFilters.defaults.status == .active)
 
         let heads = ProductFilterOptions.productHeads(tree: tree, categoryID: "CAT_A1")
         #expect(heads.map(\.title) == ["L 型", "直排"])

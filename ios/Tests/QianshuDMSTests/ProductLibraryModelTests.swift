@@ -194,6 +194,42 @@ struct ProductLibraryModelTests {
         #expect(missing.errorMessage == "产品不存在或已删除")
     }
 
+    /// 草稿筛选计数：以 pageSize=1 查询 total，不改变已应用条件与列表；401 交给回调。
+    @Test
+    func previewCountQueriesTotalWithoutMutatingList() async {
+        let service = FakeProductCatalogService()
+        service.listHandler = { query in
+            ProductPage(items: [], page: query.page, pageSize: query.pageSize, total: 17)
+        }
+        var unauthorizedCount = 0
+        let aliasStore = ProductAliasStore(service: service, canManageAlias: false, onUnauthorized: {})
+        let model = ProductLibraryModel(service: service, aliasStore: aliasStore) {
+            unauthorizedCount += 1
+        }
+
+        let draft = ProductFilters(status: .all, supplierValue: "SUP_A")
+        let count = await model.previewCount(for: draft)
+        #expect(count == 17)
+        #expect(service.listCalls.last?.pageSize == 1)
+        #expect(service.listCalls.last?.status == nil)
+        #expect(service.listCalls.last?.supplierValue == "SUP_A")
+        #expect(model.filters == .defaults)
+        #expect(model.products.isEmpty)
+
+        service.listHandler = { _ in
+            throw ProductCatalogError.network(.api(APIErrorResponse(
+                statusCode: 401,
+                code: "UNAUTHORIZED",
+                message: "会话失效",
+                fieldErrors: [:],
+                requestId: nil
+            )))
+        }
+        let unauthorizedCountResult = await model.previewCount(for: draft)
+        #expect(unauthorizedCountResult == nil)
+        #expect(unauthorizedCount == 1)
+    }
+
     /// 别名 Store：无权限不请求；保存/清除更新缓存；401 通知会话失效。
     @Test
     func aliasStoreRespectsPermissionAndUpdatesCache() async throws {
