@@ -29,6 +29,37 @@ struct ProductCatalogLogicTests {
         #expect(product.badgeLabel == "未设置")
     }
 
+    /// 编辑草稿实时预览：非空为自定义，空草稿回退默认别名，无默认时回退产品名。
+    @Test
+    func aliasDraftPreviewFollowsPriority() {
+        let custom = ProductAliasLogic.draftPreview(
+            draft: "  啊  啊 ",
+            defaultAlias: "补差价",
+            productName: "0号炉"
+        )
+        #expect(custom.badgeLabel == "自定义")
+        #expect(custom.name == "啊 啊")
+        #expect(custom.source == .personal)
+
+        let fallback = ProductAliasLogic.draftPreview(
+            draft: "   ",
+            defaultAlias: " 补差价 ",
+            productName: "0号炉"
+        )
+        #expect(fallback.badgeLabel == "默认")
+        #expect(fallback.name == "补差价")
+        #expect(fallback.source == .defaultValue)
+
+        let product = ProductAliasLogic.draftPreview(
+            draft: "",
+            defaultAlias: nil,
+            productName: "0号炉"
+        )
+        #expect(product.badgeLabel == "产品名")
+        #expect(product.name == "0号炉")
+        #expect(product.source == .product)
+    }
+
     /// 别名归一化与校验：折叠空白、拒绝控制字符/×、≤36 码点、保存守卫。
     @Test
     func aliasValidationMatchesWeb() {

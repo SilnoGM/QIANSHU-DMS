@@ -47,6 +47,22 @@ public struct ProductAliasDisplay: Sendable, Equatable {
     }
 }
 
+/// 别名编辑草稿的唛头实时预览结果。
+public struct ProductAliasDraftPreview: Sendable, Equatable {
+    /// 预览来源标签：「自定义」「默认」或「产品名」。
+    public let badgeLabel: String
+    /// 实际唛头名称（已归一化）。
+    public let name: String
+    /// 来源枚举：自定义输入 / 管理员默认别名 / 回退产品名。
+    public let source: ProductAliasSource
+
+    public init(badgeLabel: String, name: String, source: ProductAliasSource) {
+        self.badgeLabel = badgeLabel
+        self.name = name
+        self.source = source
+    }
+}
+
 /// 个人产品别名的展示、归一化与校验规则（与 Web 产品库口径一致）。
 public enum ProductAliasLogic {
     /// 别名最大长度（Unicode 码点数）。
@@ -83,6 +99,34 @@ public enum ProductAliasLogic {
             source: .product,
             sourceLabel: "产品名",
             title: "自定义别名：使用产品名"
+        )
+    }
+
+    /// 计算编辑草稿的唛头实时预览：非空草稿显示自定义别名，否则回退默认别名或产品名。
+    public static func draftPreview(
+        draft: String,
+        defaultAlias: String?,
+        productName: String
+    ) -> ProductAliasDraftPreview {
+        let normalizedDraft = normalize(draft)
+        if !normalizedDraft.isEmpty {
+            return ProductAliasDraftPreview(
+                badgeLabel: "自定义",
+                name: normalizedDraft,
+                source: .personal
+            )
+        }
+        if let fallback = normalizedNonEmpty(defaultAlias) {
+            return ProductAliasDraftPreview(
+                badgeLabel: "默认",
+                name: fallback,
+                source: .defaultValue
+            )
+        }
+        return ProductAliasDraftPreview(
+            badgeLabel: "产品名",
+            name: productName,
+            source: .product
         )
     }
 

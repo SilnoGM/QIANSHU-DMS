@@ -45,8 +45,13 @@ public struct QsGlassCapsuleButton: View {
     public var body: some View {
         styledButton
             .disabled(isDisabled || isLoading)
-            .opacity(isDisabled ? 0.55 : 1)
+            .opacity(isDisabled && !usesNeutralDisabledStyle ? 0.55 : 1)
             .accessibilityLabel(isLoading ? "\(title)，正在处理" : title)
+    }
+
+    /// 主按钮未在加载的禁用态改为中性浅灰，避免半透明绿色对比度不足。
+    private var usesNeutralDisabledStyle: Bool {
+        style == .primary && isDisabled && !isLoading
     }
 
     /// 主操作与危险操作为实心语义填充，次操作保持 regular glass。
@@ -117,9 +122,12 @@ public struct QsGlassCapsuleButton: View {
         style == .primary ? AppTypography.button : AppTypography.secondaryButton
     }
 
-    /// 前景色按语义区分：品牌绿主操作 onBrand，次操作 ink，危险操作白色。
+    /// 前景色按语义区分：品牌绿主操作 onBrand，次操作 ink，危险操作白色；主按钮禁用转中性灰。
     private var foregroundColor: Color {
-        switch style {
+        if usesNeutralDisabledStyle {
+            return AppColor.titanium2Text
+        }
+        return switch style {
         case .primary:
             AppColor.onBrand
         case .secondary:
@@ -129,9 +137,12 @@ public struct QsGlassCapsuleButton: View {
         }
     }
 
-    /// 实心填充色：主操作品牌绿，危险操作 Web 危险红；次操作不使用。
+    /// 实心填充色：主操作品牌绿（禁用转浅灰），危险操作 Web 危险红；次操作不使用。
     private var fillColor: Color {
-        switch style {
+        if usesNeutralDisabledStyle {
+            return AppColor.titanium2.opacity(0.18)
+        }
+        return switch style {
         case .primary:
             AppColor.brand
         case .secondary:
