@@ -204,8 +204,9 @@ struct ProductDetailView: View {
                             height: AppControlSize.glassCircle
                         )
                         .contentShape(Circle())
-                        .qsGlassCircle(interactive: true)
                 }
+                .buttonStyle(.plain)
+                .qsGlassCircle(interactive: true)
                 .accessibilityLabel("更多操作")
             }
         }
