@@ -49,12 +49,18 @@ struct BusinessDestination: Identifiable, Hashable, Sendable {
     let defaultWeight: Int
 }
 
-/// 工作台内容分区：`title == nil` 表示无标题平铺宫格区，用于汇总无分组入口与
-/// 过滤后只剩一个入口的分组，避免出现“组标题 + 一个格子”的浪费结构。
+/// 工作台内容分区：`title == nil` 表示无标题平铺宫格区，用于一级直接页面
+/// （如产品库、看机预约）；每个分组（包含仅一个入口的分组）都保留分组标题。
 struct BusinessCatalogSection: Identifiable, Hashable, Sendable {
     let id: String
     let title: String?
     let destinations: [BusinessDestination]
+}
+
+/// 工作台顶层展示节点：一级直接页面或分组；用于按 Web 菜单顺序组装分区。
+private enum BusinessTopLevelNode {
+    case direct(BusinessDestination)
+    case group(BusinessGroup, destinations: [BusinessDestination])
 }
 
 /// 业务目录只读数据源与权限过滤规则。
@@ -522,8 +528,10 @@ enum BusinessCatalog {
         return codes.contains { permissions.contains($0) }
     }
 
-    /// 按工作台生成可见分区：先无标题平铺区（无分组入口 + 过滤后仅剩一个的分组），
-    /// 再按分组顺序输出多入口分组卡；工作台准入码缺失或没有可见入口时返回空。
+    /// 按工作台生成可见分区，顺序与 Web 菜单的顶级顺序一致：一级直接页面与分组按
+    /// 各自 `order` 交错排列，连续的一级直接页面合并为一个无标题宫格卡；每个有可见
+    /// 入口的分组（包含过滤后仅剩一个入口的分组）都保留分组标题卡。工作台准入码
+    /// 缺失或没有可见入口时返回空。
     static func sections(for workbenchID: String, permissions: Set<String>) -> [BusinessCatalogSection] {
         guard let workbench = workbench(withID: workbenchID), permissions.contains(workbench.permission) else {
             return []
@@ -540,43 +548,64 @@ enum BusinessCatalog {
             .sorted { $0.order < $1.order }
         let knownGroupIDs = Set(workbenchGroups.map(\.id))
 
-        var flattened: [BusinessDestination] = visible.filter { $0.groupID == nil }
-        var grouped: [(group: BusinessGroup, destinations: [BusinessDestination])] = []
+        // 防御性兜底：入口引用了不存在或跨工作台的分组时按一级直接页面展示，避免静默丢失入口。
+        let directDestinations = visible
+            .filter { destination in
+                guard let groupID = destination.groupID else {
+                    return true
+                }
+                return !knownGroupIDs.contains(groupID)
+            }
+            .sorted { $0.order < $1.order }
 
+        var nodes: [(order: Int, tieBreak: Int, node: BusinessTopLevelNode)] = []
+        for (index, destination) in directDestinations.enumerated() {
+            nodes.append((destination.order, index, .direct(destination)))
+        }
         for group in workbenchGroups {
             let members = visible
                 .filter { $0.groupID == group.id }
                 .sorted { $0.order < $1.order }
-            if members.count >= 2 {
-                grouped.append((group, members))
-            }
-            else if let only = members.first {
-                flattened.append(only)
-            }
+                guard !members.isEmpty else {
+                    continue
+                }
+            nodes.append((group.order, 1_000 + group.order, .group(group, destinations: members)))
         }
-
-        // 防御性兜底：入口引用了不存在或跨工作台的分组时仍平铺展示，避免静默丢失入口。
-        flattened.append(contentsOf: visible.filter {
-            guard let groupID = $0.groupID else { return false }
-            return !knownGroupIDs.contains(groupID)
-        })
+        nodes.sort { lhs, rhs in
+            if lhs.order != rhs.order {
+                return lhs.order < rhs.order
+            }
+            return lhs.tieBreak < rhs.tieBreak
+        }
 
         var sections: [BusinessCatalogSection] = []
-        let sortedFlattened = flattened.sorted { $0.order < $1.order }
-        if !sortedFlattened.isEmpty {
+        var pendingDirects: [BusinessDestination] = []
+        func flushPendingDirects() {
+            guard let first = pendingDirects.first else {
+                return
+            }
             sections.append(BusinessCatalogSection(
-                id: "\(workbenchID).flat",
+                id: "\(workbenchID).direct.\(first.order)",
                 title: nil,
-                destinations: sortedFlattened
+                destinations: pendingDirects
             ))
+            pendingDirects.removeAll()
         }
-        for bucket in grouped {
-            sections.append(BusinessCatalogSection(
-                id: bucket.group.id,
-                title: bucket.group.title,
-                destinations: bucket.destinations
-            ))
+
+        for item in nodes {
+            switch item.node {
+            case .direct(let destination):
+                pendingDirects.append(destination)
+            case .group(let group, let members):
+                flushPendingDirects()
+                sections.append(BusinessCatalogSection(
+                    id: group.id,
+                    title: group.title,
+                    destinations: members
+                ))
+            }
         }
+        flushPendingDirects()
         return sections
     }
 
@@ -587,7 +616,7 @@ enum BusinessCatalog {
             .filter { !sections(for: $0.id, permissions: permissions).isEmpty }
     }
 
-    /// 返回当前权限下所有可见入口，按工作台、平铺区/分组与组内顺序展平；用于常用业务补位与排序。
+    /// 返回当前权限下所有可见入口，按工作台、Web 菜单分区与组内顺序展平；用于常用业务补位与排序。
     static func visibleDestinations(permissions: Set<String>) -> [BusinessDestination] {
         visibleWorkbenches(permissions: permissions).flatMap { workbench in
             sections(for: workbench.id, permissions: permissions).flatMap(\.destinations)

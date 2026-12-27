@@ -114,7 +114,7 @@ struct BusinessHomeView: View {
 /// 业务入口卡片：可选分组标题 + 自适应列数宫格。
 ///
 /// 普通字号 4 列；较大字号降为 3 列，辅助功能大字号降为 2 列，避免长名称在最大
-/// Dynamic Type 下被截断；标题为 nil 时直接展示宫格（单入口分组折叠后的平铺区）。
+/// Dynamic Type 下被截断；标题为 nil 时直接展示宫格（一级直接页面区）。
 struct BusinessDestinationCard: View {
     let title: String?
     let destinations: [BusinessDestination]

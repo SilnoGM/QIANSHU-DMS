@@ -106,17 +106,17 @@ struct BusinessCatalogTests {
         ).isEmpty)
     }
 
-    /// 单入口分组折叠进顶部无标题宫格区；多入口组保留分组标题与组内顺序。
+    /// 分组一律保留分组标题（含单入口分组）；一级直接页面放入无标题宫格卡；
+    /// 分区顺序与 Web 菜单保持一致（直接页面与分组按 Web 顶级顺序交错、连续直接页面合并）。
     @Test
-    func singleEntryGroupsFlattenIntoLeadingSection() {
+    func sectionsKeepGroupTitlesAndFollowWebOrder() {
         let financeSections = BusinessCatalog.sections(
             for: "finance",
             permissions: BusinessTestSupport.financePermissions
         )
-        #expect(financeSections.first?.title == nil)
-        #expect(financeSections.first?.destinations.map(\.title) == ["开票审批"])
-        #expect(financeSections.compactMap(\.title) == ["实收实付", "账户管理", "海快对账", "海运对账"])
-        #expect(financeSections.first { $0.title == "实收实付" }?.destinations.count == 6)
+        #expect(financeSections.map(\.title) == ["实收实付", "发票管理", "账户管理", "海快对账", "海运对账"])
+        #expect(financeSections.first?.destinations.count == 6)
+        #expect(financeSections.first { $0.title == "发票管理" }?.destinations.map(\.title) == ["开票审批"])
         #expect(financeSections.first { $0.title == "海运对账" }?.destinations.map(\.title) == [
             "顺联航海运账单",
             "顺联航账单对账",
@@ -127,21 +127,41 @@ struct BusinessCatalogTests {
             for: "purchase-transport",
             permissions: BusinessTestSupport.purchasingPermissions
         )
-        #expect(purchasingSections.first?.title == nil)
-        #expect(purchasingSections.first?.destinations.map(\.title) == [
-            "看机预约",
-            "采购审核",
-            "货件管理",
-            "优集海快",
-            "寄仓管理",
-            "静态节点",
-            "猎豹广告户管理",
+        #expect(purchasingSections.map(\.title) == [nil, "顺联航渠道", "优集渠道", nil])
+        #expect(purchasingSections[0].destinations.map(\.title) == ["看机预约", "采购审核", "货件管理"])
+        #expect(purchasingSections[1].destinations.map(\.title) == ["顺联航海运", "顺联航海快"])
+        #expect(purchasingSections[2].destinations.map(\.title) == ["优集海快"])
+        #expect(purchasingSections[3].destinations.map(\.title) == ["寄仓管理", "静态节点", "猎豹广告户管理"])
+
+        let operationsSections = BusinessCatalog.sections(
+            for: "operations",
+            permissions: BusinessTestSupport.operationsPermissions
+        )
+        #expect(operationsSections.map(\.title) == [
+            nil,
+            "销售订单",
+            "采购订单",
+            "仓储运输",
+            "发票管理",
+            "个人财务",
+            "网络与广告",
         ])
-        #expect(purchasingSections.compactMap(\.title) == ["顺联航渠道"])
-        #expect(purchasingSections.first { $0.title == "顺联航渠道" }?.destinations.map(\.title) == [
-            "顺联航海运",
-            "顺联航海快",
-        ])
+        #expect(operationsSections.first?.destinations.map(\.title) == ["产品库", "看机预约"])
+
+        let adminSections = BusinessCatalog.sections(
+            for: "admin",
+            permissions: BusinessTestSupport.allPermissions
+        )
+        #expect(adminSections.map(\.title) == ["基础数据", "产品管理", "用户与角色", nil])
+        #expect(adminSections.last?.destinations.map(\.title) == ["收款资料配置", "业绩目标配置", "通知公告", "社群帖子"])
+
+        let systemSections = BusinessCatalog.sections(
+            for: "system",
+            permissions: BusinessTestSupport.allPermissions
+        )
+        #expect(systemSections.map(\.title) == [nil, "通知中心"])
+        #expect(systemSections.first?.destinations.map(\.title) == ["审计日志", "系统状态", "应用配置"])
+        #expect(systemSections.last?.destinations.map(\.title) == ["企业微信", "事件配置", "通知记录"])
 
         let reportSections = BusinessCatalog.sections(
             for: "operations-report",
@@ -158,16 +178,16 @@ struct BusinessCatalogTests {
         ])
     }
 
-    /// 权限过滤后只剩一个入口的分组，同样折叠进无标题宫格区。
+    /// 权限过滤后只剩一个入口的分组仍保留分组标题，顺序不发生折叠错位。
     @Test
-    func groupFilteredToOneEntryAlsoFlattens() {
+    func groupFilteredToOneEntryKeepsTitle() {
         let sections = BusinessCatalog.sections(
             for: "operations",
             permissions: ["workbench:operations", "sales-orders:read"]
         )
-        #expect(sections.compactMap(\.title) == ["销售订单"])
-        #expect(sections.first { $0.title == nil }?.destinations.map(\.title) == ["海运柜次"])
+        #expect(sections.map(\.title) == ["销售订单", "仓储运输"])
         #expect(sections.first { $0.title == "销售订单" }?.destinations.map(\.title) == ["待办订单", "全部订单"])
+        #expect(sections.first { $0.title == "仓储运输" }?.destinations.map(\.title) == ["海运柜次"])
     }
 
     private func tabTitles(_ permissions: Set<String>) -> [String] {

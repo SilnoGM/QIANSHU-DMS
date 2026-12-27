@@ -35,8 +35,8 @@ struct BusinessTabModelTests {
 
         #expect(model.selectedWorkbenchID == "finance")
         #expect(model.commonDestinations.first?.id == target.id)
-        #expect(model.sections.map(\.title) == [nil, "实收实付", "账户管理", "海快对账", "海运对账"])
-        #expect(model.sections.first?.destinations.map(\.title) == ["开票审批"])
+        #expect(model.sections.map(\.title) == ["实收实付", "发票管理", "账户管理", "海快对账", "海运对账"])
+        #expect(model.sections.first { $0.title == "发票管理" }?.destinations.map(\.title) == ["开票审批"])
 
         // 不可见工作台不能被选中。
         model.select("admin")
