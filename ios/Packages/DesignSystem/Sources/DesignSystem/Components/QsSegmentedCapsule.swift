@@ -35,14 +35,15 @@ public struct QsSegmentedCapsule<Value: Hashable>: View {
 
     public var body: some View {
         ZStack {
-            Capsule()
+            // 用透明内容承载玻璃轨道；空 Capsule() 形状会按黑色前景渲染并把轨道染深。
+            Color.clear
+                .frame(height: AppControlSize.segmentHeight)
                 .modifier(QsGlassShapeModifier(
                     shape: Capsule(),
                     fallbackFill: AppColor.tile,
                     tint: nil,
                     interactive: false
                 ))
-                .frame(height: AppControlSize.segmentHeight)
 
             HStack(spacing: 0) {
                 ForEach(options) { option in

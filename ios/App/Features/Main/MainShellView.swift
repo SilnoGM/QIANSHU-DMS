@@ -48,8 +48,11 @@ struct MainShellView: View {
             }
 
             Tab(value: MainTab.business) {
-                BusinessTabView(context: context)
-                    .toolbar(.hidden, for: .tabBar)
+                BusinessTabView(
+                    context: context,
+                    isBottomBarHidden: $isBottomBarHidden
+                )
+                .toolbar(.hidden, for: .tabBar)
             } label: {
                 tabLabel(for: .business)
             }

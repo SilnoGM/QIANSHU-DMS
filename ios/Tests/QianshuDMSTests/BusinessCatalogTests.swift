@@ -1,0 +1,176 @@
+import Testing
+import UIKit
+
+@testable import QianshuDMS
+
+@Suite("业务目录")
+@MainActor
+struct BusinessCatalogTests {
+    /// 六个工作台顺序、标题与 67 个首批入口与 Web 菜单裁剪结果一致（报表不含个人首页）。
+    @Test
+    func catalogMatchesWorkbenchOrderAndCounts() {
+        #expect(BusinessCatalog.workbenches.map(\.title) == ["运营", "报表", "财务", "采运", "管理", "系统"])
+        #expect(BusinessCatalog.workbenches.map(\.fullTitle) == [
+            "千树运营工作台",
+            "千树运营报表",
+            "千树财务工作台",
+            "千树采运工作台",
+            "管理员工作台",
+            "系统管理",
+        ])
+
+        let counts = Dictionary(grouping: BusinessCatalog.destinations, by: \.workbenchID)
+            .mapValues(\.count)
+        #expect(counts == [
+            "operations": 18,
+            "operations-report": 5,
+            "finance": 15,
+            "purchase-transport": 9,
+            "admin": 14,
+            "system": 6,
+        ])
+        #expect(BusinessCatalog.destinations.count == 67)
+        #expect(Set(BusinessCatalog.destinations.map(\.id)).count == 67)
+        #expect(!BusinessCatalog.destinations.contains { $0.id.rawValue == "qsOperationsReportPersonalHome" })
+    }
+
+    /// 每个入口必须有可渲染的 SF Symbol、非空权限来源与合法归属。
+    @Test
+    func everyDestinationHasResolvableSymbolAndPermissionSource() {
+        for destination in BusinessCatalog.destinations {
+            #expect(!destination.title.isEmpty)
+            #expect(
+                UIImage(systemName: destination.symbol) != nil,
+                "SF Symbol 不存在：\(destination.symbol)（\(destination.title)）"
+            )
+            #expect(!BusinessCatalog.effectivePermissionCodes(for: destination).isEmpty)
+            #expect(BusinessCatalog.workbench(withID: destination.workbenchID) != nil)
+            if let groupID = destination.groupID {
+                #expect(BusinessCatalog.group(withID: groupID)?.workbenchID == destination.workbenchID)
+            }
+        }
+    }
+
+    /// 三个业务角色看到的 Tab 与入口数量，以及全权限看到的完整 6 个 Tab。
+    @Test
+    func seededRolesSeeExpectedTabsAndDestinationCounts() {
+        #expect(tabTitles(BusinessTestSupport.operationsPermissions) == ["运营", "报表"])
+        #expect(BusinessCatalog.visibleDestinations(permissions: BusinessTestSupport.operationsPermissions).count == 23)
+
+        #expect(tabTitles(BusinessTestSupport.financePermissions) == ["报表", "财务"])
+        #expect(BusinessCatalog.visibleDestinations(permissions: BusinessTestSupport.financePermissions).count == 20)
+
+        #expect(tabTitles(BusinessTestSupport.purchasingPermissions) == ["报表", "采运"])
+        #expect(BusinessCatalog.visibleDestinations(permissions: BusinessTestSupport.purchasingPermissions).count == 14)
+
+        #expect(tabTitles(BusinessTestSupport.allPermissions) == ["运营", "报表", "财务", "采运", "管理", "系统"])
+        #expect(BusinessCatalog.visibleDestinations(permissions: BusinessTestSupport.allPermissions).count == 67)
+    }
+
+    /// 准入码与叶子权限必须同时满足；没有可见入口的工作台整体隐藏，不留空 Tab。
+    @Test
+    func emptyOrUnauthorizedWorkbenchIsHidden() {
+        // 销售订单两个叶子无独立业务码，依赖工作台准入码继承，因此仅准入码也能看到该组。
+        let workbenchOnlyOperations = BusinessCatalog.sections(for: "operations", permissions: ["workbench:operations"])
+        #expect(workbenchOnlyOperations.compactMap(\.title) == ["销售订单"])
+        #expect(workbenchOnlyOperations.first?.destinations.map(\.title) == ["待办订单", "全部订单"])
+        #expect(BusinessCatalog.sections(for: "finance", permissions: ["workbench:finance"]).isEmpty)
+        #expect(BusinessCatalog.sections(for: "purchase-transport", permissions: ["workbench:purchase-transport"]).isEmpty)
+        #expect(BusinessCatalog.sections(for: "admin", permissions: ["workbench:admin"]).isEmpty)
+
+        let reportSections = BusinessCatalog.sections(
+            for: "operations-report",
+            permissions: ["workbench:operations-report"]
+        )
+        #expect(reportSections.count == 1)
+        #expect(reportSections.first?.destinations.count == 5)
+
+        let systemSections = BusinessCatalog.sections(for: "system", permissions: ["audit:read"])
+        #expect(Set(systemSections.flatMap(\.destinations).map(\.title)) == ["审计日志", "应用配置"])
+
+        let productOnly = BusinessCatalog.sections(
+            for: "operations",
+            permissions: ["workbench:operations", "products:read"]
+        )
+        #expect(productOnly.map(\.title) == [nil, "销售订单"])
+        #expect(productOnly.first { $0.title == nil }?.destinations.map(\.id.rawValue) == ["qsOperationsProducts"])
+        #expect(productOnly.first { $0.title == "销售订单" }?.destinations.map(\.id.rawValue) == [
+            "qsOperationsPendingSalesOrders",
+            "qsOperationsSalesOrders",
+        ])
+
+        // 财务工作台准入码缺失时，即使持有采购付款权限也不能进入财务工作台。
+        #expect(BusinessCatalog.sections(
+            for: "finance",
+            permissions: ["workbench:operations", "purchase-orders:payment"]
+        ).isEmpty)
+    }
+
+    /// 单入口分组折叠进顶部无标题宫格区；多入口组保留分组标题与组内顺序。
+    @Test
+    func singleEntryGroupsFlattenIntoLeadingSection() {
+        let financeSections = BusinessCatalog.sections(
+            for: "finance",
+            permissions: BusinessTestSupport.financePermissions
+        )
+        #expect(financeSections.first?.title == nil)
+        #expect(financeSections.first?.destinations.map(\.title) == ["开票审批"])
+        #expect(financeSections.compactMap(\.title) == ["实收实付", "账户管理", "海快对账", "海运对账"])
+        #expect(financeSections.first { $0.title == "实收实付" }?.destinations.count == 6)
+        #expect(financeSections.first { $0.title == "海运对账" }?.destinations.map(\.title) == [
+            "顺联航海运账单",
+            "顺联航账单对账",
+            "海运对账挂起单",
+        ])
+
+        let purchasingSections = BusinessCatalog.sections(
+            for: "purchase-transport",
+            permissions: BusinessTestSupport.purchasingPermissions
+        )
+        #expect(purchasingSections.first?.title == nil)
+        #expect(purchasingSections.first?.destinations.map(\.title) == [
+            "看机预约",
+            "采购审核",
+            "货件管理",
+            "优集海快",
+            "寄仓管理",
+            "静态节点",
+            "猎豹广告户管理",
+        ])
+        #expect(purchasingSections.compactMap(\.title) == ["顺联航渠道"])
+        #expect(purchasingSections.first { $0.title == "顺联航渠道" }?.destinations.map(\.title) == [
+            "顺联航海运",
+            "顺联航海快",
+        ])
+
+        let reportSections = BusinessCatalog.sections(
+            for: "operations-report",
+            permissions: ["workbench:operations-report"]
+        )
+        #expect(reportSections.count == 1)
+        #expect(reportSections.first?.title == nil)
+        #expect(reportSections.first?.destinations.map(\.title) == [
+            "销售报表",
+            "采购报表",
+            "货件仓运报表",
+            "订单利润报表",
+            "日常运营报表",
+        ])
+    }
+
+    /// 权限过滤后只剩一个入口的分组，同样折叠进无标题宫格区。
+    @Test
+    func groupFilteredToOneEntryAlsoFlattens() {
+        let sections = BusinessCatalog.sections(
+            for: "operations",
+            permissions: ["workbench:operations", "sales-orders:read"]
+        )
+        #expect(sections.compactMap(\.title) == ["销售订单"])
+        #expect(sections.first { $0.title == nil }?.destinations.map(\.title) == ["海运柜次"])
+        #expect(sections.first { $0.title == "销售订单" }?.destinations.map(\.title) == ["待办订单", "全部订单"])
+    }
+
+    private func tabTitles(_ permissions: Set<String>) -> [String] {
+        BusinessCatalog.visibleWorkbenches(permissions: permissions).map(\.title)
+    }
+}

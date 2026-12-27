@@ -204,3 +204,54 @@ private struct GlassAndDataPreviewContent: View {
         }
     }
 }
+
+#Preview("横向 Tabs 与宫格项") {
+    ScrollableTabsAndGridPreviewContent()
+}
+
+private struct ScrollableTabsAndGridPreviewContent: View {
+    @State private var selectedTab = "operations"
+
+    var body: some View {
+        ZStack {
+            AirBackground()
+
+            VStack(alignment: .leading, spacing: AppSpacing.lg) {
+                QsScrollableTabBar(
+                    options: [
+                        QsScrollableTabOption(title: "运营", value: "operations"),
+                        QsScrollableTabOption(title: "报表", value: "reports"),
+                        QsScrollableTabOption(title: "财务", value: "finance"),
+                        QsScrollableTabOption(title: "采运", value: "purchaseTransport"),
+                        QsScrollableTabOption(title: "管理", value: "admin"),
+                        QsScrollableTabOption(title: "系统", value: "system"),
+                    ],
+                    selection: $selectedTab
+                )
+
+                QsContentCard(padding: AppSpacing.cardPaddingCompact) {
+                    VStack(alignment: .leading, spacing: AppSpacing.md) {
+                        Text("仓储运输")
+                            .font(AppTypography.secondary.weight(.semibold))
+                            .foregroundStyle(AppColor.ink)
+
+                        LazyVGrid(
+                            columns: Array(
+                                repeating: GridItem(.flexible(), spacing: AppSpacing.sm, alignment: .top),
+                                count: 4
+                            ),
+                            alignment: .leading,
+                            spacing: AppSpacing.md
+                        ) {
+                            QsGridMenuItem(title: "到仓货件", systemImage: "tray.and.arrow.down") {}
+                            QsGridMenuItem(title: "木架付款", systemImage: "dollarsign.circle") {}
+                            QsGridMenuItem(title: "海运柜次", systemImage: "shippingbox.fill") {}
+                            QsGridMenuItem(title: "货物寄仓", systemImage: "archivebox") {}
+                        }
+                    }
+                }
+            }
+            .padding(AppSpacing.pageHorizontal)
+        }
+    }
+}

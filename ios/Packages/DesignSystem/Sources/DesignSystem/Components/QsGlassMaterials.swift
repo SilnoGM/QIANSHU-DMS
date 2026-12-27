@@ -4,6 +4,9 @@ import SwiftUI
 ///
 /// 正常外观使用系统 `.glassEffect`（不叠加自定义阴影/边框）；开启 Reduce Transparency 时
 /// 退回不透明填充与 hair 描边，保证玻璃控件在无障碍设置下仍清晰可辨。
+///
+/// 调用方必须把修饰器套在真实内容视图或 `Color.clear` 上，不要把未填充的空 Shape
+/// （如 `Capsule()`）直接交给玻璃：空 Shape 会按默认前景色（亮色为黑）渲染，把玻璃整体染深。
 struct QsGlassShapeModifier<S: InsettableShape>: ViewModifier {
     let shape: S
     let fallbackFill: Color

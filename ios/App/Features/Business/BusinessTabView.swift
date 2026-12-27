@@ -2,57 +2,50 @@ import Auth
 import DesignSystem
 import SwiftUI
 
-/// 业务 Tab 的正式壳占位页：air mesh + 玻璃顶栏 + 真实权限 Hero 卡 + 玻璃圆空态。
+/// 业务 Tab 根视图：持有独立 NavigationStack，根页面为业务目录（常用业务 + 工作台 Tabs + 分组宫格）。
 ///
-/// 业务目录与模块页面后续分批接入；当前只展示登录上下文中的真实权限数量，不展示模拟入口。
+/// 目录入口首批统一进入空页面；压栈后隐藏底部主导航，返回根页面恢复当前工作台与滚动位置。
+/// 进入任意入口时通过 `BusinessTabModel.open` 统一记录打开次数并刷新常用区。
 struct BusinessTabView: View {
     let context: AuthContext
+    @Binding var isBottomBarHidden: Bool
+    @State private var model: BusinessTabModel
+    @State private var path: [BusinessDestinationID] = []
+
+    init(context: AuthContext, isBottomBarHidden: Binding<Bool>) {
+        self.context = context
+        self._isBottomBarHidden = isBottomBarHidden
+        _model = State(initialValue: BusinessTabModel(context: context))
+    }
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             ZStack {
                 AirBackground()
 
-                ScrollView {
-                    VStack(alignment: .leading, spacing: AppSpacing.sectionGap) {
-                        permissionCard
-
-                        QsEmptyState(
-                            title: "业务模块将在后续版本提供",
-                            message: permissionMessage,
-                            systemImage: "square.grid.2x2"
-                        )
-                    }
-                    .padding(.horizontal, AppSpacing.pageHorizontal)
-                    .padding(.top, AppSpacing.lg)
-                    .padding(.bottom, AppSpacing.xxl)
-                }
-                .scrollIndicators(.hidden)
-                .scrollEdgeEffectStyle(.soft, for: .top)
-                .safeAreaBar(edge: .top, spacing: 0) {
-                    GlassPageHeader(title: "业务")
+                BusinessHomeView(model: model) { destination in
+                    open(destination)
                 }
             }
+            .safeAreaBar(edge: .top, spacing: 0) {
+                GlassPageHeader(title: "业务")
+            }
             .toolbar(.hidden, for: .navigationBar)
+            .navigationDestination(for: BusinessDestinationID.self) { id in
+                BusinessPlaceholderView(destinationID: id)
+            }
+        }
+        .onChange(of: path.isEmpty) { _, isEmpty in
+            isBottomBarHidden = !isEmpty
+        }
+        .onAppear {
+            isBottomBarHidden = !path.isEmpty
         }
     }
 
-    private var permissionCard: some View {
-        QsContentCard(
-            padding: AppSpacing.cardPaddingHero,
-            cornerRadius: AppRadius.cardHero
-        ) {
-            QsHeroNumber(
-                caption: "已授权权限",
-                value: "\(context.permissions.count)",
-                unit: "项"
-            )
-        }
-    }
-
-    private var permissionMessage: String {
-        context.permissions.isEmpty
-            ? "当前账号暂无可用权限，请联系管理员分配。"
-            : "当前账号已授权 \(context.permissions.count) 项权限，业务目录与模块页面将在后续版本分批接入。"
+    /// 进入业务入口：先计数并切换所属工作台，再压栈到对应页面。
+    private func open(_ destination: BusinessDestination) {
+        model.open(destination)
+        path.append(destination.id)
     }
 }
