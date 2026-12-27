@@ -564,9 +564,9 @@ private struct MachineViewingCard: View {
                             pill(
                                 icon: "mappin.and.ellipse",
                                 text: viewing.site.title,
-                                foreground: AppColor.titanium,
-                                background: AppColor.tile,
-                                border: nil
+                                foreground: siteStyle(for: viewing.site).foreground,
+                                background: siteStyle(for: viewing.site).background,
+                                border: siteStyle(for: viewing.site).border
                             )
                             pill(
                                 icon: "shippingbox",
@@ -666,6 +666,18 @@ private struct MachineViewingCard: View {
     private var avatarInitial: String {
         let trimmed = viewing.createdBy.name.trimmingCharacters(in: .whitespacesAndNewlines)
         return trimmed.isEmpty ? "?" : String(trimmed.prefix(1))
+    }
+
+    /// 不同看机地点使用不同语义色标签：新北林口天际蓝、台中龙井琥珀橙。
+    private func siteStyle(
+        for site: MachineViewingSite
+    ) -> (foreground: Color, background: Color, border: Color) {
+        switch site {
+        case .newTaipeiLinkou:
+            (AppColor.info, AppColor.infoWash, AppColor.infoBorder)
+        case .taichungLongjing:
+            (AppColor.warning, AppColor.warningWash, AppColor.warningBorder)
+        }
     }
 
     private var accentColor: Color {
