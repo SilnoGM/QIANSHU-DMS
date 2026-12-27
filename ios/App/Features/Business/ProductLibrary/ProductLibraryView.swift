@@ -6,7 +6,7 @@ import SwiftUI
 /// 产品库列表页：搜索、状态/供应商/分类/产品头筛选、分页列表与个人别名入口。
 ///
 /// 从业务页「产品库」压栈进入；使用业务 Tab 的 NavigationStack，点击卡片通过回调
-/// 压栈到产品详情；列表单列卡片左侧缩略图、右侧名称/编号/状态/别名与三项价格。
+/// 压栈到产品详情；列表单列卡片上部分缩略图（右下角启停指示灯）+ 名称/编号/别名，下部分三项价格。
 struct ProductLibraryView: View {
     let session: AppSession
     let context: AuthContext
@@ -348,7 +348,7 @@ private struct ActiveFilterChipItem: Identifiable {
     let action: () -> Void
 }
 
-/// 产品列表卡片：左缩略图 + 右名称/编号/状态/别名/三项价格。
+/// 产品列表卡片：上部分缩略图（右下角启停指示灯）+ 名称/编号/别名，下部分三项价格通栏 tile。
 private struct ProductLibraryCard: View {
     let product: Product
     let aliasDisplay: ProductAliasDisplay
@@ -401,10 +401,27 @@ private struct ProductLibraryCard: View {
                 RoundedRectangle(cornerRadius: AppRadius.innerTileLarge, style: .continuous)
                     .strokeBorder(AppColor.hair, lineWidth: 0.5)
             }
+            .overlay(alignment: .bottomTrailing) {
+                statusIndicator
+            }
             .contentShape(RoundedRectangle(cornerRadius: AppRadius.innerTileLarge, style: .continuous))
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("查看 \(product.name) 详情")
+        // 指示灯仅靠颜色表达启停，无障碍语义并入缩略图按钮的朗读文案。
+        .accessibilityLabel("查看 \(product.name) 详情，状态：\(product.status.title)")
+    }
+
+    /// 缩略图右下角的启用/停用指示灯：绿=启用，红=停用；外圈用卡片表面色隔离图片背景。
+    private var statusIndicator: some View {
+        Circle()
+            .fill(product.status == .active ? AppColor.success : AppColor.destructive)
+            .frame(width: 12, height: 12)
+            .overlay {
+                Circle()
+                    .strokeBorder(AppColor.surface, lineWidth: 2)
+            }
+            .padding(6)
+            .accessibilityHidden(true)
     }
 
     private var titleBlock: some View {
@@ -417,22 +434,16 @@ private struct ProductLibraryCard: View {
                     .lineLimit(2)
                     .fixedSize(horizontal: false, vertical: true)
 
-                HStack(spacing: AppSpacing.sm) {
-                    Text(product.productNo)
-                        .font(AppTypography.captionData)
-                        .foregroundStyle(AppColor.titanium)
-                        .lineLimit(1)
-                    QsStatusTag(
-                        product.status.title,
-                        tone: product.status == .active ? .success : .neutral
-                    )
-                }
+                Text(product.productNo)
+                    .font(AppTypography.captionData)
+                    .foregroundStyle(AppColor.titanium)
+                    .lineLimit(1)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("查看 \(product.name) 详情")
+        .accessibilityLabel("查看 \(product.name) 详情，状态：\(product.status.title)")
     }
 
     private var aliasRow: some View {
