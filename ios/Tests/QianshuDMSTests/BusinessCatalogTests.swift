@@ -39,6 +39,7 @@ struct BusinessCatalogTests {
     func everyDestinationHasResolvableSymbolAndPermissionSource() {
         for destination in BusinessCatalog.destinations {
             #expect(!destination.title.isEmpty)
+            #expect(!destination.subtitle.isEmpty)
             #expect(
                 UIImage(systemName: destination.symbol) != nil,
                 "SF Symbol 不存在：\(destination.symbol)（\(destination.title)）"

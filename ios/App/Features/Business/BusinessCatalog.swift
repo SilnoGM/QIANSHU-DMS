@@ -35,12 +35,14 @@ struct BusinessGroup: Identifiable, Hashable, Sendable {
 
 /// 业务入口定义。
 ///
-/// `id` 取 Web 路由 name，保证与 Web 目录可对照；`permissionCodes` 为 any-of 权限，
-/// 为空时继承所属工作台的准入码（对应 Web 中无叶子 auth、依赖工作台准入的子页面）。
-/// `defaultWeight` 仅用于无历史记录时补满常用区，不参与日常排序。
+/// `id` 取 Web 路由 name，保证与 Web 目录可对照；`subtitle` 是入口卡片的说明副标题
+/// （当前为静态业务说明，不含假数据，后续可替换为真实统计）；`permissionCodes` 为
+/// any-of 权限，为空时继承所属工作台的准入码（对应 Web 中无叶子 auth、依赖工作台准入的
+/// 子页面）；`defaultWeight` 仅用于无历史记录时补满常用区，不参与日常排序。
 struct BusinessDestination: Identifiable, Hashable, Sendable {
     let id: BusinessDestinationID
     let title: String
+    let subtitle: String
     let symbol: String
     let workbenchID: String
     let groupID: String?
@@ -148,92 +150,92 @@ enum BusinessCatalog {
         // MARK: 运营工作台
 
         destination(
-            "qsOperationsProducts", title: "产品库", symbol: "shippingbox",
+            "qsOperationsProducts", title: "产品库", subtitle: "产品目录与图片", symbol: "shippingbox",
             workbench: "operations", group: nil, permissions: ["products:read"],
             order: 10, weight: 85
         ),
         destination(
-            "qsOperationsMachineViewings", title: "看机预约", symbol: "calendar",
+            "qsOperationsMachineViewings", title: "看机预约", subtitle: "预约看机记录", symbol: "calendar",
             workbench: "operations", group: nil, permissions: ["machine-viewings:read"],
             order: 20, weight: 90
         ),
         destination(
-            "qsOperationsPendingSalesOrders", title: "待办订单", symbol: "list.bullet.clipboard",
+            "qsOperationsPendingSalesOrders", title: "待办订单", subtitle: "待跟进销售订单", symbol: "list.bullet.clipboard",
             workbench: "operations", group: "operations.salesOrders", permissions: [],
             order: 31, weight: 100
         ),
         destination(
-            "qsOperationsSalesOrders", title: "全部订单", symbol: "doc.text",
+            "qsOperationsSalesOrders", title: "全部订单", subtitle: "全部销售订单", symbol: "doc.text",
             workbench: "operations", group: "operations.salesOrders", permissions: [],
             order: 32, weight: 55
         ),
         destination(
-            "qsOperationsPendingPurchaseOrders", title: "待办采购", symbol: "cart",
+            "qsOperationsPendingPurchaseOrders", title: "待办采购", subtitle: "待跟进采购订单", symbol: "cart",
             workbench: "operations", group: "operations.purchaseOrders", permissions: ["purchase-orders:read"],
             order: 41, weight: 95
         ),
         destination(
-            "qsOperationsPurchaseOrders", title: "全部采购", symbol: "bag",
+            "qsOperationsPurchaseOrders", title: "全部采购", subtitle: "全部采购订单", symbol: "bag",
             workbench: "operations", group: "operations.purchaseOrders", permissions: ["purchase-orders:read"],
             order: 42, weight: 50
         ),
         destination(
-            "qsOperationsWarehouseArrivals", title: "到仓货件", symbol: "tray.and.arrow.down",
+            "qsOperationsWarehouseArrivals", title: "到仓货件", subtitle: "到仓货件进度", symbol: "tray.and.arrow.down",
             workbench: "operations", group: "operations.warehouseTransport", permissions: ["purchase-orders:read"],
             order: 51, weight: 70
         ),
         destination(
-            "qsOperationsWarehousePackagingPayments", title: "木架付款", symbol: "dollarsign.circle",
+            "qsOperationsWarehousePackagingPayments", title: "木架付款", subtitle: "木架费用付款", symbol: "dollarsign.circle",
             workbench: "operations", group: "operations.warehouseTransport", permissions: ["packaging-costs:read"],
             order: 52, weight: 30
         ),
         destination(
-            "qsOperationsOceanContainers", title: "海运柜次", symbol: "shippingbox.fill",
+            "qsOperationsOceanContainers", title: "海运柜次", subtitle: "柜次与装柜明细", symbol: "shippingbox.fill",
             workbench: "operations", group: "operations.warehouseTransport", permissions: ["sales-orders:read"],
             order: 53, weight: 80
         ),
         destination(
-            "qsOperationsGoodsStorage", title: "货物寄仓", symbol: "archivebox",
+            "qsOperationsGoodsStorage", title: "货物寄仓", subtitle: "寄仓货物管理", symbol: "archivebox",
             workbench: "operations", group: "operations.warehouseTransport", permissions: ["shipment-storage:read"],
             order: 54, weight: 45
         ),
         destination(
-            "qsOperationsInvoicesCreate", title: "开票申请", symbol: "doc.badge.plus",
+            "qsOperationsInvoicesCreate", title: "开票申请", subtitle: "提交开票申请", symbol: "doc.badge.plus",
             workbench: "operations", group: "operations.invoices", permissions: ["invoice-requests:create"],
             order: 61, weight: 40
         ),
         destination(
-            "qsOperationsInvoicesRecords", title: "开票记录", symbol: "doc.text",
+            "qsOperationsInvoicesRecords", title: "开票记录", subtitle: "开票申请记录", symbol: "doc.text",
             workbench: "operations", group: "operations.invoices", permissions: ["invoice-requests:read"],
             order: 62, weight: 65
         ),
         destination(
-            "qsOperationsPersonalFinanceFundAccounts", title: "资金账户", symbol: "creditcard",
+            "qsOperationsPersonalFinanceFundAccounts", title: "资金账户", subtitle: "个人资金账户", symbol: "creditcard",
             workbench: "operations", group: "operations.personalFinance", permissions: ["fund-accounts:read-self"],
             order: 71, weight: 35
         ),
         destination(
-            "qsOperationsPersonalFinanceWithdrawals", title: "提款申请", symbol: "arrow.down.circle",
+            "qsOperationsPersonalFinanceWithdrawals", title: "提款申请", subtitle: "提交提款申请", symbol: "arrow.down.circle",
             workbench: "operations", group: "operations.personalFinance", permissions: ["fund-withdrawals:create"],
             order: 72, weight: 60
         ),
         destination(
-            "qsOperationsNetworkAdsStaticNodes", title: "静态代理", symbol: "network",
+            "qsOperationsNetworkAdsStaticNodes", title: "静态代理", subtitle: "个人静态代理", symbol: "network",
             workbench: "operations", group: "operations.networkAds", permissions: ["proxy-nodes:read"],
             order: 81, weight: 20
         ),
         destination(
-            "qsOperationsNetworkAdsProxyNodeRenewals", title: "静态续费", symbol: "arrow.clockwise",
+            "qsOperationsNetworkAdsProxyNodeRenewals", title: "静态续费", subtitle: "节点续费申请", symbol: "arrow.clockwise",
             workbench: "operations", group: "operations.networkAds", permissions: ["proxy-node-renewals:read-self"],
             order: 82, weight: 15
         ),
         destination(
-            "qsOperationsNetworkAdsLeopardAdAccounts", title: "猎豹广告户", symbol: "megaphone",
+            "qsOperationsNetworkAdsLeopardAdAccounts", title: "猎豹广告户", subtitle: "个人广告账户", symbol: "megaphone",
             workbench: "operations", group: "operations.networkAds", permissions: ["ad-accounts:read"],
             order: 83, weight: 10
         ),
         destination(
-            "qsOperationsNetworkAdsAdvertisingRecharges", title: "广告户充值", symbol: "plus.circle",
+            "qsOperationsNetworkAdsAdvertisingRecharges", title: "广告户充值", subtitle: "广告充值申请", symbol: "plus.circle",
             workbench: "operations", group: "operations.networkAds", permissions: ["advertising-recharges:read-self"],
             order: 84, weight: 0
         ),
@@ -241,27 +243,27 @@ enum BusinessCatalog {
         // MARK: 千树运营报表（个人首页由 iOS 首页 Tab 承担，不作为业务入口）
 
         destination(
-            "qsOperationsReportSalesReport", title: "销售报表", symbol: "chart.bar",
+            "qsOperationsReportSalesReport", title: "销售报表", subtitle: "销售业绩分析", symbol: "chart.bar",
             workbench: "operations-report", group: nil, permissions: [],
             order: 10, weight: 50
         ),
         destination(
-            "qsOperationsReportPurchaseReport", title: "采购报表", symbol: "cart",
+            "qsOperationsReportPurchaseReport", title: "采购报表", subtitle: "采购数据统计", symbol: "cart",
             workbench: "operations-report", group: nil, permissions: [],
             order: 20, weight: 45
         ),
         destination(
-            "qsOperationsReportShipmentReport", title: "货件仓运报表", symbol: "truck.box",
+            "qsOperationsReportShipmentReport", title: "货件仓运报表", subtitle: "仓运时效统计", symbol: "truck.box",
             workbench: "operations-report", group: nil, permissions: [],
             order: 30, weight: 40
         ),
         destination(
-            "qsOperationsReportOrderProfitReport", title: "订单利润报表", symbol: "chart.line.uptrend.xyaxis",
+            "qsOperationsReportOrderProfitReport", title: "订单利润报表", subtitle: "订单利润分析", symbol: "chart.line.uptrend.xyaxis",
             workbench: "operations-report", group: nil, permissions: [],
             order: 40, weight: 35
         ),
         destination(
-            "qsOperationsReportDailyOperationsReport", title: "日常运营报表", symbol: "calendar",
+            "qsOperationsReportDailyOperationsReport", title: "日常运营报表", subtitle: "日常运营汇总", symbol: "calendar",
             workbench: "operations-report", group: nil, permissions: [],
             order: 50, weight: 30
         ),
@@ -269,77 +271,77 @@ enum BusinessCatalog {
         // MARK: 千树财务工作台
 
         destination(
-            "qsFinanceRealtimeSalesReceipts", title: "销售收款", symbol: "dollarsign.circle",
+            "qsFinanceRealtimeSalesReceipts", title: "销售收款", subtitle: "销售收款审核", symbol: "dollarsign.circle",
             workbench: "finance", group: "finance.realtimePayments", permissions: ["sales-receipts:read"],
             order: 11, weight: 100
         ),
         destination(
-            "qsFinanceRealtimePurchasePayments", title: "采购付款", symbol: "cart",
+            "qsFinanceRealtimePurchasePayments", title: "采购付款", subtitle: "采购付款处理", symbol: "cart",
             workbench: "finance", group: "finance.realtimePayments", permissions: ["purchase-orders:payment"],
             order: 12, weight: 95
         ),
         destination(
-            "qsFinanceRealtimePackagingPayments", title: "打木架付款", symbol: "shippingbox",
+            "qsFinanceRealtimePackagingPayments", title: "打木架付款", subtitle: "木架费用付款", symbol: "shippingbox",
             workbench: "finance", group: "finance.realtimePayments", permissions: ["packaging-costs:read"],
             order: 13, weight: 80
         ),
         destination(
-            "qsFinanceRealtimeAdvertisingRecharges", title: "广告充值", symbol: "megaphone",
+            "qsFinanceRealtimeAdvertisingRecharges", title: "广告充值", subtitle: "广告充值付款", symbol: "megaphone",
             workbench: "finance", group: "finance.realtimePayments", permissions: ["advertising-recharges:read"],
             order: 14, weight: 75
         ),
         destination(
-            "qsFinanceRealtimeProxyNodeRenewals", title: "静态续费", symbol: "arrow.clockwise",
+            "qsFinanceRealtimeProxyNodeRenewals", title: "静态续费", subtitle: "静态续费付款", symbol: "arrow.clockwise",
             workbench: "finance", group: "finance.realtimePayments", permissions: ["proxy-node-renewals:read"],
             order: 15, weight: 70
         ),
         destination(
-            "qsFinanceRealtimeOperatingMiscExpenses", title: "运营杂费", symbol: "receipt",
+            "qsFinanceRealtimeOperatingMiscExpenses", title: "运营杂费", subtitle: "运营杂费入账", symbol: "receipt",
             workbench: "finance", group: "finance.realtimePayments", permissions: ["operating-misc-expenses:read"],
             order: 16, weight: 85
         ),
         destination(
-            "qsFinanceInvoicesApproval", title: "开票审批", symbol: "checkmark.seal",
+            "qsFinanceInvoicesApproval", title: "开票审批", subtitle: "开票申请审批", symbol: "checkmark.seal",
             workbench: "finance", group: "finance.invoices", permissions: ["invoice-requests:review"],
             order: 21, weight: 90
         ),
         destination(
-            "qsFinanceFundAccountList", title: "资金账户列表", symbol: "creditcard",
+            "qsFinanceFundAccountList", title: "资金账户列表", subtitle: "全部资金账户", symbol: "creditcard",
             workbench: "finance", group: "finance.fundAccounts", permissions: ["fund-accounts:read"],
             order: 31, weight: 55
         ),
         destination(
-            "qsFinanceFundAccountTransactions", title: "资金账户流水", symbol: "list.bullet.rectangle",
+            "qsFinanceFundAccountTransactions", title: "资金账户流水", subtitle: "资金变动流水", symbol: "list.bullet.rectangle",
             workbench: "finance", group: "finance.fundAccounts", permissions: ["fund-accounts:read"],
             order: 32, weight: 65
         ),
         destination(
-            "qsFinanceFundWithdrawalApprovals", title: "账户提款审批", symbol: "arrow.down.circle",
+            "qsFinanceFundWithdrawalApprovals", title: "账户提款审批", subtitle: "提款申请审批", symbol: "arrow.down.circle",
             workbench: "finance", group: "finance.fundAccounts", permissions: ["fund-withdrawals:review"],
             order: 33, weight: 60
         ),
         destination(
-            "qsFinanceSeaExpressSlh", title: "顺联航海快对账", symbol: "doc.text.magnifyingglass",
+            "qsFinanceSeaExpressSlh", title: "顺联航海快对账", subtitle: "顺联海快核对", symbol: "doc.text.magnifyingglass",
             workbench: "finance", group: "finance.seaExpress", permissions: ["sea-express:reconcile"],
             order: 41, weight: 30
         ),
         destination(
-            "qsFinanceSeaExpressYouji", title: "优集海快对账", symbol: "doc.text.magnifyingglass",
+            "qsFinanceSeaExpressYouji", title: "优集海快对账", subtitle: "优集海快核对", symbol: "doc.text.magnifyingglass",
             workbench: "finance", group: "finance.seaExpress", permissions: ["sea-express:reconcile"],
             order: 42, weight: 25
         ),
         destination(
-            "qsFinanceBillReconciliationSlhBillManagement", title: "顺联航海运账单", symbol: "doc.text",
+            "qsFinanceBillReconciliationSlhBillManagement", title: "顺联航海运账单", subtitle: "海运账单管理", symbol: "doc.text",
             workbench: "finance", group: "finance.billReconciliation", permissions: ["slh-bills:read"],
             order: 51, weight: 35
         ),
         destination(
-            "qsFinanceBillReconciliationSlhBillReconciliation", title: "顺联航账单对账", symbol: "checklist",
+            "qsFinanceBillReconciliationSlhBillReconciliation", title: "顺联航账单对账", subtitle: "海运账单核对", symbol: "checklist",
             workbench: "finance", group: "finance.billReconciliation", permissions: ["slh-bills:reconcile"],
             order: 52, weight: 40
         ),
         destination(
-            "qsFinanceBillReconciliationSlhReconciliationIssues", title: "海运对账挂起单", symbol: "exclamationmark.triangle",
+            "qsFinanceBillReconciliationSlhReconciliationIssues", title: "海运对账挂起单", subtitle: "挂起问题处理", symbol: "exclamationmark.triangle",
             workbench: "finance", group: "finance.billReconciliation", permissions: ["slh-bills:reconcile"],
             order: 53, weight: 20
         ),
@@ -347,47 +349,47 @@ enum BusinessCatalog {
         // MARK: 千树采运工作台
 
         destination(
-            "qsPurchaseTransportMachineViewings", title: "看机预约", symbol: "calendar",
+            "qsPurchaseTransportMachineViewings", title: "看机预约", subtitle: "看机预约记录", symbol: "calendar",
             workbench: "purchase-transport", group: nil, permissions: ["machine-viewings:read"],
             order: 10, weight: 100
         ),
         destination(
-            "qsPurchaseTransportReviews", title: "采购审核", symbol: "checkmark.circle",
+            "qsPurchaseTransportReviews", title: "采购审核", subtitle: "采购申请审核", symbol: "checkmark.circle",
             workbench: "purchase-transport", group: nil, permissions: ["purchase-orders:review"],
             order: 20, weight: 95
         ),
         destination(
-            "qsPurchaseTransportShipments", title: "货件管理", symbol: "truck.box",
+            "qsPurchaseTransportShipments", title: "货件管理", subtitle: "工厂发货货件", symbol: "truck.box",
             workbench: "purchase-transport", group: nil, permissions: ["purchase-orders:read"],
             order: 30, weight: 90
         ),
         destination(
-            "qsPurchaseTransportContainers", title: "顺联航海运", symbol: "shippingbox",
+            "qsPurchaseTransportContainers", title: "顺联航海运", subtitle: "顺联航柜次管理", symbol: "shippingbox",
             workbench: "purchase-transport", group: "purchaseTransport.slhChannel", permissions: ["container-batches:read"],
             order: 41, weight: 85
         ),
         destination(
-            "qsPurchaseTransportSlhSeaExpress", title: "顺联航海快", symbol: "shippingbox.fill",
+            "qsPurchaseTransportSlhSeaExpress", title: "顺联航海快", subtitle: "顺联航海快运单", symbol: "shippingbox.fill",
             workbench: "purchase-transport", group: "purchaseTransport.slhChannel", permissions: ["sea-express:read"],
             order: 42, weight: 80
         ),
         destination(
-            "qsPurchaseTransportYujiSeaExpress", title: "优集海快", symbol: "paperplane",
+            "qsPurchaseTransportYujiSeaExpress", title: "优集海快", subtitle: "优集海快运单", symbol: "paperplane",
             workbench: "purchase-transport", group: "purchaseTransport.yujiChannel", permissions: ["sea-express:read"],
             order: 61, weight: 75
         ),
         destination(
-            "qsPurchaseTransportStorage", title: "寄仓管理", symbol: "archivebox",
+            "qsPurchaseTransportStorage", title: "寄仓管理", subtitle: "寄仓货物管理", symbol: "archivebox",
             workbench: "purchase-transport", group: nil, permissions: ["shipment-storage:read"],
             order: 70, weight: 70
         ),
         destination(
-            "qsPurchaseTransportProxyNodes", title: "静态节点", symbol: "network",
+            "qsPurchaseTransportProxyNodes", title: "静态节点", subtitle: "静态节点管理", symbol: "network",
             workbench: "purchase-transport", group: nil, permissions: ["proxy-nodes:manage"],
             order: 80, weight: 65
         ),
         destination(
-            "qsPurchaseTransportLeopardAdAccounts", title: "猎豹广告户管理", symbol: "megaphone",
+            "qsPurchaseTransportLeopardAdAccounts", title: "猎豹广告户管理", subtitle: "广告账户管理", symbol: "megaphone",
             workbench: "purchase-transport", group: nil, permissions: ["ad-accounts:manage"],
             order: 90, weight: 60
         ),
@@ -395,72 +397,72 @@ enum BusinessCatalog {
         // MARK: 管理员工作台
 
         destination(
-            "systemBasicDataRegions", title: "地区管理", symbol: "map",
+            "systemBasicDataRegions", title: "地区管理", subtitle: "地区数据维护", symbol: "map",
             workbench: "admin", group: "admin.basicData", permissions: ["regions:read"],
             order: 11, weight: 85
         ),
         destination(
-            "systemBasicDataCurrencies", title: "货币汇率", symbol: "dollarsign.circle",
+            "systemBasicDataCurrencies", title: "货币汇率", subtitle: "币种汇率维护", symbol: "dollarsign.circle",
             workbench: "admin", group: "admin.basicData", permissions: ["currencies:read", "exchange-rates:read"],
             order: 12, weight: 75
         ),
         destination(
-            "systemBasicDataNumbering", title: "编号管理", symbol: "list.number",
+            "systemBasicDataNumbering", title: "编号管理", subtitle: "编号规则维护", symbol: "list.number",
             workbench: "admin", group: "admin.basicData", permissions: ["numbering-rules:read"],
             order: 13, weight: 50
         ),
         destination(
-            "systemBasicDataDictionaries", title: "字典管理", symbol: "book",
+            "systemBasicDataDictionaries", title: "字典管理", subtitle: "业务字典维护", symbol: "book",
             workbench: "admin", group: "admin.basicData", permissions: ["dictionaries:read"],
             order: 14, weight: 80
         ),
         destination(
-            "adminProductCreate", title: "新增产品", symbol: "plus.square",
+            "adminProductCreate", title: "新增产品", subtitle: "创建产品资料", symbol: "plus.square",
             workbench: "admin", group: "admin.products", permissions: ["products:create"],
             order: 21, weight: 50
         ),
         destination(
-            "adminProductList", title: "产品列表", symbol: "square.grid.2x2",
+            "adminProductList", title: "产品列表", subtitle: "全部产品资料", symbol: "square.grid.2x2",
             workbench: "admin", group: "admin.products", permissions: ["products:read"],
             order: 22, weight: 95
         ),
         destination(
-            "adminProductCategories", title: "产品分类", symbol: "folder",
+            "adminProductCategories", title: "产品分类", subtitle: "产品分类维护", symbol: "folder",
             workbench: "admin", group: "admin.products", permissions: ["product-categories:read"],
             order: 23, weight: 55
         ),
         destination(
-            "systemUsers", title: "用户管理", symbol: "person.2",
+            "systemUsers", title: "用户管理", subtitle: "用户账号管理", symbol: "person.2",
             workbench: "admin", group: "admin.userRoles", permissions: ["users:read"],
             order: 31, weight: 100
         ),
         destination(
-            "systemRoles", title: "角色管理", symbol: "key",
+            "systemRoles", title: "角色管理", subtitle: "角色权限配置", symbol: "key",
             workbench: "admin", group: "admin.userRoles", permissions: ["roles:read"],
             order: 32, weight: 90
         ),
         destination(
-            "systemPermissions", title: "权限目录", symbol: "lock.shield",
+            "systemPermissions", title: "权限目录", subtitle: "权限项查询", symbol: "lock.shield",
             workbench: "admin", group: "admin.userRoles", permissions: ["roles:read"],
             order: 33, weight: 60
         ),
         destination(
-            "adminSupplierPaymentProfiles", title: "收款资料配置", symbol: "creditcard",
+            "adminSupplierPaymentProfiles", title: "收款资料配置", subtitle: "供应商收款资料", symbol: "creditcard",
             workbench: "admin", group: nil, permissions: ["supplier-payment-profiles:read"],
             order: 40, weight: 40
         ),
         destination(
-            "adminSalesPerformanceTargets", title: "业绩目标配置", symbol: "target",
+            "adminSalesPerformanceTargets", title: "业绩目标配置", subtitle: "销售目标设置", symbol: "target",
             workbench: "admin", group: nil, permissions: ["sales-performance:manage"],
             order: 50, weight: 45
         ),
         destination(
-            "adminAnnouncements", title: "通知公告", symbol: "megaphone",
+            "adminAnnouncements", title: "通知公告", subtitle: "首页公告维护", symbol: "megaphone",
             workbench: "admin", group: nil, permissions: ["announcements:manage"],
             order: 60, weight: 70
         ),
         destination(
-            "adminCommunityPosts", title: "社群帖子", symbol: "bubble.left.and.bubble.right",
+            "adminCommunityPosts", title: "社群帖子", subtitle: "社群内容管理", symbol: "bubble.left.and.bubble.right",
             workbench: "admin", group: nil, permissions: ["community:manage"],
             order: 70, weight: 35
         ),
@@ -468,32 +470,32 @@ enum BusinessCatalog {
         // MARK: 系统管理
 
         destination(
-            "systemAudit", title: "审计日志", symbol: "list.bullet.rectangle",
+            "systemAudit", title: "审计日志", subtitle: "操作审计记录", symbol: "list.bullet.rectangle",
             workbench: "system", group: nil, permissions: ["audit:read"],
             order: 10, weight: 100
         ),
         destination(
-            "systemStatus", title: "系统状态", symbol: "desktopcomputer",
+            "systemStatus", title: "系统状态", subtitle: "服务运行状态", symbol: "desktopcomputer",
             workbench: "system", group: nil, permissions: ["system-status:read"],
             order: 20, weight: 95
         ),
         destination(
-            "systemApplicationSettings", title: "应用配置", symbol: "gearshape",
+            "systemApplicationSettings", title: "应用配置", subtitle: "运行时配置", symbol: "gearshape",
             workbench: "system", group: nil, permissions: [],
             order: 30, weight: 75
         ),
         destination(
-            "systemNotificationWecom", title: "企业微信", symbol: "message",
+            "systemNotificationWecom", title: "企业微信", subtitle: "企业微信配置", symbol: "message",
             workbench: "system", group: "system.notifications", permissions: ["wecom-channel:read", "wecom-app:read"],
             order: 41, weight: 80
         ),
         destination(
-            "systemNotificationEvents", title: "事件配置", symbol: "slider.horizontal.3",
+            "systemNotificationEvents", title: "事件配置", subtitle: "通知事件配置", symbol: "slider.horizontal.3",
             workbench: "system", group: "system.notifications", permissions: ["notification-policy:read"],
             order: 42, weight: 85
         ),
         destination(
-            "systemNotificationRecords", title: "通知记录", symbol: "bell",
+            "systemNotificationRecords", title: "通知记录", subtitle: "通知发送记录", symbol: "bell",
             workbench: "system", group: "system.notifications", permissions: ["notification-record:read"],
             order: 43, weight: 90
         ),
@@ -626,6 +628,7 @@ enum BusinessCatalog {
     private static func destination(
         _ id: String,
         title: String,
+        subtitle: String,
         symbol: String,
         workbench: String,
         group: String?,
@@ -636,6 +639,7 @@ enum BusinessCatalog {
         BusinessDestination(
             id: BusinessDestinationID(id),
             title: title,
+            subtitle: subtitle,
             symbol: symbol,
             workbenchID: workbench,
             groupID: group,

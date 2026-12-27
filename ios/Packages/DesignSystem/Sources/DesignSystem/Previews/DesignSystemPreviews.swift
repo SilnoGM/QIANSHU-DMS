@@ -229,24 +229,30 @@ private struct ScrollableTabsAndGridPreviewContent: View {
                     selection: $selectedTab
                 )
 
-                QsContentCard(padding: AppSpacing.cardPaddingCompact) {
+                QsGroupCard(padding: AppSpacing.md) {
                     VStack(alignment: .leading, spacing: AppSpacing.md) {
-                        Text("仓储运输")
-                            .font(AppTypography.secondary.weight(.semibold))
-                            .foregroundStyle(AppColor.ink)
+                        Text("销售订单")
+                            .font(AppTypography.accountName)
+                            .foregroundStyle(AppColor.titanium)
 
                         LazyVGrid(
                             columns: Array(
-                                repeating: GridItem(.flexible(), spacing: AppSpacing.sm, alignment: .top),
-                                count: 4
+                                repeating: GridItem(.flexible(), spacing: AppSpacing.md, alignment: .top),
+                                count: 2
                             ),
                             alignment: .leading,
                             spacing: AppSpacing.md
                         ) {
-                            QsGridMenuItem(title: "到仓货件", systemImage: "tray.and.arrow.down") {}
-                            QsGridMenuItem(title: "木架付款", systemImage: "dollarsign.circle") {}
-                            QsGridMenuItem(title: "海运柜次", systemImage: "shippingbox.fill") {}
-                            QsGridMenuItem(title: "货物寄仓", systemImage: "archivebox") {}
+                            QsGridMenuItem(
+                                title: "待办订单",
+                                subtitle: "待跟进销售订单",
+                                systemImage: "list.bullet.clipboard"
+                            ) {}
+                            QsGridMenuItem(
+                                title: "全部订单",
+                                subtitle: "全部销售订单",
+                                systemImage: "doc.text"
+                            ) {}
                         }
                     }
                 }

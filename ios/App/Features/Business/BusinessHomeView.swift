@@ -111,10 +111,10 @@ struct BusinessHomeView: View {
     }
 }
 
-/// 业务入口卡片：可选分组标题 + 自适应列数宫格。
+/// 业务入口分组卡：浅色分组容器 + 可选分组标题 + 两列白色入口卡片。
 ///
-/// 普通字号 4 列；较大字号降为 3 列，辅助功能大字号降为 2 列，避免长名称在最大
-/// Dynamic Type 下被截断；标题为 nil 时直接展示宫格（一级直接页面区）。
+/// 普通字号 2 列，辅助功能大字号降为 1 列，避免长标题/副标题在最大 Dynamic Type 下截断；
+/// 标题为 nil 时直接展示入口卡（一级直接页面区）。
 struct BusinessDestinationCard: View {
     let title: String?
     let destinations: [BusinessDestination]
@@ -123,12 +123,12 @@ struct BusinessDestinationCard: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
-        QsContentCard(padding: AppSpacing.cardPaddingCompact) {
+        QsGroupCard(padding: AppSpacing.md) {
             VStack(alignment: .leading, spacing: AppSpacing.md) {
                 if let title {
                     Text(title)
-                        .font(AppTypography.secondary.weight(.semibold))
-                        .foregroundStyle(AppColor.ink)
+                        .font(AppTypography.accountName)
+                        .foregroundStyle(AppColor.titanium)
                         .accessibilityAddTraits(.isHeader)
                 }
 
@@ -136,6 +136,7 @@ struct BusinessDestinationCard: View {
                     ForEach(destinations) { destination in
                         QsGridMenuItem(
                             title: destination.title,
+                            subtitle: destination.subtitle,
                             systemImage: destination.symbol
                         ) {
                             onOpen(destination)
@@ -147,18 +148,9 @@ struct BusinessDestinationCard: View {
     }
 
     private var columns: [GridItem] {
-        let count: Int
-        if dynamicTypeSize.isAccessibilitySize {
-            count = 2
-        }
-        else if dynamicTypeSize >= .xxLarge {
-            count = 3
-        }
-        else {
-            count = 4
-        }
+        let count = dynamicTypeSize.isAccessibilitySize ? 1 : 2
         return Array(
-            repeating: GridItem(.flexible(), spacing: AppSpacing.sm, alignment: .top),
+            repeating: GridItem(.flexible(), spacing: AppSpacing.md, alignment: .top),
             count: count
         )
     }
