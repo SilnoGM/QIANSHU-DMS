@@ -360,14 +360,17 @@ private struct ProductLibraryCard: View {
 
     var body: some View {
         QsContentCard(padding: AppSpacing.md) {
-            HStack(alignment: .top, spacing: AppSpacing.md) {
-                thumbnail
+            VStack(alignment: .leading, spacing: AppSpacing.sm) {
+                HStack(alignment: .top, spacing: AppSpacing.md) {
+                    thumbnail
 
-                VStack(alignment: .leading, spacing: AppSpacing.xs) {
-                    titleBlock
-                    aliasRow
-                    priceTile
+                    VStack(alignment: .leading, spacing: AppSpacing.xs) {
+                        titleBlock
+                        aliasRow
+                    }
                 }
+
+                priceTile
             }
         }
     }
@@ -458,12 +461,9 @@ private struct ProductLibraryCard: View {
     }
 
     private var priceTile: some View {
-        VStack(alignment: .leading, spacing: AppSpacing.xs) {
-            HStack(alignment: .top, spacing: AppSpacing.sm) {
-                priceColumn("台币售价", product.twdSalePrice)
-                Spacer(minLength: AppSpacing.xs)
-                priceColumn("马币售价", product.myrSalePrice)
-            }
+        HStack(alignment: .top, spacing: AppSpacing.sm) {
+            priceColumn("台币售价", product.twdSalePrice)
+            priceColumn("马币售价", product.myrSalePrice)
             priceColumn("采购成本", product.purchaseCost)
         }
         .padding(AppSpacing.sm)
@@ -476,11 +476,13 @@ private struct ProductLibraryCard: View {
             Text(title)
                 .font(AppTypography.captionSmall)
                 .foregroundStyle(AppColor.titanium2Text)
+                .lineLimit(1)
             Text(ProductFormatting.formatMoney(money))
                 .font(AppTypography.caption.weight(.medium).monospacedDigit())
                 .foregroundStyle(AppColor.ink)
                 .lineLimit(1)
                 .minimumScaleFactor(0.75)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
