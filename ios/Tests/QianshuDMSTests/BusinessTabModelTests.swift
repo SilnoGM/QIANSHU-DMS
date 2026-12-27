@@ -16,7 +16,7 @@ struct BusinessTabModelTests {
 
         #expect(model.visibleWorkbenches.map(\.title) == ["报表", "财务"])
         #expect(model.selectedWorkbenchID == "operations-report")
-        #expect(model.commonDestinations.count == 4)
+        #expect(model.commonDestinations.count == 8)
         #expect(model.sections.map(\.title) == [nil])
     }
 

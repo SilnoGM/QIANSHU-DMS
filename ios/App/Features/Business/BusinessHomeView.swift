@@ -1,7 +1,7 @@
 import DesignSystem
 import SwiftUI
 
-/// 业务页主体：滚动内容顶部为常用方形区块行，其后为吸顶的工作台 Tabs 与按分组排列的入口卡片。
+/// 业务页主体：滚动内容顶部为常用方形区块横向滚动行，其后为吸顶的工作台 Tabs 与按分组排列的入口卡片。
 ///
 /// 工作台 Tabs 使用 Section Header 吸顶，常用卡随内容滚出；<=3 个工作台使用等分分段胶囊，
 /// 4 个及以上使用横向滚动 Tabs。当前账号无任何可见工作台时展示空态。
@@ -26,7 +26,6 @@ struct BusinessHomeView: View {
                         destinations: model.commonDestinations,
                         onOpen: onOpen
                     )
-                    .padding(.horizontal, AppSpacing.pageHorizontal)
                 }
 
                 if model.visibleWorkbenches.count > 1 {
@@ -117,43 +116,31 @@ struct BusinessHomeView: View {
     }
 }
 
-/// 常用入口行：最多 4 个方形小区块直接横向排列在页面背景上（无外层卡片、无「常用」标题）。
+/// 常用入口行：最多 8 个方形小区块直接横向排列在页面背景上，单行横向滚动（无外层卡片、无「常用」标题）。
 ///
-/// 普通字号 4 列，较大字号 3 列，辅助功能大字号 2 列；不足 4 个按实际数量展示。
+/// 方块固定 80pt 并按字号缩放；普通字号一屏约露出 4 个及下一项边缘提示可滚动，不足 8 个按实际数量展示。
 struct BusinessCommonRow: View {
     let destinations: [BusinessDestination]
     let onOpen: (BusinessDestination) -> Void
-
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @ScaledMetric(relativeTo: .caption) private var blockSize: CGFloat = 80
 
     var body: some View {
-        LazyVGrid(columns: columns, alignment: .leading, spacing: AppSpacing.md) {
-            ForEach(destinations) { destination in
-                QsGridMenuItem(
-                    title: destination.title,
-                    systemImage: destination.symbol
-                ) {
-                    onOpen(destination)
+        ScrollView(.horizontal) {
+            HStack(spacing: AppSpacing.sm) {
+                ForEach(destinations) { destination in
+                    QsGridMenuItem(
+                        title: destination.title,
+                        systemImage: destination.symbol
+                    ) {
+                        onOpen(destination)
+                    }
+                    .frame(width: blockSize, height: blockSize)
                 }
             }
+            .padding(.horizontal, AppSpacing.pageHorizontal)
+            .padding(.vertical, AppSpacing.sm)
         }
-    }
-
-    private var columns: [GridItem] {
-        let count: Int
-        if dynamicTypeSize.isAccessibilitySize {
-            count = 2
-        }
-        else if dynamicTypeSize >= .xxLarge {
-            count = 3
-        }
-        else {
-            count = 4
-        }
-        return Array(
-            repeating: GridItem(.flexible(), spacing: AppSpacing.sm, alignment: .top),
-            count: count
-        )
+        .scrollIndicators(.hidden)
     }
 }
 

@@ -15,16 +15,20 @@ struct BusinessUsageTests {
         let visible = BusinessCatalog.visibleDestinations(permissions: BusinessTestSupport.operationsPermissions)
 
         let common = store.commonDestinations(from: visible)
-        #expect(BusinessCatalog.commonLimit == 4)
+        #expect(BusinessCatalog.commonLimit == 8)
         #expect(common.map(\.title) == [
             "待办订单",
             "待办采购",
             "看机预约",
             "产品库",
+            "海运柜次",
+            "到仓货件",
+            "开票记录",
+            "提款申请",
         ])
 
         let reportVisible = BusinessCatalog.visibleDestinations(permissions: ["workbench:operations-report"])
-        #expect(store.commonDestinations(from: reportVisible).count == 4)
+        #expect(store.commonDestinations(from: reportVisible).count == 5)
     }
 
     /// 打开次数优先，次数相同按最近打开时间，再按目录展示顺序。
@@ -80,7 +84,7 @@ struct BusinessUsageTests {
             now = now.addingTimeInterval(1)
         }
         let limited = store.commonDestinations(from: all)
-        #expect(limited.count == 4)
+        #expect(limited.count == 8)
         #expect(Set(limited.map(\.id)).isSubset(of: Set(openedIDs)))
 
         // 运营视角看不到财务入口：历史记录保留，但常用列表不出现该入口。
@@ -88,7 +92,7 @@ struct BusinessUsageTests {
         store.recordOpen(financeOnly.id)
         let visibleCommon = store.commonDestinations(from: operationsVisible)
         #expect(!visibleCommon.contains { $0.id == financeOnly.id })
-        #expect(visibleCommon.count == 4)
+        #expect(visibleCommon.count == 8)
     }
 
     /// 计数按用户隔离并持久化：同一用户重载保留，另一用户不受影响。
