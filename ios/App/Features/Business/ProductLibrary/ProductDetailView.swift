@@ -261,7 +261,8 @@ struct ProductDetailView: View {
                 .tabViewStyle(.page(indexDisplayMode: .never))
             }
         }
-        .frame(height: 240)
+        .frame(maxWidth: .infinity)
+        .aspectRatio(1, contentMode: .fit)
         .task(id: galleryLoadKey(productID: product.id, images: images)) {
             guard canReadMedia else {
                 return
