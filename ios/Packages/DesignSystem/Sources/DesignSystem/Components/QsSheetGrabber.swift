@@ -10,7 +10,7 @@ import SwiftUI
 /// 其下方内容与指示条保持 `AppSpacing.md`（12pt）间距，使正文从 Sheet 顶边约 29pt 开始；
 /// 自适应高度 detent 计算时需额外叠加 `QsSheetGrabber.occupiedHeight`。
 ///
-/// 动效：抽屉首次呈现延迟 400ms（待系统 Sheet 上滑动效基本落定）播放一次「拉伸 → 回缩 → 弹回」三阶段关键帧动画，
+/// 动效：抽屉首次呈现延迟 300ms（待系统 Sheet 上滑动效基本落定）播放一次「拉伸 → 回缩 → 弹回」三阶段关键帧动画，
 /// 仅缩放内部胶囊（不触发布局与 detent 变化）；Reduce Motion 时保持静态。
 public struct QsSheetGrabber: View {
     /// 指示条胶囊距 Sheet 顶边的统一留白。
@@ -23,7 +23,7 @@ public struct QsSheetGrabber: View {
     public static let occupiedHeight: CGFloat = topSpacing + size.height
 
     /// 抽屉呈现后等待系统 Sheet 上滑动效基本落定再播放，确保用户看到完整动效。
-    private static let playDelay: Duration = .milliseconds(400)
+    private static let playDelay: Duration = .milliseconds(300)
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var playToken = 0
