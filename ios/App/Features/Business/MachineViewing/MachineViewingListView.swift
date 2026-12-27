@@ -89,7 +89,7 @@ struct MachineViewingListView: View {
 
     // MARK: - 顶栏与标题
 
-    /// 顶栏：左侧返回玻璃圆，右上角固定「预约」品牌胶囊（无 create 权限隐藏）。
+    /// 顶栏：左侧返回玻璃圆；右上角并排筛选玻璃圆与新增预约图标按钮（无 create 权限隐藏预约）。
     private var topBar: some View {
         HStack(spacing: AppSpacing.sm) {
             QsGlassIconButton(
@@ -101,24 +101,15 @@ struct MachineViewingListView: View {
 
             Spacer(minLength: 0)
 
+            filterButton
+
             if canCreate {
-                Button {
+                QsGlassIconButton(
+                    systemImage: "plus",
+                    accessibilityLabel: "预约看机"
+                ) {
                     activeSheet = .form(nil)
-                } label: {
-                    HStack(spacing: AppSpacing.xs) {
-                        Image(systemName: "plus")
-                            .font(.system(size: 13, weight: .semibold))
-                        Text("预约")
-                            .font(AppTypography.secondaryButton)
-                    }
-                    .foregroundStyle(AppColor.onBrand)
-                    .padding(.horizontal, AppSpacing.lg)
-                    .frame(height: 44)
-                    .background(AppColor.brand, in: Capsule())
-                    .contentShape(Capsule())
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel("预约看机")
             }
         }
         .padding(.horizontal, AppSpacing.pageHorizontal)
@@ -211,22 +202,18 @@ struct MachineViewingListView: View {
     // MARK: - 搜索与筛选
 
     private var searchRow: some View {
-        HStack(spacing: AppSpacing.sm) {
-            QsSearchField(
-                "搜索预约编号、客户或对接人",
-                text: Binding(
-                    get: { model.draftKeyword },
-                    set: { model.updateKeyword($0) }
-                ),
-                onSubmit: {
-                    Task {
-                        await model.submitKeyword()
-                    }
+        QsSearchField(
+            "搜索预约编号、客户或对接人",
+            text: Binding(
+                get: { model.draftKeyword },
+                set: { model.updateKeyword($0) }
+            ),
+            onSubmit: {
+                Task {
+                    await model.submitKeyword()
                 }
-            )
-
-            filterButton
-        }
+            }
+        )
     }
 
     private var filterButton: some View {
