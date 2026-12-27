@@ -349,6 +349,8 @@ struct SalesOrdersLogicTests {
             lineTotalAmount: "190.00"
         )
         #expect(line.hasPriceDifference)
+        #expect(line.lineType.title == "产品库产品")
+        #expect(SalesOrderLineType.custom.title == "自定义")
     }
 
     /// 计数结构按模式取 ALL 与分桶默认值。

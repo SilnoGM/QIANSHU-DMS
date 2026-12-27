@@ -593,9 +593,9 @@ struct SalesOrderDetailView: View {
 
     private func lineRow(_ line: SalesOrderLine) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            // 序号直接并入商品名前缀，去掉独立序号列，保证商品名/编码/单价三行共享同一左轴线。
+            // 不展示序号，保证商品名/编码/单价三行共享同一左轴线并避免长名称前出现多余占位。
             HStack(alignment: .firstTextBaseline, spacing: AppSpacing.sm) {
-                Text("\(line.lineNumber). \(line.productName)")
+                Text(line.productName)
                     .font(AppTypography.body.weight(.medium))
                     .foregroundStyle(AppColor.ink)
                     .fixedSize(horizontal: false, vertical: true)
@@ -612,8 +612,8 @@ struct SalesOrderDetailView: View {
             }
 
             Text(metaLine([
-                line.productNo.isEmpty ? nil : line.productNo,
                 line.lineType.title,
+                line.productNo.isEmpty ? nil : line.productNo,
             ]))
             .font(AppTypography.secondary)
             .foregroundStyle(AppColor.titanium)
