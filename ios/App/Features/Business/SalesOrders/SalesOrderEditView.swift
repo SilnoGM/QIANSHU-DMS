@@ -162,6 +162,7 @@ struct SalesOrderEditView: View {
         } message: {
             Text("返回后当前未保存的修改不会保留。")
         }
+        .tint(AppColor.ink)
     }
 
     // MARK: - 顶栏与页签

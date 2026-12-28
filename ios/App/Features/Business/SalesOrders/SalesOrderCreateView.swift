@@ -164,6 +164,7 @@ struct SalesOrderCreateView: View {
         } message: {
             Text("放弃后将清除幂等请求并重置表单，无法再确认本次订单是否已经保存。")
         }
+        .tint(AppColor.ink)
     }
 
     // MARK: - 顶栏与底栏
