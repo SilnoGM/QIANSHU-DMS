@@ -1161,12 +1161,7 @@ struct SalesOrderDetailView: View {
 
     private func documentRow(_ document: SalesOrderDocument) -> some View {
         let title = documentDisplayTitle(document)
-        let meta = metaLine([
-            document.documentType.title,
-            document.createdBy.name.isEmpty ? nil : document.createdBy.name,
-            SalesOrdersFormatting.formatShortDateTime(document.createdAt),
-            document.isDetached ? "已解除" : nil,
-        ])
+        let uploader = document.createdBy.name.trimmingCharacters(in: .whitespacesAndNewlines)
         return Button {
             openDocument(document)
         } label: {
@@ -1185,13 +1180,30 @@ struct SalesOrderDetailView: View {
                     Text(title)
                         .font(AppTypography.body.weight(.medium))
                         .foregroundStyle(AppColor.ink)
-                        .lineLimit(1)
+                        .lineLimit(2)
                         .truncationMode(.tail)
 
-                    Text(meta)
-                        .font(AppTypography.secondary)
-                        .foregroundStyle(AppColor.titanium)
-                        .lineLimit(1)
+                    HStack(alignment: .center, spacing: 5) {
+                        SalesOrderMicroTag(
+                            title: document.documentType.title,
+                            style: document.documentType.tagStyle
+                        )
+                        if !uploader.isEmpty {
+                            Text(uploader)
+                                .font(AppTypography.secondary)
+                                .foregroundStyle(AppColor.titanium)
+                                .lineLimit(1)
+                            Text("·")
+                                .font(AppTypography.caption)
+                                .foregroundStyle(AppColor.titanium2Text)
+                        }
+                        Text(SalesOrdersFormatting.formatShortDateTime(document.createdAt))
+                            .font(AppTypography.caption)
+                            .foregroundStyle(AppColor.titanium2Text)
+                            .monospacedDigit()
+                            .lineLimit(1)
+                            .fixedSize()
+                    }
                 }
 
                 Spacer(minLength: 0)
@@ -1214,7 +1226,7 @@ struct SalesOrderDetailView: View {
             return title
         }
         let filename = document.originalFilename.trimmingCharacters(in: .whitespacesAndNewlines)
-        return filename.isEmpty ? document.documentType.title : filename
+        return filename.isEmpty ? "未填写" : filename
     }
 
     private func openDocument(_ document: SalesOrderDocument) {

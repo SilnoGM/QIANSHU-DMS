@@ -99,6 +99,17 @@ struct SalesOrderTagStyle: Sendable {
     )
 }
 
+extension SalesOrderDocumentType {
+    /// 单据类型标签配色，对齐 Web：出单凭证天蓝、收款凭证品牌绿、签收单琥珀。
+    var tagStyle: SalesOrderTagStyle {
+        switch self {
+        case .orderIssuanceVoucher: .info
+        case .paymentVoucher: .brand
+        case .deliveryReceipt: .warning
+        }
+    }
+}
+
 extension SalesOrderFulfillmentStatus {
     /// 履约状态微标签配色：琥珀（待采购）→ 天蓝（待发货/待入仓）→ 淡紫（待装柜/待签收）→ 品牌绿（已签收）。
     var microTagStyle: SalesOrderTagStyle {

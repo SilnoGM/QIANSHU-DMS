@@ -394,11 +394,11 @@ public enum SalesOrderDocumentType: String, Sendable, Equatable, CaseIterable {
     case paymentVoucher = "PAYMENT_VOUCHER"
     case deliveryReceipt = "DELIVERY_RECEIPT"
 
-    /// 展示文案。
+    /// 展示文案，与 Web 销售订单详情保持一致。
     public var title: String {
         switch self {
-        case .orderIssuanceVoucher: "订单发出凭证"
-        case .paymentVoucher: "付款凭证"
+        case .orderIssuanceVoucher: "出单凭证"
+        case .paymentVoucher: "收款凭证"
         case .deliveryReceipt: "签收单"
         }
     }

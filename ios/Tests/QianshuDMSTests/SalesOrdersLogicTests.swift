@@ -307,6 +307,9 @@ struct SalesOrdersLogicTests {
         #expect(SalesOrdersLogic.receiptStatusTone(.approved) == .success)
         #expect(SalesOrdersLogic.receiptStatusTone(.rejected) == .danger)
         #expect(SalesOrdersLogic.receiptStatusTone(.pendingReview) == .warning)
+        #expect(SalesOrderDocumentType.orderIssuanceVoucher.title == "出单凭证")
+        #expect(SalesOrderDocumentType.paymentVoucher.title == "收款凭证")
+        #expect(SalesOrderDocumentType.deliveryReceipt.title == "签收单")
 
         #expect(SalesOrdersLogic.historyTransition(from: "PENDING", to: "PREPARING", dimension: .fulfillment) == "待采购 → 待发货")
         #expect(SalesOrdersLogic.historyTransition(from: "", to: "CONFIRMED", dimension: .order) == "已确认")
