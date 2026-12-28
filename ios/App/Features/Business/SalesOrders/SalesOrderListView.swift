@@ -118,9 +118,9 @@ struct SalesOrderListView: View {
         .padding(.vertical, AppSpacing.sm)
     }
 
-    /// 仅全部订单入口且同时具备创建与单据权限时展示开单菜单。
+    /// 待办订单与全部订单入口均在同时具备创建与单据权限时展示开单菜单。
     private var canCreateOrder: Bool {
-        mode == .all && SalesOrderEditingSupport.canCreateOrder(permissions: context.permissions)
+        SalesOrderEditingSupport.canCreateOrder(permissions: context.permissions)
     }
 
     private var createOrderMenu: some View {
