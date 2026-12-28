@@ -45,6 +45,7 @@ final class SalesOrderProductPickerModel {
 
     var keyword = ""
     private(set) var categoryFilter: SalesOrderProductCategoryFilter = .all
+    private(set) var selectedProductHeadName: String?
     private(set) var items: [SalesOrderProductOption] = []
     private(set) var categories: [SalesOrderProductOptionCategory] = []
     private(set) var unclassifiedCount = 0
@@ -72,6 +73,16 @@ final class SalesOrderProductPickerModel {
     /// 是否还有下一页。
     var hasMore: Bool {
         items.count < total
+    }
+
+    /// 当前选中分类下的二级产品头选项（仅分类模式提供）。
+    var availableProductHeads: [SalesOrderProductOptionHead] {
+        guard case .category(let name) = categoryFilter,
+              let category = categories.first(where: { $0.name == name })
+        else {
+            return []
+        }
+        return category.productHeads
     }
 
     /// 首次加载供应商与第一页。
@@ -125,6 +136,7 @@ final class SalesOrderProductPickerModel {
         guard supplier.value != selectedSupplier?.value else { return }
         selectedSupplier = supplier
         categoryFilter = .all
+        selectedProductHeadName = nil
         await loadFirstPage()
     }
 
@@ -145,10 +157,18 @@ final class SalesOrderProductPickerModel {
         await loadFirstPage()
     }
 
-    /// 切换分类过滤。
+    /// 切换分类过滤并重置二级产品头。
     func selectCategory(_ filter: SalesOrderProductCategoryFilter) async {
         guard filter != categoryFilter else { return }
         categoryFilter = filter
+        selectedProductHeadName = nil
+        await loadFirstPage()
+    }
+
+    /// 选择或清除二级产品头筛选。
+    func selectProductHead(_ name: String?) async {
+        guard name != selectedProductHeadName else { return }
+        selectedProductHeadName = name
         await loadFirstPage()
     }
 
@@ -222,16 +242,20 @@ final class SalesOrderProductPickerModel {
         page: Int
     ) -> SalesOrderProductOptionsQuery {
         let categoryName: String?
+        let productHeadName: String?
         let unclassified: Bool?
         switch categoryFilter {
         case .all:
             categoryName = nil
+            productHeadName = nil
             unclassified = nil
         case .unclassified:
             categoryName = nil
+            productHeadName = nil
             unclassified = true
         case .category(let name):
             categoryName = name
+            productHeadName = selectedProductHeadName
             unclassified = nil
         }
         return SalesOrderProductOptionsQuery(
@@ -239,7 +263,7 @@ final class SalesOrderProductPickerModel {
             keyword: keyword,
             supplierValue: supplierValue,
             categoryName: categoryName,
-            productHeadName: nil,
+            productHeadName: productHeadName,
             unclassified: unclassified,
             page: page,
             pageSize: pageSize
@@ -278,11 +302,13 @@ final class SalesOrderProductPickerModel {
 struct SalesOrderProductPickerSheet: View {
     @Environment(\.dismiss) private var dismiss
     @State private var model: SalesOrderProductPickerModel
+    private let imageStore: SalesOrderImageStore
     private let onSelect: (SalesOrderProductOption) -> Void
 
     init(
         context: SalesOrderProductPickerContext,
         service: (any SalesOrdersServing)?,
+        imageStore: SalesOrderImageStore,
         onUnauthorized: @escaping @MainActor () -> Void,
         onSelect: @escaping (SalesOrderProductOption) -> Void
     ) {
@@ -291,7 +317,17 @@ struct SalesOrderProductPickerSheet: View {
             service: service,
             onUnauthorized: onUnauthorized
         ))
+        self.imageStore = imageStore
         self.onSelect = onSelect
+    }
+
+    private var imageScope: SalesOrderOptionImageScope {
+        switch model.context {
+        case .create(let currency):
+            .create(currency: currency)
+        case .edit(let orderID, _):
+            .edit(orderID: orderID)
+        }
     }
 
     var body: some View {
@@ -417,27 +453,62 @@ struct SalesOrderProductPickerSheet: View {
     }
 
     private var categoryRow: some View {
-        ScrollView(.horizontal) {
-            HStack(spacing: AppSpacing.sm) {
-                categoryChip(.all)
-                if model.unclassifiedCount > 0 {
-                    categoryChip(.unclassified)
+        VStack(alignment: .leading, spacing: AppSpacing.xs) {
+            ScrollView(.horizontal) {
+                HStack(spacing: AppSpacing.sm) {
+                    categoryChip(.all)
+                    if model.unclassifiedCount > 0 {
+                        categoryChip(.unclassified)
+                    }
+                    ForEach(model.categories, id: \.name) { category in
+                        categoryChip(.category(category.name))
+                    }
                 }
-                ForEach(model.categories, id: \.name) { category in
-                    categoryChip(.category(category.name))
-                }
+                .padding(.vertical, 2)
             }
-            .padding(.vertical, 2)
+            .scrollIndicators(.hidden)
+
+            if !model.availableProductHeads.isEmpty {
+                ScrollView(.horizontal) {
+                    HStack(spacing: AppSpacing.sm) {
+                        filterChip(
+                            title: "全部产品头",
+                            isSelected: model.selectedProductHeadName == nil
+                        ) {
+                            Task { await model.selectProductHead(nil) }
+                        }
+                        ForEach(model.availableProductHeads, id: \.name) { head in
+                            filterChip(
+                                title: head.name,
+                                isSelected: model.selectedProductHeadName == head.name
+                            ) {
+                                Task { await model.selectProductHead(head.name) }
+                            }
+                        }
+                    }
+                    .padding(.vertical, 2)
+                }
+                .scrollIndicators(.hidden)
+            }
         }
-        .scrollIndicators(.hidden)
     }
 
     private func categoryChip(_ filter: SalesOrderProductCategoryFilter) -> some View {
-        let isSelected = model.categoryFilter == filter
-        return Button {
+        filterChip(
+            title: filter.title,
+            isSelected: model.categoryFilter == filter
+        ) {
             Task { await model.selectCategory(filter) }
-        } label: {
-            Text(filter.title)
+        }
+    }
+
+    private func filterChip(
+        title: String,
+        isSelected: Bool,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            Text(title)
                 .font(AppTypography.caption.weight(.medium))
                 .foregroundStyle(isSelected ? AppColor.onBrand : AppColor.ink)
                 .padding(.horizontal, AppSpacing.md)
@@ -533,15 +604,11 @@ struct SalesOrderProductPickerSheet: View {
             dismiss()
         } label: {
             HStack(alignment: .top, spacing: AppSpacing.md) {
-                RoundedRectangle(cornerRadius: 10, style: .continuous)
-                    .fill(AppColor.tile)
-                    .frame(width: 48, height: 48)
-                    .overlay {
-                        Image(systemName: "shippingbox")
-                            .font(.system(size: 18, weight: .regular))
-                            .foregroundStyle(AppColor.titanium2Text)
-                    }
-                    .accessibilityHidden(true)
+                SalesOrderProductOptionThumbnail(
+                    option: option,
+                    scope: imageScope,
+                    store: imageStore
+                )
 
                 VStack(alignment: .leading, spacing: 4) {
                     Text(option.name)
@@ -601,5 +668,64 @@ struct SalesOrderProductPickerSheet: View {
             return "暂无标准价"
         }
         return SalesOrderFormFormatting.amount(amount, currency: option.currency)
+    }
+}
+
+/// 产品选择器主图缩略图：会话缓存加载，无图/失败回退中性占位。
+struct SalesOrderProductOptionThumbnail: View {
+    let option: SalesOrderProductOption
+    let scope: SalesOrderOptionImageScope
+    let store: SalesOrderImageStore
+
+    var body: some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .fill(AppColor.tile)
+
+            if let mainImage = option.mainImage {
+                if let image = store.optionImage(
+                    scope: scope,
+                    productID: option.id,
+                    mediaID: mainImage.mediaID
+                ) {
+                    Image(uiImage: image)
+                        .resizable()
+                        .scaledToFill()
+                        .frame(width: 48, height: 48)
+                        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                }
+                else if store.didFailOptionImage(
+                    scope: scope,
+                    productID: option.id,
+                    mediaID: mainImage.mediaID
+                ) {
+                    Image(systemName: "shippingbox")
+                        .font(.system(size: 18, weight: .regular))
+                        .foregroundStyle(AppColor.titanium2Text)
+                }
+                else {
+                    ProgressView()
+                        .controlSize(.mini)
+                        .tint(AppColor.titanium)
+                        .accessibilityLabel("正在加载产品图片")
+                }
+            }
+            else {
+                Image(systemName: "shippingbox")
+                    .font(.system(size: 18, weight: .regular))
+                    .foregroundStyle(AppColor.titanium2Text)
+            }
+        }
+        .frame(width: 48, height: 48)
+        .clipped()
+        .accessibilityHidden(true)
+        .task(id: "\(option.id)-\(option.mainImage?.mediaID ?? "")") {
+            guard let mainImage = option.mainImage else { return }
+            _ = await store.loadOptionImage(
+                scope: scope,
+                productID: option.id,
+                mediaID: mainImage.mediaID
+            )
+        }
     }
 }

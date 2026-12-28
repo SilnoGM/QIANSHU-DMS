@@ -508,4 +508,160 @@ struct SalesOrderEditingModelTests {
         #expect(model.productConflictMessage != nil)
         #expect(model.productErrorMessage == "版本已变化")
     }
+
+    @Test
+    func productPickerSendsCategoryAndProductHeadFilters() async {
+        let fake = FakeSalesOrdersServing()
+        fake.supplierOptionsHandler = {
+            [SalesOrderSupplierOption(value: "supplier-a", label: "供应商A", isEnabled: true)]
+        }
+        fake.productOptionsHandler = { query in
+            SalesOrderProductOptionPage(
+                items: [],
+                categories: [
+                    SalesOrderProductOptionCategory(
+                        name: "焚烧炉",
+                        count: 2,
+                        productHeads: [
+                            SalesOrderProductOptionHead(name: "单相", count: 1),
+                            SalesOrderProductOptionHead(name: "三相", count: 1),
+                        ]
+                    ),
+                ],
+                unclassifiedCount: 0,
+                page: query.page,
+                pageSize: query.pageSize,
+                total: 0
+            )
+        }
+        let model = SalesOrderProductPickerModel(
+            context: .create(currency: .twd),
+            service: fake,
+            onUnauthorized: {}
+        )
+        await model.loadIfNeeded()
+        #expect(model.selectedSupplier?.value == "supplier-a")
+        #expect(model.categories.first?.name == "焚烧炉")
+        #expect(model.availableProductHeads.isEmpty)
+        #expect(fake.productOptionsQueries.last?.productHeadName == nil)
+
+        await model.selectCategory(.category("焚烧炉"))
+        #expect(fake.productOptionsQueries.last?.categoryName == "焚烧炉")
+        #expect(fake.productOptionsQueries.last?.productHeadName == nil)
+        #expect(model.availableProductHeads.map(\.name) == ["单相", "三相"])
+
+        await model.selectProductHead("单相")
+        #expect(model.selectedProductHeadName == "单相")
+        #expect(fake.productOptionsQueries.last?.categoryName == "焚烧炉")
+        #expect(fake.productOptionsQueries.last?.productHeadName == "单相")
+
+        // 切换分类会清除二级产品头并回到第 1 页。
+        await model.selectCategory(.category("风机"))
+        #expect(model.selectedProductHeadName == nil)
+        #expect(fake.productOptionsQueries.last?.categoryName == "风机")
+        #expect(fake.productOptionsQueries.last?.productHeadName == nil)
+    }
+
+    @Test
+    func editModelReloadProductContextPreservesLegalDraft() async throws {
+        let baseContext = salesOrderTestEditContext(id: "order-1")
+        let baseProductContext = salesOrderTestProductEditContext(orderID: "order-1")
+        let newProductContext = SalesOrderProductEditContext(
+            order: SalesOrderProductEditOrder(
+                id: "order-1",
+                orderNo: "SO/20261227-0001",
+                customerName: "陈先生",
+                currency: .twd,
+                orderStatus: .confirmed,
+                fulfillmentStatus: .preparing,
+                paymentStatus: .partiallyPaid,
+                version: 6
+            ),
+            amounts: baseProductContext.amounts,
+            existingLines: baseProductContext.existingLines,
+            availableLineCapacity: 99
+        )
+        let fake = FakeSalesOrdersServing()
+        fake.editContextHandler = { _ in baseContext }
+        var calls = 0
+        fake.productEditContextHandler = { _ in
+            calls += 1
+            return calls == 1 ? baseProductContext : newProductContext
+        }
+        let model = SalesOrderEditModel(
+            orderID: "order-1",
+            service: fake,
+            onUnauthorized: {},
+            onOrderChanged: {}
+        )
+        await model.loadIfNeeded()
+        await model.selectTab(.products)
+        model.updateProductLine(id: "line-1", field: .actualUnitPriceAmount, value: "1800")
+        model.addCustomLine()
+        let customID = try #require(model.productDraft.lines.last?.id)
+        model.updateProductLine(id: customID, field: .name, value: "临时配件")
+
+        await model.reloadProductContext()
+        #expect(model.productContext?.order.version == 6)
+        #expect(model.productDraft.lines.count == 2)
+        #expect(model.productDraft.lines.first?.id == "line-1")
+        #expect(model.productDraft.lines.first?.actualUnitPriceAmount == "1800")
+        #expect(model.productDraft.lines.last?.name == "临时配件")
+        #expect(model.productDraft.lines.last?.existingLineID == nil)
+    }
+
+    @Test
+    func imageStoreCachesProductOptionImagesByScope() async throws {
+        let store = SalesOrderImageStore()
+        let counter = ImageCallCounter()
+        let imageData = try makeJpegData()
+        store.configureOptionLoaders(
+            create: { _, _, _ in
+                counter.value += 1
+                return imageData
+            },
+            edit: { _, _, _ in
+                counter.value += 10
+                return imageData
+            }
+        )
+        let createImage = await store.loadOptionImage(
+            scope: .create(currency: .twd),
+            productID: "product-1",
+            mediaID: "media-1"
+        )
+        #expect(createImage != nil)
+        #expect(counter.value == 1)
+        let cached = await store.loadOptionImage(
+            scope: .create(currency: .twd),
+            productID: "product-1",
+            mediaID: "media-1"
+        )
+        #expect(cached != nil)
+        #expect(counter.value == 1)
+
+        let editImage = await store.loadOptionImage(
+            scope: .edit(orderID: "order-1"),
+            productID: "product-1",
+            mediaID: "media-1"
+        )
+        #expect(editImage != nil)
+        #expect(counter.value == 11)
+
+        store.clear()
+        #expect(store.optionImage(
+            scope: .create(currency: .twd),
+            productID: "product-1",
+            mediaID: "media-1"
+        ) == nil)
+        #expect(store.optionImage(
+            scope: .edit(orderID: "order-1"),
+            productID: "product-1",
+            mediaID: "media-1"
+        ) == nil)
+    }
+}
+
+private final class ImageCallCounter: @unchecked Sendable {
+    var value = 0
 }

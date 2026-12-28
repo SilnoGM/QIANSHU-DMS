@@ -556,6 +556,141 @@ struct SalesOrdersEditingLogicTests {
     }
 
     @Test
+    func reconcileKeepsEditedAndNewLinesWhileRestoringLockedRemovedLines() {
+        let order = SalesOrderProductEditOrder(
+            id: "order-1",
+            orderNo: "SO/20261227-0001",
+            customerName: "陈先生",
+            currency: .twd,
+            orderStatus: .confirmed,
+            fulfillmentStatus: .preparing,
+            paymentStatus: .partiallyPaid,
+            version: 4
+        )
+        let amounts = SalesOrderProductEditAmounts(
+            lineSubtotalAmount: "1900.00",
+            agreedTotalAmount: "2000.00",
+            depositDueAmount: "500.00",
+            balanceDueAmount: "1500.00",
+            paidAmount: "500.00",
+            outstandingAmount: "1500.00"
+        )
+        func makeLine(
+            id: String,
+            name: String,
+            price: String = "1900.00",
+            quantity: Int = 1,
+            active: Int = 0,
+            canDecrease: Bool = true
+        ) -> SalesOrderProductEditLine {
+            SalesOrderProductEditLine(
+                id: id,
+                lineNumber: 1,
+                lineType: .catalog,
+                productID: "product-\(id)",
+                productNo: "P-\(id)",
+                productName: name,
+                supplierValue: "供应商A",
+                description: nil,
+                standardUnitPriceAmount: "2000.00",
+                actualUnitPriceAmount: price,
+                quantity: quantity,
+                lineTotalAmount: price,
+                activePurchasedQuantity: active,
+                canDecrease: canDecrease,
+                mainImage: nil
+            )
+        }
+        let previousContext = SalesOrderProductEditContext(
+            order: order,
+            amounts: amounts,
+            existingLines: [
+                makeLine(id: "line-1", name: "破碎机"),
+                makeLine(id: "line-2", name: "旧配件"),
+                makeLine(id: "line-3", name: "已采购件"),
+                makeLine(id: "line-5", name: "保留行"),
+            ],
+            availableLineCapacity: 96
+        )
+        let newOrder = SalesOrderProductEditOrder(
+            id: order.id,
+            orderNo: order.orderNo,
+            customerName: order.customerName,
+            currency: order.currency,
+            orderStatus: order.orderStatus,
+            fulfillmentStatus: order.fulfillmentStatus,
+            paymentStatus: order.paymentStatus,
+            version: 5
+        )
+        let newContext = SalesOrderProductEditContext(
+            order: newOrder,
+            amounts: amounts,
+            existingLines: [
+                makeLine(id: "line-1", name: "破碎机Plus", active: 3, canDecrease: false),
+                makeLine(id: "line-2", name: "旧配件"),
+                makeLine(id: "line-3", name: "已采购件", quantity: 2, active: 2, canDecrease: false),
+                makeLine(id: "line-4", name: "服务端新增行"),
+                makeLine(id: "line-5", name: "保留行"),
+            ],
+            availableLineCapacity: 95
+        )
+
+        var draft = SalesOrderEditLogic.productEditDraft(context: previousContext)
+        draft.reason = "客户调整"
+        if let index = draft.lines.firstIndex(where: { $0.id == "line-1" }) {
+            draft.lines[index].name = "自定义名称"
+            draft.lines[index].description = "新备注"
+            draft.lines[index].actualUnitPriceAmount = "1500"
+            draft.lines[index].quantity = "2"
+        }
+        if let index = draft.lines.firstIndex(where: { $0.id == "line-5" }) {
+            draft.lines[index].actualUnitPriceAmount = "1800"
+            draft.lines[index].quantity = "5"
+        }
+        // 用户删除了 line-2（未采购）与 line-3（刷新后出现有效采购）。
+        draft.lines.removeAll { $0.id == "line-2" || $0.id == "line-3" }
+        var newCustom = SalesOrderLineDraft.customNew(actualUnitPriceAmount: "100", quantity: 1)
+        newCustom.name = "新配件"
+        draft.lines.append(newCustom)
+
+        let reconciled = SalesOrderEditLogic.reconcileProductDraft(
+            newContext: newContext,
+            previousContext: previousContext,
+            previousDraft: draft
+        )
+        #expect(reconciled.reason == "客户调整")
+        let ids = reconciled.lines.map(\.id)
+        #expect(ids == ["line-1", "line-3", "line-4", "line-5", newCustom.id])
+        #expect(!ids.contains("line-2"))
+
+        let line1 = reconciled.lines[0]
+        #expect(line1.name == "自定义名称")
+        #expect(line1.description == "新备注")
+        #expect(line1.actualUnitPriceAmount == "1500")
+        #expect(line1.quantity == "3") // 低于最新已采购数量 3，抬到下限
+        #expect(line1.activePurchasedQuantity == 3)
+        #expect(line1.canDecrease == false)
+        #expect(line1.productNo == "P-line-1")
+
+        let restoredLine3 = reconciled.lines[1]
+        #expect(restoredLine3.existingLineID == "line-3")
+        #expect(restoredLine3.activePurchasedQuantity == 2)
+        #expect(restoredLine3.quantity == "2")
+
+        let addedLine4 = reconciled.lines[2]
+        #expect(addedLine4.existingLineID == "line-4")
+        #expect(addedLine4.name == "服务端新增行")
+
+        let line5 = reconciled.lines[3]
+        #expect(line5.actualUnitPriceAmount == "1800")
+        #expect(line5.quantity == "5")
+
+        let customLine = reconciled.lines[4]
+        #expect(customLine.existingLineID == nil)
+        #expect(customLine.name == "新配件")
+    }
+
+    @Test
     func permissionsAndProductEditEligibility() {
         #expect(SalesOrderEditingSupport.canCreateOrder(permissions: [
             "sales-orders:create", "sales-orders:document",

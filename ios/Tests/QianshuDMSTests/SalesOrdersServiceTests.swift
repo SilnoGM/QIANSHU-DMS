@@ -595,6 +595,8 @@ struct SalesOrdersServiceTests {
             Self.productOptionsJSON
         )
         api.productEditOptionsResponse = api.productOptionsResponse
+        api.productOptionImage = Data([1, 2])
+        api.productEditOptionImage = Data([3, 4])
         api.editContextResponse = try decode(
             SalesOrderEditContextResponse.self,
             Self.editContextJSON
@@ -671,6 +673,17 @@ struct SalesOrdersServiceTests {
         _ = try await service.productEditOptions(orderID: "order-1", query: editQuery)
         #expect(api.lastProductEditOptionsQuery?.orderID == "order-1")
         #expect(api.lastProductEditOptionsQuery?.query.supplierValue == "supplier-a")
+
+        #expect(try await service.productOptionImageData(
+            productID: "product-1",
+            mediaID: "media-1",
+            currency: .twd
+        ) == Data([1, 2]))
+        #expect(try await service.productEditOptionImageData(
+            orderID: "order-1",
+            productID: "product-1",
+            mediaID: "media-1"
+        ) == Data([3, 4]))
 
         let editContext = try await service.editContext(orderID: "order-1")
         #expect(editContext.version == 4)
@@ -1205,10 +1218,12 @@ private final class FakeSalesOrdersAPI: SalesOrdersAPI, @unchecked Sendable {
     var regionOptionsResponse: [SalesOrderRegionOptionResponse]?
     var regionSearchResponse: SalesOrderRegionSearchResponse?
     var productOptionsResponse: SalesOrderProductOptionsResponse?
+    var productOptionImage = Data()
     var editContextResponse: SalesOrderEditContextResponse?
     var infoUpdateResponse: SalesOrderEditContextResponse?
     var productEditContextResponse: SalesOrderProductEditContextResponse?
     var productEditOptionsResponse: SalesOrderProductOptionsResponse?
+    var productEditOptionImage = Data()
     var productsUpdateResponse: SalesOrderProductsUpdateResponse?
     var error: Error?
     private(set) var lastProductOptionsQuery: (currency: SalesOrderCurrencyValue, query: SalesOrderProductOptionsQuery)?
@@ -1448,6 +1463,16 @@ private final class FakeSalesOrdersAPI: SalesOrdersAPI, @unchecked Sendable {
         return productOptionsResponse
     }
 
+    func salesOrderProductOptionImageData(
+        token: String,
+        productID: String,
+        mediaID: String,
+        currency: SalesOrderCurrencyValue
+    ) async throws -> Data {
+        if let error { throw error }
+        return productOptionImage
+    }
+
     func createSalesOrder(
         token: String,
         idempotencyKey: String,
@@ -1501,6 +1526,16 @@ private final class FakeSalesOrdersAPI: SalesOrdersAPI, @unchecked Sendable {
             throw FakeAPIError.missingResponse
         }
         return response
+    }
+
+    func salesOrderProductEditOptionImageData(
+        token: String,
+        orderID: String,
+        productID: String,
+        mediaID: String
+    ) async throws -> Data {
+        if let error { throw error }
+        return productEditOptionImage
     }
 
     func updateSalesOrderProducts(

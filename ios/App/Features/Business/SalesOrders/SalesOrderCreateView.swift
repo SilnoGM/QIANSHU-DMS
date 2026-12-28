@@ -97,6 +97,7 @@ struct SalesOrderCreateView: View {
             SalesOrderProductPickerSheet(
                 context: .create(currency: model.draft.currency),
                 service: session.salesOrders,
+                imageStore: session.salesOrderImages,
                 onUnauthorized: {
                     session.handleSessionExpiry()
                 },

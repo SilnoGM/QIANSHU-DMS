@@ -283,6 +283,7 @@ final class FakeSalesOrdersServing: SalesOrdersServing, @unchecked Sendable {
                 total: 0
             )
         }
+    var productOptionImageHandler: (String, String, SalesOrderCurrency) async throws -> Data = { _, _, _ in Data() }
     var createOrderHandler: (String, SalesOrderCreateInput) async throws -> SalesOrderDetail = { _, _ in
         salesOrderTestDetail()
     }
@@ -306,6 +307,7 @@ final class FakeSalesOrdersServing: SalesOrdersServing, @unchecked Sendable {
                 total: 0
             )
         }
+    var productEditOptionImageHandler: (String, String, String) async throws -> Data = { _, _, _ in Data() }
     var updateProductsHandler: (String, SalesOrderProductsUpdateInput) async throws
         -> SalesOrderProductsUpdateResult = { orderID, input in
             SalesOrderProductsUpdateResult(
@@ -466,6 +468,14 @@ final class FakeSalesOrdersServing: SalesOrdersServing, @unchecked Sendable {
         return try await productOptionsHandler(query)
     }
 
+    func productOptionImageData(
+        productID: String,
+        mediaID: String,
+        currency: SalesOrderCurrency
+    ) async throws -> Data {
+        try await productOptionImageHandler(productID, mediaID, currency)
+    }
+
     func createOrder(
         idempotencyKey: String,
         input: SalesOrderCreateInput
@@ -497,6 +507,14 @@ final class FakeSalesOrdersServing: SalesOrdersServing, @unchecked Sendable {
     ) async throws -> SalesOrderProductOptionPage {
         productOptionsQueries.append(query)
         return try await productEditOptionsHandler(orderID, query)
+    }
+
+    func productEditOptionImageData(
+        orderID: String,
+        productID: String,
+        mediaID: String
+    ) async throws -> Data {
+        try await productEditOptionImageHandler(orderID, productID, mediaID)
     }
 
     func updateProducts(

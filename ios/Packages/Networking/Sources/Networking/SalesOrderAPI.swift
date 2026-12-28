@@ -137,6 +137,14 @@ public protocol SalesOrdersAPI: Sendable {
         query: SalesOrderProductOptionsQuery
     ) async throws -> SalesOrderProductOptionsResponse
 
+    /// 读取产品选项主图缩略图（`sales_orders_get_product_option_main_image`）。
+    func salesOrderProductOptionImageData(
+        token: String,
+        productID: String,
+        mediaID: String,
+        currency: SalesOrderCurrencyValue
+    ) async throws -> Data
+
     /// 创建销售订单（`sales_orders_create`）；必须携带幂等键，返回完整详情。
     func createSalesOrder(
         token: String,
@@ -169,6 +177,14 @@ public protocol SalesOrdersAPI: Sendable {
         orderID: String,
         query: SalesOrderProductOptionsQuery
     ) async throws -> SalesOrderProductOptionsResponse
+
+    /// 读取改单产品选项主图缩略图（`sales_orders_get_product_edit_option_main_image`）。
+    func salesOrderProductEditOptionImageData(
+        token: String,
+        orderID: String,
+        productID: String,
+        mediaID: String
+    ) async throws -> Data
 
     /// 更新订单产品（`sales_orders_update_products`），返回新版本与金额摘要。
     func updateSalesOrderProducts(

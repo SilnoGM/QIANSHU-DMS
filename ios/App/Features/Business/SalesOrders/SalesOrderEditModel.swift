@@ -204,7 +204,10 @@ final class SalesOrderEditModel {
     }
 
     /// 懒加载产品编辑上下文。
-    func loadProductContextIfNeeded(force: Bool = false) async {
+    ///
+    /// `preserveDraft` 为 true 时用于冲突/错误后的重新加载：用 `reconcileProductDraft`
+    /// 保留仍合法的本地草稿，而非直接重置为服务端基线。
+    func loadProductContextIfNeeded(force: Bool = false, preserveDraft: Bool = false) async {
         guard !isLoadingProductContext else { return }
         if hasLoadedProductContext, !force {
             return
@@ -222,7 +225,18 @@ final class SalesOrderEditModel {
         defer { isLoadingProductContext = false }
         do {
             let response = try await service.productEditContext(orderID: orderID)
-            applyProductContext(response)
+            if preserveDraft, let previousContext = productContext {
+                let previousDraft = productDraft
+                productContext = response
+                productDraft = SalesOrderEditLogic.reconcileProductDraft(
+                    newContext: response,
+                    previousContext: previousContext,
+                    previousDraft: previousDraft
+                )
+            }
+            else {
+                applyProductContext(response)
+            }
             hasLoadedProductContext = true
             productServerUnavailableMessage = nil
             productErrorMessage = nil
@@ -664,12 +678,12 @@ final class SalesOrderEditModel {
         productErrorMessage = error.userMessage.isEmpty ? fallback : error.userMessage
     }
 
-    /// 重新加载产品上下文（解决冲突/手动重试）。
+    /// 重新加载产品上下文（解决冲突/手动重试），保留仍合法的本地草稿。
     func reloadProductContext() async {
         productConflictMessage = nil
         productErrorMessage = nil
         productFieldErrors = [:]
-        await loadProductContextIfNeeded(force: true)
+        await loadProductContextIfNeeded(force: true, preserveDraft: true)
     }
 
     private func productSaveConfirmationMessage(

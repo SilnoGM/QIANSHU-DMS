@@ -65,6 +65,12 @@ public protocol SalesOrdersServing: Sendable {
     func supplierOptions() async throws -> [SalesOrderSupplierOption]
     /// 查询开单产品可选项（分组币种）；`query.currency` 必填。
     func productOptions(query: SalesOrderProductOptionsQuery) async throws -> SalesOrderProductOptionPage
+    /// 读取开单产品选项主图字节。
+    func productOptionImageData(
+        productID: String,
+        mediaID: String,
+        currency: SalesOrderCurrency
+    ) async throws -> Data
     /// 创建销售订单（必须携带幂等键），返回完整订单详情。
     func createOrder(
         idempotencyKey: String,
@@ -84,6 +90,12 @@ public protocol SalesOrdersServing: Sendable {
         orderID: String,
         query: SalesOrderProductOptionsQuery
     ) async throws -> SalesOrderProductOptionPage
+    /// 读取改单产品选项主图字节。
+    func productEditOptionImageData(
+        orderID: String,
+        productID: String,
+        mediaID: String
+    ) async throws -> Data
     /// 更新订单产品并返回新版本与金额摘要。
     func updateProducts(
         orderID: String,

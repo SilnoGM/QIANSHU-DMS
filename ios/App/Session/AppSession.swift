@@ -106,6 +106,22 @@ final class AppSession {
                     productMediaID: mediaID
                 )
             }
+            salesOrderImageStore.configureOptionLoaders(
+                create: { [salesOrderService] productID, mediaID, currency in
+                    try await salesOrderService.productOptionImageData(
+                        productID: productID,
+                        mediaID: mediaID,
+                        currency: currency
+                    )
+                },
+                edit: { [salesOrderService] orderID, productID, mediaID in
+                    try await salesOrderService.productEditOptionImageData(
+                        orderID: orderID,
+                        productID: productID,
+                        mediaID: mediaID
+                    )
+                }
+            )
         }
         self.salesOrderImages = salesOrderImageStore
         if authService == nil {

@@ -441,6 +441,58 @@ public enum SalesOrderEditLogic {
         ))
     }
 
+    /// 产品上下文刷新后合并保留仍合法的本地草稿（对齐 Web `reconcileSalesOrderProductEditLines`）。
+    ///
+    /// - 既有行保留用户修改过的名称、备注与售价；数量若低于最新已采购数量则抬高到下限；
+    /// - 用户已删除的未采购既有行保持删除；刷新后若出现有效采购则恢复该行并重新受锁；
+    /// - 服务端新增的既有行直接补入；本地新增行与修改原因原样保留。
+    public static func reconcileProductDraft(
+        newContext: SalesOrderProductEditContext,
+        previousContext: SalesOrderProductEditContext,
+        previousDraft: SalesOrderProductEditDraft
+    ) -> SalesOrderProductEditDraft {
+        let previousExistingIDs = Set(previousContext.existingLines.map(\.id))
+        let previousDraftExistingByID = Dictionary(
+            uniqueKeysWithValues: previousDraft.lines.compactMap { line in
+                line.existingLineID.map { ($0, line) }
+            }
+        )
+        var reconciledLines: [SalesOrderLineDraft] = []
+        reconciledLines.reserveCapacity(newContext.existingLines.count + previousDraft.lines.count)
+
+        for newLine in newContext.existingLines {
+            if let edited = previousDraftExistingByID[newLine.id] {
+                var merged = SalesOrderLineDraft.existing(newLine)
+                merged.name = edited.name
+                merged.description = edited.description
+                merged.actualUnitPriceAmount = edited.actualUnitPriceAmount
+                let minimumQuantity = max(1, newLine.activePurchasedQuantity)
+                let editedQuantity = SalesOrderEditingSupport.positiveQuantity(edited.quantity)
+                    ?? minimumQuantity
+                merged.quantity = String(max(editedQuantity, minimumQuantity))
+                reconciledLines.append(merged)
+            }
+            else if previousExistingIDs.contains(newLine.id) {
+                // 上一轮草稿删除了该既有行：未采购则保持删除，新增有效采购则恢复并受锁。
+                if newLine.activePurchasedQuantity > 0 {
+                    reconciledLines.append(.existing(newLine))
+                }
+            }
+            else {
+                reconciledLines.append(.existing(newLine))
+            }
+        }
+
+        for line in previousDraft.lines where line.existingLineID == nil {
+            reconciledLines.append(line)
+        }
+
+        return SalesOrderProductEditDraft(
+            lines: reconciledLines,
+            reason: previousDraft.reason
+        )
+    }
+
     /// 映射产品改单接口字段错误到草稿行索引。
     public static func mapProductServerFieldErrors(
         _ fieldErrors: [String: [String]],

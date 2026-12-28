@@ -114,6 +114,50 @@ extension MobileAuthAPIClient {
         }
     }
 
+    public func salesOrderProductOptionImageData(
+        token: String,
+        productID: String,
+        mediaID: String,
+        currency: SalesOrderCurrencyValue
+    ) async throws -> Data {
+        let currencyPayload: Operations.SalesOrdersGetProductOptionMainImage.Input.Query.CurrencyCodePayload = switch currency {
+        case .twd: .twd
+        case .myr: .myr
+        }
+        let output = try await send(token: token) { client in
+            try await client.salesOrdersGetProductOptionMainImage(.init(
+                path: .init(productId: productID, productMediaId: mediaID),
+                query: .init(currencyCode: currencyPayload, variant: .thumb)
+            ))
+        }
+        switch output {
+        case .ok(let response):
+            return try await Self.collectProductOptionImageBody(response.body)
+        case .notModified:
+            throw NetworkError.invalidResponse(statusCode: 304)
+        case .partialContent:
+            throw NetworkError.invalidResponse(statusCode: 206)
+        case .rangeNotSatisfiable:
+            throw NetworkError.invalidResponse(statusCode: 416)
+        case .badRequest(let response):
+            throw apiError(statusCode: 400, payload: try? response.body.json, requestId: response.headers.xRequestId)
+        case .unauthorized(let response):
+            throw apiError(statusCode: 401, payload: try? response.body.json, requestId: response.headers.xRequestId)
+        case .forbidden(let response):
+            throw apiError(statusCode: 403, payload: try? response.body.json, requestId: response.headers.xRequestId)
+        case .notFound(let response):
+            throw apiError(statusCode: 404, payload: try? response.body.json, requestId: response.headers.xRequestId)
+        case .unprocessableContent(let response):
+            throw apiError(statusCode: 422, payload: try? response.body.json, requestId: response.headers.xRequestId)
+        case .internalServerError(let response):
+            throw apiError(statusCode: 500, payload: try? response.body.json, requestId: response.headers.xRequestId)
+        case .serviceUnavailable(let response):
+            throw apiError(statusCode: 503, payload: try? response.body.json, requestId: response.headers.xRequestId)
+        case .undocumented(let statusCode, _):
+            throw NetworkError.invalidResponse(statusCode: statusCode)
+        }
+    }
+
     public func salesOrderEditContext(
         token: String,
         orderID: String
@@ -209,6 +253,50 @@ extension MobileAuthAPIClient {
         }
     }
 
+    public func salesOrderProductEditOptionImageData(
+        token: String,
+        orderID: String,
+        productID: String,
+        mediaID: String
+    ) async throws -> Data {
+        let output = try await send(token: token) { client in
+            try await client.salesOrdersGetProductEditOptionMainImage(.init(
+                path: .init(
+                    salesOrderId: orderID,
+                    productId: productID,
+                    productMediaId: mediaID
+                ),
+                query: .init(variant: .thumb)
+            ))
+        }
+        switch output {
+        case .ok(let response):
+            return try await Self.collectProductEditOptionImageBody(response.body)
+        case .notModified:
+            throw NetworkError.invalidResponse(statusCode: 304)
+        case .partialContent:
+            throw NetworkError.invalidResponse(statusCode: 206)
+        case .rangeNotSatisfiable:
+            throw NetworkError.invalidResponse(statusCode: 416)
+        case .badRequest(let response):
+            throw apiError(statusCode: 400, payload: try? response.body.json, requestId: response.headers.xRequestId)
+        case .unauthorized(let response):
+            throw apiError(statusCode: 401, payload: try? response.body.json, requestId: response.headers.xRequestId)
+        case .forbidden(let response):
+            throw apiError(statusCode: 403, payload: try? response.body.json, requestId: response.headers.xRequestId)
+        case .notFound(let response):
+            throw apiError(statusCode: 404, payload: try? response.body.json, requestId: response.headers.xRequestId)
+        case .unprocessableContent(let response):
+            throw apiError(statusCode: 422, payload: try? response.body.json, requestId: response.headers.xRequestId)
+        case .internalServerError(let response):
+            throw apiError(statusCode: 500, payload: try? response.body.json, requestId: response.headers.xRequestId)
+        case .serviceUnavailable(let response):
+            throw apiError(statusCode: 503, payload: try? response.body.json, requestId: response.headers.xRequestId)
+        case .undocumented(let statusCode, _):
+            throw NetworkError.invalidResponse(statusCode: statusCode)
+        }
+    }
+
     public func createSalesOrder(
         token: String,
         idempotencyKey: String,
@@ -293,6 +381,28 @@ extension MobileAuthAPIClient {
             payload: payload,
             requestId: http.value(forHTTPHeaderField: "X-Request-Id")
         )
+    }
+
+    private static func collectProductOptionImageBody(
+        _ body: Operations.SalesOrdersGetProductOptionMainImage.Output.Ok.Body
+    ) async throws -> Data {
+        switch body {
+        case .jpeg(let payload), .png(let payload), .imageWebp(let payload):
+            return try await collect(payload, upTo: 16 * 1024 * 1024)
+        default:
+            throw NetworkError.decoding
+        }
+    }
+
+    private static func collectProductEditOptionImageBody(
+        _ body: Operations.SalesOrdersGetProductEditOptionMainImage.Output.Ok.Body
+    ) async throws -> Data {
+        switch body {
+        case .jpeg(let payload), .png(let payload), .imageWebp(let payload):
+            return try await collect(payload, upTo: 16 * 1024 * 1024)
+        default:
+            throw NetworkError.decoding
+        }
     }
 
     private static func currencyPayload(

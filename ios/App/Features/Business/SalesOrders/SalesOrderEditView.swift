@@ -110,6 +110,7 @@ struct SalesOrderEditView: View {
                 SalesOrderProductPickerSheet(
                     context: .edit(orderID: orderID, currency: productContext.order.currency),
                     service: session.salesOrders,
+                    imageStore: session.salesOrderImages,
                     onUnauthorized: {
                         session.handleSessionExpiry()
                     },

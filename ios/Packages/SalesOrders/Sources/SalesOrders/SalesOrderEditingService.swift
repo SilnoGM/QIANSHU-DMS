@@ -84,6 +84,22 @@ extension SalesOrderService {
         }
     }
 
+    public func productOptionImageData(
+        productID: String,
+        mediaID: String,
+        currency: SalesOrderCurrency
+    ) async throws -> Data {
+        let currencyValue = SalesOrderCurrencyValue(rawValue: currency.rawValue) ?? .twd
+        return try await perform { token in
+            try await api.salesOrderProductOptionImageData(
+                token: token,
+                productID: productID,
+                mediaID: mediaID,
+                currency: currencyValue
+            )
+        }
+    }
+
     // MARK: - 开单
 
     public func createOrder(
@@ -141,6 +157,21 @@ extension SalesOrderService {
                 query: query
             )
             return Self.mapProductOptionPage(response)
+        }
+    }
+
+    public func productEditOptionImageData(
+        orderID: String,
+        productID: String,
+        mediaID: String
+    ) async throws -> Data {
+        try await perform { token in
+            try await api.salesOrderProductEditOptionImageData(
+                token: token,
+                orderID: orderID,
+                productID: productID,
+                mediaID: mediaID
+            )
         }
     }
 
