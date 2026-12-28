@@ -326,49 +326,42 @@ struct SalesOrderDatePickerSheet: View {
     }
 
     var body: some View {
-        ZStack {
-            AirBackground()
+        SalesOrderActionSheetScaffold(
+            title: title,
+            maxContentHeight: 560,
+            maxSheetHeight: 760
+        ) {
+            dismiss()
+        } content: {
+            VStack(spacing: AppSpacing.sm) {
+                DatePicker(
+                    title,
+                    selection: $selectedDate,
+                    in: ...latestDate,
+                    displayedComponents: .date
+                )
+                .datePickerStyle(.graphical)
+                .environment(\.locale, Locale(identifier: "zh_CN"))
+                .labelsHidden()
+                .padding(.horizontal, AppSpacing.pageHorizontal)
 
-            VStack(spacing: 0) {
-                QsSheetGrabber()
-
-                QsSheetHeader(title: title) {
+                Text("只能选择今天或历史日期")
+                    .font(AppTypography.caption)
+                    .foregroundStyle(AppColor.titanium)
+                    .padding(.top, AppSpacing.xs)
+                    .padding(.bottom, AppSpacing.sm)
+            }
+        } footer: {
+            QsSheetFooterBar {
+                QsPrimaryButton("确定") {
+                    dateString = Self.string(from: selectedDate)
                     dismiss()
                 }
-
-                ScrollView {
-                    DatePicker(
-                        title,
-                        selection: $selectedDate,
-                        in: ...latestDate,
-                        displayedComponents: .date
-                    )
-                    .datePickerStyle(.graphical)
-                    .environment(\.locale, Locale(identifier: "zh_CN"))
-                    .labelsHidden()
-                    .padding(.horizontal, AppSpacing.pageHorizontal)
-                    .padding(.top, AppSpacing.sm)
-
-                    Text("只能选择今天或历史日期")
-                        .font(AppTypography.caption)
-                        .foregroundStyle(AppColor.titanium)
-                        .padding(.top, AppSpacing.sm)
-                }
-                .scrollIndicators(.hidden)
-
-                QsSheetFooterBar {
-                    QsPrimaryButton("确定") {
-                        dateString = Self.string(from: selectedDate)
-                        dismiss()
-                    }
-                    .padding(.horizontal, AppSpacing.pageHorizontal)
-                    .padding(.top, AppSpacing.md)
-                    .padding(.bottom, AppSpacing.sm)
-                }
+                .padding(.horizontal, AppSpacing.pageHorizontal)
+                .padding(.top, AppSpacing.md)
+                .padding(.bottom, AppSpacing.sm)
             }
         }
-        .presentationDetents([.large])
-        .presentationDragIndicator(.hidden)
     }
 
     private static func date(from value: String) -> Date? {
