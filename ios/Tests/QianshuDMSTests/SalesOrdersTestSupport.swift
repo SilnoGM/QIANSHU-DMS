@@ -60,7 +60,9 @@ func salesOrderTestItem(
 /// 构造最小销售订单详情测试夹具。
 func salesOrderTestDetail(
     id: String = "order-1",
-    orderStatus: SalesOrderStatus = .confirmed
+    orderStatus: SalesOrderStatus = .confirmed,
+    fulfillmentStatus: SalesOrderFulfillmentStatus = .preparing,
+    paymentStatus: SalesOrderPaymentStatus = .partiallyPaid
 ) -> SalesOrderDetail {
     SalesOrderDetail(
         id: id,
@@ -88,8 +90,8 @@ func salesOrderTestDetail(
             outstandingAmount: "1500.00"
         ),
         orderStatus: orderStatus,
-        fulfillmentStatus: .preparing,
-        paymentStatus: .partiallyPaid,
+        fulfillmentStatus: fulfillmentStatus,
+        paymentStatus: paymentStatus,
         completionHold: nil,
         remark: "尽快发货",
         isReplacementParts: false,
@@ -101,6 +103,40 @@ func salesOrderTestDetail(
         amountRevisions: [],
         createdAt: Date(timeIntervalSince1970: 1_800_000_000),
         updatedAt: Date(timeIntervalSince1970: 1_800_000_600)
+    )
+}
+
+/// 构造收款申请测试夹具（用于写操作响应与取消资格测试）。
+func salesOrderTestReceiptRequest(
+    id: String = "request-1",
+    status: SalesReceiptRequestStatus = .pendingConfirm,
+    version: Int = 1,
+    voucherSendSkipped: Bool = false
+) -> SalesReceiptRequest {
+    SalesReceiptRequest(
+        id: id,
+        collectionNo: "SCO/20261228-0001",
+        paymentType: .balance,
+        amount: "3400.00",
+        currency: .twd,
+        receivedAt: Date(timeIntervalSince1970: 1_800_000_000),
+        paymentMethodName: "银行转账",
+        remark: "尾款",
+        status: status,
+        submittedAt: Date(timeIntervalSince1970: 1_800_000_060),
+        submittedBy: SalesOrderPerson(id: "u-2", name: "李四", avatarURL: ""),
+        reviewedAt: nil,
+        reviewRemark: "",
+        cancelledAt: nil,
+        cancelReason: "",
+        voucher: SalesReceiptVoucher(
+            mediaAssetID: "media-1",
+            title: "收款凭证",
+            mimeType: "image/jpeg",
+            mediaType: .image
+        ),
+        version: version,
+        voucherSendSkipped: voucherSendSkipped
     )
 }
 
@@ -127,6 +163,27 @@ final class FakeSalesOrdersServing: SalesOrdersServing, @unchecked Sendable {
     var lineImageHandler: (String, String, String) async throws -> Data = { _, _, _ in Data() }
     var documentHandler: (String, String) async throws -> Data = { _, _ in Data() }
     var voucherHandler: (String, String) async throws -> Data = { _, _ in Data() }
+    var paymentMethodOptionsHandler: () async throws -> [SalesOrderPaymentMethodOption] = { [] }
+    var uploadTemporaryDocumentHandler: (SalesOrderUploadPurpose, Data, String, String) async throws
+        -> SalesOrderTemporaryDocument = { purpose, _, _, mimeType in
+            SalesOrderTemporaryDocument(
+                mediaAssetID: "00000000-0000-4000-8000-000000000099",
+                mimeType: mimeType,
+                sizeBytes: "1024",
+                originalFilename: purpose == .deliveryReceipt ? "receipt.jpg" : "voucher.jpg"
+            )
+        }
+    var submitDeliveryReceiptHandler: (String, SalesOrderDeliveryReceiptSubmission) async throws
+        -> SalesOrderDetail = { id, _ in salesOrderTestDetail(id: id) }
+    var submitReceiptRequestHandler: (String, String, SalesOrderReceiptRequestSubmission) async throws
+        -> SalesReceiptRequest = { _, _, _ in salesOrderTestReceiptRequest() }
+    var cancelReceiptRequestHandler: (String, String, Int, String) async throws
+        -> SalesReceiptRequest = { _, requestID, _, _ in
+            salesOrderTestReceiptRequest(id: requestID, status: .cancelled, version: 2)
+        }
+    var cancelOrderHandler: (String, String) async throws -> SalesOrderDetail = { id, _ in
+        salesOrderTestDetail(id: id, orderStatus: .cancelled)
+    }
 
     private(set) var listQueries: [SalesOrderListQuery] = []
     private(set) var countsQueries: [SalesOrderCountsQuery] = []
@@ -134,6 +191,12 @@ final class FakeSalesOrdersServing: SalesOrdersServing, @unchecked Sendable {
     private(set) var detailIDs: [String] = []
     private(set) var receiptRequestsCalls: [(String, Int, Int)] = []
     private(set) var mediaRequests: [String] = []
+    private(set) var paymentMethodOptionsCallCount = 0
+    private(set) var uploadCalls: [(SalesOrderUploadPurpose, Int, String, String)] = []
+    private(set) var deliveryReceiptSubmissions: [(String, SalesOrderDeliveryReceiptSubmission)] = []
+    private(set) var receiptRequestSubmissions: [(String, String, SalesOrderReceiptRequestSubmission)] = []
+    private(set) var receiptCancelCalls: [(String, String, Int, String)] = []
+    private(set) var orderCancelCalls: [(String, String)] = []
 
     func list(query: SalesOrderListQuery) async throws -> SalesOrderPage {
         listQueries.append(query)
@@ -181,6 +244,53 @@ final class FakeSalesOrdersServing: SalesOrdersServing, @unchecked Sendable {
     func receiptVoucherData(orderID: String, requestID: String) async throws -> Data {
         mediaRequests.append("voucher:\(orderID):\(requestID)")
         return try await voucherHandler(orderID, requestID)
+    }
+
+    func paymentMethodOptions() async throws -> [SalesOrderPaymentMethodOption] {
+        paymentMethodOptionsCallCount += 1
+        return try await paymentMethodOptionsHandler()
+    }
+
+    func uploadTemporaryDocument(
+        purpose: SalesOrderUploadPurpose,
+        data: Data,
+        fileName: String,
+        mimeType: String
+    ) async throws -> SalesOrderTemporaryDocument {
+        uploadCalls.append((purpose, data.count, fileName, mimeType))
+        return try await uploadTemporaryDocumentHandler(purpose, data, fileName, mimeType)
+    }
+
+    func submitDeliveryReceipt(
+        orderID: String,
+        input: SalesOrderDeliveryReceiptSubmission
+    ) async throws -> SalesOrderDetail {
+        deliveryReceiptSubmissions.append((orderID, input))
+        return try await submitDeliveryReceiptHandler(orderID, input)
+    }
+
+    func submitReceiptRequest(
+        orderID: String,
+        idempotencyKey: String,
+        input: SalesOrderReceiptRequestSubmission
+    ) async throws -> SalesReceiptRequest {
+        receiptRequestSubmissions.append((orderID, idempotencyKey, input))
+        return try await submitReceiptRequestHandler(orderID, idempotencyKey, input)
+    }
+
+    func cancelReceiptRequest(
+        orderID: String,
+        requestID: String,
+        expectedVersion: Int,
+        reason: String
+    ) async throws -> SalesReceiptRequest {
+        receiptCancelCalls.append((orderID, requestID, expectedVersion, reason))
+        return try await cancelReceiptRequestHandler(orderID, requestID, expectedVersion, reason)
+    }
+
+    func cancelOrder(orderID: String, reason: String) async throws -> SalesOrderDetail {
+        orderCancelCalls.append((orderID, reason))
+        return try await cancelOrderHandler(orderID, reason)
     }
 }
 

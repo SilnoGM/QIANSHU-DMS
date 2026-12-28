@@ -3,9 +3,9 @@ import Foundation
 import Networking
 import OpenAPIRuntime
 
-/// 销售订单服务协议（Phase 1 只读查询闭环）。
+/// 销售订单服务协议：Phase 1 只读查询闭环 + Phase 2 写操作。
 ///
-/// 视图模型只依赖此协议，便于注入测试替身；不包含任何写操作。
+/// 视图模型只依赖此协议，便于注入测试替身；写操作不自动重试，调用方负责冻结幂等键与刷新状态。
 public protocol SalesOrdersServing: Sendable {
     /// 分页查询销售订单列表。
     func list(query: SalesOrderListQuery) async throws -> SalesOrderPage
@@ -23,10 +23,40 @@ public protocol SalesOrdersServing: Sendable {
     func documentData(orderID: String, documentID: String) async throws -> Data
     /// 读取收款申请凭证内容字节。
     func receiptVoucherData(orderID: String, requestID: String) async throws -> Data
+    /// 读取收款方式动态字典选项（`payment.method`）。
+    func paymentMethodOptions() async throws -> [SalesOrderPaymentMethodOption]
+    /// 上传临时单据图片（签收单/收款凭证共用）。
+    func uploadTemporaryDocument(
+        purpose: SalesOrderUploadPurpose,
+        data: Data,
+        fileName: String,
+        mimeType: String
+    ) async throws -> SalesOrderTemporaryDocument
+    /// 提交货物签收，返回更新后的完整订单详情。
+    func submitDeliveryReceipt(
+        orderID: String,
+        input: SalesOrderDeliveryReceiptSubmission
+    ) async throws -> SalesOrderDetail
+    /// 提交表外收款申请（必须携带调用方冻结的幂等键），返回新申请详情。
+    func submitReceiptRequest(
+        orderID: String,
+        idempotencyKey: String,
+        input: SalesOrderReceiptRequestSubmission
+    ) async throws -> SalesReceiptRequest
+    /// 取消收款申请（携带版本号），返回更新后的申请详情。
+    func cancelReceiptRequest(
+        orderID: String,
+        requestID: String,
+        expectedVersion: Int,
+        reason: String
+    ) async throws -> SalesReceiptRequest
+    /// 取消订单（仅全部订单入口），返回更新后的完整订单详情。
+    func cancelOrder(orderID: String, reason: String) async throws -> SalesOrderDetail
 }
 
 /// 销售订单服务实现：负责 token 读取、DTO 映射与错误归一化，不持有页面状态。
 public struct SalesOrderService: SalesOrdersServing, Sendable {
+    private static let paymentMethodDictionaryCode = "payment.method"
     private let api: any SalesOrdersAPI
     private let tokenStore: any TokenStoring
 
@@ -159,6 +189,129 @@ public struct SalesOrderService: SalesOrdersServing, Sendable {
                 salesOrderID: orderID,
                 requestID: requestID
             )
+        }
+    }
+
+    public func paymentMethodOptions() async throws -> [SalesOrderPaymentMethodOption] {
+        try await perform { token in
+            let response = try await api.dictionaryCatalog(token: token, code: Self.paymentMethodDictionaryCode)
+            return response.items.map { item in
+                SalesOrderPaymentMethodOption(
+                    value: item.value,
+                    label: item.label,
+                    isEnabled: item.effectiveEnabled
+                )
+            }
+        }
+    }
+
+    public func uploadTemporaryDocument(
+        purpose: SalesOrderUploadPurpose,
+        data: Data,
+        fileName: String,
+        mimeType: String
+    ) async throws -> SalesOrderTemporaryDocument {
+        try await perform { token in
+            let response = try await api.uploadSalesOrderTemporaryDocument(
+                token: token,
+                data: data,
+                fileName: fileName,
+                mimeType: mimeType,
+                purpose: SalesOrderTemporaryDocumentPurpose.domainPurpose(purpose)
+            )
+            return SalesOrderTemporaryDocument(
+                mediaAssetID: response.mediaAssetId,
+                mimeType: response.mimeType,
+                sizeBytes: response.sizeBytes,
+                originalFilename: response.originalFilename
+            )
+        }
+    }
+
+    public func submitDeliveryReceipt(
+        orderID: String,
+        input: SalesOrderDeliveryReceiptSubmission
+    ) async throws -> SalesOrderDetail {
+        try await perform { token in
+            let response = try await api.submitSalesOrderDeliveryReceipt(
+                token: token,
+                salesOrderID: orderID,
+                input: SalesOrderDeliveryReceiptInput(
+                    mediaAssetID: input.mediaAssetID,
+                    remark: input.remark
+                )
+            )
+            return Self.mapDetail(response)
+        }
+    }
+
+    public func submitReceiptRequest(
+        orderID: String,
+        idempotencyKey: String,
+        input: SalesOrderReceiptRequestSubmission
+    ) async throws -> SalesReceiptRequest {
+        let paymentType: SalesReceiptPaymentTypeValue = switch input.paymentType {
+        case .deposit: .deposit
+        case .progress: .progress
+        case .invoiceTax: .invoiceTax
+        case .balance: .balance
+        case .other: .other
+        case .codBalance:
+            throw SalesOrderError.network(.invalidResponse(statusCode: 422))
+        }
+        return try await perform { token in
+            let response = try await api.submitSalesOrderReceiptRequest(
+                token: token,
+                salesOrderID: orderID,
+                idempotencyKey: idempotencyKey,
+                input: SalesOrderReceiptRequestInput(
+                    paymentType: paymentType,
+                    amount: input.amount,
+                    receivedAt: input.receivedAt,
+                    paymentMethod: input.paymentMethod,
+                    remark: input.remark,
+                    voucherMediaAssetID: input.voucherMediaAssetID
+                )
+            )
+            guard let request = Self.mapReceiptRequest(response) else {
+                throw SalesOrderError.network(.decoding)
+            }
+            return request
+        }
+    }
+
+    public func cancelReceiptRequest(
+        orderID: String,
+        requestID: String,
+        expectedVersion: Int,
+        reason: String
+    ) async throws -> SalesReceiptRequest {
+        try await perform { token in
+            let response = try await api.cancelSalesOrderReceiptRequest(
+                token: token,
+                salesOrderID: orderID,
+                requestID: requestID,
+                input: SalesOrderReceiptCancelInput(
+                    expectedVersion: expectedVersion,
+                    reason: reason
+                )
+            )
+            guard let request = Self.mapReceiptRequest(response) else {
+                throw SalesOrderError.network(.decoding)
+            }
+            return request
+        }
+    }
+
+    public func cancelOrder(orderID: String, reason: String) async throws -> SalesOrderDetail {
+        try await perform { token in
+            let response = try await api.updateSalesOrderStatus(
+                token: token,
+                salesOrderID: orderID,
+                toStatus: .cancelled,
+                reason: reason
+            )
+            return Self.mapDetail(response)
         }
     }
 
@@ -448,7 +601,9 @@ public struct SalesOrderService: SalesOrdersServing, Sendable {
                 title: voucher.title,
                 mimeType: voucher.mimeType ?? "",
                 mediaType: mapDocumentMediaType(voucher.mediaType)
-            )
+            ),
+            version: Int(dto.version),
+            voucherSendSkipped: dto.voucherSendSkipped
         )
     }
 

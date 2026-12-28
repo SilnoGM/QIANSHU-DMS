@@ -68,6 +68,49 @@ public protocol SalesOrdersAPI: Sendable {
         salesOrderID: String,
         requestID: String
     ) async throws -> Data
+
+    /// 读取业务字典目录（`dictionary_catalog_get_by_code`），用于 `payment.method` 等写操作选项目录。
+    func dictionaryCatalog(token: String, code: String) async throws -> DictionaryCatalogResponse
+
+    /// 上传销售订单临时单据（`sales_orders_upload_temporary_document`，multipart 图片）。
+    func uploadSalesOrderTemporaryDocument(
+        token: String,
+        data: Data,
+        fileName: String,
+        mimeType: String,
+        purpose: SalesOrderTemporaryDocumentPurpose?
+    ) async throws -> SalesOrderTemporaryDocumentResponse
+
+    /// 提交销售订单货物签收（`sales_orders_submit_delivery_receipt`）。
+    func submitSalesOrderDeliveryReceipt(
+        token: String,
+        salesOrderID: String,
+        input: SalesOrderDeliveryReceiptInput
+    ) async throws -> SalesOrderDetailResponse
+
+    /// 提交销售订单表外收款申请（`sales_orders_submit_receipt_request`），必须携带幂等键。
+    func submitSalesOrderReceiptRequest(
+        token: String,
+        salesOrderID: String,
+        idempotencyKey: String,
+        input: SalesOrderReceiptRequestInput
+    ) async throws -> SalesReceiptRequestDetailResponse
+
+    /// 取消销售订单收款申请（`sales_orders_cancel_receipt_request`）。
+    func cancelSalesOrderReceiptRequest(
+        token: String,
+        salesOrderID: String,
+        requestID: String,
+        input: SalesOrderReceiptCancelInput
+    ) async throws -> SalesReceiptRequestDetailResponse
+
+    /// 更新销售订单状态（`sales_orders_update_order_status`）；Phase 2 仅用于取消订单。
+    func updateSalesOrderStatus(
+        token: String,
+        salesOrderID: String,
+        toStatus: SalesOrderOrderStatusValue,
+        reason: String?
+    ) async throws -> SalesOrderDetailResponse
 }
 
 extension MobileAuthAPIClient: SalesOrdersAPI {
@@ -384,6 +427,239 @@ extension MobileAuthAPIClient: SalesOrdersAPI {
             throw apiError(statusCode: 500, payload: try? response.body.json, requestId: response.headers.xRequestId)
         case .serviceUnavailable(let response):
             throw apiError(statusCode: 503, payload: try? response.body.json, requestId: response.headers.xRequestId)
+        case .undocumented(let statusCode, _):
+            throw NetworkError.invalidResponse(statusCode: statusCode)
+        }
+    }
+
+    public func uploadSalesOrderTemporaryDocument(
+        token: String,
+        data: Data,
+        fileName: String,
+        mimeType: String,
+        purpose: SalesOrderTemporaryDocumentPurpose?
+    ) async throws -> SalesOrderTemporaryDocumentResponse {
+        let request: URLRequest
+        do {
+            request = try SalesOrderDocumentUploadRequest.make(
+                baseURL: baseURL,
+                metadata: metadata,
+                token: token,
+                data: data,
+                fileName: fileName,
+                mimeType: mimeType,
+                purpose: purpose
+            )
+        }
+        catch let error as NetworkError {
+            throw error
+        }
+        catch {
+            throw NetworkError.transport
+        }
+
+        let responseData: Data
+        let response: URLResponse
+        do {
+            (responseData, response) = try await uploadSession.data(for: request)
+        }
+        catch is CancellationError {
+            throw CancellationError()
+        }
+        catch let error as URLError where error.code == .cancelled {
+            throw CancellationError()
+        }
+        catch {
+            if Task.isCancelled {
+                throw CancellationError()
+            }
+            throw NetworkError.transport
+        }
+        guard let http = response as? HTTPURLResponse else {
+            throw NetworkError.transport
+        }
+        let requestId = http.value(forHTTPHeaderField: "X-Request-Id")
+        guard (200..<300).contains(http.statusCode) else {
+            let payload = try? JSONDecoder().decode(Components.Schemas.ApiError.self, from: responseData)
+            throw apiError(statusCode: http.statusCode, payload: payload, requestId: requestId)
+        }
+        do {
+            return try JSONDecoder().decode(SalesOrderTemporaryDocumentResponse.self, from: responseData)
+        }
+        catch {
+            throw NetworkError.decoding
+        }
+    }
+
+    public func submitSalesOrderDeliveryReceipt(
+        token: String,
+        salesOrderID: String,
+        input: SalesOrderDeliveryReceiptInput
+    ) async throws -> SalesOrderDetailResponse {
+        let output = try await send(token: token) { client in
+            try await client.salesOrdersSubmitDeliveryReceipt(.init(
+                path: .init(salesOrderId: salesOrderID),
+                headers: .init(xQianshuCSRF: ._1),
+                body: .json(.init(
+                    mediaAssetId: input.mediaAssetID,
+                    remark: input.remark
+                ))
+            ))
+        }
+        switch output {
+        case .created(let response):
+            return try response.body.json
+        case .badRequest(let response):
+            throw apiError(statusCode: 400, payload: try? response.body.json, requestId: response.headers.xRequestId)
+        case .unauthorized(let response):
+            throw apiError(statusCode: 401, payload: try? response.body.json, requestId: response.headers.xRequestId)
+        case .forbidden(let response):
+            throw apiError(statusCode: 403, payload: try? response.body.json, requestId: response.headers.xRequestId)
+        case .notFound(let response):
+            throw apiError(statusCode: 404, payload: try? response.body.json, requestId: response.headers.xRequestId)
+        case .conflict(let response):
+            throw apiError(statusCode: 409, payload: try? response.body.json, requestId: response.headers.xRequestId)
+        case .unprocessableContent(let response):
+            throw apiError(statusCode: 422, payload: try? response.body.json, requestId: response.headers.xRequestId)
+        case .internalServerError(let response):
+            throw apiError(statusCode: 500, payload: try? response.body.json, requestId: response.headers.xRequestId)
+        case .serviceUnavailable(let response):
+            throw apiError(statusCode: 503, payload: try? response.body.json, requestId: response.headers.xRequestId)
+        case .undocumented(let statusCode, _):
+            throw NetworkError.invalidResponse(statusCode: statusCode)
+        }
+    }
+
+    public func submitSalesOrderReceiptRequest(
+        token: String,
+        salesOrderID: String,
+        idempotencyKey: String,
+        input: SalesOrderReceiptRequestInput
+    ) async throws -> SalesReceiptRequestDetailResponse {
+        let payloadType: Components.Schemas.SalesReceiptRequestCreateDto.PaymentTypePayload = switch input.paymentType {
+        case .deposit: .deposit
+        case .progress: .progress
+        case .invoiceTax: .invoiceTax
+        case .balance: .balance
+        case .other: .other
+        }
+        let output = try await send(token: token) { client in
+            try await client.salesOrdersSubmitReceiptRequest(.init(
+                path: .init(salesOrderId: salesOrderID),
+                headers: .init(xQianshuCSRF: ._1, idempotencyKey: idempotencyKey),
+                body: .json(.init(
+                    paymentType: payloadType,
+                    amount: input.amount,
+                    receivedAt: input.receivedAt,
+                    paymentMethod: input.paymentMethod,
+                    remark: input.remark,
+                    voucher: .init(mediaAssetId: input.voucherMediaAssetID),
+                    resubmittedFromId: input.resubmittedFromID
+                ))
+            ))
+        }
+        switch output {
+        case .created(let response):
+            return try response.body.json
+        case .badRequest(let response):
+            throw apiError(statusCode: 400, payload: try? response.body.json, requestId: response.headers.xRequestId)
+        case .unauthorized(let response):
+            throw apiError(statusCode: 401, payload: try? response.body.json, requestId: response.headers.xRequestId)
+        case .forbidden(let response):
+            throw apiError(statusCode: 403, payload: try? response.body.json, requestId: response.headers.xRequestId)
+        case .notFound(let response):
+            throw apiError(statusCode: 404, payload: try? response.body.json, requestId: response.headers.xRequestId)
+        case .conflict(let response):
+            throw apiError(statusCode: 409, payload: try? response.body.json, requestId: response.headers.xRequestId)
+        case .unprocessableContent(let response):
+            throw apiError(statusCode: 422, payload: try? response.body.json, requestId: response.headers.xRequestId)
+        case .internalServerError(let response):
+            throw apiError(statusCode: 500, payload: try? response.body.json, requestId: response.headers.xRequestId)
+        case .serviceUnavailable(let response):
+            throw apiError(statusCode: 503, payload: try? response.body.json, requestId: response.headers.xRequestId)
+        case .undocumented(let statusCode, _):
+            throw NetworkError.invalidResponse(statusCode: statusCode)
+        }
+    }
+
+    public func cancelSalesOrderReceiptRequest(
+        token: String,
+        salesOrderID: String,
+        requestID: String,
+        input: SalesOrderReceiptCancelInput
+    ) async throws -> SalesReceiptRequestDetailResponse {
+        let output = try await send(token: token) { client in
+            try await client.salesOrdersCancelReceiptRequest(.init(
+                path: .init(salesOrderId: salesOrderID, requestId: requestID),
+                headers: .init(xQianshuCSRF: ._1),
+                body: .json(.init(
+                    expectedVersion: Double(input.expectedVersion),
+                    reason: input.reason
+                ))
+            ))
+        }
+        switch output {
+        case .ok(let response):
+            return try response.body.json
+        case .badRequest(let response):
+            throw apiError(statusCode: 400, payload: try? response.body.json, requestId: response.headers.xRequestId)
+        case .unauthorized(let response):
+            throw apiError(statusCode: 401, payload: try? response.body.json, requestId: response.headers.xRequestId)
+        case .forbidden(let response):
+            throw apiError(statusCode: 403, payload: try? response.body.json, requestId: response.headers.xRequestId)
+        case .notFound(let response):
+            throw apiError(statusCode: 404, payload: try? response.body.json, requestId: response.headers.xRequestId)
+        case .conflict(let response):
+            throw apiError(statusCode: 409, payload: try? response.body.json, requestId: response.headers.xRequestId)
+        case .unprocessableContent(let response):
+            throw apiError(statusCode: 422, payload: try? response.body.json, requestId: response.headers.xRequestId)
+        case .internalServerError(let response):
+            throw apiError(statusCode: 500, payload: try? response.body.json, requestId: response.headers.xRequestId)
+        case .serviceUnavailable(let response):
+            throw apiError(statusCode: 503, payload: try? response.body.json, requestId: response.headers.xRequestId)
+        case .undocumented(let statusCode, _):
+            throw NetworkError.invalidResponse(statusCode: statusCode)
+        }
+    }
+
+    public func updateSalesOrderStatus(
+        token: String,
+        salesOrderID: String,
+        toStatus: SalesOrderOrderStatusValue,
+        reason: String?
+    ) async throws -> SalesOrderDetailResponse {
+        let payloadStatus: Components.Schemas.SalesOrderStatusRequestDto.ToStatusPayload = switch toStatus {
+        case .draft: .draft
+        case .confirmed: .confirmed
+        case .pendingReconciliation: .pendingReconciliation
+        case .completed: .completed
+        case .cancelled: .cancelled
+        case .terminated: .terminated
+        }
+        let output = try await send(token: token) { client in
+            try await client.salesOrdersUpdateOrderStatus(.init(
+                path: .init(salesOrderId: salesOrderID),
+                headers: .init(xQianshuCSRF: ._1),
+                body: .json(.init(toStatus: payloadStatus, reason: reason))
+            ))
+        }
+        switch output {
+        case .ok(let response):
+            return try response.body.json
+        case .badRequest(let response):
+            throw apiError(statusCode: 400, payload: try? response.body.json, requestId: response.headers.xRequestId)
+        case .unauthorized(let response):
+            throw apiError(statusCode: 401, payload: try? response.body.json, requestId: response.headers.xRequestId)
+        case .forbidden(let response):
+            throw apiError(statusCode: 403, payload: try? response.body.json, requestId: response.headers.xRequestId)
+        case .notFound(let response):
+            throw apiError(statusCode: 404, payload: try? response.body.json, requestId: response.headers.xRequestId)
+        case .conflict(let response):
+            throw apiError(statusCode: 409, payload: try? response.body.json, requestId: response.headers.xRequestId)
+        case .unprocessableContent(let response):
+            throw apiError(statusCode: 422, payload: try? response.body.json, requestId: response.headers.xRequestId)
+        case .internalServerError(let response):
+            throw apiError(statusCode: 500, payload: try? response.body.json, requestId: response.headers.xRequestId)
         case .undocumented(let statusCode, _):
             throw NetworkError.invalidResponse(statusCode: statusCode)
         }

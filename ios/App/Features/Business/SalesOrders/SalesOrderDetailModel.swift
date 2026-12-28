@@ -70,6 +70,19 @@ final class SalesOrderDetailModel {
         await loadReceiptRequests()
     }
 
+    /// 写操作返回完整订单详情后直接替换当前快照，避免额外闪烁。
+    func applyUpdatedDetail(_ updated: SalesOrderDetail) {
+        detail = updated
+    }
+
+    /// 写操作成功或结果未知后刷新详情与收款申请（以服务端最新状态为准）。
+    func reloadForAction() async {
+        await loadDetail(initial: false)
+        if detail != nil {
+            await loadReceiptRequests()
+        }
+    }
+
     private func loadDetail(initial: Bool) async {
         guard let service else {
             errorMessage = SalesOrderError.notConfigured.userMessage

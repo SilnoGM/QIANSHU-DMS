@@ -4,19 +4,23 @@ import SalesOrders
 import SwiftUI
 import UIKit
 
-/// 销售订单详情页（压栈整页，只读）。
+/// 销售订单详情页（压栈整页，Phase 2 待办轻动作）。
 ///
 /// 信息按业务域拆卡：订单概览、客户信息、金额与收款进度、商品明细、收款记录与收款申请、
 /// 单据附件、变更记录；主详情与收款申请独立失败，单据/凭证点击进入全屏查看器。
-/// 首期不包含写操作与底部操作栏。
+/// 写操作按权限与状态展示：底部「货物签收 / 表外收款」、收款申请行内取消、全部订单更多菜单取消订单。
 struct SalesOrderDetailView: View {
     let orderID: String
     let session: AppSession
     let context: AuthContext
+    let entryMode: SalesOrderViewMode
+    let onOrderChanged: (() -> Void)?
 
     @Environment(\.dismiss) private var dismiss
     @State private var model: SalesOrderDetailModel
     @State private var viewerTarget: SalesOrderFileTarget?
+    @State private var actionSheet: SalesOrderActionSheet?
+    @State private var cancelOrderCompleted = false
     @State private var copiedOrderNo = false
     @State private var copyTask: Task<Void, Never>?
     @State private var copiedAddress = false
@@ -29,10 +33,18 @@ struct SalesOrderDetailView: View {
     /// 详情页白卡统一使用 16pt 圆角，避免单行卡片在高度较矮时接近药丸形。
     private static let cardCornerRadius: CGFloat = 16
 
-    init(orderID: String, session: AppSession, context: AuthContext) {
+    init(
+        orderID: String,
+        session: AppSession,
+        context: AuthContext,
+        entryMode: SalesOrderViewMode,
+        onOrderChanged: (() -> Void)? = nil
+    ) {
         self.orderID = orderID
         self.session = session
         self.context = context
+        self.entryMode = entryMode
+        self.onOrderChanged = onOrderChanged
         _model = State(initialValue: SalesOrderDetailModel(
             orderID: orderID,
             service: session.salesOrders,
@@ -103,11 +115,24 @@ struct SalesOrderDetailView: View {
         .safeAreaBar(edge: .top, spacing: 0) {
             topBar
         }
+        .safeAreaBar(edge: .bottom, spacing: 0) {
+            bottomActionBar
+        }
         .toolbar(.hidden, for: .navigationBar)
         .navigationBarBackButtonHidden(true)
         .qsEnablesInteractivePopGesture()
         .task {
             await model.loadInitialIfNeeded()
+        }
+        .sheet(item: $actionSheet) { sheet in
+            actionSheetView(sheet)
+        }
+        .onChange(of: actionSheet?.id) { _, newValue in
+            // 取消订单成功：等 Sheet 完全收起后再返回列表，避免同时 dismiss 导致转场冲突。
+            if newValue == nil, cancelOrderCompleted {
+                cancelOrderCompleted = false
+                dismiss()
+            }
         }
         .fullScreenCover(item: $viewerTarget) { target in
             SalesOrderFileViewer(
@@ -139,11 +164,182 @@ struct SalesOrderDetailView: View {
                     dismiss()
                 }
                 Spacer(minLength: 0)
+
+                if canCancelOrder {
+                    Menu {
+                        Button(role: .destructive) {
+                            actionSheet = .cancelOrder
+                        } label: {
+                            Label("取消订单", systemImage: "xmark.circle")
+                        }
+                    } label: {
+                        Image(systemName: "ellipsis")
+                            .font(.system(size: 17, weight: .medium))
+                            .foregroundStyle(AppColor.ink)
+                            .frame(
+                                width: AppControlSize.glassCircle,
+                                height: AppControlSize.glassCircle
+                            )
+                            .contentShape(Circle())
+                    }
+                    .buttonStyle(.plain)
+                    .qsGlassCircle(interactive: true)
+                    .accessibilityLabel("更多操作")
+                }
             }
         }
         .padding(.horizontal, AppSpacing.pageHorizontal)
         .padding(.vertical, AppSpacing.sm)
         .frame(maxWidth: .infinity)
+    }
+
+    // MARK: - Phase 2 写操作入口
+
+    private var canSignDeliveryReceipt: Bool {
+        guard let detail = model.detail else {
+            return false
+        }
+        return SalesOrderActionLogic.canSubmitDeliveryReceipt(
+            detail: detail,
+            permissions: context.permissions
+        )
+    }
+
+    private var canCreateReceiptRequest: Bool {
+        guard let detail = model.detail else {
+            return false
+        }
+        return SalesOrderActionLogic.canCreateReceiptRequest(
+            detail: detail,
+            permissions: context.permissions
+        )
+    }
+
+    private var canCancelOrder: Bool {
+        guard let detail = model.detail else {
+            return false
+        }
+        return SalesOrderActionLogic.canCancelOrder(
+            detail: detail,
+            entryMode: entryMode,
+            permissions: context.permissions
+        )
+    }
+
+    @ViewBuilder
+    private var bottomActionBar: some View {
+        if canSignDeliveryReceipt || canCreateReceiptRequest {
+            QsSheetFooterBar {
+                HStack(spacing: AppSpacing.sm) {
+                    if canSignDeliveryReceipt {
+                        if canCreateReceiptRequest {
+                            QsSecondaryButton("货物签收", systemImage: "shippingbox") {
+                                actionSheet = .deliveryReceipt
+                            }
+                            .frame(maxWidth: .infinity)
+                        }
+                        else {
+                            QsPrimaryButton("货物签收", systemImage: "shippingbox") {
+                                actionSheet = .deliveryReceipt
+                            }
+                            .frame(maxWidth: .infinity)
+                        }
+                    }
+                    if canCreateReceiptRequest {
+                        QsPrimaryButton("表外收款", systemImage: "banknote") {
+                            actionSheet = .receiptRequest
+                        }
+                        .frame(maxWidth: .infinity)
+                    }
+                }
+                .padding(.horizontal, AppSpacing.pageHorizontal)
+                .padding(.top, AppSpacing.sm)
+                .padding(.bottom, AppSpacing.sm)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func actionSheetView(_ sheet: SalesOrderActionSheet) -> some View {
+        switch sheet {
+        case .deliveryReceipt:
+            if let detail = model.detail {
+                SalesOrderSignSheet(
+                    detail: detail,
+                    service: session.salesOrders,
+                    onUnauthorized: { @MainActor in
+                        session.handleSessionExpiry()
+                    },
+                    onUpdated: { updated in
+                        model.applyUpdatedDetail(updated)
+                        onOrderChanged?()
+                    },
+                    onRefreshRequested: {
+                        await model.reloadForAction()
+                    }
+                )
+            }
+        case .receiptRequest:
+            if let detail = model.detail {
+                SalesOrderReceiptRequestSheet(
+                    detail: detail,
+                    availableAmount: SalesOrderActionLogic.availableReceiptAmount(
+                        detail: detail,
+                        pendingAmount: model.receiptPage?.pendingAmount
+                    ),
+                    service: session.salesOrders,
+                    onUnauthorized: { @MainActor in
+                        session.handleSessionExpiry()
+                    },
+                    onSubmitted: { _ in
+                        onOrderChanged?()
+                        Task {
+                            await model.reloadForAction()
+                        }
+                    }
+                )
+            }
+        case .cancelRequest(let request):
+            if let detail = model.detail {
+                SalesOrderCancelRequestSheet(
+                    orderID: detail.id,
+                    orderNo: detail.orderNo,
+                    customerName: detail.customer.name,
+                    request: request,
+                    service: session.salesOrders,
+                    onUnauthorized: { @MainActor in
+                        session.handleSessionExpiry()
+                    },
+                    onUpdated: { _ in
+                        onOrderChanged?()
+                        Task {
+                            await model.reloadForAction()
+                        }
+                    },
+                    onRefreshRequested: {
+                        await model.reloadForAction()
+                    }
+                )
+            }
+        case .cancelOrder:
+            if let detail = model.detail {
+                SalesOrderCancelOrderSheet(
+                    detail: detail,
+                    service: session.salesOrders,
+                    onUnauthorized: { @MainActor in
+                        session.handleSessionExpiry()
+                    },
+                    onUpdated: { updated in
+                        model.applyUpdatedDetail(updated)
+                        onOrderChanged?()
+                        cancelOrderCompleted = true
+                    },
+                    onRefreshRequested: {
+                        await model.reloadForAction()
+                    }
+                )
+            }
+        }
     }
 
     // MARK: - 订单概览
@@ -947,6 +1143,12 @@ struct SalesOrderDetailView: View {
         else {
             voucherAction = nil
         }
+        let cancelAction: (() -> Void)? = SalesOrderActionLogic.canCancelReceiptRequest(
+            request: request,
+            permissions: context.permissions
+        )
+            ? { actionSheet = .cancelRequest(request) }
+            : nil
         return receiptEntryCard(
             badgeTitle: request.status.title,
             badgeStyle: receiptTagStyle(tone),
@@ -963,7 +1165,8 @@ struct SalesOrderDetailView: View {
             footerAt: request.submittedAt,
             footerVerb: "提交",
             voucherAccessibilityLabel: voucherAction == nil ? nil : "查看收款申请凭证",
-            voucherAction: voucherAction
+            voucherAction: voucherAction,
+            cancelAction: cancelAction
         )
     }
 
@@ -984,7 +1187,8 @@ struct SalesOrderDetailView: View {
         footerAt: Date,
         footerVerb: String,
         voucherAccessibilityLabel: String?,
-        voucherAction: (() -> Void)?
+        voucherAction: (() -> Void)?,
+        cancelAction: (() -> Void)? = nil
     ) -> some View {
         let methodAndType = metaLine([
             method.isEmpty ? nil : method,
@@ -1039,6 +1243,9 @@ struct SalesOrderDetailView: View {
                 receiptFooterLabel(person: footerPerson, date: footerAt, verb: footerVerb)
                     .layoutPriority(1)
                 Spacer(minLength: 4)
+                if let cancelAction {
+                    receiptCancelButton(action: cancelAction)
+                }
                 if let voucherAction, let voucherAccessibilityLabel {
                     receiptVoucherButton(
                         accessibilityLabel: voucherAccessibilityLabel,
@@ -1098,7 +1305,7 @@ struct SalesOrderDetailView: View {
                     .foregroundStyle(AppColor.titanium2Text)
                     .monospacedDigit()
                     .lineLimit(1)
-                    .fixedSize()
+                    .minimumScaleFactor(0.8)
             }
         }
     }
@@ -1109,6 +1316,22 @@ struct SalesOrderDetailView: View {
             background: tone.background,
             border: tone.border
         )
+    }
+
+    /// 条目取消申请入口：危险红纯文字按钮，热区 44pt 不增加卡片高度。
+    private func receiptCancelButton(action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            expandedVerticalHitArea(expansion: 13) {
+                Text("取消申请")
+                    .font(AppTypography.caption.weight(.medium))
+                    .foregroundStyle(AppColor.destructive)
+                    .lineLimit(1)
+            }
+        }
+        .buttonStyle(.plain)
+        .fixedSize()
+        .layoutPriority(2)
+        .accessibilityLabel("取消收款申请")
     }
 
     /// 条目凭证入口：白色胶囊 + 品牌绿图标/文字，视觉 30pt、热区 44pt。
@@ -1133,6 +1356,8 @@ struct SalesOrderDetailView: View {
             }
         }
         .buttonStyle(.plain)
+        .fixedSize()
+        .layoutPriority(2)
         .accessibilityLabel(accessibilityLabel)
     }
 
@@ -1761,6 +1986,23 @@ private struct SalesOrderCompactSegmentedTabs<Value: Hashable>: View {
 private enum SalesOrderChangeTab: Hashable {
     case status
     case amount
+}
+
+/// 详情页写操作 Sheet 路由。
+private enum SalesOrderActionSheet: Identifiable {
+    case deliveryReceipt
+    case receiptRequest
+    case cancelRequest(SalesReceiptRequest)
+    case cancelOrder
+
+    var id: String {
+        switch self {
+        case .deliveryReceipt: "deliveryReceipt"
+        case .receiptRequest: "receiptRequest"
+        case .cancelRequest(let request): "cancelRequest-\(request.id)"
+        case .cancelOrder: "cancelOrder"
+        }
+    }
 }
 
 private extension SalesOrderTagStyle {

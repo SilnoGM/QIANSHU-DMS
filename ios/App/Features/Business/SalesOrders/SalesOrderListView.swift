@@ -71,7 +71,13 @@ struct SalesOrderListView: View {
             SalesOrderDetailView(
                 orderID: orderID,
                 session: session,
-                context: context
+                context: context,
+                entryMode: mode,
+                onOrderChanged: {
+                    Task {
+                        await model.refresh()
+                    }
+                }
             )
         }
     }

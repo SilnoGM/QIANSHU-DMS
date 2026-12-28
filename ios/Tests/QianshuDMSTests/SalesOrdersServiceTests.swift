@@ -2,6 +2,7 @@ import Foundation
 import Networking
 import SalesOrders
 import Testing
+import UIKit
 
 @testable import QianshuDMS
 
@@ -394,6 +395,174 @@ struct SalesOrdersServiceTests {
         #expect(service.listQueries.last?.keyword == "陈先生")
     }
 
+    /// Phase 2 服务层：字典、临时上传、签收、表外收款、取消申请、取消订单的请求映射与响应回映射。
+    @Test
+    func phase2WriteServiceMapsRequestsAndResponses() async throws {
+        let api = FakeSalesOrdersAPI()
+        api.detail = try decode(SalesOrderDetailResponse.self, Self.detailJSON)
+        api.receiptPage = try decode(SalesReceiptRequestPageResponse.self, Self.receiptPageJSON)
+        api.submittedDetail = api.detail
+        api.submittedReceipt = try #require(api.receiptPage?.items.first)
+        api.temporaryDocument = try decode(
+            SalesOrderTemporaryDocumentResponse.self,
+            """
+            {"mediaAssetId":"asset-upload","mediaType":"IMAGE","mimeType":"image/jpeg","sizeBytes":"1024","originalFilename":"upload.jpg"}
+            """
+        )
+        api.paymentMethodCatalog = try decode(
+            DictionaryCatalogResponse.self,
+            """
+            {"code":"payment.method","name":"收款方式","enabled":true,"items":[
+              {"value":"BANK_TRANSFER","label":"银行转账","tone":"DEFAULT","enabled":true,"effectiveEnabled":true,"sortOrder":1},
+              {"value":"CASH","label":"现金","tone":"DEFAULT","enabled":false,"effectiveEnabled":false,"sortOrder":2}
+            ]}
+            """
+        )
+        let service = SalesOrderService(api: api, tokenStore: SalesOrderTestTokenStore(token: "token-1"))
+
+        let methods = try await service.paymentMethodOptions()
+        #expect(api.lastDictionaryCode == "payment.method")
+        #expect(methods == [
+            SalesOrderPaymentMethodOption(value: "BANK_TRANSFER", label: "银行转账", isEnabled: true),
+            SalesOrderPaymentMethodOption(value: "CASH", label: "现金", isEnabled: false),
+        ])
+
+        let uploaded = try await service.uploadTemporaryDocument(
+            purpose: .deliveryReceipt,
+            data: Data([1, 2, 3]),
+            fileName: "receipt.jpg",
+            mimeType: "image/jpeg"
+        )
+        #expect(api.lastUploadCall?.token == "token-1")
+        #expect(api.lastUploadCall?.count == 3)
+        #expect(api.lastUploadCall?.purpose == .deliveryReceipt)
+        #expect(uploaded.mediaAssetID == "asset-upload")
+        #expect(uploaded.originalFilename == "upload.jpg")
+
+        let signed = try await service.submitDeliveryReceipt(
+            orderID: "order-1",
+            input: SalesOrderDeliveryReceiptSubmission(mediaAssetID: "asset-upload", remark: "已签收")
+        )
+        #expect(api.lastDeliveryReceipt?.token == "token-1")
+        #expect(api.lastDeliveryReceipt?.orderID == "order-1")
+        #expect(api.lastDeliveryReceipt?.input.mediaAssetID == "asset-upload")
+        #expect(api.lastDeliveryReceipt?.input.remark == "已签收")
+        #expect(signed.id == "order-1")
+
+        let receivedAt = Date(timeIntervalSince1970: 1_800_000_000)
+        let submitted = try await service.submitReceiptRequest(
+            orderID: "order-1",
+            idempotencyKey: "key-1",
+            input: SalesOrderReceiptRequestSubmission(
+                paymentType: .balance,
+                amount: "1200.00",
+                receivedAt: receivedAt,
+                paymentMethod: "BANK_TRANSFER",
+                remark: "尾款",
+                voucherMediaAssetID: "asset-v"
+            )
+        )
+        #expect(api.lastReceiptRequest?.token == "token-1")
+        #expect(api.lastReceiptRequest?.orderID == "order-1")
+        #expect(api.lastReceiptRequest?.idempotencyKey == "key-1")
+        #expect(api.lastReceiptRequest?.input.paymentType == .balance)
+        #expect(api.lastReceiptRequest?.input.amount == "1200.00")
+        #expect(api.lastReceiptRequest?.input.receivedAt == receivedAt)
+        #expect(api.lastReceiptRequest?.input.paymentMethod == "BANK_TRANSFER")
+        #expect(api.lastReceiptRequest?.input.voucherMediaAssetID == "asset-v")
+        #expect(submitted.version == 1)
+        #expect(!submitted.voucherSendSkipped)
+
+        _ = try await service.cancelReceiptRequest(
+            orderID: "order-1",
+            requestID: "request-1",
+            expectedVersion: 2,
+            reason: "重复提交"
+        )
+        #expect(api.lastReceiptCancel?.orderID == "order-1")
+        #expect(api.lastReceiptCancel?.requestID == "request-1")
+        #expect(api.lastReceiptCancel?.input.expectedVersion == 2)
+        #expect(api.lastReceiptCancel?.input.reason == "重复提交")
+
+        let cancelled = try await service.cancelOrder(orderID: "order-1", reason: "客户取消")
+        #expect(api.lastOrderStatus?.token == "token-1")
+        #expect(api.lastOrderStatus?.orderID == "order-1")
+        #expect(api.lastOrderStatus?.toStatus == .cancelled)
+        #expect(api.lastOrderStatus?.reason == "客户取消")
+        #expect(cancelled.id == "order-1")
+    }
+
+    /// 表外收款表单：网络结果未知时冻结原 payload 与幂等键，显式重试复用同一键。
+    @Test
+    func receiptRequestFormFreezesIdempotencyKeyOnUnknownOutcome() async throws {
+        let service = FakeSalesOrdersServing()
+        service.paymentMethodOptionsHandler = {
+            [SalesOrderPaymentMethodOption(value: "BANK_TRANSFER", label: "银行转账", isEnabled: true)]
+        }
+        service.uploadTemporaryDocumentHandler = { _, _, _, mimeType in
+            SalesOrderTemporaryDocument(
+                mediaAssetID: "asset-v",
+                mimeType: mimeType,
+                sizeBytes: "1024",
+                originalFilename: "voucher.jpg"
+            )
+        }
+        var attempts = 0
+        var keys: [String] = []
+        service.submitReceiptRequestHandler = { _, key, _ in
+            attempts += 1
+            keys.append(key)
+            if attempts == 1 {
+                throw SalesOrderError.network(.transport)
+            }
+            return salesOrderTestReceiptRequest(version: 1)
+        }
+
+        let detail = salesOrderTestDetail(paymentStatus: .unpaid)
+        let model = SalesOrderReceiptRequestFormModel(
+            detail: detail,
+            availableAmount: SalesOrderActionLogic.availableReceiptAmount(
+                detail: detail,
+                pendingAmount: "300.00"
+            ),
+            service: service,
+            onUnauthorized: {}
+        )
+        await model.loadPaymentMethodsIfNeeded()
+        model.paymentType = .balance
+        model.amount = "1000"
+        model.receivedAt = Date().addingTimeInterval(-10)
+        model.paymentMethod = "BANK_TRANSFER"
+
+        let size = CGSize(width: 2, height: 2)
+        let renderer = UIGraphicsImageRenderer(size: size)
+        let imageData = try #require(renderer.image { context in
+            UIColor.systemRed.setFill()
+            context.fill(CGRect(origin: .zero, size: size))
+        }.jpegData(compressionQuality: 0.8))
+        await model.uploadVoucher(data: imageData)
+        #expect(model.uploadedVoucher?.mediaAssetID == "asset-v")
+
+        let first = await model.submit()
+        #expect(first == nil)
+        #expect(model.isOutcomeUnknown)
+        #expect(model.isLockedForUnknownResult)
+        #expect(model.submitTitle == "重试原提交")
+
+        let second = await model.submit()
+        #expect(second?.id == "request-1")
+        #expect(keys.count == 2)
+        #expect(keys[0] == keys[1])
+        #expect(!model.isLockedForUnknownResult)
+        let submission = try #require(service.receiptRequestSubmissions.first)
+        #expect(submission.0 == "order-1")
+        #expect(submission.1 == keys[0])
+        #expect(submission.2.paymentType == .balance)
+        #expect(submission.2.amount == "1000.00")
+        #expect(submission.2.remark == nil)
+        #expect(submission.2.voucherMediaAssetID == "asset-v")
+    }
+
     // MARK: - 私有
 
     private func decode<T: Decodable>(_ type: T.Type, _ json: String) throws -> T {
@@ -691,6 +860,10 @@ private final class FakeSalesOrdersAPI: SalesOrdersAPI, @unchecked Sendable {
     var lineImage = Data()
     var documentData = Data()
     var voucherData = Data()
+    var paymentMethodCatalog: DictionaryCatalogResponse?
+    var temporaryDocument: SalesOrderTemporaryDocumentResponse?
+    var submittedDetail: SalesOrderDetailResponse?
+    var submittedReceipt: SalesReceiptRequestDetailResponse?
     var error: Error?
 
     private(set) var lastList: ListCall?
@@ -700,6 +873,12 @@ private final class FakeSalesOrdersAPI: SalesOrdersAPI, @unchecked Sendable {
     private(set) var lastLineImage: (salesOrderID: String, lineID: String, productMediaID: String)?
     private(set) var lastDocumentID: String?
     private(set) var lastVoucherRequestID: String?
+    private(set) var lastDictionaryCode: String?
+    private(set) var lastUploadCall: (token: String, count: Int, fileName: String, mimeType: String, purpose: SalesOrderTemporaryDocumentPurpose?)?
+    private(set) var lastDeliveryReceipt: (token: String, orderID: String, input: SalesOrderDeliveryReceiptInput)?
+    private(set) var lastReceiptRequest: (token: String, orderID: String, idempotencyKey: String, input: SalesOrderReceiptRequestInput)?
+    private(set) var lastReceiptCancel: (token: String, orderID: String, requestID: String, input: SalesOrderReceiptCancelInput)?
+    private(set) var lastOrderStatus: (token: String, orderID: String, toStatus: SalesOrderOrderStatusValue, reason: String?)?
 
     func listSalesOrders(
         token: String,
@@ -811,5 +990,72 @@ private final class FakeSalesOrdersAPI: SalesOrdersAPI, @unchecked Sendable {
         if let error { throw error }
         lastVoucherRequestID = requestID
         return voucherData
+    }
+
+    func dictionaryCatalog(token: String, code: String) async throws -> DictionaryCatalogResponse {
+        if let error { throw error }
+        lastDictionaryCode = code
+        guard let paymentMethodCatalog else { throw FakeAPIError.missingResponse }
+        return paymentMethodCatalog
+    }
+
+    func uploadSalesOrderTemporaryDocument(
+        token: String,
+        data: Data,
+        fileName: String,
+        mimeType: String,
+        purpose: SalesOrderTemporaryDocumentPurpose?
+    ) async throws -> SalesOrderTemporaryDocumentResponse {
+        if let error { throw error }
+        lastUploadCall = (token, data.count, fileName, mimeType, purpose)
+        guard let temporaryDocument else { throw FakeAPIError.missingResponse }
+        return temporaryDocument
+    }
+
+    func submitSalesOrderDeliveryReceipt(
+        token: String,
+        salesOrderID: String,
+        input: SalesOrderDeliveryReceiptInput
+    ) async throws -> SalesOrderDetailResponse {
+        if let error { throw error }
+        lastDeliveryReceipt = (token, salesOrderID, input)
+        guard let response = submittedDetail ?? detail else { throw FakeAPIError.missingResponse }
+        return response
+    }
+
+    func submitSalesOrderReceiptRequest(
+        token: String,
+        salesOrderID: String,
+        idempotencyKey: String,
+        input: SalesOrderReceiptRequestInput
+    ) async throws -> SalesReceiptRequestDetailResponse {
+        if let error { throw error }
+        lastReceiptRequest = (token, salesOrderID, idempotencyKey, input)
+        guard let submittedReceipt else { throw FakeAPIError.missingResponse }
+        return submittedReceipt
+    }
+
+    func cancelSalesOrderReceiptRequest(
+        token: String,
+        salesOrderID: String,
+        requestID: String,
+        input: SalesOrderReceiptCancelInput
+    ) async throws -> SalesReceiptRequestDetailResponse {
+        if let error { throw error }
+        lastReceiptCancel = (token, salesOrderID, requestID, input)
+        guard let submittedReceipt else { throw FakeAPIError.missingResponse }
+        return submittedReceipt
+    }
+
+    func updateSalesOrderStatus(
+        token: String,
+        salesOrderID: String,
+        toStatus: SalesOrderOrderStatusValue,
+        reason: String?
+    ) async throws -> SalesOrderDetailResponse {
+        if let error { throw error }
+        lastOrderStatus = (token, salesOrderID, toStatus, reason)
+        guard let response = submittedDetail ?? detail else { throw FakeAPIError.missingResponse }
+        return response
     }
 }

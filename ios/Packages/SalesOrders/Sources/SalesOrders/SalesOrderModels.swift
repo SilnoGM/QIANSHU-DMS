@@ -65,6 +65,18 @@ public enum SalesOrderError: Error, Sendable, Equatable {
     public var isConflict: Bool {
         apiError?.statusCode == 409
     }
+
+    /// 写操作是否结果未知（传输失败或响应解码失败，服务端可能已成功落库）。
+    ///
+    /// 这类错误不能直接展示成普通网络重试：取消订单/签收没有幂等键，必须刷新状态确认后再决定是否重试。
+    public var isOutcomeUnknown: Bool {
+        switch self {
+        case .network(.transport), .network(.decoding):
+            return true
+        default:
+            return false
+        }
+    }
 }
 
 /// 状态语义色（App 层映射为 `QsStatusTagTone`），避免领域包依赖 DesignSystem。
@@ -1086,6 +1098,10 @@ public struct SalesReceiptRequest: Equatable, Sendable, Identifiable {
     public let cancelledAt: Date?
     public let cancelReason: String
     public let voucher: SalesReceiptVoucher?
+    /// 申请版本号：取消申请必须携带，用于服务端乐观锁校验。
+    public let version: Int
+    /// 是否跳过企业微信水单发送（待确认状态取消时用于提示凭证已经发群）。
+    public let voucherSendSkipped: Bool
 
     /// 展示编号优先使用收款编号，缺失历史申请回退短标识。
     public var displayNo: String {

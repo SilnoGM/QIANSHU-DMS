@@ -50,6 +50,11 @@ export const NETWORKING_CONTRACT_OPERATIONS = [
   'sales_orders_get_product_preview_main_image',
   'sales_orders_get_document_content',
   'sales_orders_get_receipt_voucher',
+  'sales_orders_upload_temporary_document',
+  'sales_orders_submit_delivery_receipt',
+  'sales_orders_submit_receipt_request',
+  'sales_orders_cancel_receipt_request',
+  'sales_orders_update_order_status',
 ]
 
 function isRecord(value) {

@@ -369,6 +369,113 @@ struct SalesOrdersLogicTests {
         #expect(SalesOrdersLogic.allPendingCount(from: pending) == 8)
         #expect(SalesOrdersLogic.allPendingCount(from: SalesOrderStatusCounts(viewMode: .all, counts: [.all: 4])) == nil)
     }
+
+    /// Phase 2 写操作资格矩阵与输入规范化（权限、状态、金额、原因、备注、可收额度）。
+    @Test
+    func phase2ActionAvailabilityAndValidation() {
+        let documentOnly = ["sales-orders:document"]
+        let paymentAndDocument = ["sales-orders:document", "sales-orders:payment"]
+        let updateOnly = ["sales-orders:update"]
+
+        let seaTransitUnpaid = salesOrderTestDetail(
+            fulfillmentStatus: .seaTransit,
+            paymentStatus: .unpaid
+        )
+        #expect(SalesOrderActionLogic.canSubmitDeliveryReceipt(detail: seaTransitUnpaid, permissions: documentOnly))
+        #expect(!SalesOrderActionLogic.canSubmitDeliveryReceipt(detail: seaTransitUnpaid, permissions: []))
+        #expect(
+            !SalesOrderActionLogic.canSubmitDeliveryReceipt(
+                detail: salesOrderTestDetail(fulfillmentStatus: .preparing),
+                permissions: documentOnly
+            )
+        )
+
+        let unpaid = salesOrderTestDetail(paymentStatus: .unpaid)
+        #expect(SalesOrderActionLogic.canCreateReceiptRequest(detail: unpaid, permissions: paymentAndDocument))
+        #expect(!SalesOrderActionLogic.canCreateReceiptRequest(detail: unpaid, permissions: documentOnly))
+        #expect(
+            !SalesOrderActionLogic.canCreateReceiptRequest(
+                detail: salesOrderTestDetail(paymentStatus: .paid),
+                permissions: paymentAndDocument
+            )
+        )
+        #expect(
+            SalesOrderActionLogic.canCreateReceiptRequest(
+                detail: salesOrderTestDetail(orderStatus: .pendingReconciliation, paymentStatus: .unpaid),
+                permissions: paymentAndDocument
+            )
+        )
+        #expect(
+            !SalesOrderActionLogic.canCreateReceiptRequest(
+                detail: salesOrderTestDetail(orderStatus: .completed, paymentStatus: .unpaid),
+                permissions: paymentAndDocument
+            )
+        )
+
+        #expect(
+            SalesOrderActionLogic.canCancelReceiptRequest(
+                request: salesOrderTestReceiptRequest(status: .pendingReview),
+                permissions: paymentAndDocument
+            )
+        )
+        #expect(
+            SalesOrderActionLogic.canCancelReceiptRequest(
+                request: salesOrderTestReceiptRequest(status: .pendingConfirm),
+                permissions: paymentAndDocument
+            )
+        )
+        #expect(
+            !SalesOrderActionLogic.canCancelReceiptRequest(
+                request: salesOrderTestReceiptRequest(status: .pendingPosting),
+                permissions: paymentAndDocument
+            )
+        )
+        #expect(
+            !SalesOrderActionLogic.canCancelReceiptRequest(
+                request: salesOrderTestReceiptRequest(status: .pendingConfirm),
+                permissions: documentOnly
+            )
+        )
+
+        #expect(SalesOrderActionLogic.canCancelOrder(detail: unpaid, entryMode: .all, permissions: updateOnly))
+        #expect(!SalesOrderActionLogic.canCancelOrder(detail: unpaid, entryMode: .pending, permissions: updateOnly))
+        #expect(!SalesOrderActionLogic.canCancelOrder(detail: unpaid, entryMode: .all, permissions: []))
+        #expect(
+            !SalesOrderActionLogic.canCancelOrder(
+                detail: salesOrderTestDetail(paymentStatus: .partiallyPaid),
+                entryMode: .all,
+                permissions: updateOnly
+            )
+        )
+        #expect(
+            !SalesOrderActionLogic.canCancelOrder(
+                detail: salesOrderTestDetail(fulfillmentStatus: .signed, paymentStatus: .unpaid),
+                entryMode: .all,
+                permissions: updateOnly
+            )
+        )
+
+        #expect(SalesOrderPaymentType.receiptRequestOptions == [.deposit, .progress, .invoiceTax, .balance, .other])
+        #expect(SalesOrderActionLogic.normalizedPositiveAmount(" 3680.5 ") == "3680.50")
+        #expect(SalesOrderActionLogic.normalizedPositiveAmount("0") == nil)
+        #expect(SalesOrderActionLogic.normalizedPositiveAmount("01") == nil)
+        #expect(SalesOrderActionLogic.normalizedPositiveAmount("1.234") == nil)
+        #expect(SalesOrderActionLogic.normalizedPositiveAmount("100000000000000000000000000") == nil)
+        #expect(SalesOrderActionLogic.normalizedRequiredReason("  取消原因  ") == "取消原因")
+        #expect(SalesOrderActionLogic.normalizedRequiredReason("") == nil)
+        #expect(SalesOrderActionLogic.normalizedRequiredReason(String(repeating: "a", count: 501)) == nil)
+        #expect(SalesOrderActionLogic.normalizedRequiredReason(String(repeating: "a", count: 500)) != nil)
+        #expect(SalesOrderActionLogic.isRemarkTooLong(String(repeating: "备", count: 501)))
+        #expect(SalesOrderActionLogic.normalizedOptionalRemark("   ") == nil)
+        #expect(SalesOrderActionLogic.normalizedOptionalRemark("  备注 ") == "备注")
+        #expect(SalesOrderActionLogic.normalizedPaymentMethod(" 银行转账 ") == "银行转账")
+        #expect(SalesOrderActionLogic.normalizedPaymentMethod(String(repeating: "a", count: 65)) == nil)
+        #expect(SalesOrderActionLogic.normalizedPaymentMethod("   ") == nil)
+        #expect(SalesOrderActionLogic.availableReceiptAmount(detail: salesOrderTestDetail(), pendingAmount: "300.00") == "1200.00")
+        #expect(SalesOrderActionLogic.availableReceiptAmount(detail: salesOrderTestDetail(), pendingAmount: "5000.00") == "0.00")
+        #expect(SalesOrderActionLogic.isValidReceivedAt(Date(timeIntervalSince1970: 1), now: Date(timeIntervalSince1970: 2)))
+        #expect(!SalesOrderActionLogic.isValidReceivedAt(Date(timeIntervalSince1970: 3), now: Date(timeIntervalSince1970: 2)))
+    }
 }
 
 private func makeItem(
