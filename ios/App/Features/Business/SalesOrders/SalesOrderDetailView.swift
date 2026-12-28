@@ -744,10 +744,22 @@ struct SalesOrderDetailView: View {
         }
         else {
             detailCard("收款与申请", trailing: detail.currency.rawValue) {
-            HStack(alignment: .center, spacing: AppSpacing.xs) {
+                VStack(alignment: .leading, spacing: 12) {
+                    paymentsSection(detail)
+                    hairline
+                    requestsSection()
+                }
+            }
+        }
+    }
+
+    /// 收款记录区：列表项复用收款申请灰色卡片结构；收款记录契约无业务编号，以短 ID 作为行标识。
+    private func paymentsSection(_ detail: SalesOrderDetail) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .firstTextBaseline, spacing: AppSpacing.sm) {
                 Text("收款记录")
-                    .font(AppTypography.secondary)
-                    .foregroundStyle(AppColor.titanium)
+                    .font(AppTypography.body.weight(.medium))
+                    .foregroundStyle(AppColor.ink)
                 Spacer(minLength: 0)
                 if detail.payments.isEmpty {
                     Text("暂无记录")
@@ -762,46 +774,38 @@ struct SalesOrderDetailView: View {
                 }
             }
             if !detail.payments.isEmpty {
-                VStack(spacing: 0) {
-                    ForEach(Array(detail.payments.enumerated()), id: \.element.id) { index, payment in
+                VStack(spacing: 10) {
+                    ForEach(detail.payments) { payment in
                         paymentRow(payment)
-                        if index < detail.payments.count - 1 {
-                            hairline
-                                .padding(.vertical, AppSpacing.xs)
-                        }
                     }
                 }
             }
+        }
+    }
 
-            hairline
-
-            if isReceiptRequestsEmpty {
-                HStack(alignment: .center, spacing: AppSpacing.xs) {
-                    Text("收款申请")
-                        .font(AppTypography.secondary)
-                        .foregroundStyle(AppColor.titanium)
-                    Spacer(minLength: 0)
+    /// 收款申请区：标题行右侧展示在途金额，列表使用与收款记录一致的灰色卡片。
+    private func requestsSection() -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .firstTextBaseline, spacing: AppSpacing.sm) {
+                Text("收款申请")
+                    .font(AppTypography.accountName)
+                    .foregroundStyle(AppColor.ink)
+                Spacer(minLength: 0)
+                if isReceiptRequestsEmpty {
                     Text("暂无申请")
                         .font(AppTypography.secondary)
                         .foregroundStyle(AppColor.titanium2Text)
                 }
-            }
-            else {
-                HStack(alignment: .firstTextBaseline, spacing: AppSpacing.xs) {
-                    detailTitle("收款申请")
-                    Spacer(minLength: 0)
-                    if let pendingAmount = model.receiptPage?.pendingAmount,
-                       let value = SalesOrdersFormatting.parseDecimal(pendingAmount),
-                       value > 0 {
-                        Text("在途 \(SalesOrdersFormatting.formatAmount(pendingAmount))")
-                            .font(AppTypography.secondary.weight(.medium))
-                            .foregroundStyle(AppColor.info)
-                            .monospacedDigit()
-                    }
+                else if let pendingAmount = model.receiptPage?.pendingAmount,
+                        let value = SalesOrdersFormatting.parseDecimal(pendingAmount),
+                        value > 0 {
+                    Text("在途 \(SalesOrdersFormatting.formatAmount(pendingAmount))")
+                        .font(AppTypography.body.weight(.semibold).monospacedDigit())
+                        .foregroundStyle(AppColor.info)
                 }
-
-                receiptRequestSection(detail)
             }
+            if !isReceiptRequestsEmpty {
+                receiptRequestSection()
             }
         }
     }
@@ -814,76 +818,52 @@ struct SalesOrderDetailView: View {
     }
 
     private func paymentRow(_ payment: SalesOrderPayment) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(alignment: .center, spacing: 5) {
-                Text(payment.paymentType.title)
-                    .font(AppTypography.body.weight(.medium))
-                    .foregroundStyle(payment.isVoided ? AppColor.titanium : AppColor.ink)
-
-                if payment.isVoided {
-                    Text("·")
-                        .font(AppTypography.caption)
-                        .foregroundStyle(AppColor.titanium2Text)
-                    Text("已作废")
-                        .font(AppTypography.caption.weight(.medium))
-                        .foregroundStyle(AppColor.destructive)
-                }
-
-                Spacer(minLength: 0)
-
-                Text(SalesOrdersFormatting.formatAmount(payment.amount))
-                    .font(AppTypography.body.weight(.medium).monospacedDigit())
-                    .foregroundStyle(payment.isVoided ? AppColor.titanium : AppColor.ink)
-            }
-
-            Text(metaLine([
-                payment.paymentMethod.isEmpty ? nil : payment.paymentMethod,
-                "收款于 \(SalesOrdersFormatting.formatShortDateTime(payment.receivedAt))",
-            ]))
-            .font(AppTypography.secondary)
-            .foregroundStyle(AppColor.titanium)
-            .fixedSize(horizontal: false, vertical: true)
-
-            if !payment.createdBy.name.isEmpty {
-                Text(payment.createdBy.name)
-                    .font(AppTypography.secondary)
-                    .foregroundStyle(AppColor.titanium2Text)
-            }
-
-            if !payment.remark.isEmpty {
-                Text(payment.remark)
-                    .font(AppTypography.caption)
-                    .foregroundStyle(AppColor.titanium2Text)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-
-            if payment.isVoided, !payment.voidReason.isEmpty {
-                Text("作废原因：\(payment.voidReason)")
-                    .font(AppTypography.caption)
-                    .foregroundStyle(AppColor.destructive)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-
-            if let voucher = payment.voucher {
-                voucherButton(accessibilityLabel: "查看收款凭证") {
-                    viewerTarget = SalesOrderFileTarget(
-                        id: "doc-\(voucher.id)",
-                        orderID: orderID,
-                        title: voucher.title.isEmpty ? "收款凭证" : voucher.title,
-                        source: .document(
-                            documentID: voucher.id,
-                            filename: voucher.originalFilename,
-                            mimeType: voucher.mimeType
-                        )
+        let isVoided = payment.isVoided
+        let voucherAction: (() -> Void)?
+        if let voucher = payment.voucher {
+            voucherAction = {
+                viewerTarget = SalesOrderFileTarget(
+                    id: "doc-\(voucher.id)",
+                    orderID: orderID,
+                    title: voucher.title.isEmpty ? "收款凭证" : voucher.title,
+                    source: .document(
+                        documentID: voucher.id,
+                        filename: voucher.originalFilename,
+                        mimeType: voucher.mimeType
                     )
-                }
+                )
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        else {
+            voucherAction = nil
+        }
+        return receiptEntryCard(
+            badgeTitle: isVoided ? "已作废" : "已入账",
+            badgeStyle: receiptTagStyle(isVoided ? .danger : .success),
+            number: paymentDisplayNo(payment),
+            amount: payment.amount,
+            isMuted: isVoided,
+            method: payment.paymentMethod,
+            paymentType: payment.paymentType.title,
+            receivedAt: payment.receivedAt,
+            remark: payment.remark,
+            extraNote: isVoided && !payment.voidReason.isEmpty ? "作废原因：\(payment.voidReason)" : nil,
+            extraNoteIsDestructive: true,
+            footerName: payment.createdBy.name,
+            footerAt: payment.createdAt,
+            footerVerb: "入账",
+            voucherAccessibilityLabel: voucherAction == nil ? nil : "查看收款凭证",
+            voucherAction: voucherAction
+        )
+    }
+
+    /// 收款记录契约没有业务编号，回退展示支付记录 UUID 前 8 位大写作为行标识。
+    private func paymentDisplayNo(_ payment: SalesOrderPayment) -> String {
+        String(payment.id.prefix(8)).uppercased()
     }
 
     @ViewBuilder
-    private func receiptRequestSection(_ detail: SalesOrderDetail) -> some View {
+    private func receiptRequestSection() -> some View {
         if model.isReceiptLoading, model.receiptPage == nil {
             HStack(spacing: AppSpacing.xs) {
                 ProgressView()
@@ -904,13 +884,9 @@ struct SalesOrderDetailView: View {
             }
 
             if !page.items.isEmpty {
-                VStack(spacing: 0) {
-                    ForEach(Array(page.items.enumerated()), id: \.element.id) { index, request in
+                VStack(spacing: 10) {
+                    ForEach(page.items) { request in
                         receiptRequestRow(request)
-                        if index < page.items.count - 1 {
-                            hairline
-                                .padding(.vertical, AppSpacing.xs)
-                        }
                     }
                 }
                 if page.total > page.items.count {
@@ -935,98 +911,194 @@ struct SalesOrderDetailView: View {
 
     private func receiptRequestRow(_ request: SalesReceiptRequest) -> some View {
         let tone = SalesOrdersLogic.receiptStatusTone(request.status)
-        return VStack(alignment: .leading, spacing: 6) {
-            HStack(alignment: .center, spacing: 5) {
-                Text(request.displayNo)
-                    .font(AppTypography.body.weight(.medium).monospacedDigit())
-                    .foregroundStyle(AppColor.ink)
+        let extraNote: String?
+        let extraNoteIsDestructive: Bool
+        if request.status == .rejected, !request.reviewRemark.isEmpty {
+            extraNote = "驳回备注：\(request.reviewRemark)"
+            extraNoteIsDestructive = true
+        }
+        else if request.status == .cancelled, !request.cancelReason.isEmpty {
+            extraNote = "取消原因：\(request.cancelReason)"
+            extraNoteIsDestructive = false
+        }
+        else {
+            extraNote = nil
+            extraNoteIsDestructive = false
+        }
+        let voucherAction: (() -> Void)?
+        if let voucher = request.voucher {
+            voucherAction = {
+                viewerTarget = SalesOrderFileTarget(
+                    id: "voucher-\(request.id)",
+                    orderID: orderID,
+                    title: voucher.title.isEmpty ? "收款申请凭证" : voucher.title,
+                    source: .receiptVoucher(requestID: request.id, mimeType: voucher.mimeType)
+                )
+            }
+        }
+        else {
+            voucherAction = nil
+        }
+        return receiptEntryCard(
+            badgeTitle: request.status.title,
+            badgeStyle: receiptTagStyle(tone),
+            number: request.displayNo,
+            amount: request.amount,
+            isMuted: false,
+            method: request.paymentMethodName,
+            paymentType: request.paymentType.title,
+            receivedAt: request.receivedAt,
+            remark: request.remark,
+            extraNote: extraNote,
+            extraNoteIsDestructive: extraNoteIsDestructive,
+            footerName: request.submittedBy.name,
+            footerAt: request.submittedAt,
+            footerVerb: "提交",
+            voucherAccessibilityLabel: voucherAction == nil ? nil : "查看收款申请凭证",
+            voucherAction: voucherAction
+        )
+    }
+
+    /// 收款记录/收款申请共用的灰色条目卡片：徽标 + 编号 + 金额、方式/类型与收款时间、备注、底部分隔线与提交人/凭证按钮。
+    private func receiptEntryCard(
+        badgeTitle: String,
+        badgeStyle: SalesOrderTagStyle,
+        number: String,
+        amount: String,
+        isMuted: Bool,
+        method: String,
+        paymentType: String,
+        receivedAt: Date,
+        remark: String,
+        extraNote: String?,
+        extraNoteIsDestructive: Bool,
+        footerName: String,
+        footerAt: Date,
+        footerVerb: String,
+        voucherAccessibilityLabel: String?,
+        voucherAction: (() -> Void)?
+    ) -> some View {
+        let methodAndType = metaLine([
+            method.isEmpty ? nil : method,
+            paymentType.isEmpty ? nil : paymentType,
+        ])
+        let footerText = receiptFooterLine(name: footerName, date: footerAt, verb: footerVerb)
+        return VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .center, spacing: AppSpacing.sm) {
+                SalesOrderMicroTag(title: badgeTitle, style: badgeStyle)
+                Text(number)
+                    .font(AppTypography.body.weight(.semibold).monospacedDigit())
+                    .foregroundStyle(isMuted ? AppColor.titanium : AppColor.ink)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                Spacer(minLength: 4)
+                Text(SalesOrdersFormatting.formatAmount(amount))
+                    .font(AppTypography.accountName.monospacedDigit())
+                    .foregroundStyle(isMuted ? AppColor.titanium : AppColor.ink)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
+            }
 
-                Text("·")
-                    .font(AppTypography.caption)
-                    .foregroundStyle(AppColor.titanium2Text)
-
-                Text(request.status.title)
-                    .font(AppTypography.caption.weight(.medium))
-                    .foregroundStyle(tone.foreground)
-                    .fixedSize()
-
+            HStack(alignment: .firstTextBaseline, spacing: AppSpacing.sm) {
+                Text(methodAndType)
+                    .font(AppTypography.secondary)
+                    .foregroundStyle(AppColor.titanium)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.85)
                 Spacer(minLength: 4)
-
-                Text(SalesOrdersFormatting.formatAmount(request.amount))
-                    .font(AppTypography.body.weight(.medium).monospacedDigit())
-                    .foregroundStyle(AppColor.ink)
-            }
-
-            Text(metaLine([
-                request.paymentType.title,
-                request.paymentMethodName.isEmpty ? nil : request.paymentMethodName,
-                "收款于 \(SalesOrdersFormatting.formatShortDateTime(request.receivedAt))",
-            ]))
-            .font(AppTypography.secondary)
-            .foregroundStyle(AppColor.titanium)
-            .fixedSize(horizontal: false, vertical: true)
-
-            Text(submittedMetaLine(request))
-                .font(AppTypography.secondary)
-                .foregroundStyle(AppColor.titanium2Text)
-                .fixedSize(horizontal: false, vertical: true)
-
-            if !request.remark.isEmpty {
-                Text(request.remark)
+                Text("收款 \(SalesOrdersFormatting.formatShortDateTime(receivedAt))")
                     .font(AppTypography.caption)
                     .foregroundStyle(AppColor.titanium2Text)
-                    .fixedSize(horizontal: false, vertical: true)
+                    .monospacedDigit()
+                    .fixedSize()
             }
 
-            if request.status == .rejected, !request.reviewRemark.isEmpty {
-                Text("驳回备注：\(request.reviewRemark)")
+            if !remark.isEmpty {
+                receiptNoteRow(label: "备注", text: remark)
+            }
+
+            if let extraNote, !extraNote.isEmpty {
+                Text(extraNote)
                     .font(AppTypography.caption)
-                    .foregroundStyle(AppColor.destructive)
+                    .foregroundStyle(
+                        extraNoteIsDestructive ? AppColor.destructive : AppColor.titanium2Text
+                    )
                     .fixedSize(horizontal: false, vertical: true)
             }
 
-            if request.status == .cancelled, !request.cancelReason.isEmpty {
-                Text("取消原因：\(request.cancelReason)")
+            hairline
+
+            HStack(alignment: .center, spacing: AppSpacing.sm) {
+                Text(footerText)
                     .font(AppTypography.caption)
                     .foregroundStyle(AppColor.titanium2Text)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-
-            if let voucher = request.voucher {
-                voucherButton(accessibilityLabel: "查看收款申请凭证") {
-                    viewerTarget = SalesOrderFileTarget(
-                        id: "voucher-\(request.id)",
-                        orderID: orderID,
-                        title: voucher.title.isEmpty ? "收款申请凭证" : voucher.title,
-                        source: .receiptVoucher(requestID: request.id, mimeType: voucher.mimeType)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                Spacer(minLength: 0)
+                if let voucherAction, let voucherAccessibilityLabel {
+                    receiptVoucherButton(
+                        accessibilityLabel: voucherAccessibilityLabel,
+                        action: voucherAction
                     )
                 }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(AppSpacing.md)
+        .background(
+            AppColor.tile,
+            in: RoundedRectangle(cornerRadius: AppRadius.control, style: .continuous)
+        )
     }
 
-    /// 收款申请提交行：`提交人 提交于 MM-dd HH:mm`，无提交人时仅显示提交时间。
-    private func submittedMetaLine(_ request: SalesReceiptRequest) -> String {
-        let submitted = "提交于 \(SalesOrdersFormatting.formatShortDateTime(request.submittedAt))"
-        let name = request.submittedBy.name.trimmingCharacters(in: .whitespacesAndNewlines)
-        return name.isEmpty ? submitted : "\(name) \(submitted)"
+    private func receiptNoteRow(label: String, text: String) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 6) {
+            Text(label)
+                .font(AppTypography.caption)
+                .foregroundStyle(AppColor.titanium2Text)
+                .fixedSize()
+            Text(text)
+                .font(AppTypography.caption)
+                .foregroundStyle(AppColor.ink)
+                .fixedSize(horizontal: false, vertical: true)
+        }
     }
 
-    /// 凭证入口：无底色/描边的品牌绿文字 + 文档图标，保持 44pt 命中区。
-    private func voucherButton(accessibilityLabel: String, action: @escaping () -> Void) -> some View {
+    /// 条目底部信息：`提交人 · MM-dd HH:mm 动作`，无姓名时仅保留时间与动作。
+    private func receiptFooterLine(name: String, date: Date, verb: String) -> String {
+        let trimmedName = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        let timestamp = SalesOrdersFormatting.formatShortDateTime(date)
+        return trimmedName.isEmpty ? "\(timestamp) \(verb)" : "\(trimmedName) · \(timestamp) \(verb)"
+    }
+
+    private func receiptTagStyle(_ tone: SalesOrderTone) -> SalesOrderTagStyle {
+        SalesOrderTagStyle(
+            foreground: tone.foreground,
+            background: tone.background,
+            border: tone.border
+        )
+    }
+
+    /// 条目凭证入口：白色胶囊 + 品牌绿图标/文字，视觉 30pt、热区 44pt。
+    private func receiptVoucherButton(accessibilityLabel: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            HStack(spacing: 4) {
-                Image(systemName: "doc.text.image")
-                    .font(.system(size: 12, weight: .medium))
-                Text("查看凭证")
-                    .font(AppTypography.secondary.weight(.medium))
+            expandedVerticalHitArea(expansion: 7) {
+                HStack(spacing: 5) {
+                    Image(systemName: "doc.text.image")
+                        .font(.system(size: 12, weight: .medium))
+                    Text("查看凭证")
+                        .font(AppTypography.caption.weight(.medium))
+                }
+                .foregroundStyle(AppColor.brand)
+                .padding(.horizontal, 12)
+                .frame(height: 30)
+                .background(AppColor.surface, in: Capsule())
+                .overlay {
+                    Capsule()
+                        .strokeBorder(AppColor.hair, lineWidth: 0.5)
+                }
+                .shadow(color: AppColor.cardShadow, radius: 2, x: 0, y: 1)
             }
-            .foregroundStyle(AppColor.brand)
-            .frame(minHeight: AppControlSize.minimumTouchTarget)
-            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(accessibilityLabel)
@@ -1443,12 +1515,6 @@ struct SalesOrderDetailView: View {
             .padding(.vertical, expansion)
             .contentShape(Rectangle())
             .padding(.vertical, -expansion)
-    }
-
-    private func detailTitle(_ title: String) -> some View {
-        Text(title)
-            .font(AppTypography.secondary.weight(.medium))
-            .foregroundStyle(AppColor.ink)
     }
 
     private var hairline: some View {
