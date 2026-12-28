@@ -200,13 +200,21 @@ struct SalesOrderDetailView: View {
                     noticeRow(text: hold.message)
                 }
 
-                Text(
-                    "\(detail.orderDate.isEmpty ? "—" : detail.orderDate) 下单 · 出单人 \(SalesOrdersLogic.displayName(detail.issuer))"
-                )
-                .font(AppTypography.caption)
-                .foregroundStyle(AppColor.titanium2Text)
-                .lineLimit(1)
-                .minimumScaleFactor(0.85)
+                HStack(alignment: .center, spacing: 4) {
+                    Text("\(detail.orderDate.isEmpty ? "—" : detail.orderDate) 下单 · 出单人")
+                        .font(AppTypography.caption)
+                        .foregroundStyle(AppColor.titanium2Text)
+                        .lineLimit(1)
+                    SalesOrderPersonLabel(
+                        name: SalesOrdersLogic.displayName(detail.issuer),
+                        avatarURL: detail.issuer.avatarURL,
+                        imageStore: session.communityImages,
+                        avatarSize: 18,
+                        font: AppTypography.caption,
+                        foregroundStyle: AppColor.titanium2Text
+                    )
+                }
+                .accessibilityElement(children: .combine)
 
                 if !detail.remark.isEmpty {
                     HStack(alignment: .top, spacing: AppSpacing.sm) {
@@ -849,7 +857,7 @@ struct SalesOrderDetailView: View {
             remark: payment.remark,
             extraNote: isVoided && !payment.voidReason.isEmpty ? "作废原因：\(payment.voidReason)" : nil,
             extraNoteIsDestructive: true,
-            footerName: payment.createdBy.name,
+            footerPerson: payment.createdBy,
             footerAt: payment.createdAt,
             footerVerb: "入账",
             voucherAccessibilityLabel: voucherAction == nil ? nil : "查看收款凭证",
@@ -951,7 +959,7 @@ struct SalesOrderDetailView: View {
             remark: request.remark,
             extraNote: extraNote,
             extraNoteIsDestructive: extraNoteIsDestructive,
-            footerName: request.submittedBy.name,
+            footerPerson: request.submittedBy,
             footerAt: request.submittedAt,
             footerVerb: "提交",
             voucherAccessibilityLabel: voucherAction == nil ? nil : "查看收款申请凭证",
@@ -972,7 +980,7 @@ struct SalesOrderDetailView: View {
         remark: String,
         extraNote: String?,
         extraNoteIsDestructive: Bool,
-        footerName: String,
+        footerPerson: SalesOrderPerson,
         footerAt: Date,
         footerVerb: String,
         voucherAccessibilityLabel: String?,
@@ -982,7 +990,6 @@ struct SalesOrderDetailView: View {
             method.isEmpty ? nil : method,
             paymentType.isEmpty ? nil : paymentType,
         ])
-        let footerText = receiptFooterLine(name: footerName, date: footerAt, verb: footerVerb)
         return VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .center, spacing: AppSpacing.sm) {
                 SalesOrderMicroTag(title: badgeTitle, style: badgeStyle)
@@ -1029,12 +1036,9 @@ struct SalesOrderDetailView: View {
             hairline
 
             HStack(alignment: .center, spacing: AppSpacing.sm) {
-                Text(footerText)
-                    .font(AppTypography.caption)
-                    .foregroundStyle(AppColor.titanium2Text)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
-                Spacer(minLength: 0)
+                receiptFooterLabel(person: footerPerson, date: footerAt, verb: footerVerb)
+                    .layoutPriority(1)
+                Spacer(minLength: 4)
                 if let voucherAction, let voucherAccessibilityLabel {
                     receiptVoucherButton(
                         accessibilityLabel: voucherAccessibilityLabel,
@@ -1064,11 +1068,39 @@ struct SalesOrderDetailView: View {
         }
     }
 
-    /// 条目底部信息：`提交人 · MM-dd HH:mm 动作`，无姓名时仅保留时间与动作。
-    private func receiptFooterLine(name: String, date: Date, verb: String) -> String {
-        let trimmedName = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        let timestamp = SalesOrdersFormatting.formatShortDateTime(date)
-        return trimmedName.isEmpty ? "\(timestamp) \(verb)" : "\(trimmedName) · \(timestamp) \(verb)"
+    /// 条目底部信息：头像 + `提交人 · MM-dd HH:mm 动作`，无姓名时仅保留时间与动作。
+    @ViewBuilder
+    private func receiptFooterLabel(person: SalesOrderPerson, date: Date, verb: String) -> some View {
+        let name = person.name.trimmingCharacters(in: .whitespacesAndNewlines)
+        let timestamp = "\(SalesOrdersFormatting.formatShortDateTime(date)) \(verb)"
+        if name.isEmpty {
+            Text(timestamp)
+                .font(AppTypography.caption)
+                .foregroundStyle(AppColor.titanium2Text)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+        }
+        else {
+            HStack(alignment: .center, spacing: 4) {
+                SalesOrderPersonLabel(
+                    name: name,
+                    avatarURL: person.avatarURL,
+                    imageStore: session.communityImages,
+                    avatarSize: 18,
+                    font: AppTypography.caption,
+                    foregroundStyle: AppColor.titanium2Text
+                )
+                Text("·")
+                    .font(AppTypography.caption)
+                    .foregroundStyle(AppColor.titanium2Text)
+                Text(timestamp)
+                    .font(AppTypography.caption)
+                    .foregroundStyle(AppColor.titanium2Text)
+                    .monospacedDigit()
+                    .lineLimit(1)
+                    .fixedSize()
+            }
+        }
     }
 
     private func receiptTagStyle(_ tone: SalesOrderTone) -> SalesOrderTagStyle {
@@ -1189,10 +1221,14 @@ struct SalesOrderDetailView: View {
                             style: document.documentType.tagStyle
                         )
                         if !uploader.isEmpty {
-                            Text(uploader)
-                                .font(AppTypography.secondary)
-                                .foregroundStyle(AppColor.titanium)
-                                .lineLimit(1)
+                            SalesOrderPersonLabel(
+                                name: uploader,
+                                avatarURL: document.createdBy.avatarURL,
+                                imageStore: session.communityImages,
+                                avatarSize: 20,
+                                font: AppTypography.secondary,
+                                foregroundStyle: AppColor.titanium
+                            )
                             Text("·")
                                 .font(AppTypography.caption)
                                 .foregroundStyle(AppColor.titanium2Text)
@@ -1368,12 +1404,10 @@ struct SalesOrderDetailView: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
 
-                Text(metaLine([
-                    item.changedBy.name.isEmpty ? nil : item.changedBy.name,
-                    SalesOrdersFormatting.formatDateTime(item.changedAt),
-                ]))
-                .font(AppTypography.caption)
-                .foregroundStyle(AppColor.titanium2Text)
+                personTimestampRow(
+                    person: item.changedBy,
+                    timestamp: SalesOrdersFormatting.formatDateTime(item.changedAt)
+                )
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.bottom, isLast ? 0 : AppSpacing.md)
@@ -1444,12 +1478,10 @@ struct SalesOrderDetailView: View {
                                 .foregroundStyle(AppColor.titanium)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
-                        Text(metaLine([
-                            item.changedBy.name.isEmpty ? nil : item.changedBy.name,
-                            SalesOrdersFormatting.formatDateTime(item.changedAt),
-                        ]))
-                        .font(AppTypography.caption)
-                        .foregroundStyle(AppColor.titanium2Text)
+                        personTimestampRow(
+                            person: item.changedBy,
+                            timestamp: SalesOrdersFormatting.formatDateTime(item.changedAt)
+                        )
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
@@ -1527,6 +1559,32 @@ struct SalesOrderDetailView: View {
             .padding(.vertical, expansion)
             .contentShape(Rectangle())
             .padding(.vertical, -expansion)
+    }
+
+    /// 人员与时间元信息行：姓名左侧展示头像缩略图，姓名为空时仅展示时间。
+    @ViewBuilder
+    private func personTimestampRow(person: SalesOrderPerson, timestamp: String) -> some View {
+        let name = person.name.trimmingCharacters(in: .whitespacesAndNewlines)
+        HStack(alignment: .center, spacing: 5) {
+            if !name.isEmpty {
+                SalesOrderPersonLabel(
+                    name: name,
+                    avatarURL: person.avatarURL,
+                    imageStore: session.communityImages,
+                    avatarSize: 18,
+                    font: AppTypography.caption,
+                    foregroundStyle: AppColor.titanium2Text
+                )
+                Text("·")
+                    .font(AppTypography.caption)
+                    .foregroundStyle(AppColor.titanium2Text)
+            }
+            Text(timestamp)
+                .font(AppTypography.caption)
+                .foregroundStyle(AppColor.titanium2Text)
+                .monospacedDigit()
+                .lineLimit(1)
+        }
     }
 
     private var hairline: some View {

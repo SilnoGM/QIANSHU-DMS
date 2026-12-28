@@ -1,6 +1,7 @@
 import DesignSystem
 import SalesOrders
 import SwiftUI
+import UIKit
 
 /// 销售订单语义色与 SF Symbol 映射：领域层只输出语义色，App 层映射到设计系统令牌。
 extension SalesOrderTone {
@@ -263,5 +264,75 @@ struct SalesOrderStatusBadge: View {
         .fixedSize()
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("状态：\(title)")
+    }
+}
+
+/// 订单详情人员展示：圆形头像缩略图 + 用户名（对齐 Web `QsPersonDisplay` 的内联样式）。
+///
+/// 头像复用会话级 `CommunityImageStore`（Bearer 加载、并发合并、退出清空）；无头像、空地址或加载失败时
+/// 回退中性灰底姓名首字，避免在详情页内联操作人位置出现过重的品牌色块。
+struct SalesOrderPersonLabel: View {
+    let name: String
+    let avatarURL: String
+    let imageStore: CommunityImageStore
+    var avatarSize: CGFloat = 18
+    var font: Font = AppTypography.caption
+    var foregroundStyle: Color = AppColor.titanium2Text
+    var spacing: CGFloat = 4
+
+    private var trimmedName: String {
+        name.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    private var normalizedAvatarURL: String? {
+        let trimmed = avatarURL.trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmed.isEmpty ? nil : trimmed
+    }
+
+    private var fallbackInitial: String {
+        guard let first = trimmedName.first else {
+            return "?"
+        }
+        return String(first).uppercased()
+    }
+
+    var body: some View {
+        HStack(spacing: spacing) {
+            avatar
+                .accessibilityHidden(true)
+
+            if !trimmedName.isEmpty {
+                Text(trimmedName)
+                    .font(font)
+                    .foregroundStyle(foregroundStyle)
+                    .lineLimit(1)
+            }
+        }
+        .accessibilityElement(children: .combine)
+        .task(id: normalizedAvatarURL) {
+            await imageStore.loadAvatar(url: normalizedAvatarURL)
+        }
+    }
+
+    @ViewBuilder
+    private var avatar: some View {
+        if let image = imageStore.avatar(for: normalizedAvatarURL) {
+            Image(uiImage: image)
+                .resizable()
+                .scaledToFill()
+                .frame(width: avatarSize, height: avatarSize)
+                .clipShape(Circle())
+                .overlay {
+                    Circle()
+                        .strokeBorder(AppColor.hair, lineWidth: 0.5)
+                }
+        }
+        else {
+            Text(fallbackInitial)
+                .font(.system(size: max(avatarSize * 0.48, 9), weight: .semibold))
+                .foregroundStyle(AppColor.titanium)
+                .frame(width: avatarSize, height: avatarSize)
+                .background(AppColor.titanium2.opacity(0.16), in: Circle())
+        }
     }
 }
