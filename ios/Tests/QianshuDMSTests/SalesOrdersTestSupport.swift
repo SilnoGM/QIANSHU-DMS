@@ -1,5 +1,6 @@
 import Auth
 import Foundation
+import Networking
 @testable import SalesOrders
 
 /// 构造销售订单列表项的统一测试夹具。
@@ -140,6 +141,87 @@ func salesOrderTestReceiptRequest(
     )
 }
 
+/// 构造订单信息编辑上下文测试夹具。
+func salesOrderTestEditContext(
+    id: String = "order-1",
+    version: Int = 4,
+    orderStatus: SalesOrderStatus = .confirmed,
+    fulfillmentStatus: SalesOrderFulfillmentStatus = .preparing,
+    paymentStatus: SalesOrderPaymentStatus = .partiallyPaid,
+    remark: String = "尽快发货"
+) -> SalesOrderEditContext {
+    SalesOrderEditContext(
+        salesOrderID: id,
+        orderNo: "SO/20261227-0001",
+        version: version,
+        orderStatus: orderStatus,
+        fulfillmentStatus: fulfillmentStatus,
+        paymentStatus: paymentStatus,
+        customer: SalesOrderEditCustomer(
+            name: "陈先生",
+            phone: "0912345678",
+            fbName: "Chen",
+            lineName: "",
+            countryRegion: SalesOrderEditRegionSnapshot(id: "region-country", code: "TW", name: "中国台湾"),
+            provinceState: SalesOrderEditRegionSnapshot(id: "region-province", code: "TW-TW", name: "台湾"),
+            city: SalesOrderEditRegionSnapshot(id: "region-city", code: "TW-TPE", name: "臺北市"),
+            addressDetail: "信义路一段1号",
+            fullAddress: "中国台湾台湾臺北市信义路一段1号"
+        ),
+        orderDate: "2026-12-27",
+        remark: remark
+    )
+}
+
+/// 构造产品改单上下文测试夹具。
+func salesOrderTestProductEditContext(
+    orderID: String = "order-1",
+    version: Int = 4,
+    orderStatus: SalesOrderStatus = .confirmed,
+    fulfillmentStatus: SalesOrderFulfillmentStatus = .preparing
+) -> SalesOrderProductEditContext {
+    SalesOrderProductEditContext(
+        order: SalesOrderProductEditOrder(
+            id: orderID,
+            orderNo: "SO/20261227-0001",
+            customerName: "陈先生",
+            currency: .twd,
+            orderStatus: orderStatus,
+            fulfillmentStatus: fulfillmentStatus,
+            paymentStatus: .partiallyPaid,
+            version: version
+        ),
+        amounts: SalesOrderProductEditAmounts(
+            lineSubtotalAmount: "1900.00",
+            agreedTotalAmount: "2000.00",
+            depositDueAmount: "500.00",
+            balanceDueAmount: "1500.00",
+            paidAmount: "500.00",
+            outstandingAmount: "1500.00"
+        ),
+        existingLines: [
+            SalesOrderProductEditLine(
+                id: "line-1",
+                lineNumber: 1,
+                lineType: .catalog,
+                productID: "product-1",
+                productNo: "P0001",
+                productName: "破碎机",
+                supplierValue: "供应商A",
+                description: "旧备注",
+                standardUnitPriceAmount: "2000.00",
+                actualUnitPriceAmount: "1900.00",
+                quantity: 1,
+                lineTotalAmount: "1900.00",
+                activePurchasedQuantity: 0,
+                canDecrease: true,
+                mainImage: nil
+            ),
+        ],
+        availableLineCapacity: 99
+    )
+}
+
 /// 列表/详情/媒体服务测试替身：按闭包返回响应或抛错，并记录最近请求参数。
 final class FakeSalesOrdersServing: SalesOrdersServing, @unchecked Sendable {
     var listHandler: (SalesOrderListQuery) async throws -> SalesOrderPage = { query in
@@ -184,6 +266,69 @@ final class FakeSalesOrdersServing: SalesOrdersServing, @unchecked Sendable {
     var cancelOrderHandler: (String, String) async throws -> SalesOrderDetail = { id, _ in
         salesOrderTestDetail(id: id, orderStatus: .cancelled)
     }
+    var currencyCatalogHandler: () async throws -> [SalesOrderCurrencyCatalogItem] = { [] }
+    var regionOptionsHandler: (String?) async throws -> [SalesOrderRegionOption] = { _ in [] }
+    var regionSearchHandler: (String, Int) async throws -> SalesOrderRegionSearchPage = { _, limit in
+        SalesOrderRegionSearchPage(items: [], limit: limit, hasMore: false)
+    }
+    var supplierOptionsHandler: () async throws -> [SalesOrderSupplierOption] = { [] }
+    var productOptionsHandler: (SalesOrderProductOptionsQuery) async throws
+        -> SalesOrderProductOptionPage = { query in
+            SalesOrderProductOptionPage(
+                items: [],
+                categories: [],
+                unclassifiedCount: 0,
+                page: query.page,
+                pageSize: query.pageSize,
+                total: 0
+            )
+        }
+    var createOrderHandler: (String, SalesOrderCreateInput) async throws -> SalesOrderDetail = { _, _ in
+        salesOrderTestDetail()
+    }
+    var editContextHandler: (String) async throws -> SalesOrderEditContext = { id in
+        salesOrderTestEditContext(id: id)
+    }
+    var updateInfoHandler: (String, SalesOrderInfoUpdateInput) async throws -> SalesOrderEditContext = { id, input in
+        salesOrderTestEditContext(id: id, version: input.expectedVersion + 1)
+    }
+    var productEditContextHandler: (String) async throws -> SalesOrderProductEditContext = { id in
+        salesOrderTestProductEditContext(orderID: id)
+    }
+    var productEditOptionsHandler: (String, SalesOrderProductOptionsQuery) async throws
+        -> SalesOrderProductOptionPage = { _, query in
+            SalesOrderProductOptionPage(
+                items: [],
+                categories: [],
+                unclassifiedCount: 0,
+                page: query.page,
+                pageSize: query.pageSize,
+                total: 0
+            )
+        }
+    var updateProductsHandler: (String, SalesOrderProductsUpdateInput) async throws
+        -> SalesOrderProductsUpdateResult = { orderID, input in
+            SalesOrderProductsUpdateResult(
+                salesOrderID: orderID,
+                previousVersion: input.expectedVersion,
+                version: input.expectedVersion + 1,
+                addedLineIDs: [],
+                updatedLineIDs: [],
+                removedLineIDs: [],
+                amountDelta: "0.00",
+                fulfillmentStatus: .pending,
+                paymentStatus: .unpaid,
+                depositReduced: false,
+                amounts: SalesOrderProductEditAmounts(
+                    lineSubtotalAmount: "1900.00",
+                    agreedTotalAmount: "2000.00",
+                    depositDueAmount: "500.00",
+                    balanceDueAmount: "1500.00",
+                    paidAmount: "0.00",
+                    outstandingAmount: "2000.00"
+                )
+            )
+        }
 
     private(set) var listQueries: [SalesOrderListQuery] = []
     private(set) var countsQueries: [SalesOrderCountsQuery] = []
@@ -197,6 +342,11 @@ final class FakeSalesOrdersServing: SalesOrdersServing, @unchecked Sendable {
     private(set) var receiptRequestSubmissions: [(String, String, SalesOrderReceiptRequestSubmission)] = []
     private(set) var receiptCancelCalls: [(String, String, Int, String)] = []
     private(set) var orderCancelCalls: [(String, String)] = []
+    private(set) var createOrderCalls: [(String, SalesOrderCreateInput)] = []
+    private(set) var infoUpdateCalls: [(String, SalesOrderInfoUpdateInput)] = []
+    private(set) var productsUpdateCalls: [(String, SalesOrderProductsUpdateInput)] = []
+    private(set) var productOptionsQueries: [SalesOrderProductOptionsQuery] = []
+    private(set) var editContextOrders: [String] = []
 
     func list(query: SalesOrderListQuery) async throws -> SalesOrderPage {
         listQueries.append(query)
@@ -291,6 +441,70 @@ final class FakeSalesOrdersServing: SalesOrdersServing, @unchecked Sendable {
     func cancelOrder(orderID: String, reason: String) async throws -> SalesOrderDetail {
         orderCancelCalls.append((orderID, reason))
         return try await cancelOrderHandler(orderID, reason)
+    }
+
+    func currencyCatalog() async throws -> [SalesOrderCurrencyCatalogItem] {
+        try await currencyCatalogHandler()
+    }
+
+    func regionOptions(parentID: String?) async throws -> [SalesOrderRegionOption] {
+        try await regionOptionsHandler(parentID)
+    }
+
+    func regionSearch(query: String, limit: Int) async throws -> SalesOrderRegionSearchPage {
+        try await regionSearchHandler(query, limit)
+    }
+
+    func supplierOptions() async throws -> [SalesOrderSupplierOption] {
+        try await supplierOptionsHandler()
+    }
+
+    func productOptions(
+        query: SalesOrderProductOptionsQuery
+    ) async throws -> SalesOrderProductOptionPage {
+        productOptionsQueries.append(query)
+        return try await productOptionsHandler(query)
+    }
+
+    func createOrder(
+        idempotencyKey: String,
+        input: SalesOrderCreateInput
+    ) async throws -> SalesOrderDetail {
+        createOrderCalls.append((idempotencyKey, input))
+        return try await createOrderHandler(idempotencyKey, input)
+    }
+
+    func editContext(orderID: String) async throws -> SalesOrderEditContext {
+        editContextOrders.append(orderID)
+        return try await editContextHandler(orderID)
+    }
+
+    func updateInfo(
+        orderID: String,
+        input: SalesOrderInfoUpdateInput
+    ) async throws -> SalesOrderEditContext {
+        infoUpdateCalls.append((orderID, input))
+        return try await updateInfoHandler(orderID, input)
+    }
+
+    func productEditContext(orderID: String) async throws -> SalesOrderProductEditContext {
+        try await productEditContextHandler(orderID)
+    }
+
+    func productEditOptions(
+        orderID: String,
+        query: SalesOrderProductOptionsQuery
+    ) async throws -> SalesOrderProductOptionPage {
+        productOptionsQueries.append(query)
+        return try await productEditOptionsHandler(orderID, query)
+    }
+
+    func updateProducts(
+        orderID: String,
+        input: SalesOrderProductsUpdateInput
+    ) async throws -> SalesOrderProductsUpdateResult {
+        productsUpdateCalls.append((orderID, input))
+        return try await updateProductsHandler(orderID, input)
     }
 }
 

@@ -111,6 +111,71 @@ public protocol SalesOrdersAPI: Sendable {
         toStatus: SalesOrderOrderStatusValue,
         reason: String?
     ) async throws -> SalesOrderDetailResponse
+
+    // MARK: - Phase 3 开单与改单
+
+    /// 查询币种目录（`currency_catalog_list`），用于判断 TWD/MYR 是否启用。
+    func currencyCatalog(token: String) async throws -> [SalesOrderCurrencyCatalogResponse]
+
+    /// 查询地区选择子级选项（`region_selection_options_list`）；不传父级返回国家地区。
+    func regionSelectionOptions(
+        token: String,
+        parentID: String?
+    ) async throws -> [SalesOrderRegionOptionResponse]
+
+    /// 搜索地区选择路径（`region_selection_search`）。
+    func regionSelectionSearch(
+        token: String,
+        query: String,
+        limit: Int
+    ) async throws -> SalesOrderRegionSearchResponse
+
+    /// 查询销售订单产品可选项（`sales_orders_product_options`），创建页按币种取标准价。
+    func salesOrderProductOptions(
+        token: String,
+        currency: SalesOrderCurrencyValue,
+        query: SalesOrderProductOptionsQuery
+    ) async throws -> SalesOrderProductOptionsResponse
+
+    /// 创建销售订单（`sales_orders_create`）；必须携带幂等键，返回完整详情。
+    func createSalesOrder(
+        token: String,
+        idempotencyKey: String,
+        input: SalesOrderCreateInput
+    ) async throws -> SalesOrderDetailResponse
+
+    /// 查询订单信息编辑上下文（`sales_orders_get_edit_context`）。
+    func salesOrderEditContext(
+        token: String,
+        orderID: String
+    ) async throws -> SalesOrderEditContextResponse
+
+    /// 更新订单信息（`sales_orders_update_info`）；返回更新后的编辑上下文。
+    func updateSalesOrderInfo(
+        token: String,
+        orderID: String,
+        input: SalesOrderInfoUpdateInput
+    ) async throws -> SalesOrderEditContextResponse
+
+    /// 查询订单产品编辑上下文（`sales_orders_get_product_edit_context`）。
+    func salesOrderProductEditContext(
+        token: String,
+        orderID: String
+    ) async throws -> SalesOrderProductEditContextResponse
+
+    /// 查询改单产品可选项（`sales_orders_get_product_edit_options`），固定使用订单币种。
+    func salesOrderProductEditOptions(
+        token: String,
+        orderID: String,
+        query: SalesOrderProductOptionsQuery
+    ) async throws -> SalesOrderProductOptionsResponse
+
+    /// 更新订单产品（`sales_orders_update_products`），返回新版本与金额摘要。
+    func updateSalesOrderProducts(
+        token: String,
+        orderID: String,
+        input: SalesOrderProductsUpdateInput
+    ) async throws -> SalesOrderProductsUpdateResponse
 }
 
 extension MobileAuthAPIClient: SalesOrdersAPI {
@@ -715,7 +780,7 @@ extension MobileAuthAPIClient: SalesOrdersAPI {
         }
     }
 
-    private static func collect(_ body: HTTPBody, upTo maxBytes: Int) async throws -> Data {
+    static func collect(_ body: HTTPBody, upTo maxBytes: Int) async throws -> Data {
         do {
             return try await Data(collecting: body, upTo: maxBytes)
         }

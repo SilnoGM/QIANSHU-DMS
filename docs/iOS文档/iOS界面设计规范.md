@@ -497,13 +497,13 @@ air mesh 全屏
 - 新增 `ios/Packages/MachineViewing` 领域包（模型、上海日期与校验、动作矩阵、服务映射与单测）；App 层 `Features/Business/MachineViewing/` 含列表/筛选/表单/详情/状态操作/照片缓存与上传。
 - 固定契约 v2.2.13 已包含所需接口；`NETWORKING_CONTRACT_OPERATIONS` 新增 9 个 operationId（`machine_viewings_list/status_counts/create/update/transition_status/manual_notification_text/mark_manually_notified/upload_photo/photo_content`）并重生成 Networking 子集；照片上传手工 multipart（≤10 MiB），照片展示走后端 Bearer 内存缓存 `MachineViewingPhotoStore`（退出登录清理）。
 
-### 7.10 销售订单页面（查询闭环 + Phase 2 待办轻动作）
+### 7.10 销售订单页面（查询闭环 + Phase 2 待办轻动作 + Phase 3 开单/改单）
 
-运营工作台「待办订单」与「全部订单」共用同一列表实现（`viewMode: pending | all`；入口权限 `sales-orders:read`）。Phase 1 查询闭环（列表、筛选、金额概览、详情、收款申请/单据查看）已实施；Phase 2 已接入四项待办轻动作：货物签收、表外收款、取消收款申请、取消订单；Phase 3 开单/改单与 Phase 4 跨模块重流程仍未开始。
+运营工作台「待办订单」与「全部订单」共用同一列表实现（`viewMode: pending | all`；入口权限 `sales-orders:read`）。Phase 1 查询闭环（列表、筛选、金额概览、详情、收款申请/单据查看）已实施；Phase 2 已接入四项待办轻动作：货物签收、表外收款、取消收款申请、取消订单；Phase 3 已接入开单（四步表单 + 核对 + 幂等提交）与改单（订单信息 / 产品两页签）；Phase 4 跨模块重流程仍未开始。
 
 **列表页**
 
-- 自定义顶栏：左侧返回玻璃圆，右上角筛选玻璃圆（`slider.horizontal.3`，已选筛选角标）；首期无新增按钮。内容大标题「待办订单」/「全部订单」+ 右对齐「共 N 条」。
+- 自定义顶栏：左侧返回玻璃圆，右上角筛选玻璃圆（`slider.horizontal.3`，已选筛选角标）；仅「全部订单」且同时具备 `sales-orders:create` + `sales-orders:document` 时，在筛选左侧展示开单玻璃圆 `plus` 菜单（选择 TWD / MYR 进入新增销售订单，币种创建后不可修改）。内容大标题「待办订单」/「全部订单」+ 右对齐「共 N 条」。
 - 搜索与筛选：白色胶囊 `QsSearchField`「搜索订单编号、客户姓名或电话」（防抖 300ms，回车立即查询，清空立即查询，最大 128 字符）；筛选入口在右上角。搜索框下方直接进入订单卡片列表，不展示金额概览区块。筛选 Sheet 沿用自适应底部抽屉（`QsSheetGrabber` + `QsSheetHeader` + 内容滚动 + `QsSheetFooter`，无分割线）：
   - 订单状态（单选胶囊 + 服务端计数）：待办订单为「全部待办 + 待采购/采购审核中/待发货/待入仓/待装柜/待签收/待收款」，默认**全部待办**；全部订单为「全部订单 + 已确认/待对账/已取消/已完成/已终止」，默认**全部订单**。计数来自 `sales_orders_status_counts`（不带状态筛选与分页）；失败行内重试，不阻塞列表。
   - 订单币种（全部/TWD 新台币/MYR 马来西亚林吉特）；出单人（全部 + `issuer-options`，已停用标注「（已停用）」，懒加载、失败重试）；全部订单额外提供付款状态（全部/未付款/部分已付/已付清）；下单日期起止（DatePicker，可单独清除，开始晚于结束显示行内错误并禁用应用）。
@@ -521,7 +521,7 @@ air mesh 全屏
 
 **订单详情页**
 
-- 压栈整页（不使用 Sheet）：顶栏左侧返回玻璃圆 + 居中「订单详情」；全部订单入口且具备 `sales-orders:update` 且状态满足取消资格时，右上角展示玻璃圆「更多操作」菜单（内含危险项「取消订单」）；待办入口不提供取消订单入口。下拉刷新并保留整页错误重试。
+- 压栈整页（不使用 Sheet）：顶栏左侧返回玻璃圆 + 居中「订单详情」；具备 `sales-orders:update` 时右上角展示玻璃圆「更多操作」菜单（「编辑订单」黑色文字；满足 Phase 2 取消资格时追加分隔线与危险红「取消订单」，取消订单仍严格仅全部订单入口展示）；待办入口不提供取消订单入口。下拉刷新并保留整页错误重试。
 - 单列白卡（iOS 分组风格）：全页白卡统一使用 16pt 连续圆角（收窄单行空态卡片避免药丸化）；字重克制——全页仅大金额、底部三列金额、订单编号、客户名使用 Semibold，其余分组标题、地址、商品名、附件名、收款行、变更标题、按钮等统一使用 Medium/Regular，状态微标签为 Medium；全页所有人员姓名左侧统一展示圆形头像缩略图（对齐 Web `QsPersonDisplay` 内联样式：会话级 Bearer 缓存头像、失败/空地址回退中性灰底首字，18–20pt；覆盖概览出单人、收款记录/申请操作人、单据上传人、变更记录/金额修订操作人）；客户信息、金额与收款进度、商品明细、收款与申请、单据与附件、变更记录的白卡标题全部移到卡片外部上方，统一为 13pt 浅灰小标题（`AppTypography.caption.weight(.medium)` + `AppColor.titanium`），标题与右侧计数左右内缩 12pt 不贴卡片外边缘，标题距上一张卡片 20pt、距所属卡片 6pt；币种/数量等辅助标记位于标题行右侧；① 概览卡无卡片标题：大号 Semibold 订单编号 + 复制、右侧全圆角订单状态胶囊；下方为履约/付款浅色微胶囊（全页仅订单状态、履约、付款三个核心状态保留淡色胶囊；履约使用详情口径状态名「待采购/备货中/陆运中/已到仓/海运中/已签收」，付款「未付款/部分收款/已付清」，其中「部分收款」使用琥珀色强调待收尾款）；补发配件改为浅灰纯文字；待对账挂起提示；去掉横竖分割线，下方直接一行浅灰小字「`YYYY-MM-DD 下单 · 出单人 姓名`」；订单号、状态标签、下单时间三行间距 10pt；业务备注有值时置于浅灰 tile 圆角块内：左侧 `bubble.left` 图标 + 右侧 15pt 墨色正文；② 客户信息：卡内姓名大号 Semibold 左对齐截断 + 右侧无底色蓝色电话文字与小图标（44pt 拨号命中区，热区纵向扩展不撑开行高）；分隔线上下各留 12pt，「收货地址」标签 + 右侧带图标「复制」按钮（1.5s 已复制反馈，同样保持 44pt 热区不撑开行高），地址优先展示 `fullAddress` 原文（不再插入省市分隔点，并去掉开头的「中国台湾」前缀）以 Regular 正文、2pt 行距整行展示、可文本选择；LINE/FB 辅助信息采用「LINE · 值 / FB · 值」中圆点格式，与地址正文间距 6pt；③ 金额与收款进度：卡片外标题行右侧展示币种 TWD；卡片内顶部为小号 TWD 前缀 + 大号 Semibold 等宽约定总额（`feedNumber`，强制单行自适应缩放），右侧浅灰「已收 X%」；下方 4pt 双色进度条：已入账品牌绿 + 在途申请琥珀（两段合计封顶 100% 不越界）；进度条下方图例行以 6pt 圆点 + 13pt 灰字展示「已入账 X」「待确认申请 X」（在途状态按待发群/待确认/待入账细分，缺失或混合回落为「在途申请」）；再下方 hairline 分割后为两行两列关键指标：第一行「已收 / 未结」、第二行「约定定金 / 约定尾款」（Semibold 等宽数字，已收/约定定金/约定尾款非零为墨色、0.00 置灰、未结 > 0 琥珀色），每行左列左对齐、右列右对齐并与顶部 TWD 总额、已收百分比形成矩形边界，不再展示行小计；④ 商品明细：卡片外标题行右侧「共 N 项」；每行顶部为 48pt 浅灰圆角缩略图占位（目录产品 `photo`、自定义 `hexagon`）+ 右侧 Semibold 商品名（长名称自然换行，不展示序号）与第二行类型徽标（目录产品灰色「产品库」+ 产品编号如 `PROD/00022`，自定义琥珀色「自定义」）；有属性时以浅灰纯文字补充；下方浅灰 tile 圆角价格块：左侧 Semibold 实际单价（0.00 置灰）与有差异时「标准价 X」、中间白色数量胶囊「× N」、右侧 Semibold 行合计（0.00 置灰）；业务说明以「备注」浅灰标签 + 深灰说明正文展示；超过 5 项时默认仅展示前 4 项，底部居中显示品牌绿「展开其余 N 项商品 ⌄」，展开后展示全部并可「收起商品 ⌃」；⑤ 收款与申请：收款记录与收款申请完全为空时收敛为紧凑单行提示卡「暂无收款记录与收款申请」（不展示 TWD）；有任一数据时卡片外标题行右侧展示 TWD，卡内为「收款记录」区 + hairline +「收款申请」区；两个分区均以灰色圆角条目卡片（`AppColor.tile`、12pt 圆角、12pt 内边距、条目间距 10pt）展示：顶部行由徽标（申请：待发群/待确认/待入账/已通过/已驳回/已取消；收款记录：已入账/已作废，沿用语义色调，作废行整体降灰）+ 编号（申请用收款编号/短 ID，收款记录契约无业务编号回退支付记录 UUID 前 8 位大写）+ 右侧 Semibold 金额（作废置灰）；第二行左侧「收款方式 · 款项类型」、右侧「收款 MM-dd HH:mm」；有备注时显示「备注」灰标签 + 墨色正文；驳回/取消/作废原因作为附加说明行保留；底部 hairline 后为 `提交人 · MM-dd HH:mm 提交`（收款记录为 `记录人 · 时间 入账`）与白色胶囊品牌绿「查看凭证」按钮（视觉 30pt、热区 44pt；无凭证时不显示）；「收款记录」标题行右侧显示暂无记录或笔数；「收款申请」使用 Semibold 墨色标题，右侧显示蓝色 Semibold「在途 X」，申请为空时右侧显示「暂无申请」；收款申请仍独立请求/独立失败重试；⑥ 单据与附件：卡片外标题行右侧份数，字段对齐 Web 四字段——每行 40pt 圆角图标 + Medium 单据名称（`title` 空回退 `originalFilename`，再空显示「未填写」，最多两行）+ 第二行单据类型标签（出单凭证天蓝 / 收款凭证品牌绿 / 签收单琥珀，文案与 Web 一致）+ 上传人 + 上传时间（`MM-dd HH:mm`）+ 右箭头，点击全屏查看；已解除单据由分区标题表达并折叠展示，行内不再重复「已解除」文字；⑦ 变更记录：卡片外标题行整行为可点击展开/收起按钮（右侧条数与箭头，视觉紧贴卡片、热区纵向扩展），默认展开；卡片内使用专用紧凑分段器（32pt 浅灰轨道、13pt 更小字号、白色选中胶囊 + 品牌绿文字，保留 `matchedGeometryEffect` 弹簧滑动与 Reduce Motion），与下方正文间距 14pt；状态变更使用左侧时间线（首项品牌绿圆点、其余钛灰圆点 + 竖向细线，末条记录下方不绘制多余竖线），每项维度标签改为浅灰纯文字（去底色/边框），与 Medium 标题以「 · 」串联（如「履约状态 · 待采购 → 待发货」）（履约/付款/订单状态展示流转；销售信息展示「出单日期变更」，客户展示「客户信息变更」；服务端 BEFORE/AFTER 占位不展示）+ 原因/变更详情 + 操作人与完整时间。
 - 单据与收款凭证查看器（全屏）：鉴权下载后按 MIME 分流——图片（JPEG/PNG/WebP）用 `UIImage` 捏合缩放查看，PDF/Word/Excel 写临时文件交给 QuickLook；支持失败重试、401 会话失效、退出清理临时文件；内容不落持久缓存。
 - 详情主接口不含收款申请与采购挂起；收款申请单独请求并只影响所在卡片；详情加载失败为整页空态/重试，404 显示「订单不存在或不可见」。
@@ -535,11 +535,25 @@ air mesh 全屏
 - 取消订单（`sales-orders:update`，严格仅全部订单入口）：仅已确认、未签收、未收款时展示更多菜单；Sheet 展示订单摘要与终态警告（订单/明细/凭证不删除、已认领寄仓货件自动退回寄仓池）、原因必填（trim + NFKC，≤500）；提交 PATCH order-status 后替换详情并返回列表刷新列表与计数；无幂等键，结果未知禁止重试并刷新确认；活动采购单/在途收款等并发限制由服务端 409/422 返回原文。
 - 通用写入规范：全部写请求携带 `X-Qianshu-CSRF: 1`，写入不自动重试；`sales_orders_upload_temporary_document` 手工构造 multipart（`mediaType=IMAGE` → 可选 `purpose` → `file` 且保留真实 MIME，≤10 MiB）；401 交会话失效；操作期间禁用关闭/提交防重；详情/申请刷新以服务端返回与重新查询为准，不做乐观更新。收款申请的「重新提交」复用 `resubmittedFromId` 暂不在 Phase 2 范围。
 
+**Phase 3 开单 / 改单**
+
+- 开单入口：全部订单顶栏 `plus` 菜单按 TWD/MYR 进入；页面需要 `sales-orders:create` + `sales-orders:document`，进入后加载 `currency_catalog_list` 校验所选币种启用状态，并按币种精确名称异步回填默认地区（TWD → 中国台湾 / 台湾，MYR → 马来西亚；不覆盖用户选择）。
+- 四步表单（顶部进度条 + 当前步骤标题；底部吸底「上一步 / 下一步」，最后一步为「核对订单」）：
+  1. 基础信息：出单日期（抽屉图形日历，限今天及历史，Asia/Shanghai 业务日）、只读出单人、只读订单币种、补发配件开关（说明不发送提交通知）。
+  2. 客户地址：客户姓名（≤24）、电话（≤64）、FB/LINE 名称（选填 ≤128）、三级地区（`region_selection_options_list` 逐级国家 → 省/州 → 城市抽屉，路径胶囊可回改上级）、详细地址（≤1000，保存时 NFKC 并移除全部 Unicode 空白；本地按服务端一致算法校验「重复填写已选地区」，含行政后缀简称与台湾 12 字繁简折叠）与完整地址预览。
+  3. 产品与销售：明细行卡片（产品库/自定义徽标、名称、备注、本单售价、数量步进器、小计）；「从产品库添加」打开产品选择器（`service_provider.supplier` 供应商必选、关键词 300ms 防抖、分类/未分类过滤、分页加载；重复选择同一产品提示增加数量），「自定义产品」追加临时行；手填销售总价 / 定金 / 尾款不与明细自动联动，但强制校验「销售总价 = 明细汇总」「定金 + 尾款 = 销售总价」；定金为 0 时下一步弹出不可绕过的「确认货到付款」提示。
+  4. 出单凭证：必传单张图片（JPEG/PNG/WebP ≤10 MiB；`sales_orders_upload_temporary_document` 省略 `purpose`），上传成功展示本地缩略图与 `客户名-出单凭证-YYYYMMDDHHmmssSSS` 预览标题（仅展示，服务端保存时重算）；订单备注选填 ≤1000。
+- 核对与提交：只读汇总展示基础信息、客户地址、产品明细、金额、凭证与备注；「提交订单」二次确认后首次生成 lowercase UUIDv4 `Idempotency-Key` 并冻结完整请求；网络中断、解码失败或 5xx 视为结果未知，表单锁定且只允许「重试原提交」复用同一键与同一快照，或二次确认「放弃本次确认」重置表单；4xx 明确失败解冻、回填服务端字段错误并跳到最早出错步骤；提交成功调用回调刷新列表并展示成功页（订单编号与金额摘要）；返回需确认放弃未保存内容。
+- 改单入口：订单详情右上角更多菜单「编辑订单」（`sales-orders:update`，任意订单状态可进入）；编辑页固定「订单信息 / 产品」两个 `QsSegmentedTabs(style: .light)` 页签，顶部展示订单编号。
+- 订单信息页签：加载 `edit-context` 回填客户与出单信息；字段同开单客户校验（地址仅 trim，重复地区由服务端拒绝并映射回字段）；备注留空显式提交 `null` 清空；修改原因必填 ≤500；仅发生实际变化时可保存；已取消/已终止/已完成/已签收订单展示对应影响提示；409 版本冲突展示「重新加载最新数据」，成功回填新版本并清空原因，同时同步已加载产品上下文版本。
+- 产品页签：仅已确认且海运前四状态（待采购/待发货/陆运中/到仓）可用，不满足时展示不可修改原因；懒加载 `product-edit-context`，既有行可改名称/备注/售价/数量，新目录行初始售价 `0.00`；有效采购锁定行显示「已采购 N 件」，不可删除且数量不能低于已采购数量；删除未采购既有行在载荷中以 `desiredQuantity: 0` 表达；实时预览新销售总价、金额差、新定金/尾款/未结与行变化；保存前弹确认框展示预览（定金减少时按钮为「确认调整定金并保存」，`confirmDepositReduction` 严格按预览结果提交）；成功后同步版本、刷新产品上下文基线并通知详情/列表刷新；版本冲突/行集合变化展示「重新加载产品数据」；产品修改无幂等键，不自动重放。
+- 写入请求编码：创建、信息修改、产品修改使用显式 JSON 对象编码 `SalesOrderWriteRequest`，确保 `remark`/`description` 等可空键显式序列化为 `null`、CATALOG 行省略 `name`/CUSTOM 行省略 `productId`，避免生成客户端省略 nil 触发服务端严格白名单拒绝；全部写请求携带 `X-Qianshu-CSRF: 1`。
+
 **工程与接口**
 
-- 新增 `ios/Packages/SalesOrders` 领域包（视图模式/状态分桶/筛选/查询映射、金额与日期格式化、状态语义色、Phase 2 写操作资格矩阵与输入规范化、DTO 映射、服务与单测）；App 层 `Features/Business/SalesOrders/` 含列表/卡片/金额概览/筛选/详情/单据查看、四张写操作 Sheet、收款申请表单模型、图片准备与上传组件；`AppSession` 注入 `SalesOrdersServing` 与列表主图缓存 `SalesOrderImageStore`（退出登录/会话失效清空）。
-- 固定契约 v2.2.13 已包含查询与 Phase 2 写接口；`NETWORKING_CONTRACT_OPERATIONS` 精确引入 8 个只读 operationId + 5 个写操作 operationId（`sales_orders_upload_temporary_document/submit_delivery_receipt/submit_receipt_request/cancel_receipt_request/update_order_status`），不整包引入写接口；`dictionary_catalog_get_by_code` 复用既有白名单读取 `payment.method`；零服务端改动、零迁移。
-- 收款申请领域模型补充 `version` 与 `voucherSendSkipped` 字段用于取消乐观锁与已发群提醒；`SalesOrderActionLogic` 统一动作资格与校验（权限、状态、金额、原因/备注 NFKC、可收额度、幂等键生成）。全量 iOS 测试 251 个；模拟器快照验收详情操作栏、收款申请行内取消与写操作 Sheet。
+- 新增 `ios/Packages/SalesOrders` 领域包（视图模式/状态分桶/筛选/查询映射、金额与日期格式化、状态语义色、Phase 2 写操作资格矩阵与输入规范化、Phase 3 金额定点大数 `SalesOrderAmount`、地址重复校验、开单/改单模型与纯逻辑、DTO 映射、服务与单测）；App 层 `Features/Business/SalesOrders/` 含列表/卡片/金额概览/筛选/详情/单据查看、Phase 2 四张写操作 Sheet、Phase 3 开单四步页/核对/成功态、地区与产品选择器、改单两页签、明细行卡片、收款申请表单模型、图片准备与上传组件；`AppSession` 注入 `SalesOrdersServing` 与列表主图缓存 `SalesOrderImageStore`（退出登录/会话失效清空）。
+- 固定契约 v2.2.13 已包含查询、Phase 2 与 Phase 3 接口；`NETWORKING_CONTRACT_OPERATIONS` 精确引入 8 个只读 + 5 个 Phase 2 写操作 + 10 个 Phase 3 operationId（`currency_catalog_list`、`region_selection_options_list/search`、`sales_orders_create`、`sales_orders_product_options`、`sales_orders_get_edit_context`、`sales_orders_update_info`、`sales_orders_get_product_edit_context`、`sales_orders_get_product_edit_options`、`sales_orders_update_products`），不整包引入写接口；`dictionary_catalog_get_by_code` 复用既有白名单读取 `payment.method` 与 `service_provider.supplier`；零服务端改动、零迁移。
+- 收款申请领域模型补充 `version` 与 `voucherSendSkipped` 字段用于取消乐观锁与已发群提醒；`SalesOrderActionLogic` 统一动作资格与校验（权限、状态、金额、原因/备注 NFKC、可收额度、幂等键生成）；`SalesOrderEditingSupport` / `SalesOrderCreateLogic` / `SalesOrderEditLogic` 承载 Phase 3 校验、金额等式、产品改单预览与定金确认；`SalesOrderError.isOutcomeUnknown` 覆盖传输失败、解码失败与服务端 5xx。全量 iOS 测试 276 个 / 46 个套件；模拟器实测改单订单信息保存、清空备注显式 null、产品数量修改与恢复、开单四步与产品选择器；本地出单凭证上传因媒体存储容量 `MEDIA_CAPACITY_CRITICAL` 阻塞（服务端 `MEDIA_ASSET_STORAGE_FAILED`），待释放磁盘后复测创建成功链路。
 - 列表查询强制同时传 `view` 与 `statusSelection`，不传 `orderStatus/fulfillmentStatus/purchaseHold` 单状态参数；列表页不展示金额概览区块（接口返回的 `summariesByCurrency` 暂不消费）；`pendingReceiptRequestCount` 为三态在途收款申请数；`SalesOrderDetailDto` 不含 `purchaseHold`/`pendingReceiptRequestCount`，UI 不依赖不存在字段。
 
 ## 8. 状态、错误与反馈

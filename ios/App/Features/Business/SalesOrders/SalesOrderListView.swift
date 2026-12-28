@@ -16,6 +16,7 @@ struct SalesOrderListView: View {
     @State private var model: SalesOrderListModel
     @State private var isFilterPresented = false
     @State private var selectedOrderID: String?
+    @State private var createCurrency: SalesOrderCurrency?
 
     init(mode: SalesOrderViewMode, session: AppSession, context: AuthContext) {
         self.mode = mode
@@ -80,6 +81,18 @@ struct SalesOrderListView: View {
                 }
             )
         }
+        .navigationDestination(item: $createCurrency) { currency in
+            SalesOrderCreateView(
+                currency: currency,
+                session: session,
+                context: context,
+                onCreated: { _ in
+                    Task {
+                        await model.refresh()
+                    }
+                }
+            )
+        }
     }
 
     // MARK: - 顶栏与标题
@@ -95,10 +108,46 @@ struct SalesOrderListView: View {
 
             Spacer(minLength: 0)
 
+            if canCreateOrder {
+                createOrderMenu
+            }
+
             filterButton
         }
         .padding(.horizontal, AppSpacing.pageHorizontal)
         .padding(.vertical, AppSpacing.sm)
+    }
+
+    /// 仅全部订单入口且同时具备创建与单据权限时展示开单菜单。
+    private var canCreateOrder: Bool {
+        mode == .all && SalesOrderEditingSupport.canCreateOrder(permissions: context.permissions)
+    }
+
+    private var createOrderMenu: some View {
+        Menu {
+            Button {
+                createCurrency = .twd
+            } label: {
+                Text("新增销售订单 · TWD")
+            }
+            Button {
+                createCurrency = .myr
+            } label: {
+                Text("新增销售订单 · MYR")
+            }
+        } label: {
+            Image(systemName: "plus")
+                .font(.system(size: 17, weight: .medium))
+                .foregroundStyle(AppColor.ink)
+                .frame(
+                    width: AppControlSize.glassCircle,
+                    height: AppControlSize.glassCircle
+                )
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .qsGlassCircle(interactive: true)
+        .accessibilityLabel("新增销售订单")
     }
 
     private var titleSection: some View {

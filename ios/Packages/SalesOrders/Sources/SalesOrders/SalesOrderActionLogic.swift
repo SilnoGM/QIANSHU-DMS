@@ -58,14 +58,16 @@ public struct SalesOrderTemporaryDocument: Equatable, Sendable {
     }
 }
 
-/// 临时单据上传用途（与后端 purpose 对齐）。
+/// 临时单据上传用途（与后端 purpose 对齐；出单凭证上传时省略 purpose）。
 public enum SalesOrderUploadPurpose: String, Sendable, Equatable, CaseIterable {
+    case issuanceVoucher = "ORDER_ISSUANCE_VOUCHER"
     case paymentVoucher = "PAYMENT_VOUCHER"
     case deliveryReceipt = "DELIVERY_RECEIPT"
 
     /// 展示名称。
     public var title: String {
         switch self {
+        case .issuanceVoucher: "出单凭证"
         case .paymentVoucher: "收款凭证"
         case .deliveryReceipt: "签收单"
         }
@@ -251,10 +253,11 @@ extension SalesOrderPaymentType {
     ]
 }
 
-extension SalesOrderTemporaryDocumentPurpose {
-    /// 领域用途转网络层上传用途。
-    static func domainPurpose(_ purpose: SalesOrderUploadPurpose) -> SalesOrderTemporaryDocumentPurpose {
-        switch purpose {
+extension SalesOrderUploadPurpose {
+    /// 领域用途转网络层上传用途；出单凭证按契约省略 `purpose` 表单字段。
+    var networkPurpose: SalesOrderTemporaryDocumentPurpose? {
+        switch self {
+        case .issuanceVoucher: nil
         case .paymentVoucher: .paymentVoucher
         case .deliveryReceipt: .deliveryReceipt
         }

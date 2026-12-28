@@ -52,13 +52,50 @@ public protocol SalesOrdersServing: Sendable {
     ) async throws -> SalesReceiptRequest
     /// 取消订单（仅全部订单入口），返回更新后的完整订单详情。
     func cancelOrder(orderID: String, reason: String) async throws -> SalesOrderDetail
+
+    // MARK: - Phase 3 开单与改单
+
+    /// 查询币种目录条目（TWD/MYR 启用状态）。
+    func currencyCatalog() async throws -> [SalesOrderCurrencyCatalogItem]
+    /// 查询地区选择子级选项；`parentID == nil` 返回国家地区。
+    func regionOptions(parentID: String?) async throws -> [SalesOrderRegionOption]
+    /// 搜索完整三级地区路径。
+    func regionSearch(query: String, limit: Int) async throws -> SalesOrderRegionSearchPage
+    /// 查询供应商字典选项（`service_provider.supplier`）。
+    func supplierOptions() async throws -> [SalesOrderSupplierOption]
+    /// 查询开单产品可选项（分组币种）；`query.currency` 必填。
+    func productOptions(query: SalesOrderProductOptionsQuery) async throws -> SalesOrderProductOptionPage
+    /// 创建销售订单（必须携带幂等键），返回完整订单详情。
+    func createOrder(
+        idempotencyKey: String,
+        input: SalesOrderCreateInput
+    ) async throws -> SalesOrderDetail
+    /// 读取订单信息编辑上下文。
+    func editContext(orderID: String) async throws -> SalesOrderEditContext
+    /// 更新订单信息并返回更新后的编辑上下文。
+    func updateInfo(
+        orderID: String,
+        input: SalesOrderInfoUpdateInput
+    ) async throws -> SalesOrderEditContext
+    /// 读取订单产品编辑上下文。
+    func productEditContext(orderID: String) async throws -> SalesOrderProductEditContext
+    /// 查询改单产品可选项（固定订单币种）。
+    func productEditOptions(
+        orderID: String,
+        query: SalesOrderProductOptionsQuery
+    ) async throws -> SalesOrderProductOptionPage
+    /// 更新订单产品并返回新版本与金额摘要。
+    func updateProducts(
+        orderID: String,
+        input: SalesOrderProductsUpdateInput
+    ) async throws -> SalesOrderProductsUpdateResult
 }
 
 /// 销售订单服务实现：负责 token 读取、DTO 映射与错误归一化，不持有页面状态。
 public struct SalesOrderService: SalesOrdersServing, Sendable {
     private static let paymentMethodDictionaryCode = "payment.method"
-    private let api: any SalesOrdersAPI
-    private let tokenStore: any TokenStoring
+    let api: any SalesOrdersAPI
+    let tokenStore: any TokenStoring
 
     public init(api: any SalesOrdersAPI, tokenStore: any TokenStoring) {
         self.api = api
@@ -217,7 +254,7 @@ public struct SalesOrderService: SalesOrdersServing, Sendable {
                 data: data,
                 fileName: fileName,
                 mimeType: mimeType,
-                purpose: SalesOrderTemporaryDocumentPurpose.domainPurpose(purpose)
+                purpose: purpose.networkPurpose
             )
             return SalesOrderTemporaryDocument(
                 mediaAssetID: response.mediaAssetId,
@@ -400,7 +437,7 @@ public struct SalesOrderService: SalesOrdersServing, Sendable {
         )
     }
 
-    private static func mapDetail(_ dto: SalesOrderDetailResponse) -> SalesOrderDetail {
+    static func mapDetail(_ dto: SalesOrderDetailResponse) -> SalesOrderDetail {
         SalesOrderDetail(
             id: dto.id,
             orderNo: dto.orderNo,
@@ -796,7 +833,7 @@ public struct SalesOrderService: SalesOrdersServing, Sendable {
     }
 
     /// 统一读取本地 token 并转换错误；取消错误原样抛出，便于筛选切换时取消旧请求。
-    private func perform<T>(_ operation: (String) async throws -> T) async throws -> T {
+    func perform<T>(_ operation: (String) async throws -> T) async throws -> T {
         do {
             guard let token = try tokenStore.read() else {
                 throw SalesOrderError.missingToken

@@ -66,13 +66,16 @@ public enum SalesOrderError: Error, Sendable, Equatable {
         apiError?.statusCode == 409
     }
 
-    /// 写操作是否结果未知（传输失败或响应解码失败，服务端可能已成功落库）。
+    /// 写操作是否结果未知（传输失败、响应解码失败或服务端 5xx，服务端可能已成功落库）。
     ///
-    /// 这类错误不能直接展示成普通网络重试：取消订单/签收没有幂等键，必须刷新状态确认后再决定是否重试。
+    /// 这类错误不能直接展示成普通网络重试：无幂等键的写操作必须刷新状态确认后再决定是否重试；
+    /// 带幂等键的创建/收款申请只能原键原快照重发。
     public var isOutcomeUnknown: Bool {
         switch self {
         case .network(.transport), .network(.decoding):
             return true
+        case .network(.api(let response)):
+            return response.statusCode >= 500
         default:
             return false
         }

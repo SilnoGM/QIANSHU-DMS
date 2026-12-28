@@ -21,6 +21,7 @@ struct SalesOrderDetailView: View {
     @State private var viewerTarget: SalesOrderFileTarget?
     @State private var actionSheet: SalesOrderActionSheet?
     @State private var cancelOrderCompleted = false
+    @State private var isEditPresented = false
     @State private var copiedOrderNo = false
     @State private var copyTask: Task<Void, Never>?
     @State private var copiedAddress = false
@@ -127,6 +128,19 @@ struct SalesOrderDetailView: View {
         .sheet(item: $actionSheet) { sheet in
             actionSheetView(sheet)
         }
+        .navigationDestination(isPresented: $isEditPresented) {
+            SalesOrderEditView(
+                orderID: orderID,
+                session: session,
+                context: context,
+                onOrderChanged: {
+                    Task {
+                        await model.reloadForAction()
+                        onOrderChanged?()
+                    }
+                }
+            )
+        }
         .onChange(of: actionSheet?.id) { _, newValue in
             // 取消订单成功：等 Sheet 完全收起后再返回列表，避免同时 dismiss 导致转场冲突。
             if newValue == nil, cancelOrderCompleted {
@@ -165,19 +179,37 @@ struct SalesOrderDetailView: View {
                 }
                 Spacer(minLength: 0)
 
-                if canCancelOrder {
+                if canEditOrder || canCancelOrder {
                     Menu {
-                        Button(role: .destructive) {
-                            actionSheet = .cancelOrder
-                        } label: {
-                            HStack(spacing: 6) {
-                                Image(systemName: "xmark.circle")
-                                    .foregroundStyle(AppColor.destructive)
-                                Text("取消订单")
-                                    .foregroundStyle(AppColor.destructive)
+                        if canEditOrder {
+                            Button {
+                                isEditPresented = true
+                            } label: {
+                                HStack(spacing: 6) {
+                                    Image(systemName: "pencil")
+                                        .foregroundStyle(AppColor.ink)
+                                    Text("编辑订单")
+                                        .foregroundStyle(AppColor.ink)
+                                }
                             }
+                            .tint(AppColor.ink)
                         }
-                        .tint(AppColor.destructive)
+                        if canEditOrder && canCancelOrder {
+                            Divider()
+                        }
+                        if canCancelOrder {
+                            Button(role: .destructive) {
+                                actionSheet = .cancelOrder
+                            } label: {
+                                HStack(spacing: 6) {
+                                    Image(systemName: "xmark.circle")
+                                        .foregroundStyle(AppColor.destructive)
+                                    Text("取消订单")
+                                        .foregroundStyle(AppColor.destructive)
+                                }
+                            }
+                            .tint(AppColor.destructive)
+                        }
                     } label: {
                         Image(systemName: "ellipsis")
                             .font(.system(size: 17, weight: .medium))
@@ -230,6 +262,12 @@ struct SalesOrderDetailView: View {
             entryMode: entryMode,
             permissions: context.permissions
         )
+    }
+
+    /// 编辑入口只看更新权限，不受订单状态限制（产品页签另行按状态校验）。
+    private var canEditOrder: Bool {
+        model.detail != nil
+            && SalesOrderEditingSupport.canEditOrder(permissions: context.permissions)
     }
 
     @ViewBuilder

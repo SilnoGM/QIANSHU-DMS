@@ -563,6 +563,206 @@ struct SalesOrdersServiceTests {
         #expect(submission.2.voucherMediaAssetID == "asset-v")
     }
 
+    /// Phase 3：币种/地区/产品选项/编辑上下文/开单/改单服务映射与请求参数。
+    @Test
+    func phase3EditingServiceMapsRequestsAndResponses() async throws {
+        let api = FakeSalesOrdersAPI()
+        api.detail = try decode(SalesOrderDetailResponse.self, Self.detailJSON)
+        api.submittedDetail = api.detail
+        api.currencyCatalogResponse = try decode(
+            [SalesOrderCurrencyCatalogResponse].self,
+            Self.currencyCatalogJSON
+        )
+        api.regionOptionsResponse = try decode(
+            [SalesOrderRegionOptionResponse].self,
+            Self.regionOptionsJSON
+        )
+        api.regionSearchResponse = try decode(
+            SalesOrderRegionSearchResponse.self,
+            Self.regionSearchJSON
+        )
+        api.paymentMethodCatalog = try decode(
+            DictionaryCatalogResponse.self,
+            """
+            {"code":"service_provider.supplier","name":"供应商","enabled":true,"items":[
+              {"value":"supplier-a","label":"供应商A","tone":"DEFAULT","enabled":true,"effectiveEnabled":true,"sortOrder":1},
+              {"value":"supplier-b","label":"供应商B","tone":"DEFAULT","enabled":true,"effectiveEnabled":false,"sortOrder":2}
+            ]}
+            """
+        )
+        api.productOptionsResponse = try decode(
+            SalesOrderProductOptionsResponse.self,
+            Self.productOptionsJSON
+        )
+        api.productEditOptionsResponse = api.productOptionsResponse
+        api.editContextResponse = try decode(
+            SalesOrderEditContextResponse.self,
+            Self.editContextJSON
+        )
+        api.productEditContextResponse = try decode(
+            SalesOrderProductEditContextResponse.self,
+            Self.productEditContextJSON
+        )
+        api.productsUpdateResponse = try decode(
+            SalesOrderProductsUpdateResponse.self,
+            Self.productsUpdateJSON
+        )
+        api.infoUpdateResponse = try decode(
+            SalesOrderEditContextResponse.self,
+            Self.editContextJSON.replacingOccurrences(of: "\"version\": 4", with: "\"version\": 5")
+        )
+        api.temporaryDocument = try decode(
+            SalesOrderTemporaryDocumentResponse.self,
+            """
+            {"mediaAssetId":"asset-upload","mediaType":"IMAGE","mimeType":"image/jpeg","sizeBytes":"1024","originalFilename":"upload.jpg"}
+            """
+        )
+        let service = SalesOrderService(api: api, tokenStore: SalesOrderTestTokenStore(token: "token-1"))
+
+        let currencies = try await service.currencyCatalog()
+        #expect(currencies.first?.code == "TWD")
+        #expect(currencies.first?.isEnabled == true)
+        #expect(currencies.last?.code == "MYR")
+        #expect(currencies.last?.isEnabled == false)
+
+        let regions = try await service.regionOptions(parentID: "region-root")
+        #expect(api.lastRegionOptionsParentID == "region-root")
+        #expect(regions.first?.level == .countryRegion)
+        #expect(regions.first?.isSelectable == true)
+        #expect(regions.first?.hasChildren == true)
+        let search = try await service.regionSearch(query: "台北", limit: 20)
+        #expect(search.items.first?.cityID == "city-1")
+        #expect(search.items.first?.path.map(\.name) == ["中国台湾", "台湾", "臺北市"])
+
+        let suppliers = try await service.supplierOptions()
+        #expect(api.lastDictionaryCode == "service_provider.supplier")
+        #expect(suppliers == [
+            SalesOrderSupplierOption(value: "supplier-a", label: "供应商A", isEnabled: true),
+            SalesOrderSupplierOption(value: "supplier-b", label: "供应商B", isEnabled: false),
+        ])
+
+        let productQuery = SalesOrderProductOptionsQuery(
+            currency: .twd,
+            keyword: "破",
+            supplierValue: "supplier-a",
+            categoryName: "机械",
+            productHeadName: nil,
+            unclassified: nil,
+            page: 1,
+            pageSize: 12
+        )
+        let page = try await service.productOptions(query: productQuery)
+        #expect(api.lastProductOptionsQuery?.currency == .twd)
+        #expect(api.lastProductOptionsQuery?.query.keyword == "破")
+        #expect(api.lastProductOptionsQuery?.query.supplierValue == "supplier-a")
+        #expect(page.total == 1)
+        #expect(page.items.first?.name == "破碎机")
+        #expect(page.items.first?.standardUnitPriceAmount == "1900.00")
+        #expect(page.items.first?.currency == .twd)
+        #expect(page.items.first?.mainImage?.mediaID == "media-1")
+        #expect(page.categories.first?.productHeads.first?.name == "破碎")
+
+        let editQuery = SalesOrderProductOptionsQuery(
+            keyword: nil,
+            supplierValue: "supplier-a",
+            page: 1,
+            pageSize: 20
+        )
+        _ = try await service.productEditOptions(orderID: "order-1", query: editQuery)
+        #expect(api.lastProductEditOptionsQuery?.orderID == "order-1")
+        #expect(api.lastProductEditOptionsQuery?.query.supplierValue == "supplier-a")
+
+        let editContext = try await service.editContext(orderID: "order-1")
+        #expect(editContext.version == 4)
+        #expect(editContext.customer.fbName == "Chen")
+        #expect(editContext.customer.lineName == "")
+        #expect(editContext.customer.city.name == "臺北市")
+        #expect(editContext.remark == "尽快发货")
+
+        let upload = try await service.uploadTemporaryDocument(
+            purpose: .issuanceVoucher,
+            data: Data([1]),
+            fileName: "voucher.jpg",
+            mimeType: "image/jpeg"
+        )
+        #expect(upload.mediaAssetID == "asset-upload")
+        #expect(api.lastUploadCall?.purpose == nil)
+
+        let createInput = SalesOrderCreateInput(
+            orderDate: "2026-12-27",
+            currency: .twd,
+            customer: SalesOrderCustomerPayload(
+                name: "陈先生",
+                phone: "0912345678",
+                countryRegionID: "country-1",
+                provinceStateID: "province-1",
+                cityID: "city-1",
+                addressDetail: "信义路1号",
+                fbName: nil,
+                lineName: nil
+            ),
+            lines: [
+                SalesOrderLinePayload(
+                    lineType: .custom,
+                    name: "临时产品",
+                    description: nil,
+                    actualUnitPriceAmount: "100.00",
+                    quantity: 1
+                ),
+            ],
+            agreedTotalAmount: "100.00",
+            depositDueAmount: "0.00",
+            balanceDueAmount: "100.00",
+            voucherMediaAssetID: "asset-upload",
+            remark: nil,
+            isReplacementParts: false
+        )
+        let created = try await service.createOrder(idempotencyKey: "key-1", input: createInput)
+        #expect(created.orderNo == "SO/20261227-0001")
+        #expect(api.lastCreateOrder?.token == "token-1")
+        #expect(api.lastCreateOrder?.idempotencyKey == "key-1")
+        #expect(api.lastCreateOrder?.input == createInput)
+
+        let infoInput = SalesOrderInfoUpdateInput(
+            expectedVersion: 4,
+            reason: "客户更正",
+            customer: createInput.customer,
+            orderDate: "2026-12-27",
+            remark: nil
+        )
+        let updatedInfo = try await service.updateInfo(orderID: "order-1", input: infoInput)
+        #expect(updatedInfo.version == 5)
+        #expect(api.lastInfoUpdate?.input == infoInput)
+
+        let productEditContext = try await service.productEditContext(orderID: "order-1")
+        #expect(productEditContext.availableLineCapacity == 99)
+        #expect(productEditContext.existingLines.first?.productName == "破碎机")
+        #expect(productEditContext.existingLines.first?.activePurchasedQuantity == 1)
+        #expect(productEditContext.existingLines.first?.canDecrease == false)
+
+        let productsInput = SalesOrderProductsUpdateInput(
+            expectedVersion: 4,
+            reason: "客户调整产品",
+            confirmDepositReduction: false,
+            existingLines: [
+                SalesOrderExistingLineTarget(
+                    lineID: "line-1",
+                    name: "破碎机",
+                    description: nil,
+                    actualUnitPriceAmount: "2000.00",
+                    desiredQuantity: 1
+                ),
+            ],
+            newLines: []
+        )
+        let updateResult = try await service.updateProducts(orderID: "order-1", input: productsInput)
+        #expect(updateResult.version == 5)
+        #expect(updateResult.previousVersion == 4)
+        #expect(updateResult.amountDelta == "100.00")
+        #expect(updateResult.amounts.agreedTotalAmount == "2100.00")
+        #expect(api.lastProductsUpdate?.input == productsInput)
+    }
+
     // MARK: - 私有
 
     private func decode<T: Decodable>(_ type: T.Type, _ json: String) throws -> T {
@@ -820,6 +1020,143 @@ struct SalesOrdersServiceTests {
       }
     }
     """
+
+    private static let currencyCatalogJSON = """
+    [
+      {"id": "currency-twd", "code": "TWD", "name": "新台币", "englishName": "Taiwan Dollar", "symbol": "NT$", "minorUnit": 2, "enabled": true, "isBase": false, "sortOrder": 1},
+      {"id": "currency-myr", "code": "MYR", "name": "马来西亚林吉特", "englishName": "Malaysian Ringgit", "symbol": "RM", "minorUnit": 2, "enabled": false, "isBase": false, "sortOrder": 2}
+    ]
+    """
+
+    private static let regionOptionsJSON = """
+    [
+      {"id": "region-root", "parentId": null, "code": "TW", "name": "中国台湾", "englishName": "Taiwan", "level": "COUNTRY_REGION", "enabled": true, "effectiveEnabled": true, "hasChildren": true}
+    ]
+    """
+
+    private static let regionSearchJSON = """
+    {
+      "items": [{
+        "cityId": "city-1",
+        "path": [
+          {"id": "country-1", "parentId": null, "code": "TW", "name": "中国台湾", "englishName": "Taiwan", "level": "COUNTRY_REGION", "enabled": true, "effectiveEnabled": true, "hasChildren": true},
+          {"id": "province-1", "parentId": "country-1", "code": "TW-TW", "name": "台湾", "englishName": null, "level": "PROVINCE_STATE", "enabled": true, "effectiveEnabled": true, "hasChildren": true},
+          {"id": "city-1", "parentId": "province-1", "code": "TW-TPE", "name": "臺北市", "englishName": null, "level": "CITY", "enabled": true, "effectiveEnabled": true, "hasChildren": false}
+        ]
+      }],
+      "limit": 20,
+      "hasMore": false
+    }
+    """
+
+    private static let productOptionsJSON = """
+    {
+      "items": [{
+        "id": "product-1",
+        "productNo": "P-001",
+        "name": "破碎机",
+        "categoryName": "机械",
+        "productHeadName": "破碎",
+        "supplierValue": "supplier-a",
+        "attributes": [],
+        "standardUnitPriceAmount": "1900.00",
+        "currencyCode": "TWD",
+        "mainImage": {"id": "media-1", "contentUrl": "/api/sales-orders/product-options/product-1/main-image/media-1/content"}
+      }],
+      "categories": [{"name": "机械", "count": 1, "productHeads": [{"name": "破碎", "count": 1}]}],
+      "unclassifiedCount": 0,
+      "page": 1,
+      "pageSize": 12,
+      "total": 1
+    }
+    """
+
+    private static let editContextJSON = """
+    {
+      "salesOrderId": "order-1",
+      "orderNo": "SO/20261227-0001",
+      "version": 4,
+      "orderStatus": "CONFIRMED",
+      "fulfillmentStatus": "PREPARING",
+      "paymentStatus": "PARTIALLY_PAID",
+      "customer": {
+        "name": "陈先生",
+        "phone": "0912345678",
+        "fbName": "Chen",
+        "lineName": null,
+        "countryRegion": {"id": "country-1", "code": "TW", "name": "中国台湾"},
+        "provinceState": {"id": "province-1", "code": "TW-TW", "name": "台湾"},
+        "city": {"id": "city-1", "code": "TW-TPE", "name": "臺北市"},
+        "addressDetail": "信义路1号",
+        "fullAddress": "中国台湾台湾臺北市信义路1号"
+      },
+      "salesInfo": {"orderDate": "2026-12-27", "remark": "尽快发货"}
+    }
+    """
+
+    private static let productEditContextJSON = """
+    {
+      "salesOrder": {
+        "id": "order-1",
+        "orderNo": "SO/20261227-0001",
+        "customerName": "陈先生",
+        "currencyCode": "TWD",
+        "orderStatus": "CONFIRMED",
+        "fulfillmentStatus": "PREPARING",
+        "paymentStatus": "PARTIALLY_PAID",
+        "version": 4
+      },
+      "amounts": {
+        "lineSubtotalAmount": "1900.00",
+        "agreedTotalAmount": "2000.00",
+        "depositDueAmount": "500.00",
+        "balanceDueAmount": "1500.00",
+        "paidAmount": "500.00",
+        "outstandingAmount": "1500.00"
+      },
+      "existingLines": [{
+        "id": "line-1",
+        "lineNumber": 1,
+        "lineType": "CATALOG",
+        "productId": "product-1",
+        "productNo": "P-001",
+        "productName": "破碎机",
+        "supplierValue": "supplier-a",
+        "description": "旧备注",
+        "standardUnitPriceAmount": "2000.00",
+        "actualUnitPriceAmount": "1900.00",
+        "quantity": 1,
+        "lineTotalAmount": "1900.00",
+        "activePurchasedQuantity": 1,
+        "canDecrease": false,
+        "mainImage": null
+      }],
+      "availableLineCapacity": 99
+    }
+    """
+
+    private static let productsUpdateJSON = """
+    {
+      "salesOrderId": "order-1",
+      "previousVersion": 4,
+      "version": 5,
+      "addedLineIds": [],
+      "updatedLineIds": ["line-1"],
+      "removedLineIds": [],
+      "amountDelta": "100.00",
+      "fulfillmentStatus": "PREPARING",
+      "paymentStatus": "PARTIALLY_PAID",
+      "depositReduced": false,
+      "amounts": {
+        "lineSubtotalAmount": "2000.00",
+        "agreedTotalAmount": "2100.00",
+        "depositDueAmount": "500.00",
+        "balanceDueAmount": "1600.00",
+        "paidAmount": "500.00",
+        "outstandingAmount": "1600.00"
+      }
+    }
+    """
 }
 
 private enum FakeAPIError: Error {
@@ -864,7 +1201,22 @@ private final class FakeSalesOrdersAPI: SalesOrdersAPI, @unchecked Sendable {
     var temporaryDocument: SalesOrderTemporaryDocumentResponse?
     var submittedDetail: SalesOrderDetailResponse?
     var submittedReceipt: SalesReceiptRequestDetailResponse?
+    var currencyCatalogResponse: [SalesOrderCurrencyCatalogResponse]?
+    var regionOptionsResponse: [SalesOrderRegionOptionResponse]?
+    var regionSearchResponse: SalesOrderRegionSearchResponse?
+    var productOptionsResponse: SalesOrderProductOptionsResponse?
+    var editContextResponse: SalesOrderEditContextResponse?
+    var infoUpdateResponse: SalesOrderEditContextResponse?
+    var productEditContextResponse: SalesOrderProductEditContextResponse?
+    var productEditOptionsResponse: SalesOrderProductOptionsResponse?
+    var productsUpdateResponse: SalesOrderProductsUpdateResponse?
     var error: Error?
+    private(set) var lastProductOptionsQuery: (currency: SalesOrderCurrencyValue, query: SalesOrderProductOptionsQuery)?
+    private(set) var lastProductEditOptionsQuery: (orderID: String, query: SalesOrderProductOptionsQuery)?
+    private(set) var lastRegionOptionsParentID: String?
+    private(set) var lastCreateOrder: (token: String, idempotencyKey: String, input: SalesOrderCreateInput)?
+    private(set) var lastInfoUpdate: (token: String, orderID: String, input: SalesOrderInfoUpdateInput)?
+    private(set) var lastProductsUpdate: (token: String, orderID: String, input: SalesOrderProductsUpdateInput)?
 
     private(set) var lastList: ListCall?
     private(set) var lastCounts: CountsCall?
@@ -1057,5 +1409,108 @@ private final class FakeSalesOrdersAPI: SalesOrdersAPI, @unchecked Sendable {
         lastOrderStatus = (token, salesOrderID, toStatus, reason)
         guard let response = submittedDetail ?? detail else { throw FakeAPIError.missingResponse }
         return response
+    }
+
+    func currencyCatalog(token: String) async throws -> [SalesOrderCurrencyCatalogResponse] {
+        if let error { throw error }
+        guard let currencyCatalogResponse else { throw FakeAPIError.missingResponse }
+        return currencyCatalogResponse
+    }
+
+    func regionSelectionOptions(
+        token: String,
+        parentID: String?
+    ) async throws -> [SalesOrderRegionOptionResponse] {
+        if let error { throw error }
+        lastRegionOptionsParentID = parentID
+        guard let regionOptionsResponse else { throw FakeAPIError.missingResponse }
+        return regionOptionsResponse
+    }
+
+    func regionSelectionSearch(
+        token: String,
+        query: String,
+        limit: Int
+    ) async throws -> SalesOrderRegionSearchResponse {
+        if let error { throw error }
+        guard let regionSearchResponse else { throw FakeAPIError.missingResponse }
+        return regionSearchResponse
+    }
+
+    func salesOrderProductOptions(
+        token: String,
+        currency: SalesOrderCurrencyValue,
+        query: SalesOrderProductOptionsQuery
+    ) async throws -> SalesOrderProductOptionsResponse {
+        if let error { throw error }
+        lastProductOptionsQuery = (currency, query)
+        guard let productOptionsResponse else { throw FakeAPIError.missingResponse }
+        return productOptionsResponse
+    }
+
+    func createSalesOrder(
+        token: String,
+        idempotencyKey: String,
+        input: SalesOrderCreateInput
+    ) async throws -> SalesOrderDetailResponse {
+        if let error { throw error }
+        lastCreateOrder = (token, idempotencyKey, input)
+        guard let response = submittedDetail ?? detail else { throw FakeAPIError.missingResponse }
+        return response
+    }
+
+    func salesOrderEditContext(
+        token: String,
+        orderID: String
+    ) async throws -> SalesOrderEditContextResponse {
+        if let error { throw error }
+        guard let editContextResponse else { throw FakeAPIError.missingResponse }
+        return editContextResponse
+    }
+
+    func updateSalesOrderInfo(
+        token: String,
+        orderID: String,
+        input: SalesOrderInfoUpdateInput
+    ) async throws -> SalesOrderEditContextResponse {
+        if let error { throw error }
+        lastInfoUpdate = (token, orderID, input)
+        guard let response = infoUpdateResponse ?? editContextResponse else {
+            throw FakeAPIError.missingResponse
+        }
+        return response
+    }
+
+    func salesOrderProductEditContext(
+        token: String,
+        orderID: String
+    ) async throws -> SalesOrderProductEditContextResponse {
+        if let error { throw error }
+        guard let productEditContextResponse else { throw FakeAPIError.missingResponse }
+        return productEditContextResponse
+    }
+
+    func salesOrderProductEditOptions(
+        token: String,
+        orderID: String,
+        query: SalesOrderProductOptionsQuery
+    ) async throws -> SalesOrderProductOptionsResponse {
+        if let error { throw error }
+        lastProductEditOptionsQuery = (orderID, query)
+        guard let response = productEditOptionsResponse ?? productOptionsResponse else {
+            throw FakeAPIError.missingResponse
+        }
+        return response
+    }
+
+    func updateSalesOrderProducts(
+        token: String,
+        orderID: String,
+        input: SalesOrderProductsUpdateInput
+    ) async throws -> SalesOrderProductsUpdateResponse {
+        if let error { throw error }
+        lastProductsUpdate = (token, orderID, input)
+        guard let productsUpdateResponse else { throw FakeAPIError.missingResponse }
+        return productsUpdateResponse
     }
 }
