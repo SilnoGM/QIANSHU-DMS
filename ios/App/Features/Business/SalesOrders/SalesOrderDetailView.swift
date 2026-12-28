@@ -22,6 +22,9 @@ struct SalesOrderDetailView: View {
     @State private var actionSheet: SalesOrderActionSheet?
     @State private var cancelOrderCompleted = false
     @State private var isEditPresented = false
+    @State private var isCloseoutPresented = false
+    @State private var actionNotice: String?
+    @State private var noticeDismissTask: Task<Void, Never>?
     @State private var copiedOrderNo = false
     @State private var copyTask: Task<Void, Never>?
     @State private var copiedAddress = false
@@ -68,6 +71,9 @@ struct SalesOrderDetailView: View {
                             .padding(.top, AppSpacing.xxl)
                     }
                     else if let detail = model.detail {
+                        if let actionNotice {
+                            SalesOrderFormNotice(style: .success, message: actionNotice)
+                        }
                         if let error = model.errorMessage {
                             QsErrorBanner(error, onRetry: {
                                 Task {
@@ -141,6 +147,14 @@ struct SalesOrderDetailView: View {
                 }
             )
         }
+        .navigationDestination(isPresented: $isCloseoutPresented) {
+            SalesOrderCloseoutView(
+                orderID: orderID,
+                session: session,
+                context: context,
+                onOrderChanged: onOrderChanged
+            )
+        }
         .onChange(of: actionSheet?.id) { _, newValue in
             // 取消订单成功：等 Sheet 完全收起后再返回列表，避免同时 dismiss 导致转场冲突。
             if newValue == nil, cancelOrderCompleted {
@@ -160,6 +174,7 @@ struct SalesOrderDetailView: View {
         .onDisappear {
             copyTask?.cancel()
             addressCopyTask?.cancel()
+            noticeDismissTask?.cancel()
         }
     }
 
@@ -179,7 +194,7 @@ struct SalesOrderDetailView: View {
                 }
                 Spacer(minLength: 0)
 
-                if canEditOrder || canCancelOrder {
+                if hasTopBarActions {
                     Menu {
                         if canEditOrder {
                             Button {
@@ -194,8 +209,31 @@ struct SalesOrderDetailView: View {
                             }
                             .tint(AppColor.ink)
                         }
-                        if canEditOrder && canCancelOrder {
-                            Divider()
+                        if canCorrectPurchase {
+                            Button(role: .destructive) {
+                                actionSheet = .purchaseCorrection
+                            } label: {
+                                HStack(spacing: 6) {
+                                    Image(systemName: "arrow.uturn.backward.circle")
+                                        .foregroundStyle(AppColor.destructive)
+                                    Text("退回待采购")
+                                        .foregroundStyle(AppColor.destructive)
+                                }
+                            }
+                            .tint(AppColor.destructive)
+                        }
+                        if canTerminateOrder {
+                            Button(role: .destructive) {
+                                actionSheet = .termination
+                            } label: {
+                                HStack(spacing: 6) {
+                                    Image(systemName: "nosign")
+                                        .foregroundStyle(AppColor.destructive)
+                                    Text("终止订单")
+                                        .foregroundStyle(AppColor.destructive)
+                                }
+                            }
+                            .tint(AppColor.destructive)
                         }
                         if canCancelOrder {
                             Button(role: .destructive) {
@@ -270,21 +308,84 @@ struct SalesOrderDetailView: View {
             && SalesOrderEditingSupport.canEditOrder(permissions: context.permissions)
     }
 
+    private var canTerminateOrder: Bool {
+        guard let detail = model.detail else { return false }
+        return SalesOrderPhase4Logic.canTerminate(detail: detail, permissions: context.permissions)
+    }
+
+    private var canReverseTermination: Bool {
+        guard let detail = model.detail else { return false }
+        return SalesOrderPhase4Logic.canReverseTermination(detail: detail, permissions: context.permissions)
+    }
+
+    private var canFactoryShipment: Bool {
+        guard let detail = model.detail else { return false }
+        return SalesOrderPhase4Logic.canFactoryShipment(detail: detail, permissions: context.permissions)
+    }
+
+    private var canWarehouseReceipt: Bool {
+        guard let detail = model.detail else { return false }
+        return SalesOrderPhase4Logic.canWarehouseReceipt(detail: detail, permissions: context.permissions)
+    }
+
+    private var canCreatePurchase: Bool {
+        guard let detail = model.detail else { return false }
+        return SalesOrderPhase4Logic.canCreatePurchase(detail: detail, permissions: context.permissions)
+    }
+
+    private var canCorrectPurchase: Bool {
+        guard let detail = model.detail else { return false }
+        return SalesOrderPhase4Logic.canCorrectPurchase(detail: detail, permissions: context.permissions)
+    }
+
+    private var canViewCloseout: Bool {
+        guard let detail = model.detail else { return false }
+        return SalesOrderPhase4Logic.canViewCloseout(detail: detail, permissions: context.permissions)
+    }
+
+    private var hasTopBarActions: Bool {
+        canEditOrder || canCancelOrder || canTerminateOrder || canCorrectPurchase
+    }
+
+    /// 底部主操作（履约推进或终态处理），与表外收款共享底部操作栏。
+    private var primaryAction: (title: String, systemImage: String, run: () -> Void)? {
+        if canFactoryShipment {
+            return ("工厂发货", "shippingbox.and.arrow.up", { actionSheet = .factoryShipment })
+        }
+        if canWarehouseReceipt {
+            return ("货物入仓", "building.2", { actionSheet = .warehouseReceipt })
+        }
+        if canCreatePurchase {
+            return ("新增采购", "cart.badge.plus", { actionSheet = .newPurchase })
+        }
+        if canSignDeliveryReceipt {
+            return ("货物签收", "shippingbox", { actionSheet = .deliveryReceipt })
+        }
+        if canReverseTermination {
+            return ("撤销终止", "arrow.uturn.backward", { actionSheet = .terminationReversal })
+        }
+        if canViewCloseout {
+            return ("结单核算", "chart.bar.doc.horizontal", { isCloseoutPresented = true })
+        }
+        return nil
+    }
+
     @ViewBuilder
     private var bottomActionBar: some View {
-        if canSignDeliveryReceipt || canCreateReceiptRequest {
+        let primary = primaryAction
+        if primary != nil || canCreateReceiptRequest {
             QsSheetFooterBar {
                 HStack(spacing: AppSpacing.sm) {
-                    if canSignDeliveryReceipt {
+                    if let primary {
                         if canCreateReceiptRequest {
-                            QsSecondaryButton("货物签收", systemImage: "shippingbox") {
-                                actionSheet = .deliveryReceipt
+                            QsSecondaryButton(primary.title, systemImage: primary.systemImage) {
+                                primary.run()
                             }
                             .frame(maxWidth: .infinity)
                         }
                         else {
-                            QsPrimaryButton("货物签收", systemImage: "shippingbox") {
-                                actionSheet = .deliveryReceipt
+                            QsPrimaryButton(primary.title, systemImage: primary.systemImage) {
+                                primary.run()
                             }
                             .frame(maxWidth: .infinity)
                         }
@@ -382,6 +483,148 @@ struct SalesOrderDetailView: View {
                         await model.reloadForAction()
                     }
                 )
+            }
+        case .termination:
+            if let detail = model.detail {
+                SalesOrderTerminationSheet(
+                    detail: detail,
+                    service: session.salesOrdersPhase4,
+                    onUnauthorized: { @MainActor in
+                        session.handleSessionExpiry()
+                    },
+                    onUpdated: { updated in
+                        model.applyUpdatedDetail(updated)
+                        onOrderChanged?()
+                    },
+                    onCompleted: { message in
+                        handlePhase4Completed(message)
+                    },
+                    onRefreshRequested: {
+                        await model.reloadForAction()
+                    }
+                )
+            }
+        case .terminationReversal:
+            if let detail = model.detail {
+                SalesOrderTerminationReversalSheet(
+                    detail: detail,
+                    service: session.salesOrdersPhase4,
+                    onUnauthorized: { @MainActor in
+                        session.handleSessionExpiry()
+                    },
+                    onCompleted: { message in
+                        handlePhase4Completed(message)
+                    },
+                    onRefreshRequested: {
+                        await model.reloadForAction()
+                    }
+                )
+            }
+        case .voidPayment(let payment):
+            if let detail = model.detail {
+                SalesOrderPaymentVoidSheet(
+                    detail: detail,
+                    payment: payment,
+                    service: session.salesOrdersPhase4,
+                    onUnauthorized: { @MainActor in
+                        session.handleSessionExpiry()
+                    },
+                    onUpdated: { updated in
+                        model.applyUpdatedDetail(updated)
+                        onOrderChanged?()
+                    },
+                    onCompleted: { message in
+                        handlePhase4Completed(message)
+                    },
+                    onRefreshRequested: {
+                        await model.reloadForAction()
+                    }
+                )
+            }
+        case .factoryShipment:
+            if let detail = model.detail {
+                SalesOrderFactoryShipmentSheet(
+                    detail: detail,
+                    service: session.salesOrdersPhase4,
+                    onUnauthorized: { @MainActor in
+                        session.handleSessionExpiry()
+                    },
+                    onCompleted: { message in
+                        handlePhase4Completed(message)
+                    },
+                    onRefreshRequested: {
+                        await model.reloadForAction()
+                    }
+                )
+            }
+        case .warehouseReceipt:
+            if let detail = model.detail {
+                SalesOrderWarehouseReceiptSheet(
+                    detail: detail,
+                    service: session.salesOrdersPhase4,
+                    onUnauthorized: { @MainActor in
+                        session.handleSessionExpiry()
+                    },
+                    onCompleted: { message in
+                        handlePhase4Completed(message)
+                    },
+                    onRefreshRequested: {
+                        await model.reloadForAction()
+                    }
+                )
+            }
+        case .newPurchase:
+            if let detail = model.detail {
+                SalesOrderNewPurchaseView(
+                    detail: detail,
+                    service: session.salesOrdersPhase4,
+                    onUnauthorized: { @MainActor in
+                        session.handleSessionExpiry()
+                    },
+                    onCompleted: { message in
+                        handlePhase4Completed(message)
+                    },
+                    onRefreshRequested: {
+                        await model.reloadForAction()
+                    }
+                )
+            }
+        case .purchaseCorrection:
+            if let detail = model.detail {
+                SalesOrderPurchaseCorrectionSheet(
+                    detail: detail,
+                    service: session.salesOrdersPhase4,
+                    onUnauthorized: { @MainActor in
+                        session.handleSessionExpiry()
+                    },
+                    onCompleted: { message in
+                        handlePhase4Completed(message)
+                    },
+                    onRefreshRequested: {
+                        await model.reloadForAction()
+                    }
+                )
+            }
+        }
+    }
+
+    /// Phase 4 操作成功：顶部展示短暂成功提示，并刷新详情与列表。
+    private func handlePhase4Completed(_ message: String) {
+        showActionNotice(message)
+        Task {
+            await model.reloadForAction()
+            onOrderChanged?()
+        }
+    }
+
+    private func showActionNotice(_ message: String) {
+        noticeDismissTask?.cancel()
+        actionNotice = message
+        noticeDismissTask = Task { @MainActor in
+            try? await Task.sleep(for: .seconds(4))
+            guard !Task.isCancelled else { return }
+            if actionNotice == message {
+                actionNotice = nil
             }
         }
     }
@@ -1085,6 +1328,12 @@ struct SalesOrderDetailView: View {
         else {
             voucherAction = nil
         }
+        let voidAction: (() -> Void)? = SalesOrderPhase4Logic.canVoidPayment(
+            payment,
+            permissions: context.permissions
+        )
+            ? { actionSheet = .voidPayment(payment) }
+            : nil
         return receiptEntryCard(
             badgeTitle: isVoided ? "已作废" : "已入账",
             badgeStyle: receiptTagStyle(isVoided ? .danger : .success),
@@ -1101,7 +1350,8 @@ struct SalesOrderDetailView: View {
             footerAt: payment.createdAt,
             footerVerb: "入账",
             voucherAccessibilityLabel: voucherAction == nil ? nil : "查看收款凭证",
-            voucherAction: voucherAction
+            voucherAction: voucherAction,
+            voidAction: voidAction
         )
     }
 
@@ -1232,7 +1482,8 @@ struct SalesOrderDetailView: View {
         footerVerb: String,
         voucherAccessibilityLabel: String?,
         voucherAction: (() -> Void)?,
-        cancelAction: (() -> Void)? = nil
+        cancelAction: (() -> Void)? = nil,
+        voidAction: (() -> Void)? = nil
     ) -> some View {
         let methodAndType = metaLine([
             method.isEmpty ? nil : method,
@@ -1289,6 +1540,9 @@ struct SalesOrderDetailView: View {
                 Spacer(minLength: 4)
                 if let cancelAction {
                     receiptCancelButton(action: cancelAction)
+                }
+                if let voidAction {
+                    receiptVoidButton(action: voidAction)
                 }
                 if let voucherAction, let voucherAccessibilityLabel {
                     receiptVoucherButton(
@@ -1376,6 +1630,22 @@ struct SalesOrderDetailView: View {
         .fixedSize()
         .layoutPriority(2)
         .accessibilityLabel("取消收款申请")
+    }
+
+    /// 条目作废收款入口：危险红纯文字按钮，热区 44pt 不增加卡片高度。
+    private func receiptVoidButton(action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            expandedVerticalHitArea(expansion: 13) {
+                Text("作废")
+                    .font(AppTypography.caption.weight(.medium))
+                    .foregroundStyle(AppColor.destructive)
+                    .lineLimit(1)
+            }
+        }
+        .buttonStyle(.plain)
+        .fixedSize()
+        .layoutPriority(2)
+        .accessibilityLabel("作废收款")
     }
 
     /// 条目凭证入口：白色胶囊 + 品牌绿图标/文字，视觉 30pt、热区 44pt。
@@ -2038,6 +2308,13 @@ private enum SalesOrderActionSheet: Identifiable {
     case receiptRequest
     case cancelRequest(SalesReceiptRequest)
     case cancelOrder
+    case termination
+    case terminationReversal
+    case voidPayment(SalesOrderPayment)
+    case factoryShipment
+    case warehouseReceipt
+    case newPurchase
+    case purchaseCorrection
 
     var id: String {
         switch self {
@@ -2045,6 +2322,13 @@ private enum SalesOrderActionSheet: Identifiable {
         case .receiptRequest: "receiptRequest"
         case .cancelRequest(let request): "cancelRequest-\(request.id)"
         case .cancelOrder: "cancelOrder"
+        case .termination: "termination"
+        case .terminationReversal: "terminationReversal"
+        case .voidPayment(let payment): "voidPayment-\(payment.id)"
+        case .factoryShipment: "factoryShipment"
+        case .warehouseReceipt: "warehouseReceipt"
+        case .newPurchase: "newPurchase"
+        case .purchaseCorrection: "purchaseCorrection"
         }
     }
 }

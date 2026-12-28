@@ -343,7 +343,7 @@ extension MobileAuthAPIClient {
     }
 
     /// 发送显式 JSON 写请求并解码响应；服务端 JSON 错误统一映射为 `NetworkError.api`。
-    private func sendSalesOrderWrite<T: Decodable>(
+    func sendSalesOrderWrite<T: Decodable>(
         _ request: URLRequest,
         as type: T.Type
     ) async throws -> T {

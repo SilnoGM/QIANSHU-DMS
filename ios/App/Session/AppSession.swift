@@ -33,6 +33,7 @@ final class AppSession {
     private let productCatalogService: (any ProductCatalogServing)?
     private let machineViewingService: (any MachineViewingServing)?
     private let salesOrderService: (any SalesOrdersServing)?
+    private let salesOrderPhase4Service: (any SalesOrdersPhase4Serving)?
     let communityImages: CommunityImageStore
     let productImages: ProductImageStore
     let machineViewingPhotos: MachineViewingPhotoStore
@@ -57,6 +58,7 @@ final class AppSession {
         productCatalogService: (any ProductCatalogServing)? = nil,
         machineViewingService: (any MachineViewingServing)? = nil,
         salesOrderService: (any SalesOrdersServing)? = nil,
+        salesOrderPhase4Service: (any SalesOrdersPhase4Serving)? = nil,
         configuration: AppConfiguration
     ) {
         self.authService = authService
@@ -66,6 +68,7 @@ final class AppSession {
         self.productCatalogService = productCatalogService
         self.machineViewingService = machineViewingService
         self.salesOrderService = salesOrderService
+        self.salesOrderPhase4Service = salesOrderPhase4Service
         self.configuration = configuration
         let imageStore = CommunityImageStore()
         if let profileService {
@@ -244,9 +247,14 @@ final class AppSession {
         machineViewingService
     }
 
-    /// 销售订单服务入口（Phase 1 只读查询）；未注入时返回 nil，由页面展示配置错误。
+    /// 销售订单服务入口（Phase 1–3 查询、开单与改单）；未注入时返回 nil，由页面展示配置错误。
     var salesOrders: (any SalesOrdersServing)? {
         salesOrderService
+    }
+
+    /// 销售订单 Phase 4 服务入口（终止/冲正、结单、发货、入仓、采购与纠正）。
+    var salesOrdersPhase4: (any SalesOrdersPhase4Serving)? {
+        salesOrderPhase4Service
     }
 
     /// 处理任意业务请求的登录失效：清空会话相关缓存并回到登录页。

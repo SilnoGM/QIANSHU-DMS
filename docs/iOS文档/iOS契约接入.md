@@ -2,7 +2,7 @@
 
 | 项目 | 说明 |
 | --- | --- |
-| 状态 | 当前有效；已从 v2.2.13 固定真实移动契约 |
+| 状态 | 当前有效；已从 v2.2.15 固定真实移动契约 |
 | 适用范围 | `ios/Contract/`、`ios/Packages/Networking/`、Server 契约变更 |
 | 相关文档 | [iOS 架构](./iOS架构.md)、[iOS 开发规范](./iOS开发规范.md)、[移动端 Bearer 鉴权评审](./移动端Bearer鉴权评审.md)、[接口契约规范](../后端文档/接口契约规范.md) |
 
@@ -19,7 +19,7 @@
 
 - 当前 Server 契约中，业务接口同时接受 Cookie Session（`WEB`）与移动端 Bearer（`MOBILE`）；Bearer 在小程序专用前缀 `/api/mp/*` 只接受 `MP` 会话。
 - 移动端 Bearer 鉴权评审已通过（D1–D10），Server 实现已落在 `feat/mobile-auth`，接口为 `/api/mobile/auth/*`；评审与实现口径见 [移动端 Bearer 鉴权评审](./移动端Bearer鉴权评审.md)。
-- 移动端 Bearer 鉴权已随 v2.2.12 发布；`ios/Contract/openapi.json` 已固定到 v2.2.13，正在实施 iOS `ios-v0.0.1` 真实登录基础。
+- 移动端 Bearer 鉴权已随 v2.2.12 发布；`ios/Contract/openapi.json` 已固定到 v2.2.15（Phase 4 销售订单操作同步随该版本固定）。
 - CI 的 Contract Job 运行 `node ios/Scripts/check-contract-compat.mjs`，校验当前 Server 契约相对 iOS 固定快照保持向后兼容。
 - 已实现的安全边界：登录无 Cookie/CSRF 预登录例外；其余接口只接受无 Cookie 的 Bearer 或完整 CSRF 的 Cookie；Cookie→WEB、非 mp Bearer→MOBILE、`/api/mp/*`→MP，跨通道统一 401。
 

@@ -312,7 +312,7 @@ public enum SalesOrderWriteRequest {
         )
     }
 
-    private static func make(
+    static func make(
         method: String,
         path: String,
         baseURL: URL,
