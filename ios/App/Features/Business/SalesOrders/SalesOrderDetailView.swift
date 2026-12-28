@@ -170,8 +170,14 @@ struct SalesOrderDetailView: View {
                         Button(role: .destructive) {
                             actionSheet = .cancelOrder
                         } label: {
-                            Label("取消订单", systemImage: "xmark.circle")
+                            HStack(spacing: 6) {
+                                Image(systemName: "xmark.circle")
+                                    .foregroundStyle(AppColor.destructive)
+                                Text("取消订单")
+                                    .foregroundStyle(AppColor.destructive)
+                            }
                         }
+                        .tint(AppColor.destructive)
                     } label: {
                         Image(systemName: "ellipsis")
                             .font(.system(size: 17, weight: .medium))
