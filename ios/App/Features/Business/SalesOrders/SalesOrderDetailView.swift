@@ -608,62 +608,120 @@ struct SalesOrderDetailView: View {
     }
 
     private func lineRow(_ line: SalesOrderLine) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            // 不展示序号，保证商品名/编码/单价三行共享同一左轴线并避免长名称前出现多余占位。
-            HStack(alignment: .firstTextBaseline, spacing: AppSpacing.sm) {
-                Text(line.productName)
-                    .font(AppTypography.body.weight(.medium))
-                    .foregroundStyle(AppColor.ink)
-                    .fixedSize(horizontal: false, vertical: true)
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .top, spacing: AppSpacing.md) {
+                lineThumbnail(line)
 
-                Spacer(minLength: 8)
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(line.productName)
+                        .font(AppTypography.accountName)
+                        .foregroundStyle(AppColor.ink)
+                        .fixedSize(horizontal: false, vertical: true)
 
-                Text(SalesOrdersFormatting.formatAmount(line.lineTotalAmount))
-                    .font(AppTypography.body.weight(.medium).monospacedDigit())
-                    .foregroundStyle(
-                        isZero(line.lineTotalAmount) ? AppColor.titanium2Text : AppColor.ink
-                    )
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
+                    HStack(alignment: .center, spacing: AppSpacing.sm) {
+                        SalesOrderMicroTag(
+                            title: line.lineType.badgeTitle,
+                            style: line.lineType == .catalog ? .neutral : .warning
+                        )
+                        if !line.productNo.isEmpty {
+                            Text(line.productNo)
+                                .font(AppTypography.secondary)
+                                .foregroundStyle(AppColor.titanium)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.8)
+                        }
+                    }
+
+                    if !line.attributes.isEmpty {
+                        Text(line.attributes.map { "\($0.title)：\($0.value)" }.joined(separator: " · "))
+                            .font(AppTypography.caption)
+                            .foregroundStyle(AppColor.titanium2Text)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
 
-            Text(metaLine([
-                line.lineType.title,
-                line.productNo.isEmpty ? nil : line.productNo,
-            ]))
-            .font(AppTypography.secondary)
-            .foregroundStyle(AppColor.titanium)
-            .lineLimit(1)
-
-            if !line.attributes.isEmpty {
-                Text(line.attributes.map { "\($0.title)：\($0.value)" }.joined(separator: " · "))
-                    .font(AppTypography.caption)
-                    .foregroundStyle(AppColor.titanium2Text)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
+            priceTile(line)
 
             if !line.description.isEmpty {
-                Text(line.description)
-                    .font(AppTypography.caption)
-                    .foregroundStyle(AppColor.titanium)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-
-            HStack(alignment: .firstTextBaseline, spacing: AppSpacing.sm) {
-                Text("\(line.quantity) × \(SalesOrdersFormatting.formatAmount(line.actualUnitPriceAmount))")
-                    .font(AppTypography.secondary.monospacedDigit())
-                    .foregroundStyle(AppColor.titanium)
-
-                if line.hasPriceDifference {
-                    Text("标准价 \(SalesOrdersFormatting.formatAmount(line.standardUnitPriceAmount))")
-                        .font(AppTypography.secondary.monospacedDigit())
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    Text("备注")
+                        .font(AppTypography.caption)
                         .foregroundStyle(AppColor.titanium2Text)
+                        .fixedSize()
+                    Text(line.description)
+                        .font(AppTypography.caption)
+                        .foregroundStyle(AppColor.titanium)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
-
-                Spacer(minLength: 0)
             }
         }
         .accessibilityElement(children: .combine)
+    }
+
+    /// 商品缩略图占位：详情行契约不含产品主图，目录产品使用图片占位图标、自定义产品使用六边形图标。
+    private func lineThumbnail(_ line: SalesOrderLine) -> some View {
+        Image(systemName: line.lineType == .catalog ? "photo" : "hexagon")
+            .font(.system(size: line.lineType == .catalog ? 19 : 22, weight: .regular))
+            .foregroundStyle(AppColor.titanium2)
+            .frame(width: 48, height: 48)
+            .background(
+                AppColor.tile,
+                in: RoundedRectangle(cornerRadius: AppRadius.innerTile, style: .continuous)
+            )
+            .accessibilityHidden(true)
+    }
+
+    /// 价格块：左侧实际单价（有差异时附标准价）、中间数量胶囊、右侧行合计。
+    private func priceTile(_ line: SalesOrderLine) -> some View {
+        HStack(alignment: .center, spacing: AppSpacing.sm) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(SalesOrdersFormatting.formatAmount(line.actualUnitPriceAmount))
+                    .font(AppTypography.body.weight(.semibold).monospacedDigit())
+                    .foregroundStyle(
+                        isZero(line.actualUnitPriceAmount) ? AppColor.titanium2Text : AppColor.ink
+                    )
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+
+                if line.hasPriceDifference {
+                    Text("标准价 \(SalesOrdersFormatting.formatAmount(line.standardUnitPriceAmount))")
+                        .font(AppTypography.caption.monospacedDigit())
+                        .foregroundStyle(AppColor.titanium2Text)
+                        .lineLimit(1)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+
+            Text("× \(line.quantity)")
+                .font(AppTypography.caption.weight(.semibold).monospacedDigit())
+                .foregroundStyle(AppColor.ink)
+                .lineLimit(1)
+                .padding(.horizontal, 10)
+                .frame(height: 26)
+                .background(AppColor.surface, in: Capsule())
+                .overlay {
+                    Capsule()
+                        .strokeBorder(AppColor.hair, lineWidth: 0.5)
+                }
+                .fixedSize()
+
+            Text(SalesOrdersFormatting.formatAmount(line.lineTotalAmount))
+                .font(AppTypography.accountName.monospacedDigit())
+                .foregroundStyle(
+                    isZero(line.lineTotalAmount) ? AppColor.titanium2Text : AppColor.ink
+                )
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+                .frame(maxWidth: .infinity, alignment: .trailing)
+        }
+        .padding(.horizontal, AppSpacing.md)
+        .padding(.vertical, 10)
+        .background(
+            AppColor.tile,
+            in: RoundedRectangle(cornerRadius: AppRadius.control, style: .continuous)
+        )
     }
 
     // MARK: - 收款记录与申请
@@ -1567,6 +1625,25 @@ private struct SalesOrderCompactSegmentedTabs<Value: Hashable>: View {
 private enum SalesOrderChangeTab: Hashable {
     case status
     case amount
+}
+
+private extension SalesOrderTagStyle {
+    /// 商品明细类型徽标的中性配色（目录产品「产品库」）。
+    static let neutral = SalesOrderTagStyle(
+        foreground: AppColor.titanium,
+        background: AppColor.titanium2.opacity(0.16),
+        border: AppColor.hair
+    )
+}
+
+private extension SalesOrderLineType {
+    /// 商品明细行类型徽标短文案：设计稿使用「产品库 / 自定义」。
+    var badgeTitle: String {
+        switch self {
+        case .catalog: "产品库"
+        case .custom: "自定义"
+        }
+    }
 }
 
 private extension SalesOrderFulfillmentStatus {
