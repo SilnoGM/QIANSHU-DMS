@@ -122,6 +122,9 @@ struct BusinessTabView: View {
             else if let mode = Self.purchaseOrderDestinationModes[id.rawValue] {
                 PurchaseOrderListView(mode: mode, session: session, context: context)
             }
+            else if id.rawValue == Self.purchaseReviewDestinationID {
+                PurchaseOrderReviewListView(session: session, context: context)
+            }
             else {
                 BusinessPlaceholderView(destinationID: id)
             }
@@ -155,6 +158,9 @@ struct BusinessTabView: View {
         "qsOperationsPendingPurchaseOrders": .pending,
         "qsOperationsPurchaseOrders": .all,
     ]
+
+    /// 采运工作台「采购审核」入口，独立于待办/全部采购列表。
+    private static let purchaseReviewDestinationID = "qsPurchaseTransportReviews"
 }
 
 /// 业务 Tab 的压栈路由：目录入口或产品详情。

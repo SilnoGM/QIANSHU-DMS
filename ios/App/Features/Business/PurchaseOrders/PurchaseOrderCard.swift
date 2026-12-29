@@ -19,10 +19,26 @@ struct PurchaseOrderCard: View {
     let item: PurchaseOrderListItem
     let imageStore: PurchaseOrderImageStore
     let actions: [PurchaseOrderCardAction]
+    let showsReviewSummary: Bool
     let onOpen: () -> Void
 
     @State private var copiedOrderNo = false
     @State private var copyTask: Task<Void, Never>?
+
+    /// 显式初始化以保证 `showsReviewSummary` 默认关闭，不影响待办/全部采购列表调用方。
+    init(
+        item: PurchaseOrderListItem,
+        imageStore: PurchaseOrderImageStore,
+        actions: [PurchaseOrderCardAction],
+        showsReviewSummary: Bool = false,
+        onOpen: @escaping () -> Void
+    ) {
+        self.item = item
+        self.imageStore = imageStore
+        self.actions = actions
+        self.showsReviewSummary = showsReviewSummary
+        self.onOpen = onOpen
+    }
 
     private var primaryStatus: (title: String, tone: PurchaseOrderTone) {
         PurchaseOrdersPresentation.primaryStatus(for: item)
@@ -56,6 +72,9 @@ struct PurchaseOrderCard: View {
                     VStack(alignment: .leading, spacing: AppSpacing.sm) {
                         sourceBlock
                         insightPanel
+                        if showsReviewSummary {
+                            reviewSummaryBlock
+                        }
                         if let remarkText {
                             remarkQuote(remarkText)
                         }
@@ -448,6 +467,102 @@ struct PurchaseOrderCard: View {
     }
 
     // MARK: - 备注与审计
+
+    /// 审核工作台卡片展示的审核/驳回结果摘要；其他入口默认不展示。
+    @ViewBuilder
+    private var reviewSummaryBlock: some View {
+        let shape = RoundedRectangle(cornerRadius: AppRadius.innerTile, style: .continuous)
+        if let rejection = item.rejection {
+            let reason = rejection.reason.trimmingCharacters(in: .whitespacesAndNewlines)
+            reviewSummaryCard(
+                title: "审核驳回",
+                systemImage: "xmark.circle.fill",
+                color: AppColor.destructive,
+                actor: rejection.rejectedBy,
+                timestamp: rejection.rejectedAt,
+                reason: reason.isEmpty ? nil : reason,
+                shape: shape
+            )
+        }
+        else if let summary = item.reviewSummary {
+            let reason = summary.reason.trimmingCharacters(in: .whitespacesAndNewlines)
+            let isApproved = summary.decision == .approved
+            reviewSummaryCard(
+                title: summary.decision.title,
+                systemImage: isApproved ? "checkmark.seal.fill" : "xmark.circle.fill",
+                color: isApproved ? AppColor.brand : AppColor.destructive,
+                actor: summary.reviewedBy,
+                timestamp: summary.reviewedAt,
+                reason: reason.isEmpty ? nil : reason,
+                shape: shape
+            )
+        }
+        else if item.orderStatus == .cancelled {
+            reviewSummaryCard(
+                title: "采购单已取消",
+                systemImage: "slash.circle.fill",
+                color: AppColor.titanium,
+                actor: nil,
+                timestamp: nil,
+                reason: nil,
+                shape: shape
+            )
+        }
+    }
+
+    private func reviewSummaryCard(
+        title: String,
+        systemImage: String,
+        color: Color,
+        actor: PurchaseOrderActor?,
+        timestamp: Date?,
+        reason: String?,
+        shape: RoundedRectangle
+    ) -> some View {
+        HStack(alignment: .top, spacing: AppSpacing.sm) {
+            Image(systemName: systemImage)
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundStyle(color)
+                .frame(width: 26, height: 26)
+                .background(color.opacity(0.12), in: Circle())
+                .accessibilityHidden(true)
+
+            VStack(alignment: .leading, spacing: 4) {
+                HStack(alignment: .firstTextBaseline, spacing: AppSpacing.sm) {
+                    Text(title)
+                        .font(AppTypography.caption.weight(.semibold))
+                        .foregroundStyle(AppColor.ink)
+                    Spacer(minLength: 0)
+                    if let timestamp {
+                        Text(PurchaseOrdersFormatting.formatShortDateTime(timestamp))
+                            .font(AppTypography.captionSmall.monospacedDigit())
+                            .foregroundStyle(AppColor.titanium2Text)
+                            .lineLimit(1)
+                    }
+                }
+                if let actor {
+                    Text(actor.displayName)
+                        .font(AppTypography.caption)
+                        .foregroundStyle(AppColor.titanium)
+                        .lineLimit(1)
+                }
+                if let reason {
+                    Text(reason)
+                        .font(AppTypography.caption)
+                        .foregroundStyle(AppColor.titanium)
+                        .lineLimit(3)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        }
+        .padding(.horizontal, AppSpacing.sm)
+        .padding(.vertical, 9)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(AppColor.tile, in: shape)
+        .overlay {
+            shape.strokeBorder(AppColor.hair, lineWidth: 0.75)
+        }
+    }
 
     private func remarkQuote(_ text: String) -> some View {
         HStack(alignment: .top, spacing: AppSpacing.xs) {

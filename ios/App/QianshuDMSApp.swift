@@ -25,6 +25,7 @@ struct QianshuDMSApp: App {
         let salesOrderService: (any SalesOrdersServing)?
         let salesOrderPhase4Service: (any SalesOrdersPhase4Serving)?
         let purchaseOrderService: (any PurchaseOrdersServing)?
+        let purchaseOrderReviewService: (any PurchaseOrdersReviewServing)?
         if let baseURL = configuration.apiBaseURL {
             let metadata = ClientMetadata(
                 clientVersion: configuration.appVersion,
@@ -41,6 +42,7 @@ struct QianshuDMSApp: App {
             salesOrderService = SalesOrderService(api: api, tokenStore: tokenStore)
             salesOrderPhase4Service = SalesOrderPhase4Service(api: api, tokenStore: tokenStore)
             purchaseOrderService = PurchaseOrderService(api: api, tokenStore: tokenStore)
+            purchaseOrderReviewService = PurchaseOrderReviewService(api: api, tokenStore: tokenStore)
         }
         else {
             authService = nil
@@ -52,6 +54,7 @@ struct QianshuDMSApp: App {
             salesOrderService = nil
             salesOrderPhase4Service = nil
             purchaseOrderService = nil
+            purchaseOrderReviewService = nil
         }
         _session = State(initialValue: AppSession(
             authService: authService,
@@ -63,6 +66,7 @@ struct QianshuDMSApp: App {
             salesOrderService: salesOrderService,
             salesOrderPhase4Service: salesOrderPhase4Service,
             purchaseOrderService: purchaseOrderService,
+            purchaseOrderReviewService: purchaseOrderReviewService,
             configuration: configuration
         ))
     }

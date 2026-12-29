@@ -434,3 +434,351 @@ extension MobileAuthAPIClient: PurchaseOrdersAPI {
         }
     }
 }
+
+/// 采购审核网络协议（Phase 3A）：审核工作台列表/计数、审核上下文、图片草稿与审核/驳回。
+///
+/// 单独拆分以保持 Phase 1/2 的 `PurchaseOrdersAPI` 与既有测试替身稳定；
+/// 读操作走生成客户端，写操作统一由显式 JSON 构造器发出并接受全部 2xx。
+public protocol PurchaseOrdersReviewAPI: Sendable {
+    /// 审核工作台分页查询（`view=all` + `reviewView`，仅支持关键字）。
+    func listPurchaseOrdersForReview(
+        token: String,
+        reviewView: PurchaseOrderReviewViewValue,
+        keyword: String?,
+        page: Int,
+        pageSize: Int
+    ) async throws -> PurchaseOrderPageResponse
+
+    /// 读取采购审核最新详情（复用 `purchase_orders_get_by_id`）。
+    func purchaseOrderReviewDetail(
+        token: String,
+        orderID: String
+    ) async throws -> PurchaseOrderDetailResponse
+
+    /// 审核工作台状态计数（`view=all` + 关键字，用于派生四个审核页签计数）。
+    func reviewStatusCounts(
+        token: String,
+        keyword: String?
+    ) async throws -> PurchaseOrderStatusCountsResponse
+
+    /// 查询审核上下文可用性（`purchase_orders_review_context`）。
+    func purchaseOrderReviewContext(
+        token: String,
+        orderID: String
+    ) async throws -> PurchaseOrderReviewContextResponse
+
+    /// 准备审核发运唛头（`purchase_orders_prepare_review_shipping_marks`），返回更新后的详情。
+    func preparePurchaseOrderReviewShippingMarks(
+        token: String,
+        orderID: String,
+        expectedVersion: Int
+    ) async throws -> PurchaseOrderDetailResponse
+
+    /// 生成或重新生成审核图片草稿（`purchase_orders_generate_image_draft`）。
+    func generatePurchaseOrderImageDraft(
+        token: String,
+        orderID: String,
+        expectedVersion: Int,
+        regenerate: Bool
+    ) async throws -> PurchaseOrderImageDraftResponse
+
+    /// 读取当前审核图片草稿元数据（`purchase_orders_get_image_draft`）。
+    func purchaseOrderImageDraft(
+        token: String,
+        orderID: String
+    ) async throws -> PurchaseOrderImageDraftEnvelopeResponse
+
+    /// 读取审核图片草稿 PNG 内容（`purchase_orders_get_image_draft_content`）。
+    func purchaseOrderImageDraftContent(
+        token: String,
+        orderID: String,
+        draftID: String
+    ) async throws -> Data
+
+    /// 审核通过采购单（`purchase_orders_review`），返回更新后的详情。
+    func reviewPurchaseOrder(
+        token: String,
+        orderID: String,
+        expectedVersion: Int,
+        imageDraftID: String,
+        reason: String?
+    ) async throws -> PurchaseOrderDetailResponse
+
+    /// 驳回采购单（`purchase_orders_reject`），返回更新后的详情。
+    func rejectPurchaseOrder(
+        token: String,
+        orderID: String,
+        expectedVersion: Int,
+        reason: String
+    ) async throws -> PurchaseOrderDetailResponse
+}
+
+extension MobileAuthAPIClient: PurchaseOrdersReviewAPI {
+    public func listPurchaseOrdersForReview(
+        token: String,
+        reviewView: PurchaseOrderReviewViewValue,
+        keyword: String?,
+        page: Int,
+        pageSize: Int
+    ) async throws -> PurchaseOrderPageResponse {
+        let output = try await send(token: token) { client in
+            try await client.purchaseOrdersList(.init(query: .init(
+                page: page,
+                pageSize: pageSize,
+                view: .all,
+                keyword: keyword,
+                reviewView: Self.reviewViewPayload(reviewView)
+            )))
+        }
+        switch output {
+        case .ok(let response):
+            return try response.body.json
+        case .badRequest(let response):
+            throw apiError(statusCode: 400, payload: try? response.body.json, requestId: response.headers.xRequestId)
+        case .unauthorized(let response):
+            throw apiError(statusCode: 401, payload: try? response.body.json, requestId: response.headers.xRequestId)
+        case .forbidden(let response):
+            throw apiError(statusCode: 403, payload: try? response.body.json, requestId: response.headers.xRequestId)
+        case .unprocessableContent(let response):
+            throw apiError(statusCode: 422, payload: try? response.body.json, requestId: response.headers.xRequestId)
+        case .internalServerError(let response):
+            throw apiError(statusCode: 500, payload: try? response.body.json, requestId: response.headers.xRequestId)
+        case .undocumented(let statusCode, _):
+            throw NetworkError.invalidResponse(statusCode: statusCode)
+        }
+    }
+
+    public func purchaseOrderReviewDetail(
+        token: String,
+        orderID: String
+    ) async throws -> PurchaseOrderDetailResponse {
+        let output = try await send(token: token) { client in
+            try await client.purchaseOrdersGetById(.init(path: .init(purchaseOrderId: orderID)))
+        }
+        switch output {
+        case .ok(let response):
+            return try response.body.json
+        case .badRequest(let response):
+            throw apiError(statusCode: 400, payload: try? response.body.json, requestId: response.headers.xRequestId)
+        case .unauthorized(let response):
+            throw apiError(statusCode: 401, payload: try? response.body.json, requestId: response.headers.xRequestId)
+        case .forbidden(let response):
+            throw apiError(statusCode: 403, payload: try? response.body.json, requestId: response.headers.xRequestId)
+        case .notFound(let response):
+            throw apiError(statusCode: 404, payload: try? response.body.json, requestId: response.headers.xRequestId)
+        case .unprocessableContent(let response):
+            throw apiError(statusCode: 422, payload: try? response.body.json, requestId: response.headers.xRequestId)
+        case .internalServerError(let response):
+            throw apiError(statusCode: 500, payload: try? response.body.json, requestId: response.headers.xRequestId)
+        case .undocumented(let statusCode, _):
+            throw NetworkError.invalidResponse(statusCode: statusCode)
+        }
+    }
+
+    public func reviewStatusCounts(
+        token: String,
+        keyword: String?
+    ) async throws -> PurchaseOrderStatusCountsResponse {
+        let output = try await send(token: token) { client in
+            try await client.purchaseOrdersStatusCounts(.init(query: .init(
+                view: .all,
+                keyword: keyword,
+                supplierValue: nil,
+                purchaseType: nil,
+                fulfillmentStatus: nil,
+                paymentStatus: nil,
+                orderDateFrom: nil,
+                orderDateTo: nil
+            )))
+        }
+        switch output {
+        case .ok(let response):
+            return try response.body.json
+        case .badRequest(let response):
+            throw apiError(statusCode: 400, payload: try? response.body.json, requestId: response.headers.xRequestId)
+        case .unauthorized(let response):
+            throw apiError(statusCode: 401, payload: try? response.body.json, requestId: response.headers.xRequestId)
+        case .forbidden(let response):
+            throw apiError(statusCode: 403, payload: try? response.body.json, requestId: response.headers.xRequestId)
+        case .unprocessableContent(let response):
+            throw apiError(statusCode: 422, payload: try? response.body.json, requestId: response.headers.xRequestId)
+        case .internalServerError(let response):
+            throw apiError(statusCode: 500, payload: try? response.body.json, requestId: response.headers.xRequestId)
+        case .undocumented(let statusCode, _):
+            throw NetworkError.invalidResponse(statusCode: statusCode)
+        }
+    }
+
+    public func purchaseOrderReviewContext(
+        token: String,
+        orderID: String
+    ) async throws -> PurchaseOrderReviewContextResponse {
+        let output = try await send(token: token) { client in
+            try await client.purchaseOrdersReviewContext(.init(path: .init(purchaseOrderId: orderID)))
+        }
+        switch output {
+        case .ok(let response):
+            return try response.body.json
+        case .badRequest(let response):
+            throw apiError(statusCode: 400, payload: try? response.body.json, requestId: response.headers.xRequestId)
+        case .unauthorized(let response):
+            throw apiError(statusCode: 401, payload: try? response.body.json, requestId: response.headers.xRequestId)
+        case .forbidden(let response):
+            throw apiError(statusCode: 403, payload: try? response.body.json, requestId: response.headers.xRequestId)
+        case .notFound(let response):
+            throw apiError(statusCode: 404, payload: try? response.body.json, requestId: response.headers.xRequestId)
+        case .conflict(let response):
+            throw apiError(statusCode: 409, payload: try? response.body.json, requestId: response.headers.xRequestId)
+        case .unprocessableContent(let response):
+            throw apiError(statusCode: 422, payload: try? response.body.json, requestId: response.headers.xRequestId)
+        case .internalServerError(let response):
+            throw apiError(statusCode: 500, payload: try? response.body.json, requestId: response.headers.xRequestId)
+        case .undocumented(let statusCode, _):
+            throw NetworkError.invalidResponse(statusCode: statusCode)
+        }
+    }
+
+    public func preparePurchaseOrderReviewShippingMarks(
+        token: String,
+        orderID: String,
+        expectedVersion: Int
+    ) async throws -> PurchaseOrderDetailResponse {
+        let request = try PurchaseOrderReviewWriteRequest.makePrepareShippingMarks(
+            baseURL: baseURL,
+            metadata: metadata,
+            token: token,
+            orderID: orderID,
+            expectedVersion: expectedVersion
+        )
+        return try await sendSalesOrderWrite(request, as: PurchaseOrderDetailResponse.self)
+    }
+
+    public func generatePurchaseOrderImageDraft(
+        token: String,
+        orderID: String,
+        expectedVersion: Int,
+        regenerate: Bool
+    ) async throws -> PurchaseOrderImageDraftResponse {
+        let request = try PurchaseOrderReviewWriteRequest.makeGenerateImageDraft(
+            baseURL: baseURL,
+            metadata: metadata,
+            token: token,
+            orderID: orderID,
+            expectedVersion: expectedVersion,
+            regenerate: regenerate
+        )
+        return try await sendSalesOrderWrite(request, as: PurchaseOrderImageDraftResponse.self)
+    }
+
+    public func purchaseOrderImageDraft(
+        token: String,
+        orderID: String
+    ) async throws -> PurchaseOrderImageDraftEnvelopeResponse {
+        let output = try await send(token: token) { client in
+            try await client.purchaseOrdersGetImageDraft(.init(path: .init(purchaseOrderId: orderID)))
+        }
+        switch output {
+        case .ok(let response):
+            return try response.body.json
+        case .badRequest(let response):
+            throw apiError(statusCode: 400, payload: try? response.body.json, requestId: response.headers.xRequestId)
+        case .unauthorized(let response):
+            throw apiError(statusCode: 401, payload: try? response.body.json, requestId: response.headers.xRequestId)
+        case .forbidden(let response):
+            throw apiError(statusCode: 403, payload: try? response.body.json, requestId: response.headers.xRequestId)
+        case .notFound(let response):
+            throw apiError(statusCode: 404, payload: try? response.body.json, requestId: response.headers.xRequestId)
+        case .unprocessableContent(let response):
+            throw apiError(statusCode: 422, payload: try? response.body.json, requestId: response.headers.xRequestId)
+        case .internalServerError(let response):
+            throw apiError(statusCode: 500, payload: try? response.body.json, requestId: response.headers.xRequestId)
+        case .undocumented(let statusCode, _):
+            throw NetworkError.invalidResponse(statusCode: statusCode)
+        }
+    }
+
+    public func purchaseOrderImageDraftContent(
+        token: String,
+        orderID: String,
+        draftID: String
+    ) async throws -> Data {
+        let output = try await send(token: token) { client in
+            try await client.purchaseOrdersGetImageDraftContent(.init(path: .init(
+                purchaseOrderId: orderID,
+                draftId: draftID
+            )))
+        }
+        switch output {
+        case .ok(let response):
+            guard case .png(let body) = response.body else {
+                throw NetworkError.decoding
+            }
+            return try await Self.collect(body, upTo: 32 * 1024 * 1024)
+        case .notModified:
+            throw NetworkError.invalidResponse(statusCode: 304)
+        case .badRequest(let response):
+            throw apiError(statusCode: 400, payload: try? response.body.json, requestId: response.headers.xRequestId)
+        case .unauthorized(let response):
+            throw apiError(statusCode: 401, payload: try? response.body.json, requestId: response.headers.xRequestId)
+        case .forbidden(let response):
+            throw apiError(statusCode: 403, payload: try? response.body.json, requestId: response.headers.xRequestId)
+        case .notFound(let response):
+            throw apiError(statusCode: 404, payload: try? response.body.json, requestId: response.headers.xRequestId)
+        case .unprocessableContent(let response):
+            throw apiError(statusCode: 422, payload: try? response.body.json, requestId: response.headers.xRequestId)
+        case .internalServerError(let response):
+            throw apiError(statusCode: 500, payload: try? response.body.json, requestId: response.headers.xRequestId)
+        case .serviceUnavailable(let response):
+            throw apiError(statusCode: 503, payload: try? response.body.json, requestId: response.headers.xRequestId)
+        case .undocumented(let statusCode, _):
+            throw NetworkError.invalidResponse(statusCode: statusCode)
+        }
+    }
+
+    public func reviewPurchaseOrder(
+        token: String,
+        orderID: String,
+        expectedVersion: Int,
+        imageDraftID: String,
+        reason: String?
+    ) async throws -> PurchaseOrderDetailResponse {
+        let request = try PurchaseOrderReviewWriteRequest.makeReview(
+            baseURL: baseURL,
+            metadata: metadata,
+            token: token,
+            orderID: orderID,
+            expectedVersion: expectedVersion,
+            imageDraftID: imageDraftID,
+            reason: reason
+        )
+        return try await sendSalesOrderWrite(request, as: PurchaseOrderDetailResponse.self)
+    }
+
+    public func rejectPurchaseOrder(
+        token: String,
+        orderID: String,
+        expectedVersion: Int,
+        reason: String
+    ) async throws -> PurchaseOrderDetailResponse {
+        let request = try PurchaseOrderReviewWriteRequest.makeReject(
+            baseURL: baseURL,
+            metadata: metadata,
+            token: token,
+            orderID: orderID,
+            expectedVersion: expectedVersion,
+            reason: reason
+        )
+        return try await sendSalesOrderWrite(request, as: PurchaseOrderDetailResponse.self)
+    }
+
+    private static func reviewViewPayload(
+        _ value: PurchaseOrderReviewViewValue
+    ) -> Operations.PurchaseOrdersList.Input.Query.ReviewViewPayload {
+        switch value {
+        case .pendingReview: .pendingReview
+        case .approved: .approved
+        case .rejected: .rejected
+        case .cancelled: .cancelled
+        }
+    }
+}

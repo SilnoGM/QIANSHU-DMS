@@ -263,7 +263,7 @@ public struct PurchaseOrderService: PurchaseOrdersServing, Sendable {
 
     // MARK: - DTO 映射
 
-    private static func mapListItem(_ dto: PurchaseOrderListItemResponse) -> PurchaseOrderListItem {
+    static func mapListItem(_ dto: PurchaseOrderListItemResponse) -> PurchaseOrderListItem {
         PurchaseOrderListItem(
             id: dto.id,
             orderNo: dto.orderNo,
@@ -309,7 +309,7 @@ public struct PurchaseOrderService: PurchaseOrdersServing, Sendable {
         )
     }
 
-    private static func mapDetail(_ dto: PurchaseOrderDetailResponse) -> PurchaseOrderDetail {
+    static func mapDetail(_ dto: PurchaseOrderDetailResponse) -> PurchaseOrderDetail {
         PurchaseOrderDetail(
             id: dto.id,
             orderNo: dto.orderNo,
@@ -683,4 +683,4 @@ public struct PurchaseOrderService: PurchaseOrdersServing, Sendable {
 }
 
 /// 网络层返回的列表条目 DTO 别名，避免在服务内部重复长类型名。
-private typealias PurchaseOrderListItemResponse = Components.Schemas.PurchaseOrderListItemDto
+typealias PurchaseOrderListItemResponse = Components.Schemas.PurchaseOrderListItemDto

@@ -143,6 +143,69 @@ struct PurchaseOrdersAPIClientTests {
         #expect(document == pdfData)
         #expect((transport.lastRequest?.path ?? "").contains("/api/purchase-orders/po-1/documents/doc-1/content"))
     }
+
+    @Test
+    func reviewListContextDraftAndContentUseExpectedQueriesAndPaths() async throws {
+        let emptyPage = Data(#"{"items":[],"summariesByCurrency":[],"page":2,"pageSize":50,"total":0}"#.utf8)
+        let transport = PurchaseOrderStubTransport(body: emptyPage)
+        let client = MobileAuthAPIClient(baseURL: baseURL, metadata: metadata, transport: transport)
+
+        _ = try await client.listPurchaseOrdersForReview(
+            token: "token-1",
+            reviewView: .pendingReview,
+            keyword: "PO/2026",
+            page: 2,
+            pageSize: 50
+        )
+        #expect(transport.lastRequest?.method == .get)
+        let listPath = transport.lastRequest?.path ?? ""
+        #expect(listPath.contains("/api/purchase-orders"))
+        #expect(listPath.contains("view=all"))
+        #expect(listPath.contains("reviewView=PENDING_REVIEW"))
+        #expect(listPath.contains("keyword="))
+        #expect(listPath.contains("page=2"))
+        #expect(listPath.contains("pageSize=50"))
+        #expect(!listPath.contains("pendingTask="))
+        #expect(!listPath.contains("orderStatus="))
+        #expect(!listPath.contains("supplierValue="))
+
+        transport.reset(body: Data(#"{"available":false,"message":"采购单有待处理付款"}"#.utf8))
+        let context = try await client.purchaseOrderReviewContext(token: "token-1", orderID: "po-1")
+        #expect(context.available == false)
+        #expect(context.message == "采购单有待处理付款")
+        #expect((transport.lastRequest?.path ?? "").contains("/api/purchase-orders/po-1/review-context"))
+
+        let draftJSON = """
+        {
+          "draft": {
+            "id": "draft-1",
+            "purchaseOrderId": "po-1",
+            "orderVersion": 4,
+            "templateVersion": "v1",
+            "generatedAt": "2026-12-29T01:02:03.000Z",
+            "generatedBy": {"id": "u1", "displayName": "张三"},
+            "contentUrl": "/api/purchase-orders/po-1/order-image-drafts/draft-1/content",
+            "isCurrent": true
+          }
+        }
+        """
+        transport.reset(body: Data(draftJSON.utf8))
+        let envelope = try await client.purchaseOrderImageDraft(token: "token-1", orderID: "po-1")
+        #expect(envelope.draft?.value1.id == "draft-1")
+        #expect(envelope.draft?.value1.orderVersion == 4)
+        #expect(envelope.draft?.value1.generatedBy.displayName == "张三")
+        #expect((transport.lastRequest?.path ?? "").contains("/api/purchase-orders/po-1/order-image-draft"))
+
+        let pngData = Data([0x89, 0x50, 0x4E, 0x47])
+        transport.reset(body: pngData, contentType: "image/png")
+        let content = try await client.purchaseOrderImageDraftContent(
+            token: "token-1",
+            orderID: "po-1",
+            draftID: "draft-1"
+        )
+        #expect(content == pngData)
+        #expect((transport.lastRequest?.path ?? "").contains("/api/purchase-orders/po-1/order-image-drafts/draft-1/content"))
+    }
 }
 
 private final class PurchaseOrderStubTransport: ClientTransport, @unchecked Sendable {

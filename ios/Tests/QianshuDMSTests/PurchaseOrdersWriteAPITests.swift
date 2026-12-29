@@ -120,3 +120,122 @@ struct PurchaseOrdersWriteAPITests {
         #expect(Set(json.keys) == ["toStatus", "reason"])
     }
 }
+
+/// 采购审核 Phase 3A 写请求构造器测试：路径、头部、严格键集合与可选原因省略规则。
+@Suite("PurchaseOrdersReviewWriteRequests")
+struct PurchaseOrdersReviewWriteAPITests {
+    private let baseURL = URL(string: "https://test.invalid")!
+    private let metadata = ClientMetadata(clientVersion: "0.2.0", contractVersion: "2.2.15")
+
+    private func jsonBody(_ request: URLRequest) throws -> [String: Any] {
+        let body = try #require(request.httpBody)
+        return try #require(JSONSerialization.jsonObject(with: body) as? [String: Any])
+    }
+
+    @Test
+    func prepareShippingMarksSendsOnlyExpectedVersion() throws {
+        let request = try PurchaseOrderReviewWriteRequest.makePrepareShippingMarks(
+            baseURL: baseURL,
+            metadata: metadata,
+            token: "token-1",
+            orderID: "po-1",
+            expectedVersion: 4
+        )
+        #expect(request.httpMethod == "POST")
+        #expect(request.url?.absoluteString == "https://test.invalid/api/purchase-orders/po-1/prepare-review-shipping-marks")
+        #expect(request.value(forHTTPHeaderField: "Authorization") == "Bearer token-1")
+        #expect(request.value(forHTTPHeaderField: "X-Qianshu-CSRF") == "1")
+        #expect(request.value(forHTTPHeaderField: "Idempotency-Key") == nil)
+        let json = try jsonBody(request)
+        #expect(Set(json.keys) == ["expectedVersion"])
+        #expect((json["expectedVersion"] as? NSNumber)?.intValue == 4)
+    }
+
+    @Test
+    func generateImageDraftAlwaysSendsRegenerateFlag() throws {
+        let initial = try PurchaseOrderReviewWriteRequest.makeGenerateImageDraft(
+            baseURL: baseURL,
+            metadata: metadata,
+            token: "token-1",
+            orderID: "po-1",
+            expectedVersion: 5,
+            regenerate: false
+        )
+        #expect(initial.httpMethod == "POST")
+        #expect(initial.url?.absoluteString == "https://test.invalid/api/purchase-orders/po-1/order-image-drafts")
+        #expect(initial.value(forHTTPHeaderField: "X-Qianshu-CSRF") == "1")
+        #expect(initial.value(forHTTPHeaderField: "Idempotency-Key") == nil)
+        let initialJSON = try jsonBody(initial)
+        #expect(Set(initialJSON.keys) == ["expectedVersion", "regenerate"])
+        #expect((initialJSON["expectedVersion"] as? NSNumber)?.intValue == 5)
+        #expect(initialJSON["regenerate"] as? Bool == false)
+
+        let regenerate = try PurchaseOrderReviewWriteRequest.makeGenerateImageDraft(
+            baseURL: baseURL,
+            metadata: metadata,
+            token: "token-1",
+            orderID: "po-1",
+            expectedVersion: 6,
+            regenerate: true
+        )
+        let regenerateJSON = try jsonBody(regenerate)
+        #expect(regenerateJSON["regenerate"] as? Bool == true)
+        #expect((regenerateJSON["expectedVersion"] as? NSNumber)?.intValue == 6)
+    }
+
+    @Test
+    func reviewRequestOmitsNilReasonAndIncludesProvidedReason() throws {
+        let minimal = try PurchaseOrderReviewWriteRequest.makeReview(
+            baseURL: baseURL,
+            metadata: metadata,
+            token: "token-1",
+            orderID: "po-1",
+            expectedVersion: 6,
+            imageDraftID: "draft-1",
+            reason: nil
+        )
+        #expect(minimal.httpMethod == "POST")
+        #expect(minimal.url?.absoluteString == "https://test.invalid/api/purchase-orders/po-1/review")
+        #expect(minimal.value(forHTTPHeaderField: "X-Qianshu-CSRF") == "1")
+        #expect(minimal.value(forHTTPHeaderField: "Idempotency-Key") == nil)
+        let minimalJSON = try jsonBody(minimal)
+        #expect(Set(minimalJSON.keys) == ["expectedVersion", "imageDraftId"])
+        #expect((minimalJSON["expectedVersion"] as? NSNumber)?.intValue == 6)
+        #expect(minimalJSON["imageDraftId"] as? String == "draft-1")
+        #expect(minimalJSON["reason"] == nil)
+
+        let withReason = try PurchaseOrderReviewWriteRequest.makeReview(
+            baseURL: baseURL,
+            metadata: metadata,
+            token: "token-1",
+            orderID: "po-1",
+            expectedVersion: 6,
+            imageDraftID: "draft-1",
+            reason: "核对无误"
+        )
+        let withReasonJSON = try jsonBody(withReason)
+        #expect(Set(withReasonJSON.keys) == ["expectedVersion", "imageDraftId", "reason"])
+        #expect(withReasonJSON["reason"] as? String == "核对无误")
+    }
+
+    @Test
+    func rejectRequestAlwaysSendsRequiredReason() throws {
+        let request = try PurchaseOrderReviewWriteRequest.makeReject(
+            baseURL: baseURL,
+            metadata: metadata,
+            token: "token-1",
+            orderID: "po-1",
+            expectedVersion: 7,
+            reason: "价格有误"
+        )
+        #expect(request.httpMethod == "POST")
+        #expect(request.url?.absoluteString == "https://test.invalid/api/purchase-orders/po-1/reject")
+        #expect(request.value(forHTTPHeaderField: "Authorization") == "Bearer token-1")
+        #expect(request.value(forHTTPHeaderField: "X-Qianshu-CSRF") == "1")
+        #expect(request.value(forHTTPHeaderField: "Idempotency-Key") == nil)
+        let json = try jsonBody(request)
+        #expect(Set(json.keys) == ["expectedVersion", "reason"])
+        #expect((json["expectedVersion"] as? NSNumber)?.intValue == 7)
+        #expect(json["reason"] as? String == "价格有误")
+    }
+}

@@ -125,3 +125,105 @@ public enum PurchaseOrderPhase2WriteRequest {
         )
     }
 }
+
+/// 采购订单 Phase 3A 显式 JSON 写请求构造器（审核、驳回、审核图片草稿与唛头准备）。
+///
+/// 四个接口与 Phase 2 相同，由服务端按严格字段白名单解析，未填写的可选键必须省略；
+/// 请求均无幂等键，图片生成与审核结果可能改变订单版本，失败后必须重读详情确认。
+public enum PurchaseOrderReviewWriteRequest {
+    /// 构造准备审核发运唛头请求（POST `purchase-orders/:id/prepare-review-shipping-marks`）。
+    public static func makePrepareShippingMarks(
+        baseURL: URL,
+        metadata: ClientMetadata,
+        token: String,
+        orderID: String,
+        expectedVersion: Int
+    ) throws -> URLRequest {
+        let body: [String: Any] = ["expectedVersion": expectedVersion]
+        return try SalesOrderWriteRequest.make(
+            method: "POST",
+            path: "api/purchase-orders/\(orderID)/prepare-review-shipping-marks",
+            baseURL: baseURL,
+            metadata: metadata,
+            token: token,
+            body: body
+        )
+    }
+
+    /// 构造生成/重新生成采购单审核图片草稿请求（POST `purchase-orders/:id/order-image-drafts`）。
+    ///
+    /// Web 端每次都会显式提交 `regenerate`（首次为 false、重新生成为 true），这里保持一致。
+    public static func makeGenerateImageDraft(
+        baseURL: URL,
+        metadata: ClientMetadata,
+        token: String,
+        orderID: String,
+        expectedVersion: Int,
+        regenerate: Bool
+    ) throws -> URLRequest {
+        let body: [String: Any] = [
+            "expectedVersion": expectedVersion,
+            "regenerate": regenerate,
+        ]
+        return try SalesOrderWriteRequest.make(
+            method: "POST",
+            path: "api/purchase-orders/\(orderID)/order-image-drafts",
+            baseURL: baseURL,
+            metadata: metadata,
+            token: token,
+            body: body
+        )
+    }
+
+    /// 构造审核通过采购单请求（POST `purchase-orders/:id/review`）。
+    ///
+    /// 可选原因未填写时省略，不传 null；图片草稿必须与当前订单版本一致。
+    public static func makeReview(
+        baseURL: URL,
+        metadata: ClientMetadata,
+        token: String,
+        orderID: String,
+        expectedVersion: Int,
+        imageDraftID: String,
+        reason: String?
+    ) throws -> URLRequest {
+        var body: [String: Any] = [
+            "expectedVersion": expectedVersion,
+            "imageDraftId": imageDraftID,
+        ]
+        if let reason {
+            body["reason"] = reason
+        }
+        return try SalesOrderWriteRequest.make(
+            method: "POST",
+            path: "api/purchase-orders/\(orderID)/review",
+            baseURL: baseURL,
+            metadata: metadata,
+            token: token,
+            body: body
+        )
+    }
+
+    /// 构造驳回采购单请求（POST `purchase-orders/:id/reject`）；原因必填。
+    public static func makeReject(
+        baseURL: URL,
+        metadata: ClientMetadata,
+        token: String,
+        orderID: String,
+        expectedVersion: Int,
+        reason: String
+    ) throws -> URLRequest {
+        let body: [String: Any] = [
+            "expectedVersion": expectedVersion,
+            "reason": reason,
+        ]
+        return try SalesOrderWriteRequest.make(
+            method: "POST",
+            path: "api/purchase-orders/\(orderID)/reject",
+            baseURL: baseURL,
+            metadata: metadata,
+            token: token,
+            body: body
+        )
+    }
+}

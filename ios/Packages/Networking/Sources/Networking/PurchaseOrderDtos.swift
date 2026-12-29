@@ -4,6 +4,19 @@ import Foundation
 public typealias PurchaseOrderPageResponse = Components.Schemas.PurchaseOrderPageDto
 public typealias PurchaseOrderStatusCountsResponse = Components.Schemas.PurchaseOrderStatusCountsDto
 
+/// 采购审核上下文、图片草稿及其外层响应类型别名。
+public typealias PurchaseOrderReviewContextResponse = Components.Schemas.PurchaseOrderReviewContextDto
+public typealias PurchaseOrderImageDraftResponse = Components.Schemas.PurchaseOrderImageDraftDto
+public typealias PurchaseOrderImageDraftEnvelopeResponse = Components.Schemas.PurchaseOrderImageDraftResponseDto
+
+/// 采购审核工作台页签（与契约 `reviewView` 对齐）。
+public enum PurchaseOrderReviewViewValue: String, Sendable, Equatable, CaseIterable {
+    case pendingReview = "PENDING_REVIEW"
+    case approved = "APPROVED"
+    case rejected = "REJECTED"
+    case cancelled = "CANCELLED"
+}
+
 /// 采购订单列表视图模式（与契约 `view` 对齐）。
 public enum PurchaseOrderListViewValue: String, Sendable, Equatable, CaseIterable {
     case all
