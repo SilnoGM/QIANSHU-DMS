@@ -52,6 +52,23 @@ public enum PurchaseOrderError: Error, Sendable, Equatable {
     public var isNotFound: Bool {
         apiError?.statusCode == 404
     }
+
+    /// 状态已变化或版本冲突（409）。
+    public var isConflict: Bool {
+        apiError?.statusCode == 409
+    }
+
+    /// 写操作结果未知（传输失败、解码失败或服务端 5xx）。
+    public var isOutcomeUnknown: Bool {
+        switch self {
+        case .network(.transport), .network(.decoding):
+            return true
+        case .network(.api(let response)):
+            return response.statusCode >= 500
+        default:
+            return false
+        }
+    }
 }
 
 /// 状态语义色（App 层映射为设计系统颜色），避免领域包依赖 DesignSystem。
@@ -285,6 +302,21 @@ public struct PurchaseOrderSupplierOption: Equatable, Sendable, Identifiable, Ha
     /// 筛选胶囊展示文案；停用项保留并标注停用。
     public var title: String {
         isEnabled ? label : "\(label)（已停用）"
+    }
+}
+
+/// 仓库字典选项（`mainland.warehouse` 等）。
+public struct PurchaseOrderWarehouseOption: Equatable, Sendable, Identifiable, Hashable {
+    public let value: String
+    public let label: String
+    public let isEnabled: Bool
+
+    public var id: String { value }
+
+    public init(value: String, label: String, isEnabled: Bool) {
+        self.value = value
+        self.label = label
+        self.isEnabled = isEnabled
     }
 }
 
@@ -1065,6 +1097,94 @@ public struct PurchaseOrderDetail: Equatable, Sendable, Identifiable {
         }
         let base = shippingMarkText?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         return base.isEmpty ? [] : [base]
+    }
+}
+
+/// 采购 Phase 2 表单/状态校验失败（仅承载可直接展示的中文原因）。
+public struct PurchaseOrderValidationError: Error, Equatable, Sendable {
+    public let message: String
+
+    public init(message: String) {
+        self.message = message
+    }
+}
+
+/// 工厂发货单个货件提交配置。
+public struct PurchaseOrderFactoryShipmentPartSubmission: Equatable, Sendable {
+    public let partID: String
+    public let destinationWarehouseValue: String
+    public let trackingNo: String?
+
+    public init(
+        partID: String,
+        destinationWarehouseValue: String,
+        trackingNo: String? = nil
+    ) {
+        self.partID = partID
+        self.destinationWarehouseValue = destinationWarehouseValue
+        self.trackingNo = trackingNo
+    }
+}
+
+/// 采购单工厂发货提交载荷（单采购单维度，携带详情版本）。
+public struct PurchaseOrderFactoryShipmentSubmission: Equatable, Sendable {
+    public let expectedVersion: Int
+    public let parts: [PurchaseOrderFactoryShipmentPartSubmission]
+    public let reason: String?
+
+    public init(
+        expectedVersion: Int,
+        parts: [PurchaseOrderFactoryShipmentPartSubmission],
+        reason: String? = nil
+    ) {
+        self.expectedVersion = expectedVersion
+        self.parts = parts
+        self.reason = reason
+    }
+}
+
+/// 采购单仓库收货提交载荷。
+public struct PurchaseOrderWarehouseReceiptSubmission: Equatable, Sendable {
+    public let expectedVersion: Int
+    public let partIDs: [String]
+    public let receivedAt: Date?
+    public let remark: String?
+
+    public init(
+        expectedVersion: Int,
+        partIDs: [String],
+        receivedAt: Date? = nil,
+        remark: String? = nil
+    ) {
+        self.expectedVersion = expectedVersion
+        self.partIDs = partIDs
+        self.receivedAt = receivedAt
+        self.remark = remark
+    }
+}
+
+/// 采购单工厂发货结果摘要（销售联动状态以服务端返回为准）。
+public struct PurchaseOrderFactoryShipmentResult: Equatable, Sendable {
+    public let changedPurchaseOrderCount: Int
+    public let alreadySatisfiedCount: Int
+    public let remainingPendingShipmentCount: Int
+    /// 关联销售订单是否已推进至陆运中；nil 表示服务端未返回销售联动信息。
+    public let salesOrderAdvanced: Bool?
+
+    /// 成功提示文案（覆盖本次变更、幂等回放与销售联动结果）。
+    public var successMessage: String {
+        if changedPurchaseOrderCount == 0 {
+            return alreadySatisfiedCount > 0
+                ? "所选货件已发货，无需重复提交"
+                : "工厂发货状态已是最新"
+        }
+        guard let salesOrderAdvanced else {
+            return "所选货件已发货"
+        }
+        if salesOrderAdvanced {
+            return "所选货件已发货，关联销售订单已进入陆运中"
+        }
+        return "所选货件已发货，关联销售订单仍有 \(remainingPendingShipmentCount) 张采购单待发货"
     }
 }
 

@@ -16,6 +16,9 @@ struct PurchaseOrderListView: View {
     @State private var model: PurchaseOrderListModel
     @State private var isFilterPresented = false
     @State private var selectedOrderID: String?
+    @State private var writeSheet: PurchaseOrderWriteSheet?
+    @State private var actionNotice: String?
+    @State private var noticeDismissTask: Task<Void, Never>?
 
     init(mode: PurchaseOrderViewMode, session: AppSession, context: AuthContext) {
         self.mode = mode
@@ -44,6 +47,10 @@ struct PurchaseOrderListView: View {
                         activeFilterRow
                     }
 
+                    if let actionNotice {
+                        SalesOrderFormNotice(style: .success, message: actionNotice)
+                    }
+
                     contentSection
                 }
                 .padding(.horizontal, AppSpacing.pageHorizontal)
@@ -68,11 +75,22 @@ struct PurchaseOrderListView: View {
         .sheet(isPresented: $isFilterPresented) {
             PurchaseOrderFilterSheet(model: model)
         }
+        .sheet(item: $writeSheet) { sheet in
+            writeSheetView(sheet)
+        }
         .navigationDestination(item: $selectedOrderID) { orderID in
             PurchaseOrderDetailView(
                 orderID: orderID,
-                session: session
+                session: session,
+                context: context,
+                entryMode: mode,
+                onOrderChanged: {
+                    Task { await model.refresh() }
+                }
             )
+        }
+        .onDisappear {
+            noticeDismissTask?.cancel()
         }
     }
 
@@ -238,6 +256,140 @@ struct PurchaseOrderListView: View {
         }
     }
 
+    // MARK: - 写操作入口
+
+    /// 行内轻动作与 Web 两个入口一致：待办按当前任务显示「发货/入仓」；全部显示「入仓/取消」。
+    /// 待办「付款」在 Web 为复制桌面财务付款链接，移动端暂无对应财务页，Phase 2 暂不展示。
+    private func rowActions(for item: PurchaseOrderListItem) -> [PurchaseOrderCardAction] {
+        var actions: [PurchaseOrderCardAction] = []
+        switch mode {
+        case .pending:
+            guard item.orderStatus == .confirmed else { return [] }
+            switch model.filters.statusSelection {
+            case .awaitingShipment:
+                if PurchaseOrdersLogic.canFactoryShipment(item: item, permissions: context.permissions) {
+                    actions.append(PurchaseOrderCardAction(
+                        id: "shipment-\(item.id)",
+                        title: "发货",
+                        systemImage: "shippingbox.and.arrow.up",
+                        isDestructive: false
+                    ) {
+                        writeSheet = .factoryShipment(orderID: item.id, orderNo: item.orderNo)
+                    })
+                }
+            case .awaitingWarehouse:
+                if PurchaseOrdersLogic.canWarehouseReceipt(item: item, permissions: context.permissions) {
+                    actions.append(PurchaseOrderCardAction(
+                        id: "warehouse-\(item.id)",
+                        title: "入仓",
+                        systemImage: "building.2",
+                        isDestructive: false
+                    ) {
+                        writeSheet = .warehouseReceipt(orderID: item.id, orderNo: item.orderNo)
+                    })
+                }
+            default:
+                break
+            }
+        case .all:
+            if PurchaseOrdersLogic.canWarehouseReceipt(item: item, permissions: context.permissions) {
+                actions.append(PurchaseOrderCardAction(
+                    id: "warehouse-\(item.id)",
+                    title: "入仓",
+                    systemImage: "building.2",
+                    isDestructive: false
+                ) {
+                    writeSheet = .warehouseReceipt(orderID: item.id, orderNo: item.orderNo)
+                })
+            }
+            if PurchaseOrdersLogic.canCancelOrder(
+                item: item,
+                permissions: context.permissions,
+                entryMode: .all
+            ) {
+                actions.append(PurchaseOrderCardAction(
+                    id: "cancel-\(item.id)",
+                    title: "取消",
+                    systemImage: "xmark.circle",
+                    isDestructive: true
+                ) {
+                    writeSheet = .cancel(orderID: item.id, orderNo: item.orderNo)
+                })
+            }
+        }
+        return actions
+    }
+
+    @ViewBuilder
+    private func writeSheetView(_ sheet: PurchaseOrderWriteSheet) -> some View {
+        switch sheet {
+        case .factoryShipment(let orderID, let orderNo):
+            PurchaseOrderFactoryShipmentSheet(
+                orderID: orderID,
+                orderNo: orderNo,
+                service: session.purchaseOrders,
+                onUnauthorized: { @MainActor in
+                    session.handleSessionExpiry()
+                },
+                onCompleted: { message in
+                    handleActionCompleted(message)
+                },
+                onRefreshRequested: {
+                    await model.refresh()
+                }
+            )
+        case .warehouseReceipt(let orderID, let orderNo):
+            PurchaseOrderWarehouseReceiptSheet(
+                orderID: orderID,
+                orderNo: orderNo,
+                service: session.purchaseOrders,
+                onUnauthorized: { @MainActor in
+                    session.handleSessionExpiry()
+                },
+                onUpdated: { _, message in
+                    handleActionCompleted(message)
+                },
+                onRefreshRequested: {
+                    await model.refresh()
+                }
+            )
+        case .cancel(let orderID, let orderNo):
+            PurchaseOrderCancelSheet(
+                orderID: orderID,
+                orderNo: orderNo,
+                permissions: context.permissions,
+                entryMode: mode,
+                service: session.purchaseOrders,
+                onUnauthorized: { @MainActor in
+                    session.handleSessionExpiry()
+                },
+                onUpdated: { _, message in
+                    handleActionCompleted(message)
+                },
+                onRefreshRequested: {
+                    await model.refresh()
+                }
+            )
+        }
+    }
+
+    private func handleActionCompleted(_ message: String) {
+        showActionNotice(message)
+        Task { await model.refresh() }
+    }
+
+    private func showActionNotice(_ message: String) {
+        noticeDismissTask?.cancel()
+        actionNotice = message
+        noticeDismissTask = Task { @MainActor in
+            try? await Task.sleep(for: .seconds(4))
+            guard !Task.isCancelled else { return }
+            if actionNotice == message {
+                actionNotice = nil
+            }
+        }
+    }
+
     // MARK: - 列表内容
 
     @ViewBuilder
@@ -273,7 +425,8 @@ struct PurchaseOrderListView: View {
                 ForEach(model.items) { item in
                     PurchaseOrderCard(
                         item: item,
-                        imageStore: session.purchaseOrderImages
+                        imageStore: session.purchaseOrderImages,
+                        actions: rowActions(for: item)
                     ) {
                         selectedOrderID = item.id
                     }

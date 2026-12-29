@@ -3,12 +3,22 @@ import PurchaseOrders
 import SwiftUI
 import UIKit
 
-/// 采购订单单列卡片：编号复制、类型/状态、来源与供应商、产品/金额/履约看板、唛头与审计栏。
+/// 采购订单列表行内轻动作（发货/入仓/取消）。
+struct PurchaseOrderCardAction: Identifiable {
+    let id: String
+    let title: String
+    let systemImage: String
+    let isDestructive: Bool
+    let action: () -> Void
+}
+
+/// 采购订单单列卡片：编号复制、类型/状态、来源与供应商、产品/金额/履约看板、动作、唛头与审计栏。
 ///
-/// 整体点击进入压栈详情页；首期只读，不渲染未实现的行内动作或新增入口。
+/// 主体点击进入压栈详情页；行内动作独立按钮，不嵌套在主体按钮内。
 struct PurchaseOrderCard: View {
     let item: PurchaseOrderListItem
     let imageStore: PurchaseOrderImageStore
+    let actions: [PurchaseOrderCardAction]
     let onOpen: () -> Void
 
     @State private var copiedOrderNo = false
@@ -55,6 +65,18 @@ struct PurchaseOrderCard: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(accessibilitySummary)
+
+                if !actions.isEmpty {
+                    Rectangle()
+                        .fill(AppColor.hair)
+                        .frame(height: 0.5)
+                    HStack(spacing: AppSpacing.sm) {
+                        Spacer(minLength: 0)
+                        ForEach(actions) { action in
+                            cardActionButton(action)
+                        }
+                    }
+                }
 
                 Rectangle()
                     .fill(AppColor.hair)
@@ -396,6 +418,33 @@ struct PurchaseOrderCard: View {
         }
         .padding(.horizontal, AppSpacing.md)
         .padding(.vertical, AppSpacing.sm)
+    }
+
+    /// 卡片动作按钮：白胶囊品牌/危险红文字，视觉 30pt、热区 44pt 不撑高操作行。
+    private func cardActionButton(_ action: PurchaseOrderCardAction) -> some View {
+        Button(action: action.action) {
+            HStack(spacing: 5) {
+                Image(systemName: action.systemImage)
+                    .font(.system(size: 12, weight: .medium))
+                Text(action.title)
+                    .font(AppTypography.caption.weight(.semibold))
+                    .lineLimit(1)
+            }
+            .foregroundStyle(action.isDestructive ? AppColor.destructive : AppColor.brand)
+            .padding(.horizontal, 12)
+            .frame(height: 30)
+            .background(AppColor.surface, in: Capsule())
+            .overlay {
+                Capsule()
+                    .strokeBorder(AppColor.hair, lineWidth: 0.75)
+            }
+            .padding(.vertical, 7)
+            .contentShape(Rectangle())
+            .padding(.vertical, -7)
+        }
+        .buttonStyle(.plain)
+        .fixedSize()
+        .accessibilityLabel(action.title)
     }
 
     // MARK: - 备注与审计

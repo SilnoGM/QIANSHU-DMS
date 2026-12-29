@@ -193,6 +193,65 @@ struct PurchaseOrdersServiceTests {
     }
 
     @Test
+    func phase2WriteMutationsMapRequestsAndResponses() async throws {
+        let api = FakePurchaseOrdersAPI()
+        api.detail = try decode(PurchaseOrderDetailResponse.self, Self.detailJSON)
+        api.factoryResult = try decode(FactoryShipmentResultResponse.self, Self.factoryResultJSON)
+        let service = PurchaseOrderService(api: api, tokenStore: tokenStore)
+
+        let factorySubmission = PurchaseOrderFactoryShipmentSubmission(
+            expectedVersion: 4,
+            parts: [
+                PurchaseOrderFactoryShipmentPartSubmission(
+                    partID: "part-1",
+                    destinationWarehouseValue: "WH-1",
+                    trackingNo: "SF123"
+                ),
+                PurchaseOrderFactoryShipmentPartSubmission(
+                    partID: "part-2",
+                    destinationWarehouseValue: "WH-2",
+                    trackingNo: nil
+                ),
+            ],
+            reason: "工厂直发"
+        )
+        let result = try await service.submitFactoryShipment(orderID: "po-1", submission: factorySubmission)
+        #expect(api.lastFactoryShipment?.orderID == "po-1")
+        #expect(api.lastFactoryShipment?.expectedVersion == 4)
+        #expect(api.lastFactoryShipment?.partIDs == ["part-1", "part-2"])
+        #expect(api.lastFactoryShipment?.destinationWarehouses.map(\.partID) == ["part-1", "part-2"])
+        #expect(api.lastFactoryShipment?.destinationWarehouses.map(\.warehouseValue) == ["WH-1", "WH-2"])
+        #expect(api.lastFactoryShipment?.trackingNumbers.map(\.partID) == ["part-1"])
+        #expect(api.lastFactoryShipment?.trackingNumbers.first?.trackingNo == "SF123")
+        #expect(api.lastFactoryShipment?.reason == "工厂直发")
+        #expect(result.changedPurchaseOrderCount == 1)
+        #expect(result.salesOrderAdvanced == true)
+        #expect(result.successMessage == "所选货件已发货，关联销售订单已进入陆运中")
+
+        let receiptSubmission = PurchaseOrderWarehouseReceiptSubmission(
+            expectedVersion: 5,
+            partIDs: ["part-1"],
+            receivedAt: Date(timeIntervalSince1970: 1_800_000_000),
+            remark: "已到仓"
+        )
+        let updatedByReceipt = try await service.submitWarehouseReceipt(
+            orderID: "po-1",
+            submission: receiptSubmission
+        )
+        #expect(api.lastWarehouseReceipt?.orderID == "po-1")
+        #expect(api.lastWarehouseReceipt?.expectedVersion == 5)
+        #expect(api.lastWarehouseReceipt?.partIDs == ["part-1"])
+        #expect(api.lastWarehouseReceipt?.receivedAt == Date(timeIntervalSince1970: 1_800_000_000))
+        #expect(api.lastWarehouseReceipt?.remark == "已到仓")
+        #expect(updatedByReceipt.id == "po-1")
+
+        let updatedByCancel = try await service.cancelOrder(orderID: "po-1", reason: "误建采购")
+        #expect(api.lastCancel?.orderID == "po-1")
+        #expect(api.lastCancel?.reason == "误建采购")
+        #expect(updatedByCancel.id == "po-1")
+    }
+
+    @Test
     func supplierOptionsBinaryReadsAndErrors() async throws {
         let api = FakePurchaseOrdersAPI()
         api.dictionary = try decode(DictionaryCatalogResponse.self, Self.dictionaryJSON)
@@ -342,6 +401,16 @@ struct PurchaseOrdersServiceTests {
     ]}
     """
 
+    private static let factoryResultJSON = """
+    {
+      "purchaseOrders": [{"id":"po-1","orderNo":"PO/1","fulfillmentStatus":"SHIPPED","changed":true}],
+      "changedPurchaseOrderCount": 1,
+      "alreadySatisfiedCount": 0,
+      "remainingPendingShipmentCount": 0,
+      "salesOrder": {"id":"so-1","orderNo":"SO/1","fulfillmentStatus":"LAND_TRANSIT","advancedToLandTransit":true}
+    }
+    """
+
     private static let paymentDictionaryJSON = """
     {"code":"payment.method","name":"付款方式","enabled":true,"items":[
       {"value":"BANK_TRANSFER","label":"银行转账","tone":"DEFAULT","enabled":true,"effectiveEnabled":true,"sortOrder":1},
@@ -398,6 +467,7 @@ private final class FakePurchaseOrdersAPI: PurchaseOrdersAPI, @unchecked Sendabl
     var paymentDictionary: DictionaryCatalogResponse?
     var imageData = Data()
     var documentData = Data()
+    var factoryResult: FactoryShipmentResultResponse?
 
     private(set) var lastList: ListCall?
     private(set) var lastCounts: CountsCall?
@@ -406,6 +476,22 @@ private final class FakePurchaseOrdersAPI: PurchaseOrdersAPI, @unchecked Sendabl
     private(set) var lastPaymentDictionaryCode: String?
     private(set) var lastImageArgs: (orderID: String, lineID: String, mediaID: String)?
     private(set) var lastDocumentArgs: (orderID: String, documentID: String)?
+    private(set) var lastFactoryShipment: (
+        orderID: String,
+        expectedVersion: Int,
+        partIDs: [String],
+        destinationWarehouses: [PurchaseOrderFactoryShipmentDestinationInput],
+        trackingNumbers: [PurchaseOrderFactoryShipmentTrackingInput],
+        reason: String?
+    )?
+    private(set) var lastWarehouseReceipt: (
+        orderID: String,
+        expectedVersion: Int,
+        partIDs: [String],
+        receivedAt: Date?,
+        remark: String?
+    )?
+    private(set) var lastCancel: (orderID: String, reason: String)?
 
     func listPurchaseOrders(
         token: String,
@@ -483,6 +569,40 @@ private final class FakePurchaseOrdersAPI: PurchaseOrdersAPI, @unchecked Sendabl
     func purchaseOrderDocumentData(token: String, orderID: String, documentID: String) async throws -> Data {
         lastDocumentArgs = (orderID, documentID)
         return documentData
+    }
+
+    func submitPurchaseOrderFactoryShipment(
+        token: String,
+        orderID: String,
+        expectedVersion: Int,
+        partIDs: [String],
+        destinationWarehouses: [PurchaseOrderFactoryShipmentDestinationInput],
+        trackingNumbers: [PurchaseOrderFactoryShipmentTrackingInput],
+        reason: String?
+    ) async throws -> FactoryShipmentResultResponse {
+        lastFactoryShipment = (orderID, expectedVersion, partIDs, destinationWarehouses, trackingNumbers, reason)
+        return try #require(factoryResult)
+    }
+
+    func submitPurchaseOrderWarehouseReceipt(
+        token: String,
+        orderID: String,
+        expectedVersion: Int,
+        partIDs: [String],
+        receivedAt: Date?,
+        remark: String?
+    ) async throws -> PurchaseOrderDetailResponse {
+        lastWarehouseReceipt = (orderID, expectedVersion, partIDs, receivedAt, remark)
+        return try #require(detail)
+    }
+
+    func cancelPurchaseOrder(
+        token: String,
+        orderID: String,
+        reason: String
+    ) async throws -> PurchaseOrderDetailResponse {
+        lastCancel = (orderID, reason)
+        return try #require(detail)
     }
 
     func dictionaryCatalog(token: String, code: String) async throws -> DictionaryCatalogResponse {

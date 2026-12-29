@@ -4,16 +4,22 @@ import PurchaseOrders
 import SwiftUI
 import UIKit
 
-/// 采购订单只读详情页：压栈整页，按概览、金额、明细、货件、付款、单据与变更记录拆卡。
+/// 采购订单详情页：压栈整页，按概览、金额、明细、货件、付款、单据与变更记录拆卡。
 ///
-/// 首期不展示任何写操作按钮；单据点击进入全屏查看器，主图走会话级缓存。
+/// Phase 2 按权限与状态展示工厂发货、货物入仓与取消采购单入口；单据进入全屏查看器。
 struct PurchaseOrderDetailView: View {
     let orderID: String
     let session: AppSession
+    let context: AuthContext
+    let entryMode: PurchaseOrderViewMode
+    let onOrderChanged: (() -> Void)?
 
     @Environment(\.dismiss) private var dismiss
     @State private var model: PurchaseOrderDetailModel
     @State private var viewerTarget: PurchaseOrderFileTarget?
+    @State private var writeSheet: PurchaseOrderWriteSheet?
+    @State private var actionNotice: String?
+    @State private var noticeDismissTask: Task<Void, Never>?
     @State private var copiedOrderNo = false
     @State private var copyTask: Task<Void, Never>?
     @State private var isLinesExpanded = false
@@ -23,9 +29,18 @@ struct PurchaseOrderDetailView: View {
 
     private static let cardCornerRadius: CGFloat = 16
 
-    init(orderID: String, session: AppSession) {
+    init(
+        orderID: String,
+        session: AppSession,
+        context: AuthContext,
+        entryMode: PurchaseOrderViewMode,
+        onOrderChanged: (() -> Void)? = nil
+    ) {
         self.orderID = orderID
         self.session = session
+        self.context = context
+        self.entryMode = entryMode
+        self.onOrderChanged = onOrderChanged
         _model = State(initialValue: PurchaseOrderDetailModel(
             orderID: orderID,
             service: session.purchaseOrders,
@@ -47,6 +62,9 @@ struct PurchaseOrderDetailView: View {
                             .padding(.top, AppSpacing.xxl)
                     }
                     else if let detail = model.detail {
+                        if let actionNotice {
+                            SalesOrderFormNotice(style: .success, message: actionNotice)
+                        }
                         if let error = model.errorMessage {
                             QsErrorBanner(error, onRetry: {
                                 Task { await model.retryInitial() }
@@ -92,11 +110,17 @@ struct PurchaseOrderDetailView: View {
         .safeAreaBar(edge: .top, spacing: 0) {
             topBar
         }
+        .safeAreaBar(edge: .bottom, spacing: 0) {
+            bottomActionBar
+        }
         .toolbar(.hidden, for: .navigationBar)
         .navigationBarBackButtonHidden(true)
         .qsEnablesInteractivePopGesture()
         .task {
             await model.loadInitialIfNeeded()
+        }
+        .sheet(item: $writeSheet) { sheet in
+            writeSheetView(sheet)
         }
         .fullScreenCover(item: $viewerTarget) { target in
             PurchaseOrderFileViewer(
@@ -109,6 +133,7 @@ struct PurchaseOrderDetailView: View {
         }
         .onDisappear {
             copyTask?.cancel()
+            noticeDismissTask?.cancel()
         }
     }
 
@@ -126,11 +151,174 @@ struct PurchaseOrderDetailView: View {
                     dismiss()
                 }
                 Spacer(minLength: 0)
+                if canCancelPurchase {
+                    Menu {
+                        Button(role: .destructive) {
+                            writeSheet = .cancel(orderID: orderID, orderNo: model.detail?.orderNo ?? "")
+                        } label: {
+                            HStack(spacing: 6) {
+                                Image(systemName: "xmark.circle")
+                                    .foregroundStyle(AppColor.destructive)
+                                Text("取消采购单")
+                                    .foregroundStyle(AppColor.destructive)
+                            }
+                        }
+                        .tint(AppColor.destructive)
+                    } label: {
+                        Image(systemName: "ellipsis")
+                            .font(.system(size: 17, weight: .medium))
+                            .foregroundStyle(AppColor.ink)
+                            .frame(
+                                width: AppControlSize.glassCircle,
+                                height: AppControlSize.glassCircle
+                            )
+                            .contentShape(Circle())
+                    }
+                    .buttonStyle(.plain)
+                    .qsGlassCircle(interactive: true)
+                    .accessibilityLabel("更多操作")
+                }
             }
         }
         .padding(.horizontal, AppSpacing.pageHorizontal)
         .padding(.vertical, AppSpacing.sm)
         .frame(maxWidth: .infinity)
+    }
+
+    // MARK: - Phase 2 写操作入口
+
+    private var canCancelPurchase: Bool {
+        guard let detail = model.detail else { return false }
+        return PurchaseOrdersLogic.canCancelOrder(
+            detail: detail,
+            permissions: context.permissions,
+            entryMode: entryMode
+        )
+    }
+
+    @ViewBuilder
+    private var bottomActionBar: some View {
+        if let detail = model.detail {
+            let canShip = PurchaseOrdersLogic.canFactoryShipment(
+                detail: detail,
+                permissions: context.permissions
+            )
+            let canReceipt = PurchaseOrdersLogic.canWarehouseReceipt(
+                detail: detail,
+                permissions: context.permissions
+            )
+            if canShip || canReceipt {
+                QsSheetFooterBar {
+                    HStack(spacing: AppSpacing.sm) {
+                        if canShip {
+                            if canReceipt {
+                                QsSecondaryButton("工厂发货", systemImage: "shippingbox.and.arrow.up") {
+                                    writeSheet = .factoryShipment(
+                                        orderID: detail.id,
+                                        orderNo: detail.orderNo
+                                    )
+                                }
+                                .frame(maxWidth: .infinity)
+                            }
+                            else {
+                                QsPrimaryButton("工厂发货", systemImage: "shippingbox.and.arrow.up") {
+                                    writeSheet = .factoryShipment(
+                                        orderID: detail.id,
+                                        orderNo: detail.orderNo
+                                    )
+                                }
+                                .frame(maxWidth: .infinity)
+                            }
+                        }
+                        if canReceipt {
+                            QsPrimaryButton("货物入仓", systemImage: "building.2") {
+                                writeSheet = .warehouseReceipt(
+                                    orderID: detail.id,
+                                    orderNo: detail.orderNo
+                                )
+                            }
+                            .frame(maxWidth: .infinity)
+                        }
+                    }
+                    .padding(.horizontal, AppSpacing.pageHorizontal)
+                    .padding(.top, AppSpacing.sm)
+                    .padding(.bottom, AppSpacing.sm)
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func writeSheetView(_ sheet: PurchaseOrderWriteSheet) -> some View {
+        switch sheet {
+        case .factoryShipment(let orderID, let orderNo):
+            PurchaseOrderFactoryShipmentSheet(
+                orderID: orderID,
+                orderNo: orderNo,
+                service: session.purchaseOrders,
+                onUnauthorized: { @MainActor in
+                    session.handleSessionExpiry()
+                },
+                onCompleted: { message in
+                    handleActionCompleted(message)
+                },
+                onRefreshRequested: {
+                    await model.refresh()
+                }
+            )
+        case .warehouseReceipt(let orderID, let orderNo):
+            PurchaseOrderWarehouseReceiptSheet(
+                orderID: orderID,
+                orderNo: orderNo,
+                service: session.purchaseOrders,
+                onUnauthorized: { @MainActor in
+                    session.handleSessionExpiry()
+                },
+                onUpdated: { _, message in
+                    handleActionCompleted(message)
+                },
+                onRefreshRequested: {
+                    await model.refresh()
+                }
+            )
+        case .cancel(let orderID, let orderNo):
+            PurchaseOrderCancelSheet(
+                orderID: orderID,
+                orderNo: orderNo,
+                permissions: context.permissions,
+                entryMode: entryMode,
+                service: session.purchaseOrders,
+                onUnauthorized: { @MainActor in
+                    session.handleSessionExpiry()
+                },
+                onUpdated: { _, message in
+                    handleActionCompleted(message)
+                },
+                onRefreshRequested: {
+                    await model.refresh()
+                }
+            )
+        }
+    }
+
+    private func handleActionCompleted(_ message: String) {
+        showActionNotice(message)
+        Task {
+            await model.refresh()
+            onOrderChanged?()
+        }
+    }
+
+    private func showActionNotice(_ message: String) {
+        noticeDismissTask?.cancel()
+        actionNotice = message
+        noticeDismissTask = Task { @MainActor in
+            try? await Task.sleep(for: .seconds(4))
+            guard !Task.isCancelled else { return }
+            if actionNotice == message {
+                actionNotice = nil
+            }
+        }
     }
 
     // MARK: - 概览

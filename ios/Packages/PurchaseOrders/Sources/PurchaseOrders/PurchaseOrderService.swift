@@ -20,6 +20,23 @@ public protocol PurchaseOrdersServing: Sendable {
     func supplierOptions() async throws -> [PurchaseOrderSupplierOption]
     /// 读取付款方式字典选项（`payment.method`），用于详情付款方式中文展示。
     func paymentMethodOptions() async throws -> [PurchaseOrderPaymentMethodOption]
+    /// 读取仓库字典选项（如 `mainland.warehouse`）。
+    func warehouseOptions(code: String) async throws -> [PurchaseOrderWarehouseOption]
+
+    // MARK: - Phase 2 写操作
+
+    /// 提交采购单工厂发货（无幂等键，版本冲突由详情刷新处理）。
+    func submitFactoryShipment(
+        orderID: String,
+        submission: PurchaseOrderFactoryShipmentSubmission
+    ) async throws -> PurchaseOrderFactoryShipmentResult
+    /// 提交采购单仓库收货；返回更新后的完整详情。
+    func submitWarehouseReceipt(
+        orderID: String,
+        submission: PurchaseOrderWarehouseReceiptSubmission
+    ) async throws -> PurchaseOrderDetail
+    /// 取消采购单；返回更新后的完整详情。
+    func cancelOrder(orderID: String, reason: String) async throws -> PurchaseOrderDetail
 }
 
 /// 采购订单只读服务实现：负责 token 读取、DTO 映射与错误归一化，不持有页面状态。
@@ -142,6 +159,77 @@ public struct PurchaseOrderService: PurchaseOrdersServing, Sendable {
             )
             return response.items.map { item in
                 PurchaseOrderPaymentMethodOption(
+                    value: item.value,
+                    label: item.label,
+                    isEnabled: item.effectiveEnabled
+                )
+            }
+        }
+    }
+
+    public func submitFactoryShipment(
+        orderID: String,
+        submission: PurchaseOrderFactoryShipmentSubmission
+    ) async throws -> PurchaseOrderFactoryShipmentResult {
+        try await perform { token in
+            let dto = try await api.submitPurchaseOrderFactoryShipment(
+                token: token,
+                orderID: orderID,
+                expectedVersion: submission.expectedVersion,
+                partIDs: submission.parts.map(\.partID),
+                destinationWarehouses: submission.parts.map {
+                    PurchaseOrderFactoryShipmentDestinationInput(
+                        partID: $0.partID,
+                        warehouseValue: $0.destinationWarehouseValue
+                    )
+                },
+                trackingNumbers: submission.parts.compactMap { part in
+                    guard let trackingNo = part.trackingNo else { return nil }
+                    return PurchaseOrderFactoryShipmentTrackingInput(
+                        partID: part.partID,
+                        trackingNo: trackingNo
+                    )
+                },
+                reason: submission.reason
+            )
+            return PurchaseOrderFactoryShipmentResult(
+                changedPurchaseOrderCount: dto.changedPurchaseOrderCount,
+                alreadySatisfiedCount: dto.alreadySatisfiedCount,
+                remainingPendingShipmentCount: dto.remainingPendingShipmentCount,
+                salesOrderAdvanced: dto.salesOrder?.value1.advancedToLandTransit
+            )
+        }
+    }
+
+    public func submitWarehouseReceipt(
+        orderID: String,
+        submission: PurchaseOrderWarehouseReceiptSubmission
+    ) async throws -> PurchaseOrderDetail {
+        try await perform { token in
+            let dto = try await api.submitPurchaseOrderWarehouseReceipt(
+                token: token,
+                orderID: orderID,
+                expectedVersion: submission.expectedVersion,
+                partIDs: submission.partIDs,
+                receivedAt: submission.receivedAt,
+                remark: submission.remark
+            )
+            return Self.mapDetail(dto)
+        }
+    }
+
+    public func cancelOrder(orderID: String, reason: String) async throws -> PurchaseOrderDetail {
+        try await perform { token in
+            let dto = try await api.cancelPurchaseOrder(token: token, orderID: orderID, reason: reason)
+            return Self.mapDetail(dto)
+        }
+    }
+
+    public func warehouseOptions(code: String) async throws -> [PurchaseOrderWarehouseOption] {
+        try await perform { token in
+            let response = try await api.dictionaryCatalog(token: token, code: code)
+            return response.items.map { item in
+                PurchaseOrderWarehouseOption(
                     value: item.value,
                     label: item.label,
                     isEnabled: item.effectiveEnabled

@@ -56,6 +56,36 @@ public protocol PurchaseOrdersAPI: Sendable {
 
     /// 读取动态字典目录（复用既有 `dictionary_catalog_get_by_code`）。
     func dictionaryCatalog(token: String, code: String) async throws -> DictionaryCatalogResponse
+
+    // MARK: - Phase 2 写操作
+
+    /// 提交采购单工厂发货（POST `purchase-orders/:id/factory-shipments`）。
+    func submitPurchaseOrderFactoryShipment(
+        token: String,
+        orderID: String,
+        expectedVersion: Int,
+        partIDs: [String],
+        destinationWarehouses: [PurchaseOrderFactoryShipmentDestinationInput],
+        trackingNumbers: [PurchaseOrderFactoryShipmentTrackingInput],
+        reason: String?
+    ) async throws -> FactoryShipmentResultResponse
+
+    /// 提交采购单仓库收货（POST `purchase-orders/:id/warehouse-receipts`）。
+    func submitPurchaseOrderWarehouseReceipt(
+        token: String,
+        orderID: String,
+        expectedVersion: Int,
+        partIDs: [String],
+        receivedAt: Date?,
+        remark: String?
+    ) async throws -> PurchaseOrderDetailResponse
+
+    /// 取消采购单（PATCH `purchase-orders/:id/order-status`）。
+    func cancelPurchaseOrder(
+        token: String,
+        orderID: String,
+        reason: String
+    ) async throws -> PurchaseOrderDetailResponse
 }
 
 extension MobileAuthAPIClient: PurchaseOrdersAPI {
@@ -286,6 +316,67 @@ extension MobileAuthAPIClient: PurchaseOrdersAPI {
         case .undocumented(let statusCode, _):
             throw NetworkError.invalidResponse(statusCode: statusCode)
         }
+    }
+
+    // MARK: - Phase 2 写操作
+
+    public func submitPurchaseOrderFactoryShipment(
+        token: String,
+        orderID: String,
+        expectedVersion: Int,
+        partIDs: [String],
+        destinationWarehouses: [PurchaseOrderFactoryShipmentDestinationInput],
+        trackingNumbers: [PurchaseOrderFactoryShipmentTrackingInput],
+        reason: String?
+    ) async throws -> FactoryShipmentResultResponse {
+        let request = try PurchaseOrderPhase2WriteRequest.makeFactoryShipment(
+            baseURL: baseURL,
+            metadata: metadata,
+            token: token,
+            orderID: orderID,
+            expectedVersion: expectedVersion,
+            partIDs: partIDs,
+            destinationWarehouses: destinationWarehouses,
+            trackingNumbers: trackingNumbers,
+            reason: reason
+        )
+        return try await sendSalesOrderWrite(request, as: FactoryShipmentResultResponse.self)
+    }
+
+    public func submitPurchaseOrderWarehouseReceipt(
+        token: String,
+        orderID: String,
+        expectedVersion: Int,
+        partIDs: [String],
+        receivedAt: Date?,
+        remark: String?
+    ) async throws -> PurchaseOrderDetailResponse {
+        let request = try PurchaseOrderPhase2WriteRequest.makeWarehouseReceipt(
+            baseURL: baseURL,
+            metadata: metadata,
+            token: token,
+            orderID: orderID,
+            expectedVersion: expectedVersion,
+            partIDs: partIDs,
+            receivedAt: receivedAt,
+            remark: remark
+        )
+        return try await sendSalesOrderWrite(request, as: PurchaseOrderDetailResponse.self)
+    }
+
+    public func cancelPurchaseOrder(
+        token: String,
+        orderID: String,
+        reason: String
+    ) async throws -> PurchaseOrderDetailResponse {
+        let request = try PurchaseOrderPhase2WriteRequest.makeCancel(
+            baseURL: baseURL,
+            metadata: metadata,
+            token: token,
+            orderID: orderID,
+            reason: reason
+        )
+        return try await sendSalesOrderWrite(request, as: PurchaseOrderDetailResponse.self)
     }
 
     // MARK: - 枚举载荷映射

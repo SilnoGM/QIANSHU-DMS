@@ -251,6 +251,33 @@ private final class FakePurchaseOrdersServing: PurchaseOrdersServing, @unchecked
     func paymentMethodOptions() async throws -> [PurchaseOrderPaymentMethodOption] {
         try await paymentMethodsHandler()
     }
+
+    func warehouseOptions(code: String) async throws -> [PurchaseOrderWarehouseOption] {
+        []
+    }
+
+    func submitFactoryShipment(
+        orderID: String,
+        submission: PurchaseOrderFactoryShipmentSubmission
+    ) async throws -> PurchaseOrderFactoryShipmentResult {
+        PurchaseOrderFactoryShipmentResult(
+            changedPurchaseOrderCount: 0,
+            alreadySatisfiedCount: 0,
+            remainingPendingShipmentCount: 0,
+            salesOrderAdvanced: nil
+        )
+    }
+
+    func submitWarehouseReceipt(
+        orderID: String,
+        submission: PurchaseOrderWarehouseReceiptSubmission
+    ) async throws -> PurchaseOrderDetail {
+        purchaseOrderTestDetail(id: orderID)
+    }
+
+    func cancelOrder(orderID: String, reason: String) async throws -> PurchaseOrderDetail {
+        purchaseOrderTestDetail(id: orderID)
+    }
 }
 
 private func purchaseOrderTestDetail(id: String) -> PurchaseOrderDetail {
