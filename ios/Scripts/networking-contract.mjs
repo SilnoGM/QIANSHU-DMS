@@ -97,6 +97,7 @@ export const NETWORKING_CONTRACT_OPERATIONS = [
   'purchase_orders_auto_review_setting_read',
   'purchase_orders_auto_review_setting_update',
   'purchase_orders_revise_amount',
+  'purchase_payables_order_detail',
   'purchase_order_correction_context',
   'purchase_order_correction_apply',
   'purchase_orders_shipping_mark_resolution',

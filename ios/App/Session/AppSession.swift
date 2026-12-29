@@ -38,6 +38,7 @@ final class AppSession {
     private let purchaseOrderService: (any PurchaseOrdersServing)?
     private let purchaseOrderReviewService: (any PurchaseOrdersReviewServing)?
     private let purchaseOrderReviewExtrasService: (any PurchaseOrdersReviewExtrasServing)?
+    private let purchaseOrderPaymentService: (any PurchaseOrderPaymentsServing)?
     let communityImages: CommunityImageStore
     let productImages: ProductImageStore
     let machineViewingPhotos: MachineViewingPhotoStore
@@ -67,6 +68,7 @@ final class AppSession {
         purchaseOrderService: (any PurchaseOrdersServing)? = nil,
         purchaseOrderReviewService: (any PurchaseOrdersReviewServing)? = nil,
         purchaseOrderReviewExtrasService: (any PurchaseOrdersReviewExtrasServing)? = nil,
+        purchaseOrderPaymentService: (any PurchaseOrderPaymentsServing)? = nil,
         configuration: AppConfiguration
     ) {
         self.authService = authService
@@ -80,6 +82,7 @@ final class AppSession {
         self.purchaseOrderService = purchaseOrderService
         self.purchaseOrderReviewService = purchaseOrderReviewService
         self.purchaseOrderReviewExtrasService = purchaseOrderReviewExtrasService
+        self.purchaseOrderPaymentService = purchaseOrderPaymentService
         self.configuration = configuration
         let imageStore = CommunityImageStore()
         if let profileService {
@@ -292,6 +295,11 @@ final class AppSession {
     /// 采购审核 Phase 3B 服务入口（自动托管设置、采购金额修订）。
     var purchaseOrderReviewExtras: (any PurchaseOrdersReviewExtrasServing)? {
         purchaseOrderReviewExtrasService
+    }
+
+    /// 采购付款只读服务入口（按订单读取定金/尾款应付明细，供复制付款信息）。
+    var purchaseOrderPayments: (any PurchaseOrderPaymentsServing)? {
+        purchaseOrderPaymentService
     }
 
     /// 处理任意业务请求的登录失效：清空会话相关缓存并回到登录页。

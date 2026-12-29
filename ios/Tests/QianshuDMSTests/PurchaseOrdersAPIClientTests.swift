@@ -232,6 +232,53 @@ struct PurchaseOrdersAPIClientTests {
         #expect(transport.lastRequest?.method == .get)
         #expect((transport.lastRequest?.path ?? "").contains("/api/purchase-orders/auto-review-setting"))
     }
+
+    @Test
+    func payableOrderDetailUsesExpectedPathAndDecodesItems() async throws {
+        let json = """
+        {
+          "paymentRecipientProfile": null,
+          "id": "po-1",
+          "orderNo": "PO/20261229-0001",
+          "orderDate": "2026-12-29",
+          "purchaseType": "SALES_LINKED",
+          "supplierName": "供应商A",
+          "salesOrderNo": "SO/1",
+          "purchaseTotalAmount": "100.00",
+          "currencyCode": "CNY",
+          "accountOwnerType": "COMPANY",
+          "owner": null,
+          "shippingMarks": [],
+          "shippingMarkSuffix": "",
+          "shippingMarkCount": 0,
+          "items": [
+            {
+              "paymentReceipt": null,
+              "id": "payable-deposit",
+              "paymentType": "DEPOSIT",
+              "dueAmount": "30.00",
+              "paidAmount": "0.00",
+              "remainingAmount": "30.00",
+              "status": "PENDING_PAYMENT",
+              "version": 1,
+              "paidAt": null,
+              "paidBy": null
+            }
+          ]
+        }
+        """
+        let transport = PurchaseOrderStubTransport(body: Data(json.utf8))
+        let client = MobileAuthAPIClient(baseURL: baseURL, metadata: metadata, transport: transport)
+        let response = try await client.purchaseOrderPayablesOrder(token: "token-1", orderID: "po-1")
+        #expect(response.id == "po-1")
+        #expect(response.items.count == 1)
+        #expect(response.items.first?.paymentType.rawValue == "DEPOSIT")
+        #expect(response.items.first?.remainingAmount == "30.00")
+        #expect(response.items.first?.status.rawValue == "PENDING_PAYMENT")
+        #expect(transport.lastRequest?.method == .get)
+        #expect((transport.lastRequest?.path ?? "").contains("/api/purchase-order-payables/orders/po-1"))
+        #expect(transport.lastRequest?.headerFields[.authorization] == "Bearer token-1")
+    }
 }
 
 private final class PurchaseOrderStubTransport: ClientTransport, @unchecked Sendable {

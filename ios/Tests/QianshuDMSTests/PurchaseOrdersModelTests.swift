@@ -201,6 +201,162 @@ struct PurchaseOrdersModelTests {
     }
 }
 
+@Suite("采购付款模型")
+@MainActor
+struct PurchaseOrderPaymentModelTests {
+    @Test
+    func paymentModelLoadsPayablesRequiresSelectionAndBuildsCopyText() async throws {
+        let detailService = FakePurchaseOrdersServing()
+        let paymentService = FakePurchaseOrderPaymentsServing()
+        let deposit = PayableFixture.deposit(amount: "80.50")
+        let balance = PayableFixture.make(
+            id: "payable-balance",
+            type: .balance,
+            amount: "200.00"
+        )
+        paymentService.order = PurchaseOrderPayableOrder(
+            id: "po-1",
+            orderNo: "PO/20261228-0001",
+            items: [balance, deposit]
+        )
+        var refreshCount = 0
+        let model = PurchaseOrderPaymentModel(
+            orderID: "po-1",
+            detailService: detailService,
+            paymentService: paymentService,
+            webBaseURL: URL(string: "https://dms-test.qianshu.ltd"),
+            onUnauthorized: {},
+            onRefreshRequested: { refreshCount += 1 }
+        )
+        #expect(!model.canCopy)
+        await model.load()
+        #expect(model.detail != nil)
+        #expect(model.payableOrder != nil)
+        #expect(!model.isLoading)
+        #expect(model.errorMessage == nil)
+        #expect(model.orderedItems.map(\.id) == ["payable-deposit", "payable-balance"])
+        #expect(!model.canCopy)
+        #expect(model.selectionHint.contains("选择定金或尾款"))
+        #expect(paymentService.orderIDs == ["po-1"])
+        #expect(refreshCount == 0)
+
+        model.select(balance)
+        #expect(model.canCopy)
+        let balanceText = try model.makeCopyText()
+        #expect(balanceText.contains("本次申请支付 [尾款]：200.00 元。"))
+        #expect(balanceText.contains("https://dms-test.qianshu.ltd/#/qs-finance/realtime-payments/purchase-payments/payable-balance"))
+
+        model.select(PayableFixture.make(status: .paid, amount: "50.00"))
+        #expect(model.selectedPayableID == "payable-balance")
+    }
+
+    @Test
+    func paymentModelRefreshesWhenNoSelectablePayableAndHandlesErrors() async {
+        let detailService = FakePurchaseOrdersServing()
+        let paymentService = FakePurchaseOrderPaymentsServing()
+        paymentService.order = PurchaseOrderPayableOrder(
+            id: "po-1",
+            orderNo: "PO/20261228-0001",
+            items: [
+                PayableFixture.make(id: "p1", status: .paid, amount: "30.00"),
+            ]
+        )
+        var refreshCount = 0
+        let model = PurchaseOrderPaymentModel(
+            orderID: "po-1",
+            detailService: detailService,
+            paymentService: paymentService,
+            webBaseURL: URL(string: "https://dms-test.qianshu.ltd"),
+            onUnauthorized: {},
+            onRefreshRequested: { refreshCount += 1 }
+        )
+        await model.load()
+        #expect(model.errorMessage == nil)
+        #expect(!model.hasSelectablePayable)
+        #expect(!model.canCopy)
+        #expect(model.selectionHint.contains("采购订单已付清或状态已变化"))
+        #expect(refreshCount == 1)
+
+        let failingService = FakePurchaseOrderPaymentsServing()
+        failingService.error = PurchaseOrderError.network(.api(APIErrorResponse(
+            statusCode: 403,
+            code: "FORBIDDEN",
+            message: "无权限",
+            fieldErrors: [:],
+            requestId: nil
+        )))
+        let failingModel = PurchaseOrderPaymentModel(
+            orderID: "po-1",
+            detailService: detailService,
+            paymentService: failingService,
+            webBaseURL: URL(string: "https://dms-test.qianshu.ltd"),
+            onUnauthorized: {},
+            onRefreshRequested: {}
+        )
+        await failingModel.load()
+        #expect(failingModel.detail == nil)
+        #expect(failingModel.errorMessage == "当前账号没有访问采购订单的权限")
+        #expect(!failingModel.canCopy)
+
+        detailService.detailError = PurchaseOrderError.network(.api(APIErrorResponse(
+            statusCode: 401,
+            code: "UNAUTHORIZED",
+            message: "登录已失效",
+            fieldErrors: [:],
+            requestId: nil
+        )))
+        var expired = false
+        let expiredModel = PurchaseOrderPaymentModel(
+            orderID: "po-1",
+            detailService: detailService,
+            paymentService: FakePurchaseOrderPaymentsServing(),
+            webBaseURL: URL(string: "https://dms-test.qianshu.ltd"),
+            onUnauthorized: { expired = true },
+            onRefreshRequested: {}
+        )
+        await expiredModel.load()
+        #expect(expired)
+    }
+
+    @Test
+    func paymentModelDisablesCopyWhenWebBaseMissing() async {
+        let detailService = FakePurchaseOrdersServing()
+        let paymentService = FakePurchaseOrderPaymentsServing()
+        paymentService.order = PurchaseOrderPayableOrder(
+            id: "po-1",
+            orderNo: "PO/20261228-0001",
+            items: [PayableFixture.deposit(amount: "80.50")]
+        )
+        let model = PurchaseOrderPaymentModel(
+            orderID: "po-1",
+            detailService: detailService,
+            paymentService: paymentService,
+            webBaseURL: nil,
+            onUnauthorized: {},
+            onRefreshRequested: {}
+        )
+        await model.load()
+        model.select(PayableFixture.deposit(amount: "80.50"))
+        #expect(!model.isWebBaseURLValid)
+        #expect(!model.canCopy)
+        #expect(throws: PurchaseOrderValidationError.self) {
+            try model.makeCopyText()
+        }
+    }
+}
+
+private final class FakePurchaseOrderPaymentsServing: PurchaseOrderPaymentsServing, @unchecked Sendable {
+    var order = PurchaseOrderPayableOrder(id: "po-1", orderNo: "PO/1", items: [])
+    var error: Error?
+    private(set) var orderIDs: [String] = []
+
+    func payables(orderID: String) async throws -> PurchaseOrderPayableOrder {
+        orderIDs.append(orderID)
+        if let error { throw error }
+        return order
+    }
+}
+
 private final class FakePurchaseOrdersServing: PurchaseOrdersServing, @unchecked Sendable {
     var pageHandler: (PurchaseOrderListQuery) async throws -> PurchaseOrderPage = { query in
         PurchaseOrderPage(items: [], page: query.page, pageSize: query.pageSize, total: 0)

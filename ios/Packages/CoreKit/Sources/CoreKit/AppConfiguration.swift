@@ -45,6 +45,23 @@ public struct AppConfiguration: Sendable, Equatable {
         self.contractVersion = contractVersion
     }
 
+    /// Web 站点基础地址：用于生成与 Web 一致的深链（如采购付款页）。
+    ///
+    /// 测试/生产环境 Web 与 API 同源（nginx 同时托管静态站点与 `/api`）；本地开发 Web 运行在
+    /// `127.0.0.1:9000`，而 API 在 `127.0.0.1:3000`，因此仅本地回环调试地址改为 9000 端口。
+    public var webBaseURL: URL? {
+        guard let apiBaseURL else { return nil }
+        if environment == .debug,
+           let host = apiBaseURL.host,
+           host == "127.0.0.1" || host == "localhost",
+           var components = URLComponents(url: apiBaseURL, resolvingAgainstBaseURL: false)
+        {
+            components.port = 9000
+            return components.url
+        }
+        return apiBaseURL
+    }
+
     /// 从应用 Bundle 的 `Info.plist` 读取环境、API 地址、版本与契约版本。
     public init(bundle: Bundle = .main) {
         let rawEnvironment = Self.readString(bundle, key: "AppEnvironmentName")

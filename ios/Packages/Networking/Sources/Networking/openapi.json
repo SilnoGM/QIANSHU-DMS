@@ -17625,6 +17625,315 @@
         }
       }
     },
+    "/api/purchase-order-payables/orders/{id}": {
+      "get": {
+        "description": "按请求标识查询采购应付订单详情。",
+        "operationId": "purchase_payables_order_detail",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "记录唯一标识（UUID）。",
+            "schema": {
+              "format": "uuid",
+              "example": "00000000-0000-4000-8000-000000000001",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "请求成功",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PurchasePayableOrderDto"
+                },
+                "example": {
+                  "paymentRecipientProfile": {
+                    "id": "00000000-0000-4000-8000-000000000001",
+                    "version": 1,
+                    "accounts": [
+                      {
+                        "id": "00000000-0000-4000-8000-000000000001",
+                        "paymentMethod": "ALIPAY",
+                        "recipientName": "示例收件人",
+                        "qrMediaAssetId": "00000000-0000-4000-8000-000000000001",
+                        "qrContentUrl": "/api/example/content",
+                        "bankName": "示例名称",
+                        "bankAccount": "示例文本",
+                        "bankBranch": "示例文本"
+                      }
+                    ]
+                  },
+                  "id": "00000000-0000-4000-8000-000000000001",
+                  "orderNo": "SO/20261201-0001",
+                  "orderDate": "2026-12-01",
+                  "purchaseType": "SALES_LINKED",
+                  "supplierName": "示例供应商",
+                  "salesOrderNo": "SO/20261201-0001",
+                  "purchaseTotalAmount": "3680.00",
+                  "currencyCode": "CNY",
+                  "accountOwnerType": "USER",
+                  "owner": {
+                    "id": "00000000-0000-4000-8000-000000000001",
+                    "name": "示例名称",
+                    "avatarUrl": "/api/example/avatar"
+                  },
+                  "shippingMarks": [
+                    "示例文本"
+                  ],
+                  "shippingMarkSuffix": "示例文本",
+                  "shippingMarkCount": 1,
+                  "items": [
+                    {
+                      "paymentReceipt": {
+                        "recipient": {},
+                        "voucher": {}
+                      },
+                      "id": "00000000-0000-4000-8000-000000000001",
+                      "paymentType": "DEPOSIT",
+                      "dueAmount": "3680.00",
+                      "paidAmount": "3680.00",
+                      "remainingAmount": "3680.00",
+                      "status": "PENDING_PAYMENT",
+                      "version": 1,
+                      "paidAt": "2026-12-01T08:00:00.000Z",
+                      "paidBy": {
+                        "id": "00000000-0000-4000-8000-000000000001",
+                        "name": "示例名称",
+                        "avatarUrl": "/api/example/avatar"
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求格式错误",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未登录或登录已失效",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "没有权限执行此操作",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "请求的资源不存在",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求参数校验失败",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "服务器内部错误",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "查询采购应付订单详情",
+        "tags": [
+          "purchase-order-payables"
+        ],
+        "x-qianshu-contract": {
+          "kind": "application",
+          "authentication": true,
+          "authorization": true,
+          "resourceLocator": false,
+          "conflict": false,
+          "validation": true,
+          "session": "required",
+          "privateNoStore": true,
+          "errors": [
+            {
+              "status": 403,
+              "codes": [
+                "FORBIDDEN",
+                "PASSWORD_CHANGE_REQUIRED"
+              ]
+            },
+            {
+              "status": 404,
+              "codes": [
+                "PURCHASE_PAYABLE_NOT_FOUND"
+              ]
+            },
+            {
+              "status": 422,
+              "codes": [
+                "PURCHASE_PAYABLE_NOT_AVAILABLE",
+                "VALIDATION_FAILED"
+              ]
+            }
+          ]
+        }
+      }
+    },
     "/api/purchase-orders": {
       "get": {
         "description": "分页查询采购订单，支持接口声明的筛选、分页与排序条件。",
@@ -48269,6 +48578,314 @@
           "version",
           "createdAt",
           "updatedAt"
+        ]
+      },
+      "PurchasePayableOrderDto": {
+        "type": "object",
+        "properties": {
+          "paymentRecipientProfile": {
+            "nullable": true,
+            "description": "付款收款人资料。",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PaymentRecipientProfileDto"
+              }
+            ]
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "记录唯一标识（UUID）。",
+            "example": "00000000-0000-4000-8000-000000000001"
+          },
+          "orderNo": {
+            "type": "string",
+            "description": "订单编号。",
+            "example": "SO/20261201-0001"
+          },
+          "orderDate": {
+            "type": "string",
+            "format": "date",
+            "description": "下单日期，YYYY-MM-DD。",
+            "example": "2026-12-01"
+          },
+          "purchaseType": {
+            "type": "string",
+            "enum": [
+              "SALES_LINKED",
+              "STOCK"
+            ],
+            "description": "采购类型。可选值：SALES_LINKED=销售；STOCK=现货。",
+            "example": "SALES_LINKED"
+          },
+          "supplierName": {
+            "type": "string",
+            "description": "供应商名称。",
+            "example": "示例供应商"
+          },
+          "salesOrderNo": {
+            "type": "string",
+            "nullable": true,
+            "description": "销售单号。",
+            "example": "SO/20261201-0001"
+          },
+          "purchaseTotalAmount": {
+            "type": "string",
+            "description": "人民币金额，保留两位小数。",
+            "example": "3680.00"
+          },
+          "currencyCode": {
+            "type": "string",
+            "enum": [
+              "CNY"
+            ],
+            "description": "币种编码。可选值：CNY=人民币。",
+            "example": "CNY"
+          },
+          "accountOwnerType": {
+            "type": "string",
+            "enum": [
+              "USER",
+              "COMPANY"
+            ],
+            "description": "账户归属人类型。可选值：USER=用户；COMPANY=公司。",
+            "example": "USER"
+          },
+          "owner": {
+            "nullable": true,
+            "description": "归属人。",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PurchasePayablePersonDto"
+              }
+            ]
+          },
+          "shippingMarks": {
+            "description": "格式化后的货件唛头，最多返回 6 个；排除已取消货件与空唛头。",
+            "example": [
+              "示例文本"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "shippingMarkSuffix": {
+            "type": "string",
+            "description": "历史销售级唛头（前缀加客户后缀）；权威唛头以各货件渲染后的 shippingMarks 为准。",
+            "example": "示例文本"
+          },
+          "shippingMarkCount": {
+            "type": "number",
+            "description": "生效货件数量，用于折叠剩余唛头。",
+            "example": 1
+          },
+          "items": {
+            "description": "当前页数据列表。",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PurchasePayableDto"
+            }
+          }
+        },
+        "required": [
+          "paymentRecipientProfile",
+          "id",
+          "orderNo",
+          "orderDate",
+          "purchaseType",
+          "supplierName",
+          "salesOrderNo",
+          "purchaseTotalAmount",
+          "currencyCode",
+          "accountOwnerType",
+          "owner",
+          "shippingMarks",
+          "shippingMarkSuffix",
+          "shippingMarkCount",
+          "items"
+        ]
+      },
+      "PurchasePayableDto": {
+        "type": "object",
+        "properties": {
+          "paymentReceipt": {
+            "nullable": true,
+            "description": "付款收款。",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PurchasePayableReceiptDto"
+              }
+            ]
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "记录唯一标识（UUID）。",
+            "example": "00000000-0000-4000-8000-000000000001"
+          },
+          "paymentType": {
+            "type": "string",
+            "enum": [
+              "DEPOSIT",
+              "BALANCE"
+            ],
+            "description": "付款类型。可选值：DEPOSIT=定金；BALANCE=余额。",
+            "example": "DEPOSIT"
+          },
+          "dueAmount": {
+            "type": "string",
+            "description": "人民币金额，保留两位小数。",
+            "example": "3680.00"
+          },
+          "paidAmount": {
+            "type": "string",
+            "description": "人民币金额，保留两位小数。",
+            "example": "3680.00"
+          },
+          "remainingAmount": {
+            "type": "string",
+            "description": "人民币金额，保留两位小数。",
+            "example": "3680.00"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING_PAYMENT",
+              "PAID",
+              "NO_PAYMENT",
+              "CANCELLED"
+            ],
+            "description": "当前状态。可选值：PENDING_PAYMENT=待处理付款；PAID=已付；NO_PAYMENT=编号付款；CANCELLED=已取消。",
+            "example": "PENDING_PAYMENT"
+          },
+          "version": {
+            "type": "number",
+            "description": "乐观锁版本号；写操作按接口要求回传。",
+            "example": 1
+          },
+          "paidAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "付款时间，ISO 8601 格式。",
+            "example": "2026-12-01T08:00:00.000Z"
+          },
+          "paidBy": {
+            "nullable": true,
+            "description": "已付人。",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PurchasePayablePersonDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "paymentReceipt",
+          "id",
+          "paymentType",
+          "dueAmount",
+          "paidAmount",
+          "remainingAmount",
+          "status",
+          "version",
+          "paidAt",
+          "paidBy"
+        ]
+      },
+      "PurchasePayablePersonDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "记录唯一标识（UUID）。",
+            "example": "00000000-0000-4000-8000-000000000001"
+          },
+          "name": {
+            "type": "string",
+            "description": "名称。",
+            "example": "示例名称"
+          },
+          "avatarUrl": {
+            "type": "string",
+            "nullable": true,
+            "description": "头像访问地址。",
+            "example": "/api/example/avatar"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "avatarUrl"
+        ]
+      },
+      "PurchasePayableReceiptDto": {
+        "type": "object",
+        "properties": {
+          "recipient": {
+            "nullable": true,
+            "description": "收款人。",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PaymentRecipientAccountDto"
+              }
+            ]
+          },
+          "voucher": {
+            "nullable": true,
+            "description": "凭证。",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PurchasePayableVoucherDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "recipient",
+          "voucher"
+        ]
+      },
+      "PurchasePayableVoucherDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "记录唯一标识（UUID）。",
+            "example": "00000000-0000-4000-8000-000000000001"
+          },
+          "mediaAssetId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "媒体资产唯一标识（UUID）。",
+            "example": "00000000-0000-4000-8000-000000000001"
+          },
+          "contentUrl": {
+            "type": "string",
+            "description": "内容访问地址。",
+            "example": "/api/example/content"
+          },
+          "title": {
+            "type": "string",
+            "nullable": true,
+            "description": "标题。",
+            "example": "示例标题"
+          }
+        },
+        "required": [
+          "id",
+          "mediaAssetId",
+          "contentUrl",
+          "title"
         ]
       },
       "PurchaseAutoReviewSettingDto": {

@@ -24,4 +24,40 @@ struct AppConfigurationTests {
         #expect(configuration.environment.displayName == "测试")
         #expect(configuration.apiBaseURL?.absoluteString == "https://test.invalid")
     }
+
+    @Test
+    func webBaseURLUsesSameOriginExceptLocalDebugWebPort() {
+        let staging = AppConfiguration(
+            environment: .staging,
+            apiBaseURL: URL(string: "https://dms-test.qianshu.ltd")
+        )
+        #expect(staging.webBaseURL?.absoluteString == "https://dms-test.qianshu.ltd")
+
+        let production = AppConfiguration(
+            environment: .release,
+            apiBaseURL: URL(string: "https://dms.qianshu.ltd")
+        )
+        #expect(production.webBaseURL?.absoluteString == "https://dms.qianshu.ltd")
+
+        let debugLocal = AppConfiguration(
+            environment: .debug,
+            apiBaseURL: URL(string: "http://127.0.0.1:3000")
+        )
+        #expect(debugLocal.webBaseURL?.absoluteString == "http://127.0.0.1:9000")
+
+        let debugLocalhost = AppConfiguration(
+            environment: .debug,
+            apiBaseURL: URL(string: "http://localhost:3000")
+        )
+        #expect(debugLocalhost.webBaseURL?.absoluteString == "http://localhost:9000")
+
+        let debugRemote = AppConfiguration(
+            environment: .debug,
+            apiBaseURL: URL(string: "https://debug.example.com")
+        )
+        #expect(debugRemote.webBaseURL?.absoluteString == "https://debug.example.com")
+
+        let missing = AppConfiguration(environment: .release, apiBaseURL: nil)
+        #expect(missing.webBaseURL == nil)
+    }
 }

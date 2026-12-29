@@ -17,6 +17,7 @@ struct PurchaseOrderListView: View {
     @State private var isFilterPresented = false
     @State private var selectedOrderID: String?
     @State private var writeSheet: PurchaseOrderWriteSheet?
+    @State private var paymentOrder: PurchaseOrderListItem?
     @State private var actionNotice: String?
     @State private var noticeDismissTask: Task<Void, Never>?
 
@@ -77,6 +78,23 @@ struct PurchaseOrderListView: View {
         }
         .sheet(item: $writeSheet) { sheet in
             writeSheetView(sheet)
+        }
+        .sheet(item: $paymentOrder) { order in
+            PurchaseOrderPaymentSheet(
+                orderID: order.id,
+                detailService: session.purchaseOrders,
+                paymentService: session.purchaseOrderPayments,
+                webBaseURL: session.configuration.webBaseURL,
+                onUnauthorized: {
+                    session.handleSessionExpiry()
+                },
+                onRefreshRequested: {
+                    await model.refresh()
+                },
+                onCopied: { message in
+                    showActionNotice(message)
+                }
+            )
         }
         .navigationDestination(item: $selectedOrderID) { orderID in
             PurchaseOrderDetailView(
@@ -258,8 +276,8 @@ struct PurchaseOrderListView: View {
 
     // MARK: - 写操作入口
 
-    /// 行内轻动作与 Web 两个入口一致：待办按当前任务显示「发货/入仓」；全部显示「入仓/取消」。
-    /// 待办「付款」在 Web 为复制桌面财务付款链接，移动端暂无对应财务页，Phase 2 暂不展示。
+    /// 行内轻动作与 Web 两个入口一致：待办按当前任务显示「发货/入仓/付款」；全部显示「入仓/取消」。
+    /// 待办「付款」读取最新订单与应付明细后复制 Web 同款付款文案与付款深链，不实现财务工作台。
     private func rowActions(for item: PurchaseOrderListItem) -> [PurchaseOrderCardAction] {
         var actions: [PurchaseOrderCardAction] = []
         switch mode {
@@ -286,6 +304,20 @@ struct PurchaseOrderListView: View {
                         isDestructive: false
                     ) {
                         writeSheet = .warehouseReceipt(orderID: item.id, orderNo: item.orderNo)
+                    })
+                }
+            case .awaitingPayment:
+                if PurchaseOrderPaymentLogic.canShowPaymentAction(
+                    item: item,
+                    permissions: context.permissions
+                ) {
+                    actions.append(PurchaseOrderCardAction(
+                        id: "payment-\(item.id)",
+                        title: "付款",
+                        systemImage: "banknote",
+                        isDestructive: false
+                    ) {
+                        paymentOrder = item
                     })
                 }
             default:
