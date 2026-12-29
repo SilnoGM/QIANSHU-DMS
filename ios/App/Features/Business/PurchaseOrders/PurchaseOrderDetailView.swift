@@ -18,6 +18,8 @@ struct PurchaseOrderDetailView: View {
     @State private var copyTask: Task<Void, Never>?
     @State private var isLinesExpanded = false
     @State private var isDetachedExpanded = false
+    @State private var isChangesExpanded = true
+    @State private var changeTab: PurchaseOrderChangeTab = .status
 
     private static let cardCornerRadius: CGFloat = 16
 
@@ -914,170 +916,226 @@ struct PurchaseOrderDetailView: View {
 
     // MARK: - 变更记录
 
+    /// 变更记录卡：参考销售订单详情，使用可折叠标题 + 轻量分段器分离“状态变更 / 金额变更”。
     private func changesCard(_ detail: PurchaseOrderDetail) -> some View {
-        let statuses = detail.statusHistory
-        let revisions = detail.amountRevisions
-        let total = statuses.count + revisions.count
-        return detailCard("变更记录", trailing: "\(total) 条") {
-            if total == 0 {
-                emptyInline("暂无变更记录")
-            }
-            else {
-                VStack(alignment: .leading, spacing: 0) {
-                    ForEach(Array(mergedTimeline(statuses: statuses, revisions: revisions).enumerated()), id: \.element.id) { index, entry in
-                        if index > 0 {
-                            hairline
-                        }
-                        timelineRow(entry, currency: detail.currencyCode)
-                            .padding(.vertical, AppSpacing.sm)
+        let total = detail.statusHistory.count + detail.amountRevisions.count
+        return VStack(alignment: .leading, spacing: 6) {
+            Button {
+                withAnimation(.easeInOut(duration: 0.18)) {
+                    isChangesExpanded.toggle()
+                }
+            } label: {
+                // 视觉保持 13pt 标题紧贴卡片，纵向热区通过负 padding 扩展到 44pt，不撑开间距。
+                expandedVerticalHitArea(expansion: 13) {
+                    HStack(alignment: .center, spacing: AppSpacing.xs) {
+                        Text("变更记录")
+                            .font(.system(size: 13, weight: .medium))
+                            .foregroundStyle(AppColor.titanium)
+                        Spacer(minLength: 0)
+                        Text("\(total) 条")
+                            .font(AppTypography.caption)
+                            .foregroundStyle(AppColor.titanium2Text)
+                            .monospacedDigit()
+                        Image(systemName: isChangesExpanded ? "chevron.up" : "chevron.down")
+                            .font(.system(size: 10, weight: .semibold))
+                            .foregroundStyle(AppColor.titanium2)
                     }
+                    .padding(.horizontal, 12)
                 }
             }
-        }
-    }
+            .buttonStyle(.plain)
+            .accessibilityLabel(isChangesExpanded ? "收起变更记录" : "展开变更记录")
 
-    private enum TimelineEntry: Identifiable {
-        case status(PurchaseOrderStatusHistory)
-        case amount(PurchaseOrderAmountRevision)
+            if isChangesExpanded {
+                QsContentCard(
+                    padding: AppSpacing.cardPaddingCompact,
+                    cornerRadius: Self.cardCornerRadius
+                ) {
+                    // 轻量分段器与下方正文保持 14pt 呼吸间距。
+                    VStack(alignment: .leading, spacing: 14) {
+                        PurchaseOrderCompactSegmentedTabs(
+                            options: [
+                                QsSegmentedTabOption(
+                                    title: "状态变更 \(detail.statusHistory.count)",
+                                    value: PurchaseOrderChangeTab.status
+                                ),
+                                QsSegmentedTabOption(
+                                    title: "金额变更 \(detail.amountRevisions.count)",
+                                    value: PurchaseOrderChangeTab.amount
+                                ),
+                            ],
+                            selection: $changeTab
+                        )
 
-        var id: String {
-            switch self {
-            case .status(let record): "status-\(record.id)"
-            case .amount(let record): "amount-\(record.id)"
+                        switch changeTab {
+                        case .status:
+                            statusHistoryContent(detail.statusHistory)
+                        case .amount:
+                            amountRevisionContent(detail.amountRevisions)
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
             }
-        }
-
-        var date: Date {
-            switch self {
-            case .status(let record): record.changedAt
-            case .amount(let record): record.changedAt
-            }
-        }
-    }
-
-    private func mergedTimeline(
-        statuses: [PurchaseOrderStatusHistory],
-        revisions: [PurchaseOrderAmountRevision]
-    ) -> [TimelineEntry] {
-        let entries = statuses.map(TimelineEntry.status) + revisions.map(TimelineEntry.amount)
-        return entries.sorted { left, right in
-            if left.date != right.date {
-                return left.date > right.date
-            }
-            return left.id > right.id
         }
     }
 
     @ViewBuilder
-    private func timelineRow(_ entry: TimelineEntry, currency: String) -> some View {
-        switch entry {
-        case .status(let record):
-            VStack(alignment: .leading, spacing: 6) {
-                HStack(alignment: .center, spacing: AppSpacing.sm) {
-                    Text(record.dimension.title)
-                        .font(AppTypography.secondary.weight(.semibold))
-                        .foregroundStyle(AppColor.ink)
-                    Spacer(minLength: 0)
-                    Text(PurchaseOrdersFormatting.formatShortDateTime(record.changedAt))
-                        .font(AppTypography.caption.monospacedDigit())
-                        .foregroundStyle(AppColor.titanium2Text)
-                }
-                Text(PurchaseOrdersLogic.historyTransition(
-                    from: record.fromStatus,
-                    to: record.toStatus,
-                    dimension: record.dimension
-                ))
-                .font(AppTypography.secondary)
-                .foregroundStyle(AppColor.ink)
-                if let reason = trimmed(record.reason) {
-                    Text("原因：\(reason)")
-                        .font(AppTypography.caption)
-                        .foregroundStyle(AppColor.titanium)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                HStack(spacing: 5) {
-                    personLabel(record.changedBy)
-                    Text("·")
-                        .font(AppTypography.caption)
-                        .foregroundStyle(AppColor.titanium2Text)
-                    Text(PurchaseOrdersFormatting.formatDateTime(record.changedAt))
-                        .font(AppTypography.caption.monospacedDigit())
-                        .foregroundStyle(AppColor.titanium2Text)
-                }
-            }
-        case .amount(let revision):
-            VStack(alignment: .leading, spacing: 6) {
-                HStack(alignment: .center, spacing: AppSpacing.sm) {
-                    Text("金额修订")
-                        .font(AppTypography.secondary.weight(.semibold))
-                        .foregroundStyle(AppColor.ink)
-                    Spacer(minLength: 0)
-                    Text(PurchaseOrdersFormatting.formatShortDateTime(revision.changedAt))
-                        .font(AppTypography.caption.monospacedDigit())
-                        .foregroundStyle(AppColor.titanium2Text)
-                }
-                VStack(alignment: .leading, spacing: 4) {
-                    revisionAmountRow("明细小计", old: revision.oldLineSubtotalAmount, new: revision.newLineSubtotalAmount, currency: currency)
-                    revisionAmountRow("采购总价", old: revision.oldPurchaseTotalAmount, new: revision.newPurchaseTotalAmount, currency: currency)
-                    revisionAmountRow("定金", old: revision.oldDepositDueAmount, new: revision.newDepositDueAmount, currency: currency)
-                    revisionAmountRow("尾款", old: revision.oldBalanceDueAmount, new: revision.newBalanceDueAmount, currency: currency)
-                }
-                .padding(AppSpacing.sm)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(
-                    AppColor.tile,
-                    in: RoundedRectangle(cornerRadius: AppRadius.innerTile, style: .continuous)
-                )
-                if !revision.lineChanges.isEmpty {
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text("行级调价")
-                            .font(AppTypography.caption.weight(.medium))
-                            .foregroundStyle(AppColor.titanium)
-                        ForEach(revision.lineChanges) { change in
-                            VStack(alignment: .leading, spacing: 3) {
-                                Text("\(change.productName) × \(change.quantity)")
-                                    .font(AppTypography.caption.weight(.medium))
-                                    .foregroundStyle(AppColor.ink)
-                                Text("单价 \(PurchaseOrdersFormatting.formatAmount(change.oldUnitPriceAmount)) → \(PurchaseOrdersFormatting.formatAmount(change.newUnitPriceAmount)) · 小计 \(PurchaseOrdersFormatting.formatAmount(change.oldLineTotalAmount)) → \(PurchaseOrdersFormatting.formatAmount(change.newLineTotalAmount))")
-                                    .font(AppTypography.caption.monospacedDigit())
-                                    .foregroundStyle(AppColor.titanium)
-                                    .fixedSize(horizontal: false, vertical: true)
-                            }
-                        }
-                    }
-                }
-                if let reason = trimmed(revision.reason) {
-                    Text("原因：\(reason)")
-                        .font(AppTypography.caption)
-                        .foregroundStyle(AppColor.titanium)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                HStack(spacing: 5) {
-                    personLabel(revision.changedBy)
-                    Text("·")
-                        .font(AppTypography.caption)
-                        .foregroundStyle(AppColor.titanium2Text)
-                    Text(PurchaseOrdersFormatting.formatDateTime(revision.changedAt))
-                        .font(AppTypography.caption.monospacedDigit())
-                        .foregroundStyle(AppColor.titanium2Text)
+    private func statusHistoryContent(_ items: [PurchaseOrderStatusHistory]) -> some View {
+        if items.isEmpty {
+            emptyInline("暂无状态变更")
+        }
+        else {
+            VStack(alignment: .leading, spacing: 0) {
+                ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
+                    statusHistoryRow(
+                        item,
+                        isFirst: index == 0,
+                        isLast: index == items.count - 1
+                    )
                 }
             }
         }
     }
 
-    private func revisionAmountRow(_ title: String, old: String, new: String, currency: String) -> some View {
+    private func statusHistoryRow(
+        _ item: PurchaseOrderStatusHistory,
+        isFirst: Bool,
+        isLast: Bool
+    ) -> some View {
+        let transition = PurchaseOrdersLogic.historyTransition(
+            from: item.fromStatus,
+            to: item.toStatus,
+            dimension: item.dimension
+        )
+        let title = transition.isEmpty
+            ? "\(item.dimension.title)变更"
+            : transition
+        return HStack(alignment: .top, spacing: AppSpacing.sm) {
+            ZStack(alignment: .top) {
+                if !isLast {
+                    Rectangle()
+                        .fill(AppColor.hair)
+                        .frame(width: 1)
+                        .padding(.top, 16)
+                        .frame(maxHeight: .infinity, alignment: .top)
+                }
+                Circle()
+                    .fill(isFirst ? AppColor.brand : AppColor.titanium2)
+                    .frame(width: 8, height: 8)
+                    .padding(.top, 6)
+            }
+            .frame(width: 8)
+
+            VStack(alignment: .leading, spacing: 5) {
+                HStack(alignment: .firstTextBaseline, spacing: 4) {
+                    Text(item.dimension.title)
+                        .font(AppTypography.caption.weight(.medium))
+                        .foregroundStyle(AppColor.titanium2Text)
+                        .fixedSize()
+                    Text("·")
+                        .font(AppTypography.caption)
+                        .foregroundStyle(AppColor.titanium2Text)
+                    Text(title)
+                        .font(AppTypography.body.weight(.medium))
+                        .foregroundStyle(AppColor.ink)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+
+                if let reason = trimmed(item.reason) {
+                    Text(reason)
+                        .font(AppTypography.secondary)
+                        .foregroundStyle(AppColor.titanium)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+
+                personTimestampRow(
+                    person: item.changedBy,
+                    timestamp: PurchaseOrdersFormatting.formatDateTime(item.changedAt)
+                )
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.bottom, isLast ? 0 : AppSpacing.md)
+        }
+    }
+
+    @ViewBuilder
+    private func amountRevisionContent(_ items: [PurchaseOrderAmountRevision]) -> some View {
+        if items.isEmpty {
+            emptyInline("暂无金额变更")
+        }
+        else {
+            VStack(alignment: .leading, spacing: AppSpacing.sm) {
+                ForEach(items) { item in
+                    VStack(alignment: .leading, spacing: 4) {
+                        revisionLine(
+                            "采购总价",
+                            old: item.oldPurchaseTotalAmount,
+                            new: item.newPurchaseTotalAmount
+                        )
+                        revisionLine(
+                            "定金",
+                            old: item.oldDepositDueAmount,
+                            new: item.newDepositDueAmount
+                        )
+                        revisionLine(
+                            "尾款",
+                            old: item.oldBalanceDueAmount,
+                            new: item.newBalanceDueAmount
+                        )
+                        revisionLine(
+                            "明细小计",
+                            old: item.oldLineSubtotalAmount,
+                            new: item.newLineSubtotalAmount
+                        )
+
+                        if !item.lineChanges.isEmpty {
+                            VStack(alignment: .leading, spacing: 5) {
+                                Text("行级调价")
+                                    .font(AppTypography.caption.weight(.medium))
+                                    .foregroundStyle(AppColor.titanium2Text)
+                                ForEach(item.lineChanges) { change in
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Text("\(change.productName) × \(change.quantity)")
+                                            .font(AppTypography.caption.weight(.medium))
+                                            .foregroundStyle(AppColor.ink)
+                                        Text("单价 \(PurchaseOrdersFormatting.formatAmount(change.oldUnitPriceAmount)) → \(PurchaseOrdersFormatting.formatAmount(change.newUnitPriceAmount)) · 小计 \(PurchaseOrdersFormatting.formatAmount(change.oldLineTotalAmount)) → \(PurchaseOrdersFormatting.formatAmount(change.newLineTotalAmount))")
+                                            .font(AppTypography.caption.monospacedDigit())
+                                            .foregroundStyle(AppColor.titanium)
+                                            .fixedSize(horizontal: false, vertical: true)
+                                    }
+                                }
+                            }
+                            .padding(.top, 4)
+                        }
+
+                        if let reason = trimmed(item.reason) {
+                            Text("原因：\(reason)")
+                                .font(AppTypography.caption)
+                                .foregroundStyle(AppColor.titanium)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        personTimestampRow(
+                            person: item.changedBy,
+                            timestamp: PurchaseOrdersFormatting.formatDateTime(item.changedAt)
+                        )
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+            }
+        }
+    }
+
+    private func revisionLine(_ title: String, old: String, new: String) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: AppSpacing.sm) {
             Text(title)
                 .font(AppTypography.caption)
-                .foregroundStyle(AppColor.titanium2Text)
-                .fixedSize()
+                .foregroundStyle(AppColor.titanium)
             Spacer(minLength: 0)
             Text("\(PurchaseOrdersFormatting.formatAmount(old)) → \(PurchaseOrdersFormatting.formatAmount(new))")
-                .font(AppTypography.caption.weight(.medium).monospacedDigit())
-                .foregroundStyle(old == new ? AppColor.titanium : AppColor.ink)
-                .multilineTextAlignment(.trailing)
+                .font(AppTypography.caption.monospacedDigit())
+                .foregroundStyle(AppColor.ink)
         }
-        .accessibilityLabel("\(title) \(currency) \(old) 变为 \(new)")
     }
 
     // MARK: - 公共辅助
@@ -1162,6 +1220,28 @@ struct PurchaseOrderDetailView: View {
         }
     }
 
+    private func personTimestampRow(person: PurchaseOrderActor, timestamp: String) -> some View {
+        HStack(alignment: .center, spacing: 5) {
+            personLabel(person)
+            Text("·")
+                .font(AppTypography.caption)
+                .foregroundStyle(AppColor.titanium2Text)
+            Text(timestamp)
+                .font(AppTypography.caption.monospacedDigit())
+                .foregroundStyle(AppColor.titanium2Text)
+        }
+    }
+
+    private func expandedVerticalHitArea<Content: View>(
+        expansion: CGFloat,
+        @ViewBuilder content: () -> Content
+    ) -> some View {
+        content()
+            .padding(.vertical, expansion)
+            .contentShape(Rectangle())
+            .padding(.vertical, -expansion)
+    }
+
     private var hairline: some View {
         Rectangle()
             .fill(AppColor.hair)
@@ -1201,4 +1281,81 @@ struct PurchaseOrderDetailView: View {
         guard let value = PurchaseOrdersFormatting.parseDecimal(raw) else { return false }
         return value > 0
     }
+}
+
+
+/// 采购详情页变更记录专用轻量分段器：32pt 浅灰轨道、13pt 小字号、白色选中胶囊。
+///
+/// 与销售订单详情变更分段器保持同一视觉与交互：`matchedGeometryEffect` + 隐式动画，
+/// Reduce Motion 时直接切换。
+private struct PurchaseOrderCompactSegmentedTabs<Value: Hashable>: View {
+    let options: [QsSegmentedTabOption<Value>]
+    @Binding var selection: Value
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Namespace private var selectionNamespace
+
+    private let trackHeight: CGFloat = 32
+
+    var body: some View {
+        ZStack {
+            Capsule()
+                .fill(AppColor.titanium2.opacity(0.18))
+                .overlay {
+                    Capsule()
+                        .strokeBorder(AppColor.hair, lineWidth: 0.5)
+                }
+
+            HStack(spacing: 0) {
+                ForEach(options) { option in
+                    tabButton(option)
+                }
+            }
+            .padding(.horizontal, 3)
+        }
+        .frame(maxWidth: .infinity)
+        .frame(height: trackHeight)
+        .animation(reduceMotion ? nil : selectionSpring, value: selection)
+    }
+
+    private var selectionSpring: Animation {
+        .spring(response: 0.32, dampingFraction: 0.82)
+    }
+
+    private func tabButton(_ option: QsSegmentedTabOption<Value>) -> some View {
+        let isSelected = option.value == selection
+        return Button {
+            selection = option.value
+        } label: {
+            Text(option.title)
+                .font(AppTypography.caption.weight(isSelected ? .semibold : .medium))
+                .foregroundStyle(isSelected ? AppColor.brand : AppColor.titanium)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+                .frame(maxWidth: .infinity, minHeight: trackHeight - 6)
+                .background {
+                    if isSelected {
+                        Capsule()
+                            .fill(AppColor.surface)
+                            .overlay {
+                                Capsule()
+                                    .strokeBorder(AppColor.hair, lineWidth: 0.5)
+                            }
+                            .shadow(color: AppColor.cardShadow, radius: 3, x: 0, y: 1)
+                            .matchedGeometryEffect(
+                                id: "purchaseOrderCompactChangeTabSelection",
+                                in: selectionNamespace
+                            )
+                    }
+                }
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+}
+
+private enum PurchaseOrderChangeTab: Hashable {
+    case status
+    case amount
 }
