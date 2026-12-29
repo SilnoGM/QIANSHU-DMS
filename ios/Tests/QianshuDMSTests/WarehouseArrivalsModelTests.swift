@@ -61,6 +61,7 @@ struct WarehouseArrivalsModelTests {
 
         await model.selectWarehouse("WH-1")
         #expect(model.selectedWarehouseValue == "WH-1")
+        #expect(model.selectedWarehouseTitle == "顺联航 B5")
         #expect(service.listQueries.last?.destinationWarehouseValue == "WH-1")
         #expect(service.listQueries.last?.page == 1)
         #expect(service.countsKeywords.count == 1)
@@ -82,6 +83,7 @@ struct WarehouseArrivalsModelTests {
         #expect(model.draftKeyword == "")
         #expect(model.keyword == "")
         #expect(model.selectedWarehouseValue == nil)
+        #expect(model.selectedWarehouseTitle == "全部仓库")
         #expect(service.listQueries.last?.keyword == nil)
         #expect(service.listQueries.last?.destinationWarehouseValue == nil)
         #expect(service.countsKeywords.last! == nil)

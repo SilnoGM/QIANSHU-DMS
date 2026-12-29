@@ -15,6 +15,7 @@ struct WarehouseArrivalsListView: View {
     @State private var model: WarehouseArrivalsListModel
     @State private var selectedShipmentID: String?
     @State private var shippingInfoTarget: ShipmentListItem?
+    @State private var isFilterPresented = false
 
     init(session: AppSession, context: AuthContext) {
         self.session = session
@@ -37,7 +38,9 @@ struct WarehouseArrivalsListView: View {
                     searchRow
                     noticeSection
                     statusTabsRow
-                    warehouseTabsRow
+                    if model.selectedWarehouseValue != nil {
+                        activeFilterRow
+                    }
                     contentSection
                 }
                 .padding(.horizontal, AppSpacing.pageHorizontal)
@@ -58,6 +61,9 @@ struct WarehouseArrivalsListView: View {
         .qsEnablesInteractivePopGesture()
         .task {
             await model.loadInitialIfNeeded()
+        }
+        .sheet(isPresented: $isFilterPresented) {
+            WarehouseArrivalFilterSheet(model: model)
         }
         .sheet(item: $shippingInfoTarget) { shipment in
             ShipmentShippingInfoSheet(
@@ -90,16 +96,66 @@ struct WarehouseArrivalsListView: View {
 
             Spacer(minLength: 0)
 
-            QsGlassIconButton(
-                systemImage: "arrow.clockwise",
-                accessibilityLabel: "刷新到仓货件",
-                isDisabled: model.isInitialLoading
-            ) {
-                Task { await model.refresh() }
-            }
+            filterButton
         }
         .padding(.horizontal, AppSpacing.pageHorizontal)
         .padding(.vertical, AppSpacing.sm)
+    }
+
+    private var filterButton: some View {
+        let count = model.selectedWarehouseValue == nil ? 0 : 1
+        return ZStack(alignment: .topTrailing) {
+            QsGlassIconButton(
+                systemImage: "slider.horizontal.3",
+                accessibilityLabel: "筛选仓库"
+            ) {
+                isFilterPresented = true
+            }
+
+            if count > 0 {
+                Text("\(count)")
+                    .font(.system(size: 10, weight: .bold))
+                    .foregroundStyle(AppColor.onDestructive)
+                    .frame(minWidth: 16, minHeight: 16)
+                    .background(AppColor.destructive, in: Capsule())
+                    .offset(x: 4, y: -4)
+                    .accessibilityHidden(true)
+            }
+        }
+        .accessibilityValue(count > 0 ? "已选 \(count) 个仓库筛选" : "")
+    }
+
+    private var activeFilterRow: some View {
+        ScrollView(.horizontal) {
+            HStack(spacing: AppSpacing.sm) {
+                Button {
+                    Task { await model.selectWarehouse(nil) }
+                } label: {
+                    HStack(spacing: AppSpacing.xs) {
+                        Text("仓库：\(model.selectedWarehouseTitle)")
+                            .font(AppTypography.caption.weight(.medium))
+                            .foregroundStyle(AppColor.ink)
+                            .lineLimit(1)
+                        Image(systemName: "xmark")
+                            .font(.system(size: 10, weight: .semibold))
+                            .foregroundStyle(AppColor.titanium)
+                            .accessibilityHidden(true)
+                    }
+                    .padding(.horizontal, AppSpacing.md)
+                    .frame(minHeight: AppControlSize.minimumTouchTarget)
+                    .background(AppColor.surface, in: Capsule())
+                    .overlay {
+                        Capsule()
+                            .strokeBorder(AppColor.hair, lineWidth: 0.75)
+                    }
+                    .contentShape(Capsule())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("移除筛选 仓库：\(model.selectedWarehouseTitle)")
+            }
+            .padding(.vertical, AppSpacing.xs)
+        }
+        .scrollIndicators(.hidden)
     }
 
     private var titleSection: some View {
@@ -181,28 +237,6 @@ struct WarehouseArrivalsListView: View {
             layout: .equalWidth,
             style: .brand
         )
-    }
-
-    private var warehouseTabsRow: some View {
-        let options = model.warehouseOptions
-        return QsSegmentedTabs(
-            options: options.map { option in
-                QsSegmentedTabOption(
-                    title: model.warehouseTabTitle(for: option),
-                    value: option.id
-                )
-            },
-            selection: Binding(
-                get: { model.selectedWarehouseValue ?? "__all__" },
-                set: { selectedID in
-                    guard let option = options.first(where: { $0.id == selectedID }) else { return }
-                    Task { await model.selectWarehouse(option.value) }
-                }
-            ),
-            layout: .scrollable,
-            style: .light
-        )
-        .accessibilityLabel("目的地仓库")
     }
 
     // MARK: - 列表内容

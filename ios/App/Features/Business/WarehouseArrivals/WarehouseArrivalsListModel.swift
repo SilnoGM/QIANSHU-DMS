@@ -75,17 +75,29 @@ final class WarehouseArrivalsListModel {
         return "\(view.title) \(count)"
     }
 
-    /// 仓库页签展示标题。
-    func warehouseTabTitle(for option: ShipmentWarehouseOption) -> String {
-        guard let count = ShipmentLogic.warehouseTabCount(
+    /// 仓库筛选选项计数：失败/加载中/仓库无数据返回 nil。
+    func warehouseTabCount(for option: ShipmentWarehouseOption) -> Int? {
+        ShipmentLogic.warehouseTabCount(
             warehouseValue: option.value,
             view: selectedView,
             counts: counts,
             countsFailed: countsErrorMessage != nil
-        ) else {
+        )
+    }
+
+    /// 仓库页签展示标题。
+    func warehouseTabTitle(for option: ShipmentWarehouseOption) -> String {
+        guard let count = warehouseTabCount(for: option) else {
             return option.title
         }
         return "\(option.title) \(count)"
+    }
+
+    /// 当前已选仓库筛选展示名；未选时为「全部仓库」。
+    var selectedWarehouseTitle: String {
+        guard let selectedWarehouseValue else { return "全部仓库" }
+        return warehouseOptions.first { $0.value == selectedWarehouseValue }?.title
+            ?? selectedWarehouseValue
     }
 
     // MARK: - 加载
