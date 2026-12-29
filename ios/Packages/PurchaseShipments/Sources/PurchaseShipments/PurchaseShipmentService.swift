@@ -28,7 +28,7 @@ public enum ShipmentError: Error, Sendable, Equatable {
                 return "登录已失效，请重新登录"
             }
             if response.statusCode == 403 {
-                return "当前账号没有查看货件的权限"
+                return "当前账号没有访问货件的权限"
             }
             return response.message
         case .network(let error):
@@ -53,6 +53,25 @@ public enum ShipmentError: Error, Sendable, Equatable {
     /// 是否货件不存在或不可见（404）。
     public var isNotFound: Bool {
         apiError?.statusCode == 404
+    }
+
+    /// 当前账号缺少操作权限（403）。
+    public var isForbidden: Bool {
+        apiError?.statusCode == 403
+    }
+
+    /// 写操作是否结果未知（传输失败、响应解码失败或服务端 5xx，服务端可能已成功落库）。
+    ///
+    /// 木架提报这类带幂等键的写操作必须保留原快照与原键重试，不能换键或改金额后重发。
+    public var isOutcomeUnknown: Bool {
+        switch self {
+        case .network(.transport), .network(.decoding):
+            return true
+        case .network(.api(let response)):
+            return response.statusCode >= 500
+        default:
+            return false
+        }
     }
 }
 

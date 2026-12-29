@@ -6,7 +6,8 @@ import SwiftUI
 
 /// 到仓货件列表页：待到仓 / 已到仓双视图、仓库筛选与计数、搜索、分页与货件详情入口。
 ///
-/// 仅提供只读能力与「复制出货信息」；木架提报、海快出货等写动作不在本期范围。
+/// 已到仓行按仓库白名单与权限提供「复制出货信息」「木架提报」「发海快」动作；
+/// 写操作完成后刷新当前列表与计数，并展示短暂成功提示。
 struct WarehouseArrivalsListView: View {
     let session: AppSession
     let context: AuthContext
@@ -15,6 +16,10 @@ struct WarehouseArrivalsListView: View {
     @State private var model: WarehouseArrivalsListModel
     @State private var selectedShipmentID: String?
     @State private var shippingInfoTarget: ShipmentListItem?
+    @State private var packagingTarget: ShipmentListItem?
+    @State private var seaExpressTarget: ShipmentListItem?
+    @State private var actionNotice: String?
+    @State private var noticeDismissTask: Task<Void, Never>?
     @State private var isFilterPresented = false
 
     init(session: AppSession, context: AuthContext) {
@@ -37,6 +42,9 @@ struct WarehouseArrivalsListView: View {
                     titleSection
                     searchRow
                     noticeSection
+                    if let actionNotice {
+                        SalesOrderFormNotice(style: .success, message: actionNotice)
+                    }
                     statusTabsRow
                     if model.selectedWarehouseValue != nil {
                         activeFilterRow
@@ -74,12 +82,55 @@ struct WarehouseArrivalsListView: View {
                 }
             )
         }
+        .sheet(item: $packagingTarget) { shipment in
+            PackagingCostSheet(
+                shipment: shipment,
+                service: session.packagingCosts,
+                webBaseURL: session.configuration.webBaseURL,
+                avatarImageStore: session.communityImages,
+                onUnauthorized: {
+                    session.handleSessionExpiry()
+                },
+                onSubmitted: { message in
+                    showActionNotice(message)
+                    Task { await model.refresh() }
+                }
+            )
+        }
+        .sheet(item: $seaExpressTarget) { shipment in
+            SeaExpressDispatchSheet(
+                shipment: shipment,
+                service: session.seaExpressDispatch,
+                onUnauthorized: {
+                    session.handleSessionExpiry()
+                },
+                onSubmitted: { message in
+                    showActionNotice(message)
+                    Task { await model.refresh() }
+                }
+            )
+        }
         .navigationDestination(item: $selectedShipmentID) { shipmentID in
             WarehouseArrivalDetailView(
                 shipmentID: shipmentID,
                 session: session,
                 context: context
             )
+        }
+        .onDisappear {
+            noticeDismissTask?.cancel()
+        }
+    }
+
+    private func showActionNotice(_ message: String) {
+        noticeDismissTask?.cancel()
+        actionNotice = message
+        noticeDismissTask = Task { @MainActor in
+            try? await Task.sleep(for: .seconds(4))
+            guard !Task.isCancelled else { return }
+            if actionNotice == message {
+                actionNotice = nil
+            }
         }
     }
 
@@ -243,20 +294,50 @@ struct WarehouseArrivalsListView: View {
 
     private func rowActions(for item: ShipmentListItem) -> [PurchaseOrderCardAction] {
         guard model.selectedView == .warehouseReceived,
-              ShipmentLogic.canShowShippingInfo(row: item, permissions: context.permissions)
+              item.viewStatus == .warehouseReceived
         else {
             return []
         }
-        return [
-            PurchaseOrderCardAction(
+        var actions: [PurchaseOrderCardAction] = []
+        if ShipmentLogic.canShowShippingInfo(row: item, permissions: context.permissions) {
+            actions.append(PurchaseOrderCardAction(
                 id: "shipping-info-\(item.id)",
                 title: "复制出货信息",
                 systemImage: "doc.on.doc",
                 isDestructive: false
             ) {
                 shippingInfoTarget = item
-            },
-        ]
+            })
+        }
+        if PackagingCostLogic.canShowPackagingAction(
+            row: item,
+            view: model.selectedView,
+            permissions: context.permissions
+        ) {
+            actions.append(PurchaseOrderCardAction(
+                id: "packaging-cost-\(item.id)",
+                title: "木架提报",
+                systemImage: "hammer",
+                isDestructive: false
+            ) {
+                packagingTarget = item
+            })
+        }
+        if SeaExpressDispatchLogic.canShowDispatchAction(
+            row: item,
+            view: model.selectedView,
+            permissions: context.permissions
+        ) {
+            actions.append(PurchaseOrderCardAction(
+                id: "sea-express-\(item.id)",
+                title: "发海快",
+                systemImage: "paperplane",
+                isDestructive: false
+            ) {
+                seaExpressTarget = item
+            })
+        }
+        return actions
     }
 
     @ViewBuilder

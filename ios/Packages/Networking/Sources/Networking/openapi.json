@@ -30562,6 +30562,235 @@
         }
       }
     },
+    "/api/packaging-payment-profiles/CHENGXIN": {
+      "get": {
+        "description": "按请求标识查询包装付款资料详情；受登录身份、操作权限与数据范围约束。",
+        "operationId": "packaging_payment_profiles_get",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "请求成功",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PackagingPaymentProfileDto"
+                },
+                "example": {
+                  "vendor": "CHENGXIN",
+                  "vendorName": "示例名称",
+                  "version": 1,
+                  "accounts": [
+                    {
+                      "id": "00000000-0000-4000-8000-000000000001",
+                      "paymentMethod": "ALIPAY",
+                      "recipientName": "示例收件人",
+                      "qrMediaAssetId": "00000000-0000-4000-8000-000000000001",
+                      "qrContentUrl": "/api/example/content",
+                      "bankName": "示例名称",
+                      "bankAccount": "示例文本",
+                      "bankBranch": "示例文本"
+                    }
+                  ],
+                  "updatedAt": "2026-12-01T08:00:00.000Z",
+                  "updatedBy": {
+                    "id": "00000000-0000-4000-8000-000000000001",
+                    "name": "示例名称",
+                    "avatarUrl": "/api/example/avatar"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求格式错误",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未登录或登录已失效",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "没有权限执行此操作",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求参数校验失败",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "服务器内部错误",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "查询包装付款资料详情",
+        "tags": [
+          "packaging-payment-profiles"
+        ],
+        "x-qianshu-contract": {
+          "kind": "application",
+          "authentication": true,
+          "authorization": true,
+          "resourceLocator": false,
+          "conflict": false,
+          "validation": true,
+          "session": "required",
+          "csrf": false,
+          "privateNoStore": true,
+          "errors": [
+            {
+              "status": 403,
+              "codes": [
+                "FORBIDDEN",
+                "PASSWORD_CHANGE_REQUIRED"
+              ]
+            },
+            {
+              "status": 422,
+              "codes": [
+                "VALIDATION_FAILED"
+              ]
+            }
+          ]
+        }
+      }
+    },
     "/api/payment-recipient-images": {
       "post": {
         "description": "上传付款收款人图片文件；服务端校验文件类型与大小后返回媒体资产信息。",
@@ -30850,6 +31079,2038 @@
               "status": 503,
               "codes": [
                 "MEDIA_STORAGE_UNAVAILABLE"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "/api/payment-recipient-images/{id}/content": {
+      "get": {
+        "description": "读取付款收款人图片的二进制内容，响应使用实际媒体类型而非 JSON 包装。",
+        "operationId": "payment_recipient_images_get_content",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "记录唯一标识（UUID）。",
+            "schema": {
+              "format": "uuid",
+              "example": "00000000-0000-4000-8000-000000000001",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "image/jpeg": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/png": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/webp": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            },
+            "description": "请求成功",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "图片 ETag 匹配，内容未修改。",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求格式错误",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未登录或登录已失效",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "没有权限执行此操作",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "请求的资源不存在",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求参数校验失败",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "服务器内部错误",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "服务暂不可用",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "读取付款收款人图片内容",
+        "tags": [
+          "payment-recipient-images"
+        ],
+        "x-qianshu-contract": {
+          "kind": "application",
+          "authentication": true,
+          "authorization": true,
+          "resourceLocator": false,
+          "conflict": false,
+          "validation": true,
+          "session": "required",
+          "csrf": false,
+          "privateNoStore": true,
+          "errors": [
+            {
+              "status": 403,
+              "codes": [
+                "FORBIDDEN",
+                "PASSWORD_CHANGE_REQUIRED"
+              ]
+            },
+            {
+              "status": 404,
+              "codes": [
+                "PAYMENT_RECIPIENT_IMAGE_NOT_FOUND"
+              ]
+            },
+            {
+              "status": 422,
+              "codes": [
+                "VALIDATION_FAILED"
+              ]
+            },
+            {
+              "status": 503,
+              "codes": [
+                "MEDIA_STORAGE_UNAVAILABLE"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "/api/packaging-cost-requests": {
+      "post": {
+        "description": "创建包装费用；请求字段按 DTO 校验，成功后返回创建结果。",
+        "operationId": "packaging_costs_create",
+        "parameters": [
+          {
+            "name": "X-Qianshu-CSRF",
+            "in": "header",
+            "description": "CSRF 防护标记，固定为 1。",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1"
+              ],
+              "example": "1"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "幂等请求标识（UUID）；相同重试复用同一值。",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "00000000-0000-4000-8000-000000000001",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PackagingCostRequestCreateDto"
+              },
+              "example": {
+                "paymentRecipients": [
+                  {
+                    "paymentMethod": "ALIPAY",
+                    "recipientName": "示例收件人",
+                    "qrMediaAssetId": "00000000-0000-4000-8000-000000000001",
+                    "bankName": "示例名称",
+                    "bankAccount": "示例文本",
+                    "bankBranch": "示例文本"
+                  }
+                ],
+                "shipmentId": "00000000-0000-4000-8000-000000000001",
+                "packagingType": "示例文本",
+                "packagingVendor": "CHENGXIN",
+                "amount": "3680.00",
+                "packagingImageMediaAssetId": "00000000-0000-4000-8000-000000000001",
+                "quotationImageMediaAssetId": "00000000-0000-4000-8000-000000000001",
+                "remark": "示例备注"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "创建成功",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PackagingCostRequestDto"
+                },
+                "example": {
+                  "paymentRecipientProfile": {
+                    "id": "00000000-0000-4000-8000-000000000001",
+                    "version": 1,
+                    "accounts": [
+                      {
+                        "id": "00000000-0000-4000-8000-000000000001",
+                        "paymentMethod": "ALIPAY",
+                        "recipientName": "示例收件人",
+                        "qrMediaAssetId": "00000000-0000-4000-8000-000000000001",
+                        "qrContentUrl": "/api/example/content",
+                        "bankName": "示例名称",
+                        "bankAccount": "示例文本",
+                        "bankBranch": "示例文本"
+                      }
+                    ]
+                  },
+                  "paymentReceipt": {
+                    "recipient": {
+                      "id": "00000000-0000-4000-8000-000000000001",
+                      "paymentMethod": "ALIPAY",
+                      "recipientName": "示例收件人",
+                      "qrMediaAssetId": "00000000-0000-4000-8000-000000000001",
+                      "qrContentUrl": "/api/example/content",
+                      "bankName": "示例名称",
+                      "bankAccount": "示例文本",
+                      "bankBranch": "示例文本"
+                    },
+                    "voucher": {
+                      "mediaAssetId": "00000000-0000-4000-8000-000000000001",
+                      "mimeType": "image/jpeg",
+                      "originalFilename": "example.png"
+                    },
+                    "remark": "示例备注"
+                  },
+                  "id": "00000000-0000-4000-8000-000000000001",
+                  "shipmentId": "00000000-0000-4000-8000-000000000001",
+                  "shipmentNo": "SH/20261201-0001",
+                  "shippingMarkText": "EXAMPLE-001",
+                  "purchaseOrderId": "00000000-0000-4000-8000-000000000001",
+                  "purchaseOrderNo": "PO/20261201-0001",
+                  "salesOrderId": "00000000-0000-4000-8000-000000000001",
+                  "salesOrderNo": "SO/20261201-0001",
+                  "owner": {
+                    "id": "00000000-0000-4000-8000-000000000001",
+                    "name": "示例名称",
+                    "avatarUrl": "/api/example/avatar"
+                  },
+                  "packagingType": "示例文本",
+                  "packagingTypeName": "示例名称",
+                  "packagingVendor": "CHENGXIN",
+                  "amount": "3680.00",
+                  "currencyCode": "CNY",
+                  "remark": "示例备注",
+                  "status": "PENDING_PAYMENT",
+                  "submittedBy": {
+                    "id": "00000000-0000-4000-8000-000000000001",
+                    "name": "示例名称",
+                    "avatarUrl": "/api/example/avatar"
+                  },
+                  "submittedAt": "2026-12-01T08:00:00.000Z",
+                  "paidBy": {
+                    "id": "00000000-0000-4000-8000-000000000001",
+                    "name": "示例名称",
+                    "avatarUrl": "/api/example/avatar"
+                  },
+                  "paidAt": "2026-12-01T08:00:00.000Z",
+                  "version": 1,
+                  "packagingImage": {
+                    "mediaAssetId": "00000000-0000-4000-8000-000000000001",
+                    "mimeType": "image/jpeg",
+                    "originalFilename": "example.png"
+                  },
+                  "quotationImage": {
+                    "mediaAssetId": "00000000-0000-4000-8000-000000000001",
+                    "mimeType": "image/jpeg",
+                    "originalFilename": "example.png"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求格式错误",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未登录或登录已失效",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "没有权限执行此操作",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "请求的资源不存在",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "请求与当前资源状态冲突",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求参数校验失败",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "服务器内部错误",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "服务暂不可用",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "创建包装费用",
+        "tags": [
+          "packaging-cost-requests"
+        ],
+        "x-qianshu-contract": {
+          "kind": "application",
+          "authentication": true,
+          "authorization": true,
+          "resourceLocator": false,
+          "conflict": false,
+          "validation": true,
+          "session": "required",
+          "csrf": true,
+          "privateNoStore": true,
+          "errors": [
+            {
+              "status": 403,
+              "codes": [
+                "CSRF_REJECTED",
+                "FORBIDDEN",
+                "PASSWORD_CHANGE_REQUIRED"
+              ]
+            },
+            {
+              "status": 404,
+              "codes": [
+                "PACKAGING_COST_NOT_FOUND",
+                "PURCHASE_ORDER_PART_NOT_FOUND"
+              ]
+            },
+            {
+              "status": 409,
+              "codes": [
+                "PACKAGING_COST_IDEMPOTENCY_CONFLICT",
+                "PACKAGING_COST_STATE_CHANGED",
+                "PAYMENT_RECIPIENT_STATE_CHANGED"
+              ]
+            },
+            {
+              "status": 422,
+              "codes": [
+                "PACKAGING_COST_IMAGE_UNAVAILABLE",
+                "PACKAGING_COST_NOT_ALLOWED",
+                "PACKAGING_COST_TYPE_UNAVAILABLE",
+                "PAYMENT_RECIPIENT_IMAGE_UNAVAILABLE",
+                "PAYMENT_RECIPIENT_INVALID",
+                "PAYMENT_RECIPIENT_UNAVAILABLE",
+                "VALIDATION_FAILED"
+              ]
+            },
+            {
+              "status": 503,
+              "codes": [
+                "MEDIA_STORAGE_UNAVAILABLE"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "/api/packaging-cost-requests/shipment-context/{shipmentId}": {
+      "get": {
+        "description": "返回包装费用货件操作所需的上下文与可选项。",
+        "operationId": "packaging_costs_shipment_context",
+        "parameters": [
+          {
+            "name": "shipmentId",
+            "required": true,
+            "in": "path",
+            "description": "货件唯一标识（UUID）。",
+            "schema": {
+              "format": "uuid",
+              "example": "00000000-0000-4000-8000-000000000001",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "请求成功",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PackagingCostShipmentContextDto"
+                },
+                "example": {
+                  "shipmentId": "00000000-0000-4000-8000-000000000001",
+                  "shipmentNo": "SH/20261201-0001",
+                  "shippingMarkText": "EXAMPLE-001",
+                  "purchaseOrderNo": "PO/20261201-0001",
+                  "salesOrderNo": "SO/20261201-0001",
+                  "owner": {
+                    "id": "00000000-0000-4000-8000-000000000001",
+                    "name": "示例名称",
+                    "avatarUrl": "/api/example/avatar"
+                  },
+                  "existingRequests": [
+                    {
+                      "version": 1,
+                      "id": "00000000-0000-4000-8000-000000000001",
+                      "packagingTypeName": "示例名称",
+                      "packagingVendor": "CHENGXIN",
+                      "amount": "3680.00",
+                      "currencyCode": "CNY",
+                      "status": "PENDING_PAYMENT",
+                      "submittedBy": {
+                        "id": "00000000-0000-4000-8000-000000000001",
+                        "name": "示例名称",
+                        "avatarUrl": "/api/example/avatar"
+                      },
+                      "submittedAt": "2026-12-01T08:00:00.000Z",
+                      "paidBy": {
+                        "id": "00000000-0000-4000-8000-000000000001",
+                        "name": "示例名称",
+                        "avatarUrl": "/api/example/avatar"
+                      },
+                      "paidAt": "2026-12-01T08:00:00.000Z",
+                      "remark": "示例备注"
+                    }
+                  ],
+                  "eligible": true,
+                  "unavailableReason": "invalidShipment"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求格式错误",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未登录或登录已失效",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "没有权限执行此操作",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "请求的资源不存在",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求参数校验失败",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "服务器内部错误",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "查询包装费用货件上下文",
+        "tags": [
+          "packaging-cost-requests"
+        ],
+        "x-qianshu-contract": {
+          "kind": "application",
+          "authentication": true,
+          "authorization": true,
+          "resourceLocator": false,
+          "conflict": false,
+          "validation": true,
+          "session": "required",
+          "csrf": false,
+          "privateNoStore": true,
+          "errors": [
+            {
+              "status": 403,
+              "codes": [
+                "FORBIDDEN",
+                "PASSWORD_CHANGE_REQUIRED"
+              ]
+            },
+            {
+              "status": 404,
+              "codes": [
+                "PURCHASE_ORDER_PART_NOT_FOUND"
+              ]
+            },
+            {
+              "status": 422,
+              "codes": [
+                "VALIDATION_FAILED"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "/api/packaging-cost-requests/{id}/amount": {
+      "patch": {
+        "description": "更新包装费用金额；并发写操作按接口要求携带版本号，并返回更新后的数据。",
+        "operationId": "packaging_costs_update_amount",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "记录唯一标识（UUID）。",
+            "schema": {
+              "format": "uuid",
+              "example": "00000000-0000-4000-8000-000000000001",
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Qianshu-CSRF",
+            "in": "header",
+            "description": "CSRF 防护标记，固定为 1。",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1"
+              ],
+              "example": "1"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PackagingCostRequestUpdateAmountDto"
+              },
+              "example": {
+                "amount": "3680.00",
+                "expectedVersion": 1
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "请求成功",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PackagingCostRequestSummaryDto"
+                },
+                "example": {
+                  "version": 1,
+                  "id": "00000000-0000-4000-8000-000000000001",
+                  "packagingTypeName": "示例名称",
+                  "packagingVendor": "CHENGXIN",
+                  "amount": "3680.00",
+                  "currencyCode": "CNY",
+                  "status": "PENDING_PAYMENT",
+                  "submittedBy": {
+                    "id": "00000000-0000-4000-8000-000000000001",
+                    "name": "示例名称",
+                    "avatarUrl": "/api/example/avatar"
+                  },
+                  "submittedAt": "2026-12-01T08:00:00.000Z",
+                  "paidBy": {
+                    "id": "00000000-0000-4000-8000-000000000001",
+                    "name": "示例名称",
+                    "avatarUrl": "/api/example/avatar"
+                  },
+                  "paidAt": "2026-12-01T08:00:00.000Z",
+                  "remark": "示例备注"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求格式错误",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未登录或登录已失效",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "没有权限执行此操作",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "请求的资源不存在",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "请求与当前资源状态冲突",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求参数校验失败",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "服务器内部错误",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "更新包装费用金额",
+        "tags": [
+          "packaging-cost-requests"
+        ],
+        "x-qianshu-contract": {
+          "kind": "application",
+          "authentication": true,
+          "authorization": true,
+          "resourceLocator": false,
+          "conflict": false,
+          "validation": true,
+          "session": "required",
+          "csrf": true,
+          "privateNoStore": true,
+          "errors": [
+            {
+              "status": 403,
+              "codes": [
+                "CSRF_REJECTED",
+                "FORBIDDEN",
+                "PASSWORD_CHANGE_REQUIRED"
+              ]
+            },
+            {
+              "status": 404,
+              "codes": [
+                "PACKAGING_COST_NOT_FOUND"
+              ]
+            },
+            {
+              "status": 409,
+              "codes": [
+                "PACKAGING_COST_STATE_CHANGED"
+              ]
+            },
+            {
+              "status": 422,
+              "codes": [
+                "VALIDATION_FAILED"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "/api/packaging-cost-requests/images": {
+      "post": {
+        "description": "上传包装费用图片文件；服务端校验文件类型与大小后返回媒体资产信息。",
+        "operationId": "packaging_costs_upload_image",
+        "parameters": [
+          {
+            "name": "X-Qianshu-CSRF",
+            "in": "header",
+            "description": "CSRF 防护标记，固定为 1。",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1"
+              ],
+              "example": "1"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "mediaType",
+                  "file"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "mediaType": {
+                    "type": "string",
+                    "enum": [
+                      "IMAGE"
+                    ],
+                    "description": "上传媒体类型。",
+                    "example": "IMAGE"
+                  },
+                  "file": {
+                    "type": "string",
+                    "format": "binary",
+                    "description": "上传文件内容。"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "创建成功",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PackagingCostImageUploadDto"
+                },
+                "example": {
+                  "mediaAssetId": "00000000-0000-4000-8000-000000000001",
+                  "mimeType": "image/jpeg",
+                  "originalFilename": "example.png",
+                  "mediaType": "IMAGE",
+                  "sizeBytes": "示例文本"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求格式错误",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未登录或登录已失效",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "没有权限执行此操作",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求参数校验失败",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "服务器内部错误",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "服务暂不可用",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "上传包装费用图片",
+        "tags": [
+          "packaging-cost-requests"
+        ],
+        "x-qianshu-contract": {
+          "kind": "application",
+          "authentication": true,
+          "authorization": true,
+          "resourceLocator": false,
+          "conflict": false,
+          "validation": true,
+          "session": "required",
+          "csrf": true,
+          "privateNoStore": true,
+          "errors": [
+            {
+              "status": 403,
+              "codes": [
+                "CSRF_REJECTED",
+                "FORBIDDEN",
+                "PASSWORD_CHANGE_REQUIRED"
+              ]
+            },
+            {
+              "status": 422,
+              "codes": [
+                "PACKAGING_COST_IMAGE_INVALID",
+                "PACKAGING_COST_IMAGE_TOO_LARGE",
+                "VALIDATION_FAILED"
+              ]
+            },
+            {
+              "status": 503,
+              "codes": [
+                "MEDIA_STORAGE_UNAVAILABLE"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "/api/sea-express/dispatch": {
+      "post": {
+        "description": "发出海运快运，记录发出事实并推进后续流转。",
+        "operationId": "sea_express_dispatch",
+        "parameters": [
+          {
+            "name": "X-Qianshu-CSRF",
+            "in": "header",
+            "description": "CSRF 防护标记，固定为 1。",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1"
+              ],
+              "example": "1"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DispatchSeaExpressDto"
+              },
+              "example": {
+                "shipmentId": "00000000-0000-4000-8000-000000000001",
+                "grossWeightKg": "12.50",
+                "freightAmountCny": "95.00",
+                "warehouseReceiptReference": "示例文本",
+                "goodsName": "示例名称"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "请求成功",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SeaExpressRowDto"
+                },
+                "example": {
+                  "id": "00000000-0000-4000-8000-000000000001",
+                  "vendor": "SLH",
+                  "status": "DISPATCHED",
+                  "shipmentNo": "SH/20261201-0001",
+                  "warehouseValue": "示例文本",
+                  "warehouseLabel": "示例仓库",
+                  "customerName": "示例客户",
+                  "recipientName": "示例收件人",
+                  "recipientPhone": "13800000000",
+                  "salesOrderNo": "SO/20261201-0001",
+                  "issuerDisplayName": "示例名称",
+                  "dispatchedAt": "2026-12-01T08:00:00.000Z",
+                  "transportMode": "示例文本",
+                  "loadingDate": "2026-12-01",
+                  "warehouseReceiptReference": "示例文本",
+                  "carrierMarkText": "示例文本",
+                  "goodsName": "示例名称",
+                  "packageCount": 1,
+                  "grossWeightKg": "示例文本",
+                  "dimensionsRaw": "示例文本",
+                  "unitPriceAmount": "3680.00",
+                  "volumeCai": "示例文本",
+                  "freightAmountCny": "3680.00",
+                  "taxAmountTwd": "3680.00",
+                  "oversizeAmountTwd": "3680.00",
+                  "codAmountTwd": "3680.00",
+                  "codHandlingAmountTwd": "3680.00",
+                  "deliveryFeeCny": "3680.00",
+                  "payableNetAmountCny": "3680.00",
+                  "recipientInfoRaw": "示例文本",
+                  "billEmbeddedRate": "3680.00",
+                  "billImportedAt": "2026-12-01T08:00:00.000Z",
+                  "settledAt": "2026-12-01T08:00:00.000Z",
+                  "voidedAt": "2026-12-01T08:00:00.000Z",
+                  "voidReason": "示例原因",
+                  "version": 1,
+                  "createdAt": "2026-12-01T08:00:00.000Z",
+                  "updatedAt": "2026-12-01"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求格式错误",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未登录或登录已失效",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "没有权限执行此操作",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "请求的资源不存在",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "请求与当前资源状态冲突",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求参数校验失败",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "服务器内部错误",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "发出海运快运",
+        "tags": [
+          "sea-express"
+        ],
+        "x-qianshu-contract": {
+          "kind": "application",
+          "authentication": true,
+          "authorization": true,
+          "resourceLocator": false,
+          "conflict": false,
+          "validation": true,
+          "session": "required",
+          "csrf": true,
+          "privateNoStore": true,
+          "errors": [
+            {
+              "status": 403,
+              "codes": [
+                "CSRF_REJECTED",
+                "FORBIDDEN",
+                "PASSWORD_CHANGE_REQUIRED"
+              ]
+            },
+            {
+              "status": 404,
+              "codes": [
+                "SEA_EXPRESS_ROW_NOT_FOUND",
+                "SEA_EXPRESS_SHIPMENT_NOT_FOUND"
+              ]
+            },
+            {
+              "status": 409,
+              "codes": [
+                "SEA_EXPRESS_ALREADY_DISPATCHED",
+                "SEA_EXPRESS_SHIPMENT_IN_STORAGE",
+                "SEA_EXPRESS_STATE_CHANGED",
+                "SEA_EXPRESS_STATUS_NOT_ALLOWED"
+              ]
+            },
+            {
+              "status": 422,
+              "codes": [
+                "SEA_EXPRESS_SHIPMENT_NOT_RECEIVED",
+                "SEA_EXPRESS_VALIDATION_FAILED",
+                "SEA_EXPRESS_WAREHOUSE_NOT_ALLOWED",
+                "VALIDATION_FAILED"
               ]
             }
           ]
@@ -44875,6 +47136,1060 @@
           "fileName"
         ]
       },
+      "SeaExpressRowDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "记录唯一标识（UUID）。",
+            "example": "00000000-0000-4000-8000-000000000001"
+          },
+          "vendor": {
+            "type": "string",
+            "enum": [
+              "SLH",
+              "YOUJI"
+            ],
+            "description": "渠道。可选值：SLH=顺联航；YOUJI=YOUJI。",
+            "example": "SLH"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "DISPATCHED",
+              "BILL_ONLY",
+              "BILLED",
+              "SETTLED",
+              "VOID"
+            ],
+            "description": "当前状态。可选值：DISPATCHED=已发出；BILL_ONLY=账单仅；BILLED=BILLED；SETTLED=已结算；VOID=作废。",
+            "example": "DISPATCHED"
+          },
+          "shipmentNo": {
+            "type": "string",
+            "nullable": true,
+            "description": "货件编号。",
+            "example": "SH/20261201-0001"
+          },
+          "warehouseValue": {
+            "type": "string",
+            "nullable": true,
+            "description": "仓库值。",
+            "example": "示例文本"
+          },
+          "warehouseLabel": {
+            "type": "string",
+            "nullable": true,
+            "description": "仓库标签。",
+            "example": "示例仓库"
+          },
+          "customerName": {
+            "type": "string",
+            "nullable": true,
+            "description": "客户名称。",
+            "example": "示例客户"
+          },
+          "recipientName": {
+            "type": "string",
+            "nullable": true,
+            "description": "收件人姓名。",
+            "example": "示例收件人"
+          },
+          "recipientPhone": {
+            "type": "string",
+            "nullable": true,
+            "description": "收件人电话。",
+            "example": "13800000000"
+          },
+          "salesOrderNo": {
+            "type": "string",
+            "nullable": true,
+            "description": "销售单号。",
+            "example": "SO/20261201-0001"
+          },
+          "issuerDisplayName": {
+            "type": "string",
+            "nullable": true,
+            "description": "出单人显示名称。",
+            "example": "示例名称"
+          },
+          "dispatchedAt": {
+            "type": "string",
+            "nullable": true,
+            "description": "已发出时间。",
+            "example": "2026-12-01T08:00:00.000Z"
+          },
+          "transportMode": {
+            "type": "string",
+            "description": "运输模式。",
+            "example": "示例文本"
+          },
+          "loadingDate": {
+            "type": "string",
+            "nullable": true,
+            "description": "装柜日期。",
+            "example": "2026-12-01"
+          },
+          "warehouseReceiptReference": {
+            "type": "string",
+            "nullable": true,
+            "description": "仓库收款参考。",
+            "example": "示例文本"
+          },
+          "carrierMarkText": {
+            "type": "string",
+            "nullable": true,
+            "description": "承运商唛头文本。",
+            "example": "示例文本"
+          },
+          "goodsName": {
+            "type": "string",
+            "nullable": true,
+            "description": "商品名称。",
+            "example": "示例名称"
+          },
+          "packageCount": {
+            "type": "integer",
+            "nullable": true,
+            "description": "包装数量。",
+            "example": 1
+          },
+          "grossWeightKg": {
+            "type": "string",
+            "nullable": true,
+            "description": "毛重量千克。",
+            "example": "示例文本"
+          },
+          "dimensionsRaw": {
+            "type": "string",
+            "nullable": true,
+            "description": "尺寸原始。",
+            "example": "示例文本"
+          },
+          "unitPriceAmount": {
+            "type": "string",
+            "nullable": true,
+            "description": "单位价格金额。",
+            "example": "3680.00"
+          },
+          "volumeCai": {
+            "type": "string",
+            "nullable": true,
+            "description": "体积材积。",
+            "example": "示例文本"
+          },
+          "freightAmountCny": {
+            "type": "string",
+            "nullable": true,
+            "description": "运费金额人民币。",
+            "example": "3680.00"
+          },
+          "taxAmountTwd": {
+            "type": "string",
+            "nullable": true,
+            "description": "税金额新台币。",
+            "example": "3680.00"
+          },
+          "oversizeAmountTwd": {
+            "type": "string",
+            "nullable": true,
+            "description": "超尺寸金额新台币。",
+            "example": "3680.00"
+          },
+          "codAmountTwd": {
+            "type": "string",
+            "nullable": true,
+            "description": "代收货款金额新台币。",
+            "example": "3680.00"
+          },
+          "codHandlingAmountTwd": {
+            "type": "string",
+            "nullable": true,
+            "description": "代收货款处理金额新台币。",
+            "example": "3680.00"
+          },
+          "deliveryFeeCny": {
+            "type": "string",
+            "nullable": true,
+            "description": "交付费用人民币。",
+            "example": "3680.00"
+          },
+          "payableNetAmountCny": {
+            "type": "string",
+            "nullable": true,
+            "description": "应付净额金额人民币。",
+            "example": "3680.00"
+          },
+          "recipientInfoRaw": {
+            "type": "string",
+            "nullable": true,
+            "description": "收款人信息原始。",
+            "example": "示例文本"
+          },
+          "billEmbeddedRate": {
+            "type": "string",
+            "nullable": true,
+            "description": "账单内嵌比例。",
+            "example": "3680.00"
+          },
+          "billImportedAt": {
+            "type": "string",
+            "nullable": true,
+            "description": "账单已导入时间。",
+            "example": "2026-12-01T08:00:00.000Z"
+          },
+          "settledAt": {
+            "type": "string",
+            "nullable": true,
+            "description": "已结算时间。",
+            "example": "2026-12-01T08:00:00.000Z"
+          },
+          "voidedAt": {
+            "type": "string",
+            "nullable": true,
+            "description": "作废时间，ISO 8601 格式。",
+            "example": "2026-12-01T08:00:00.000Z"
+          },
+          "voidReason": {
+            "type": "string",
+            "nullable": true,
+            "description": "作废原因。",
+            "example": "示例原因"
+          },
+          "version": {
+            "type": "number",
+            "description": "乐观锁版本号；写操作按接口要求回传。",
+            "example": 1
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "创建时间，ISO 8601 格式。",
+            "example": "2026-12-01T08:00:00.000Z"
+          },
+          "updatedAt": {
+            "type": "string",
+            "description": "更新时间，ISO 8601 格式。",
+            "example": "2026-12-01"
+          }
+        },
+        "required": [
+          "id",
+          "vendor",
+          "status",
+          "shipmentNo",
+          "warehouseValue",
+          "warehouseLabel",
+          "customerName",
+          "recipientName",
+          "recipientPhone",
+          "salesOrderNo",
+          "issuerDisplayName",
+          "dispatchedAt",
+          "transportMode",
+          "loadingDate",
+          "warehouseReceiptReference",
+          "carrierMarkText",
+          "goodsName",
+          "packageCount",
+          "grossWeightKg",
+          "dimensionsRaw",
+          "unitPriceAmount",
+          "volumeCai",
+          "freightAmountCny",
+          "taxAmountTwd",
+          "oversizeAmountTwd",
+          "codAmountTwd",
+          "codHandlingAmountTwd",
+          "deliveryFeeCny",
+          "payableNetAmountCny",
+          "recipientInfoRaw",
+          "billEmbeddedRate",
+          "billImportedAt",
+          "settledAt",
+          "voidedAt",
+          "voidReason",
+          "version",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "DispatchSeaExpressDto": {
+        "type": "object",
+        "properties": {
+          "shipmentId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "到仓货件 id；渠道由货件目的地仓库决定。",
+            "example": "00000000-0000-4000-8000-000000000001"
+          },
+          "grossWeightKg": {
+            "type": "string",
+            "example": "12.50",
+            "description": "优集必填：出货重量（kg，两位小数）。"
+          },
+          "freightAmountCny": {
+            "type": "string",
+            "example": "95.00",
+            "description": "优集必填：运费（RMB，两位小数）。"
+          },
+          "warehouseReceiptReference": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "优集必填：入仓单号。",
+            "example": "示例文本"
+          },
+          "goodsName": {
+            "type": "string",
+            "maxLength": 1000,
+            "description": "优集必填：货物品名。",
+            "example": "示例名称"
+          }
+        },
+        "required": [
+          "shipmentId"
+        ]
+      },
+      "PackagingCostImageUploadDto": {
+        "type": "object",
+        "properties": {
+          "mediaAssetId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "媒体资产唯一标识（UUID）。",
+            "example": "00000000-0000-4000-8000-000000000001"
+          },
+          "mimeType": {
+            "type": "string",
+            "enum": [
+              "image/jpeg",
+              "image/png",
+              "image/webp"
+            ],
+            "description": "MIME 类型。可选值：image/jpeg=image/jpeg；image/png=image/png；image/webp=image/webp。",
+            "example": "image/jpeg"
+          },
+          "originalFilename": {
+            "type": "string",
+            "description": "上传时的原始文件名。",
+            "example": "example.png"
+          },
+          "mediaType": {
+            "type": "string",
+            "enum": [
+              "IMAGE"
+            ],
+            "description": "媒体类型。可选值：IMAGE=图片。",
+            "example": "IMAGE"
+          },
+          "sizeBytes": {
+            "type": "string",
+            "description": "文件字节大小，使用整数字符串表示。",
+            "example": "示例文本"
+          }
+        },
+        "required": [
+          "mediaAssetId",
+          "mimeType",
+          "originalFilename",
+          "mediaType",
+          "sizeBytes"
+        ]
+      },
+      "PackagingCostRequestSummaryDto": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number",
+            "minimum": 1,
+            "description": "乐观锁版本号；写操作按接口要求回传。",
+            "example": 1
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "记录唯一标识（UUID）。",
+            "example": "00000000-0000-4000-8000-000000000001"
+          },
+          "packagingTypeName": {
+            "type": "string",
+            "description": "包装类型名称。",
+            "example": "示例名称"
+          },
+          "packagingVendor": {
+            "type": "string",
+            "enum": [
+              "CHENGXIN",
+              "OTHER"
+            ],
+            "description": "包装渠道。可选值：CHENGXIN=CHENGXIN；OTHER=其他。",
+            "example": "CHENGXIN"
+          },
+          "amount": {
+            "type": "string",
+            "description": "人民币金额，保留两位小数；待付款时可编辑，付款后不可修改。",
+            "example": "3680.00"
+          },
+          "currencyCode": {
+            "type": "string",
+            "enum": [
+              "CNY"
+            ],
+            "description": "币种编码。可选值：CNY=人民币。",
+            "example": "CNY"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING_PAYMENT",
+              "PAID",
+              "CANCELLED"
+            ],
+            "description": "当前状态。可选值：PENDING_PAYMENT=待处理付款；PAID=已付；CANCELLED=已取消。",
+            "example": "PENDING_PAYMENT"
+          },
+          "submittedBy": {
+            "$ref": "#/components/schemas/PackagingCostPersonDto"
+          },
+          "submittedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "提交时间，ISO 8601 格式。",
+            "example": "2026-12-01T08:00:00.000Z"
+          },
+          "paidBy": {
+            "nullable": true,
+            "description": "已付人。",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PackagingCostPersonDto"
+              }
+            ]
+          },
+          "paidAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "付款时间，ISO 8601 格式。",
+            "example": "2026-12-01T08:00:00.000Z"
+          },
+          "remark": {
+            "type": "string",
+            "nullable": true,
+            "description": "业务备注。",
+            "example": "示例备注"
+          }
+        },
+        "required": [
+          "version",
+          "id",
+          "packagingTypeName",
+          "packagingVendor",
+          "amount",
+          "currencyCode",
+          "status",
+          "submittedBy",
+          "submittedAt",
+          "paidBy",
+          "paidAt",
+          "remark"
+        ]
+      },
+      "PackagingCostPersonDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "记录唯一标识（UUID）。",
+            "example": "00000000-0000-4000-8000-000000000001"
+          },
+          "name": {
+            "type": "string",
+            "description": "名称。",
+            "example": "示例名称"
+          },
+          "avatarUrl": {
+            "type": "string",
+            "nullable": true,
+            "description": "头像访问地址。",
+            "example": "/api/example/avatar"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "avatarUrl"
+        ]
+      },
+      "PackagingCostRequestUpdateAmountDto": {
+        "type": "object",
+        "properties": {
+          "amount": {
+            "type": "string",
+            "pattern": "^(0|[1-9]\\d{0,25})(\\.\\d{1,2})?$",
+            "description": "正数人民币金额，最多两位小数；仅待付款时可编辑。",
+            "example": "3680.00"
+          },
+          "expectedVersion": {
+            "type": "number",
+            "minimum": 1,
+            "description": "客户端读取到的版本号，用于乐观锁校验。",
+            "example": 1
+          }
+        },
+        "required": [
+          "amount",
+          "expectedVersion"
+        ]
+      },
+      "PackagingCostShipmentContextDto": {
+        "type": "object",
+        "properties": {
+          "shipmentId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "货件唯一标识（UUID）。",
+            "example": "00000000-0000-4000-8000-000000000001"
+          },
+          "shipmentNo": {
+            "type": "string",
+            "nullable": true,
+            "description": "货件编号。",
+            "example": "SH/20261201-0001"
+          },
+          "shippingMarkText": {
+            "type": "string",
+            "nullable": true,
+            "description": "唛头文字。",
+            "example": "EXAMPLE-001"
+          },
+          "purchaseOrderNo": {
+            "type": "string",
+            "nullable": true,
+            "description": "采购单号。",
+            "example": "PO/20261201-0001"
+          },
+          "salesOrderNo": {
+            "type": "string",
+            "nullable": true,
+            "description": "销售单号。",
+            "example": "SO/20261201-0001"
+          },
+          "owner": {
+            "nullable": true,
+            "description": "归属人。",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PackagingCostPersonDto"
+              }
+            ]
+          },
+          "existingRequests": {
+            "description": "该货件已有的申请列表，按 submittedAt 与 id 倒序排列。",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PackagingCostRequestSummaryDto"
+            }
+          },
+          "eligible": {
+            "type": "boolean",
+            "description": "符合条件。",
+            "example": true
+          },
+          "unavailableReason": {
+            "type": "string",
+            "enum": [
+              "invalidShipment",
+              "noSalesSource",
+              null
+            ],
+            "nullable": true,
+            "description": "不可用原因。可选值：invalidShipment=invalidShipment；noSalesSource=noSalesSource；null=null。",
+            "example": "invalidShipment"
+          }
+        },
+        "required": [
+          "shipmentId",
+          "shipmentNo",
+          "shippingMarkText",
+          "purchaseOrderNo",
+          "salesOrderNo",
+          "owner",
+          "existingRequests",
+          "eligible",
+          "unavailableReason"
+        ]
+      },
+      "PackagingCostRequestDto": {
+        "type": "object",
+        "properties": {
+          "paymentRecipientProfile": {
+            "nullable": true,
+            "description": "付款收款人资料。",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PaymentRecipientProfileDto"
+              }
+            ]
+          },
+          "paymentReceipt": {
+            "nullable": true,
+            "description": "付款收款。",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PackagingCostPaymentReceiptDto"
+              }
+            ]
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "记录唯一标识（UUID）。",
+            "example": "00000000-0000-4000-8000-000000000001"
+          },
+          "shipmentId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "货件唯一标识（UUID）。",
+            "example": "00000000-0000-4000-8000-000000000001"
+          },
+          "shipmentNo": {
+            "type": "string",
+            "description": "货件编号。",
+            "example": "SH/20261201-0001"
+          },
+          "shippingMarkText": {
+            "type": "string",
+            "description": "唛头文字。",
+            "example": "EXAMPLE-001"
+          },
+          "purchaseOrderId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "采购订单唯一标识（UUID）。",
+            "example": "00000000-0000-4000-8000-000000000001"
+          },
+          "purchaseOrderNo": {
+            "type": "string",
+            "description": "采购单号。",
+            "example": "PO/20261201-0001"
+          },
+          "salesOrderId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "销售订单唯一标识（UUID）。",
+            "example": "00000000-0000-4000-8000-000000000001"
+          },
+          "salesOrderNo": {
+            "type": "string",
+            "description": "销售单号。",
+            "example": "SO/20261201-0001"
+          },
+          "owner": {
+            "$ref": "#/components/schemas/PackagingCostPersonDto"
+          },
+          "packagingType": {
+            "type": "string",
+            "description": "包装类型。",
+            "example": "示例文本"
+          },
+          "packagingTypeName": {
+            "type": "string",
+            "description": "包装类型名称。",
+            "example": "示例名称"
+          },
+          "packagingVendor": {
+            "type": "string",
+            "enum": [
+              "CHENGXIN",
+              "OTHER"
+            ],
+            "description": "包装渠道。可选值：CHENGXIN=CHENGXIN；OTHER=其他。",
+            "example": "CHENGXIN"
+          },
+          "amount": {
+            "type": "string",
+            "description": "人民币金额，保留两位小数；待付款时可编辑，付款后不可修改。",
+            "example": "3680.00"
+          },
+          "currencyCode": {
+            "type": "string",
+            "enum": [
+              "CNY"
+            ],
+            "description": "币种编码。可选值：CNY=人民币。",
+            "example": "CNY"
+          },
+          "remark": {
+            "type": "string",
+            "nullable": true,
+            "description": "业务备注。",
+            "example": "示例备注"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING_PAYMENT",
+              "PAID",
+              "CANCELLED"
+            ],
+            "description": "当前状态。可选值：PENDING_PAYMENT=待处理付款；PAID=已付；CANCELLED=已取消。",
+            "example": "PENDING_PAYMENT"
+          },
+          "submittedBy": {
+            "$ref": "#/components/schemas/PackagingCostPersonDto"
+          },
+          "submittedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "提交时间，ISO 8601 格式。",
+            "example": "2026-12-01T08:00:00.000Z"
+          },
+          "paidBy": {
+            "nullable": true,
+            "description": "已付人。",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PackagingCostPersonDto"
+              }
+            ]
+          },
+          "paidAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "付款时间，ISO 8601 格式。",
+            "example": "2026-12-01T08:00:00.000Z"
+          },
+          "version": {
+            "type": "number",
+            "description": "乐观锁版本号；写操作按接口要求回传。",
+            "example": 1
+          },
+          "packagingImage": {
+            "$ref": "#/components/schemas/PackagingCostImageDto"
+          },
+          "quotationImage": {
+            "$ref": "#/components/schemas/PackagingCostImageDto"
+          }
+        },
+        "required": [
+          "paymentRecipientProfile",
+          "paymentReceipt",
+          "id",
+          "shipmentId",
+          "shipmentNo",
+          "shippingMarkText",
+          "purchaseOrderId",
+          "purchaseOrderNo",
+          "salesOrderId",
+          "salesOrderNo",
+          "owner",
+          "packagingType",
+          "packagingTypeName",
+          "packagingVendor",
+          "amount",
+          "currencyCode",
+          "remark",
+          "status",
+          "submittedBy",
+          "submittedAt",
+          "paidBy",
+          "paidAt",
+          "version",
+          "packagingImage",
+          "quotationImage"
+        ]
+      },
+      "PackagingCostImageDto": {
+        "type": "object",
+        "properties": {
+          "mediaAssetId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "媒体资产唯一标识（UUID）。",
+            "example": "00000000-0000-4000-8000-000000000001"
+          },
+          "mimeType": {
+            "type": "string",
+            "enum": [
+              "image/jpeg",
+              "image/png",
+              "image/webp"
+            ],
+            "description": "MIME 类型。可选值：image/jpeg=image/jpeg；image/png=image/png；image/webp=image/webp。",
+            "example": "image/jpeg"
+          },
+          "originalFilename": {
+            "type": "string",
+            "description": "上传时的原始文件名。",
+            "example": "example.png"
+          }
+        },
+        "required": [
+          "mediaAssetId",
+          "mimeType",
+          "originalFilename"
+        ]
+      },
+      "PackagingCostPaymentReceiptDto": {
+        "type": "object",
+        "properties": {
+          "recipient": {
+            "nullable": true,
+            "description": "收款人。",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PaymentRecipientAccountDto"
+              }
+            ]
+          },
+          "voucher": {
+            "nullable": true,
+            "description": "凭证。",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PackagingCostImageDto"
+              }
+            ]
+          },
+          "remark": {
+            "type": "string",
+            "nullable": true,
+            "description": "业务备注。",
+            "example": "示例备注"
+          }
+        },
+        "required": [
+          "recipient",
+          "voucher",
+          "remark"
+        ]
+      },
+      "PaymentRecipientAccountDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "记录唯一标识（UUID）。",
+            "example": "00000000-0000-4000-8000-000000000001"
+          },
+          "paymentMethod": {
+            "type": "string",
+            "enum": [
+              "ALIPAY",
+              "WECHAT",
+              "BANK_TRANSFER"
+            ],
+            "description": "付款方式。可选值：ALIPAY=ALIPAY；WECHAT=WECHAT；BANK_TRANSFER=银行调拨。",
+            "example": "ALIPAY"
+          },
+          "recipientName": {
+            "type": "string",
+            "description": "收件人姓名。",
+            "example": "示例收件人"
+          },
+          "qrMediaAssetId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "二维码媒体资产标识。",
+            "example": "00000000-0000-4000-8000-000000000001"
+          },
+          "qrContentUrl": {
+            "type": "string",
+            "nullable": true,
+            "description": "二维码内容地址。",
+            "example": "/api/example/content"
+          },
+          "bankName": {
+            "type": "string",
+            "nullable": true,
+            "description": "银行名称。",
+            "example": "示例名称"
+          },
+          "bankAccount": {
+            "type": "string",
+            "nullable": true,
+            "description": "银行账户。",
+            "example": "示例文本"
+          },
+          "bankBranch": {
+            "type": "string",
+            "nullable": true,
+            "description": "银行分支。",
+            "example": "示例文本"
+          }
+        },
+        "required": [
+          "id",
+          "paymentMethod",
+          "recipientName",
+          "qrMediaAssetId",
+          "qrContentUrl",
+          "bankName",
+          "bankAccount",
+          "bankBranch"
+        ]
+      },
+      "PaymentRecipientProfileDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "记录唯一标识（UUID）。",
+            "example": "00000000-0000-4000-8000-000000000001"
+          },
+          "version": {
+            "type": "number",
+            "description": "乐观锁版本号；写操作按接口要求回传。",
+            "example": 1
+          },
+          "accounts": {
+            "description": "账户。",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PaymentRecipientAccountDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "version",
+          "accounts"
+        ]
+      },
+      "PackagingCostRequestCreateDto": {
+        "type": "object",
+        "properties": {
+          "paymentRecipients": {
+            "minItems": 1,
+            "maxItems": 2,
+            "description": "OTHER 时必填，仅支持 ALIPAY 或 WECHAT；CHENGXIN 时无需填写。",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PaymentRecipientAccountInputDto"
+            }
+          },
+          "shipmentId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "货件唯一标识（UUID）。",
+            "example": "00000000-0000-4000-8000-000000000001"
+          },
+          "packagingType": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "来自 warehouse.packaging_type 的生效值。",
+            "example": "示例文本"
+          },
+          "packagingVendor": {
+            "type": "string",
+            "enum": [
+              "CHENGXIN",
+              "OTHER"
+            ],
+            "description": "包装渠道。可选值：CHENGXIN=CHENGXIN；OTHER=其他。",
+            "example": "CHENGXIN"
+          },
+          "amount": {
+            "type": "string",
+            "pattern": "^(0|[1-9]\\d{0,25})(\\.\\d{1,2})?$",
+            "description": "正数人民币金额，最多两位小数。",
+            "example": "3680.00"
+          },
+          "packagingImageMediaAssetId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "包装图片媒体资产标识。",
+            "example": "00000000-0000-4000-8000-000000000001"
+          },
+          "quotationImageMediaAssetId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "报价图片媒体资产标识。",
+            "example": "00000000-0000-4000-8000-000000000001"
+          },
+          "remark": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 500,
+            "description": "业务备注。",
+            "example": "示例备注"
+          }
+        },
+        "required": [
+          "shipmentId",
+          "packagingType",
+          "packagingVendor",
+          "amount",
+          "packagingImageMediaAssetId",
+          "quotationImageMediaAssetId"
+        ]
+      },
+      "PaymentRecipientAccountInputDto": {
+        "type": "object",
+        "properties": {
+          "paymentMethod": {
+            "type": "string",
+            "enum": [
+              "ALIPAY",
+              "WECHAT",
+              "BANK_TRANSFER"
+            ],
+            "description": "付款方式。可选值：ALIPAY=ALIPAY；WECHAT=WECHAT；BANK_TRANSFER=银行调拨。",
+            "example": "ALIPAY"
+          },
+          "recipientName": {
+            "type": "string",
+            "maxLength": 128,
+            "description": "收件人姓名。",
+            "example": "示例收件人"
+          },
+          "qrMediaAssetId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "二维码媒体资产标识。",
+            "example": "00000000-0000-4000-8000-000000000001"
+          },
+          "bankName": {
+            "type": "string",
+            "maxLength": 128,
+            "nullable": true,
+            "description": "银行名称。",
+            "example": "示例名称"
+          },
+          "bankAccount": {
+            "type": "string",
+            "maxLength": 128,
+            "nullable": true,
+            "description": "银行账户。",
+            "example": "示例文本"
+          },
+          "bankBranch": {
+            "type": "string",
+            "maxLength": 128,
+            "nullable": true,
+            "description": "银行分支。",
+            "example": "示例文本"
+          }
+        },
+        "required": [
+          "paymentMethod",
+          "recipientName"
+        ]
+      },
       "PaymentRecipientImageUploadDto": {
         "type": "object",
         "properties": {
@@ -44914,6 +48229,88 @@
           "mimeType",
           "sizeBytes",
           "originalFilename"
+        ]
+      },
+      "PackagingPaymentProfileDto": {
+        "type": "object",
+        "properties": {
+          "vendor": {
+            "type": "string",
+            "enum": [
+              "CHENGXIN"
+            ],
+            "description": "渠道。可选值：CHENGXIN=CHENGXIN。",
+            "example": "CHENGXIN"
+          },
+          "vendorName": {
+            "type": "string",
+            "description": "渠道名称。",
+            "example": "示例名称"
+          },
+          "version": {
+            "type": "number",
+            "description": "乐观锁版本号；写操作按接口要求回传。",
+            "example": 1
+          },
+          "accounts": {
+            "description": "账户。",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PaymentRecipientAccountDto"
+            }
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "更新时间，ISO 8601 格式。",
+            "example": "2026-12-01T08:00:00.000Z"
+          },
+          "updatedBy": {
+            "nullable": true,
+            "description": "更新人。",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PaymentRecipientPersonDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "vendor",
+          "vendorName",
+          "version",
+          "accounts",
+          "updatedAt",
+          "updatedBy"
+        ]
+      },
+      "PaymentRecipientPersonDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "记录唯一标识（UUID）。",
+            "example": "00000000-0000-4000-8000-000000000001"
+          },
+          "name": {
+            "type": "string",
+            "description": "名称。",
+            "example": "示例名称"
+          },
+          "avatarUrl": {
+            "type": "string",
+            "nullable": true,
+            "description": "头像访问地址。",
+            "example": "/api/example/avatar"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "avatarUrl"
         ]
       },
       "PurchaseCorrectionResultDto": {
@@ -47193,101 +50590,6 @@
           "orderNo",
           "customerName",
           "issuerPrefix"
-        ]
-      },
-      "PaymentRecipientProfileDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid",
-            "description": "记录唯一标识（UUID）。",
-            "example": "00000000-0000-4000-8000-000000000001"
-          },
-          "version": {
-            "type": "number",
-            "description": "乐观锁版本号；写操作按接口要求回传。",
-            "example": 1
-          },
-          "accounts": {
-            "description": "账户。",
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/PaymentRecipientAccountDto"
-            }
-          }
-        },
-        "required": [
-          "id",
-          "version",
-          "accounts"
-        ]
-      },
-      "PaymentRecipientAccountDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid",
-            "description": "记录唯一标识（UUID）。",
-            "example": "00000000-0000-4000-8000-000000000001"
-          },
-          "paymentMethod": {
-            "type": "string",
-            "enum": [
-              "ALIPAY",
-              "WECHAT",
-              "BANK_TRANSFER"
-            ],
-            "description": "付款方式。可选值：ALIPAY=ALIPAY；WECHAT=WECHAT；BANK_TRANSFER=银行调拨。",
-            "example": "ALIPAY"
-          },
-          "recipientName": {
-            "type": "string",
-            "description": "收件人姓名。",
-            "example": "示例收件人"
-          },
-          "qrMediaAssetId": {
-            "type": "string",
-            "format": "uuid",
-            "nullable": true,
-            "description": "二维码媒体资产标识。",
-            "example": "00000000-0000-4000-8000-000000000001"
-          },
-          "qrContentUrl": {
-            "type": "string",
-            "nullable": true,
-            "description": "二维码内容地址。",
-            "example": "/api/example/content"
-          },
-          "bankName": {
-            "type": "string",
-            "nullable": true,
-            "description": "银行名称。",
-            "example": "示例名称"
-          },
-          "bankAccount": {
-            "type": "string",
-            "nullable": true,
-            "description": "银行账户。",
-            "example": "示例文本"
-          },
-          "bankBranch": {
-            "type": "string",
-            "nullable": true,
-            "description": "银行分支。",
-            "example": "示例文本"
-          }
-        },
-        "required": [
-          "id",
-          "paymentMethod",
-          "recipientName",
-          "qrMediaAssetId",
-          "qrContentUrl",
-          "bankName",
-          "bankAccount",
-          "bankBranch"
         ]
       },
       "PurchaseOrderLineSummaryDto": {
@@ -50655,59 +53957,6 @@
           "lineType",
           "actualPurchaseUnitPriceAmount",
           "quantity"
-        ]
-      },
-      "PaymentRecipientAccountInputDto": {
-        "type": "object",
-        "properties": {
-          "paymentMethod": {
-            "type": "string",
-            "enum": [
-              "ALIPAY",
-              "WECHAT",
-              "BANK_TRANSFER"
-            ],
-            "description": "付款方式。可选值：ALIPAY=ALIPAY；WECHAT=WECHAT；BANK_TRANSFER=银行调拨。",
-            "example": "ALIPAY"
-          },
-          "recipientName": {
-            "type": "string",
-            "maxLength": 128,
-            "description": "收件人姓名。",
-            "example": "示例收件人"
-          },
-          "qrMediaAssetId": {
-            "type": "string",
-            "format": "uuid",
-            "nullable": true,
-            "description": "二维码媒体资产标识。",
-            "example": "00000000-0000-4000-8000-000000000001"
-          },
-          "bankName": {
-            "type": "string",
-            "maxLength": 128,
-            "nullable": true,
-            "description": "银行名称。",
-            "example": "示例名称"
-          },
-          "bankAccount": {
-            "type": "string",
-            "maxLength": 128,
-            "nullable": true,
-            "description": "银行账户。",
-            "example": "示例文本"
-          },
-          "bankBranch": {
-            "type": "string",
-            "maxLength": 128,
-            "nullable": true,
-            "description": "银行分支。",
-            "example": "示例文本"
-          }
-        },
-        "required": [
-          "paymentMethod",
-          "recipientName"
         ]
       },
       "PurchaseOrderPageDto": {

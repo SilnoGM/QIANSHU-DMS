@@ -639,9 +639,9 @@ air mesh 全屏
 - 契约白名单精确新增 Phase 1 的 5 个只读 + Phase 2 的 3 个写操作 + Phase 3A 的 7 个审核操作 + Phase 3B 的 3 个操作（`purchase_orders_auto_review_setting_read`、`purchase_orders_auto_review_setting_update`、`purchase_orders_revise_amount`）+ 待办付款 1 个只读（`purchase_payables_order_detail`）共 19 个 operationId（审核列表/计数/详情复用既有 `purchase_orders_list`、`purchase_orders_status_counts`、`purchase_orders_get_by_id`）；复用既有 `dictionary_catalog_get_by_code` 读取供应商、付款方式与 `mainland.warehouse` 字典；写请求由 `PurchaseOrderReviewWriteRequest` / `PurchaseOrderPhase3BWriteRequest` 显式 JSON 构造，无幂等键；零服务端改动、零迁移。
 - 全量 iOS 测试 385 个 / 68 个套件；模拟器实测待办采购默认「待发货」列表与计数（含交叉任务计数）、筛选切换「待入仓」应用、全部采购默认列表与状态计数、采购详情各区块与单据查看器打开；Phase 2 实测全部采购取消 `PO/20261228-01223` 成功、待办采购对 `PO/20261225-01220` 真实工厂发货成功（提示关联销售订单进入陆运中）并在待入仓任务真实入仓成功、详情底部显示入仓操作；Phase 3A 实测采购审核工作台四页签与计数（初始待审核 1 / 已通过 1184 / 已驳回 2 / 已取消 36）、卡片审核摘要与空态、审核详情页与按钮门禁、对 `PO/20261225-01222` 真实准备发运唛头成功（唛头 `SSJ/20261229-0203`、版本推进至 2）并通过驳回弹窗真实驳回成功（待审核 0 / 已驳回 3，卡片显示驳回人与原因，本地副本库副作用）；审核通过端到端未实测（本地媒体存储容量 critical 导致审核图片草稿生成未落库，且该单驳回后待审核为 0，图片草稿生成错误横幅与真实审核通过提交由单测/门禁覆盖）；Phase 3B 实测自动托管横幅读取真实设置（已开启、上次运行 `2026-12-25 10:40`、扫描任务未运行警告、待处理 2/失败 0）与设置抽屉展示、已通过采购单详情更多菜单「修改金额」与金额修改抽屉（真实详情、单价/定金输入、总价/尾款预览与禁用提交），未改变本地自动托管开关或订单金额；批量审核选择与复制采购信息 UI 因本地副本待审核为 0 未做模拟器实测（逻辑、请求、服务与批量状态机由单测覆盖）；待办付款实测切换到「待付款」任务（62 条）显示行内「付款」，`PO/20261225-01221` 抽屉真实加载客户/订单与定金无需付款、尾款待付 `CNY 2,400.00`，选择尾款后复制成功并核对剪贴板文案与 Web 深链一致（`http://127.0.0.1:9000/#/qs-finance/realtime-payments/purchase-payments/{payableId}`）、列表显示「复制成功」；本地单据内容因媒体存储不可用显示错误提示（环境问题），产品主图本地 COS 读取失败时回退占位。
 
-### 7.12 到仓货件页面（只读 Phase 1）
+### 7.12 到仓货件页面（查询闭环 + Phase 2 木架提报/发海快）
 
-运营工作台「仓储运输 > 到仓货件」`qsOperationsWarehouseArrivals`（权限 `purchase-orders:read`）进入 `WarehouseArrivalsListView`；本期只做只读闭环与「复制出货信息」，木架提报、海快出货与 Web 未开放的尾款有误留后续。
+运营工作台「仓储运输 > 到仓货件」`qsOperationsWarehouseArrivals`（权限 `purchase-orders:read`）进入 `WarehouseArrivalsListView`；Phase 1 提供只读闭环与「复制出货信息」，Phase 2 接入行内「木架提报」与「发海快」写操作；Web 未开放的尾款有误仍不做。
 
 **列表**
 
@@ -650,7 +650,7 @@ air mesh 全屏
 - 仓库筛选收进右上角筛选按钮：点击打开 `WarehouseArrivalFilterSheet`（单选 `全部仓库` + `mainland.warehouse` 字典项，行尾展示当前视图计数，底部 35% 重置仅改草稿 + 65% 应用筛选后回第 1 页刷新列表）；停用项标注「（已停用）」、选中的未知历史值保留并标注「（未知仓库）」；仓库字典缺失/失败/无配置分别提示可重试，不阻塞列表；已选仓库时按钮显示角标 1，并在状态页签下方展示可移除胶囊「仓库：…」。
 - 列表与计数请求固定 `excludeStoragePool=true`（排除已释放进寄仓池货件）；状态计数使用 `items`（全 9 状态）与 `warehouseCounts`（逐仓库 × 各状态）；状态页签与逐仓库计数均不受已选仓库影响，选中仓库仅影响列表；计数失败/加载中隐藏计数显示，不显示虚假 0；列表、计数、仓库字典独立失败与重试。
 - 列表卡片：货件编号复制（空显示「未编号」）+ 状态胶囊（待到仓/已到仓）；货件唛头复制（空显示「未记录唛头」）；目的地仓库（未知/停用/未记录回退）；产品缩略图 1/2 半叠最多 3 张 + 无图项数量 + 「N 项产品 · 共 M 件」；销售来源客户名 + 销售单号（无来源按采购类型回退「备货采购，无关联销售订单」/「未记录销售来源」）；物流单号复制（空显示「未填写」）；待到仓显示发货时间，已到仓显示到仓时间 + 入仓人。
-- 动作：只在已到仓页签且 `row.viewStatus == WAREHOUSE_RECEIVED`、具备 `sales-orders:read` 时显示「复制出货信息」；其余仅点卡片进入详情（不展示木架提报/发海快/尾款有误）。
+- 动作：只在已到仓页签且 `row.viewStatus == WAREHOUSE_RECEIVED` 时逐个判断并展示（可并列）：具备 `sales-orders:read` 显示「复制出货信息」；仓库为 `SLH.SZ.BA.SJJD.HSNP.B5` / `SLH.SZ.BA.SJ.BRDWLY.17-21` 且具备 `packaging-costs:create` 显示「木架提报」；仓库为 `SLH.SZ.BA.SJJD.HSNP.B5` / `SLH.SZ.BA.SJ.BRDWLY.17-21` / `YJ.594540.DGHM.ZTBHCG.B.DXM` / `YOUJI.SZ.BA.RUIDA.CB.WH.NO.2` 且具备 `sea-express:dispatch` 显示「发海快」。不展示尾款有误。
 - 分页固定每页 20 触底加载；末页数据被移出时按 `total/pageSize` 回到有效末页重载；切页签/仓库/搜索回第 1 页，切页签保留关键字与已选仓库，切仓库保留关键字；401 交会话失效。
 
 **货件详情**
@@ -667,11 +667,24 @@ air mesh 全屏
   `【出货信息】\n货件唛头：…\n产品名称：…\n\n客户姓名：…\n客户电话：…\n收货地址：…\n\n代收尾款：…\n运费承担：我方承担\n\n备注：…`
   复制写入系统剪贴板并在抽屉内提示「出货信息已复制」，不修改任何业务数据。
 
+**Phase 2 木架提报（`PackagingCostSheet`）**
+
+- 入口：具备 `packaging-costs:create` 的已到仓行进入抽屉；首次加载 `packaging_costs_shipment_context`，按需读取 `warehouse.packaging_type` 字典；无历史提报直接进入表单，有历史提报先展示「该货件已存在包装费用提报」历史确认步骤（货件编号/唛头、记录数量、提报记录卡片：选中态、状态徽标、类型/厂商/金额、提报人/时间、已支付付款人/时间、备注）。
+- 历史记录默认选中首条待付款（否则第一条）；待付款且版本有效可「修改金额」：输入框预填两位小数金额，校验大于 0 且最多两位小数，PATCH `packaging_costs_update_amount` 携带 `expectedVersion`；成功后立即重读上下文并提示「提报金额已修改」，失败或结果未知时保持原编辑值并锁定为「重新加载」，重读后才能再次修改；已支付/已取消提示金额不可修改。核对后「确定继续提报」进入新增表单；重新加载上下文会重置新增确认状态。
+- 新增表单（`SalesOrderActionSheetScaffold` 自适应抽屉，分组与详情一致）：货件信息（编号/唛头/采购订单编号/销售来源编号/归属人头像+姓名）；费用信息（包装类型字典选择、包装厂商 CHENGXIN/OTHER、费用金额 CNY）；收款资料按厂商展示——CHENGXIN 读取 `packaging_payment_profiles_get` 固定收款资料，加载/失败/未配置均显示可重试提示，至少一个支付宝或微信账户配置收款码才允许提交并显示收款码缩略图（鉴权读取 `payment_recipient_images_get_content`，失败显示「读取失败」占位）；OTHER 提供支付宝/微信开关（至少启用一种），每种方式填写收款人名称（1–128 字）并上传单张收款码（`payment_recipient_images_upload`，失败保留旧码并就地提示，可更换/移除）；截图凭证（包装完成截图与报价截图各 1 张，JPEG/PNG/WebP、≤10 MiB，提交时依次上传 `packaging_costs_upload_image` 并缓存已成功媒体 ID，第一张成功第二张失败重试不重传第一张）；备注（选填，500 字计数）。
+- 校验与提交：提交时逐字段展示行内错误（包装类型/厂商/金额/截图/备注/收款资料），收款方式展开后显示收款人名称与收款码行内错误；上传成功后冻结请求快照并生成小写 UUID v4 `Idempotency-Key`，POST `packaging_costs_create`（CHENGXIN 省略 `paymentRecipients`，OTHER 仅传 `paymentMethod`/`recipientName`/`qrMediaAssetId`；备注空省略）。结果未知（传输失败/解码失败/5xx）时锁定表单与关闭，按钮改为「重试确认」，复用原快照与原幂等键，禁止修改金额/截图/厂商；明确失败释放冻结状态允许修改后换新键重提。成功后复制 Web 同款付款申请文案（`【打木架/木箱付款申请】…付款链接： http://…/#/qs-finance/realtime-payments/packaging-payments/{id}/payment`）到剪贴板，关闭抽屉、刷新列表并展示「费用提报成功，付款申请已复制到剪贴板」；环境无 Web 地址时提示无法复制。
+
+**Phase 2 发海快（`SeaExpressDispatchSheet`）**
+
+- 入口：具备 `sea-express:dispatch` 的已到仓行进入抽屉；按目的地仓库映射渠道（顺联航 B5/百荣达 → `slh`，优集大熊猫/优集瑞达 → `youji`）：标题「顺联航发海快」/「优集发海快」，副标题「确认将该货件发往顺联航海快？」或优集四项提示。
+- 摘要字段顺序：货件编号（空「未编号」）、所属采购单（`采购单号 · 货件-XX`）、销售单号（无来源「备货采购」）、客户（空「—」）、出货仓库（label→value→「—」）、供应商、发货唛头（空「—」）、产品（预览名以`、`连接，数量>1 加 `×N`）。
+- 提交：顺联航仅发送 `{shipmentId}`；优集校验出货重量（>0、最多两位小数）、运费（≥0、最多两位小数）、入仓单号、货物品名四项必填，发送去空白后的四个字段；POST `sea_express_dispatch`，成功提示「已登记发海快」、关闭抽屉并刷新列表；错误展示「操作失败：{服务端文案}」，401 交会话失效。
+
 **工程与验证**
 
-- 新增独立 `PurchaseShipments` 领域包（`Package.swift`、`PurchaseShipmentModels`、`PurchaseShipmentFormatting`、`PurchaseShipmentLogic`、`ShipmentShippingInfoLogic`、`PurchaseShipmentService`）；Networking 新增 `PurchaseShipmentDtos` / `PurchaseShipmentAPI` 并精确白名单引入 3 个只读 operationId（`purchase_shipments_list`、`purchase_shipments_status_counts`、`purchase_shipments_detail`，总计 22 个 operationId），重生成派生契约；复用 `dictionary_catalog_get_by_code`、`sales_orders_get_by_id`、`purchase_orders_get_by_id` 与既有产品主图接口/缓存。`AppSession` 注入 `purchaseShipments`；`project.yml` 增加本地包依赖；`BusinessTabView` 分发到仓货件入口。
-- App 层新增 `Features/Business/WarehouseArrivals/`：列表模型/列表页、卡片、样式与复制按钮/缩略图组、详情模型/详情页、出货信息模型/抽屉；零服务端改动、零迁移。
-- 全量 iOS 测试 407 个 / 72 个套件；模拟器实测到仓货件默认已到仓 31 条、待到仓 12 条，右上角筛选抽屉（全部仓库 31 / 顺联航-深圳南浦科技园 B5 仓 16 等计数），选择 B5 应用后列表 16 条、按钮角标 1 与可移除胶囊展示、全局状态计数保持 12/31；货件详情（唛头、货件信息、产品、发货/入仓/装柜/签收、关联单据）加载正常并实测跳转采购单详情 `PO/20261225-01220`；对 `PKG/20261225-01255` 真实复制出货信息并核对剪贴板文案（含客户姓名/电话/地址、`20000.00 TWD`、我方承担、空备注）与 Web 模板一致；本地产品图读取失败回退无图占位，未修改任何业务数据。木架提报/发海快/尾款有误与销售详情点击跳转本轮未实测（写动作留 Phase 2；销售详情跳转与采购详情同一导航机制由模型/导航测试覆盖）。
+- 新增独立 `PurchaseShipments` 领域包（`Package.swift`、`PurchaseShipmentModels`、`PurchaseShipmentFormatting`、`PurchaseShipmentLogic`、`ShipmentShippingInfoLogic`、`PurchaseShipmentService`，Phase 2 追加 `PackagingCostModels/Logic/Service`、`SeaExpressDispatchModels/Logic/Service`）；Networking 新增 `PurchaseShipmentDtos` / `PurchaseShipmentAPI`，Phase 2 追加 `PurchaseShipmentActionDtos` / `PurchaseShipmentActionAPI` 与显式 JSON/multipart 写请求构造，精确白名单新增 `packaging_costs_shipment_context`、`packaging_costs_create`、`packaging_costs_upload_image`、`packaging_costs_update_amount`、`packaging_payment_profiles_get`、`payment_recipient_images_get_content`、`sea_express_dispatch`（总计 29 个 operationId），重生成派生契约；复用 `dictionary_catalog_get_by_code`、`sales_orders_get_by_id`、`purchase_orders_get_by_id`、`payment_recipient_images_upload` 与既有产品主图接口/缓存。`AppSession` 注入 `purchaseShipments`、`packagingCosts`、`seaExpressDispatch`；`project.yml` 增加本地包依赖；`BusinessTabView` 分发到仓货件入口。
+- App 层新增 `Features/Business/WarehouseArrivals/`：列表模型/列表页、卡片、样式与复制按钮/缩略图组、详情模型/详情页、出货信息模型/抽屉，Phase 2 追加木架提报模型/抽屉/表单组件与发海快模型/抽屉；零服务端改动、零迁移。
+- 全量 iOS 测试 454 个 / 79 个套件通过（含领域逻辑、显式写请求、服务映射、模型状态机与幂等重试、发海快校验）；模拟器实测到仓货件默认已到仓 31 条、待到仓 12 条，右上角筛选抽屉（全部仓库 31 / 顺联航-深圳南浦科技园 B5 仓 16 等计数），选择 B5 应用后列表 16 条、按钮角标 1 与可移除胶囊展示、全局状态计数保持 12/31；货件详情与复制出货信息、列表三动作（复制出货信息/木架提报/发海快并排）正常；木架提报实测：`PKG/20261225-01255` 表单加载/包装类型字典（木箱/木架）/厂商选择/诚信木箱固定收款资料（微信收款·沙井·诚信木箱）/其他厂商双开关与收款人/收款码输入/空表单行内校验；`PKG/20261220-01234` 历史记录卡片、修改金额编辑态、非法金额行内校验、保存同值金额（服务端幂等无变更并重读上下文）与成功提示；顺联航发海快摘要与确认抽屉；本地收款码图片对象缺失导致读取失败占位（环境限制）；未实际执行图片上传提交与海快写入（本地上传媒体受容量/对象限制），优集发海快只做测试模型与请求覆盖，未在模拟器选择优集仓货件。尾款有误本轮仍不做。
 
 ## 8. 状态、错误与反馈
 

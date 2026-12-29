@@ -41,6 +41,8 @@ final class AppSession {
     private let purchaseOrderReviewExtrasService: (any PurchaseOrdersReviewExtrasServing)?
     private let purchaseOrderPaymentService: (any PurchaseOrderPaymentsServing)?
     private let purchaseShipmentService: (any PurchaseShipmentsServing)?
+    private let packagingCostService: (any PackagingCostsServing)?
+    private let seaExpressDispatchService: (any SeaExpressDispatchServing)?
     let communityImages: CommunityImageStore
     let productImages: ProductImageStore
     let machineViewingPhotos: MachineViewingPhotoStore
@@ -72,6 +74,8 @@ final class AppSession {
         purchaseOrderReviewExtrasService: (any PurchaseOrdersReviewExtrasServing)? = nil,
         purchaseOrderPaymentService: (any PurchaseOrderPaymentsServing)? = nil,
         purchaseShipmentService: (any PurchaseShipmentsServing)? = nil,
+        packagingCostService: (any PackagingCostsServing)? = nil,
+        seaExpressDispatchService: (any SeaExpressDispatchServing)? = nil,
         configuration: AppConfiguration
     ) {
         self.authService = authService
@@ -87,6 +91,8 @@ final class AppSession {
         self.purchaseOrderReviewExtrasService = purchaseOrderReviewExtrasService
         self.purchaseOrderPaymentService = purchaseOrderPaymentService
         self.purchaseShipmentService = purchaseShipmentService
+        self.packagingCostService = packagingCostService
+        self.seaExpressDispatchService = seaExpressDispatchService
         self.configuration = configuration
         let imageStore = CommunityImageStore()
         if let profileService {
@@ -309,6 +315,16 @@ final class AppSession {
     /// 到仓货件只读服务入口（货件列表、计数、详情与目的地仓库字典）。
     var purchaseShipments: (any PurchaseShipmentsServing)? {
         purchaseShipmentService
+    }
+
+    /// 木架提报服务入口（货件上下文、字典/收款资料、截图上传、创建与金额修改）。
+    var packagingCosts: (any PackagingCostsServing)? {
+        packagingCostService
+    }
+
+    /// 发海快服务入口（按目的地仓库渠道提交发海快）。
+    var seaExpressDispatch: (any SeaExpressDispatchServing)? {
+        seaExpressDispatchService
     }
 
     /// 处理任意业务请求的登录失效：清空会话相关缓存并回到登录页。
