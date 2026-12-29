@@ -7,6 +7,7 @@ import MachineViewing
 import Observation
 import ProductCatalog
 import PurchaseOrders
+import PurchaseShipments
 import SalesOrders
 
 /// App 层登录状态与鉴权动作协调器。
@@ -39,6 +40,7 @@ final class AppSession {
     private let purchaseOrderReviewService: (any PurchaseOrdersReviewServing)?
     private let purchaseOrderReviewExtrasService: (any PurchaseOrdersReviewExtrasServing)?
     private let purchaseOrderPaymentService: (any PurchaseOrderPaymentsServing)?
+    private let purchaseShipmentService: (any PurchaseShipmentsServing)?
     let communityImages: CommunityImageStore
     let productImages: ProductImageStore
     let machineViewingPhotos: MachineViewingPhotoStore
@@ -69,6 +71,7 @@ final class AppSession {
         purchaseOrderReviewService: (any PurchaseOrdersReviewServing)? = nil,
         purchaseOrderReviewExtrasService: (any PurchaseOrdersReviewExtrasServing)? = nil,
         purchaseOrderPaymentService: (any PurchaseOrderPaymentsServing)? = nil,
+        purchaseShipmentService: (any PurchaseShipmentsServing)? = nil,
         configuration: AppConfiguration
     ) {
         self.authService = authService
@@ -83,6 +86,7 @@ final class AppSession {
         self.purchaseOrderReviewService = purchaseOrderReviewService
         self.purchaseOrderReviewExtrasService = purchaseOrderReviewExtrasService
         self.purchaseOrderPaymentService = purchaseOrderPaymentService
+        self.purchaseShipmentService = purchaseShipmentService
         self.configuration = configuration
         let imageStore = CommunityImageStore()
         if let profileService {
@@ -300,6 +304,11 @@ final class AppSession {
     /// 采购付款只读服务入口（按订单读取定金/尾款应付明细，供复制付款信息）。
     var purchaseOrderPayments: (any PurchaseOrderPaymentsServing)? {
         purchaseOrderPaymentService
+    }
+
+    /// 到仓货件只读服务入口（货件列表、计数、详情与目的地仓库字典）。
+    var purchaseShipments: (any PurchaseShipmentsServing)? {
+        purchaseShipmentService
     }
 
     /// 处理任意业务请求的登录失效：清空会话相关缓存并回到登录页。

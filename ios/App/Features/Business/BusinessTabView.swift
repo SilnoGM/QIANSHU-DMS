@@ -125,6 +125,9 @@ struct BusinessTabView: View {
             else if id.rawValue == Self.purchaseReviewDestinationID {
                 PurchaseOrderReviewListView(session: session, context: context)
             }
+            else if id.rawValue == Self.warehouseArrivalsDestinationID {
+                WarehouseArrivalsListView(session: session, context: context)
+            }
             else {
                 BusinessPlaceholderView(destinationID: id)
             }
@@ -161,6 +164,9 @@ struct BusinessTabView: View {
 
     /// 采运工作台「采购审核」入口，独立于待办/全部采购列表。
     private static let purchaseReviewDestinationID = "qsPurchaseTransportReviews"
+
+    /// 运营工作台「到仓货件」入口（仓储运输分组）。
+    private static let warehouseArrivalsDestinationID = "qsOperationsWarehouseArrivals"
 }
 
 /// 业务 Tab 的压栈路由：目录入口或产品详情。

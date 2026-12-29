@@ -38,6 +38,8 @@ packages:
     path: Packages/SalesOrders
   PurchaseOrders:
     path: Packages/PurchaseOrders
+  PurchaseShipments:
+    path: Packages/PurchaseShipments
   swift-openapi-runtime:
     url: https://github.com/apple/swift-openapi-runtime
     exactVersion: 1.13.4
@@ -73,6 +75,7 @@ targets:
       - package: MachineViewing
       - package: SalesOrders
       - package: PurchaseOrders
+      - package: PurchaseShipments
 
   QianshuDMSTests:
     type: bundle.unit-test
@@ -91,6 +94,7 @@ targets:
       - package: MachineViewing
       - package: SalesOrders
       - package: PurchaseOrders
+      - package: PurchaseShipments
       - package: swift-openapi-runtime
         product: OpenAPIRuntime
       - package: swift-http-types
