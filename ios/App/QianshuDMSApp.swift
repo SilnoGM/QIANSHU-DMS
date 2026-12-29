@@ -5,6 +5,7 @@ import Home
 import MachineViewing
 import Networking
 import ProductCatalog
+import PurchaseOrders
 import SalesOrders
 import SwiftUI
 
@@ -23,6 +24,7 @@ struct QianshuDMSApp: App {
         let machineViewingService: (any MachineViewingServing)?
         let salesOrderService: (any SalesOrdersServing)?
         let salesOrderPhase4Service: (any SalesOrdersPhase4Serving)?
+        let purchaseOrderService: (any PurchaseOrdersServing)?
         if let baseURL = configuration.apiBaseURL {
             let metadata = ClientMetadata(
                 clientVersion: configuration.appVersion,
@@ -38,6 +40,7 @@ struct QianshuDMSApp: App {
             machineViewingService = MachineViewingService(api: api, tokenStore: tokenStore)
             salesOrderService = SalesOrderService(api: api, tokenStore: tokenStore)
             salesOrderPhase4Service = SalesOrderPhase4Service(api: api, tokenStore: tokenStore)
+            purchaseOrderService = PurchaseOrderService(api: api, tokenStore: tokenStore)
         }
         else {
             authService = nil
@@ -48,6 +51,7 @@ struct QianshuDMSApp: App {
             machineViewingService = nil
             salesOrderService = nil
             salesOrderPhase4Service = nil
+            purchaseOrderService = nil
         }
         _session = State(initialValue: AppSession(
             authService: authService,
@@ -58,6 +62,7 @@ struct QianshuDMSApp: App {
             machineViewingService: machineViewingService,
             salesOrderService: salesOrderService,
             salesOrderPhase4Service: salesOrderPhase4Service,
+            purchaseOrderService: purchaseOrderService,
             configuration: configuration
         ))
     }

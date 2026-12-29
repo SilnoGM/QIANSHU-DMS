@@ -1,5 +1,6 @@
 import Auth
 import DesignSystem
+import PurchaseOrders
 import SalesOrders
 import SwiftUI
 
@@ -118,6 +119,9 @@ struct BusinessTabView: View {
             else if let mode = Self.salesOrderDestinationModes[id.rawValue] {
                 SalesOrderListView(mode: mode, session: session, context: context)
             }
+            else if let mode = Self.purchaseOrderDestinationModes[id.rawValue] {
+                PurchaseOrderListView(mode: mode, session: session, context: context)
+            }
             else {
                 BusinessPlaceholderView(destinationID: id)
             }
@@ -144,6 +148,12 @@ struct BusinessTabView: View {
     private static let salesOrderDestinationModes: [String: SalesOrderViewMode] = [
         "qsOperationsPendingSalesOrders": .pending,
         "qsOperationsSalesOrders": .all,
+    ]
+
+    /// 采购订单两个入口共用同一列表页，仅视图模式不同。
+    private static let purchaseOrderDestinationModes: [String: PurchaseOrderViewMode] = [
+        "qsOperationsPendingPurchaseOrders": .pending,
+        "qsOperationsPurchaseOrders": .all,
     ]
 }
 

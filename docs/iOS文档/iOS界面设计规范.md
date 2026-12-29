@@ -570,6 +570,33 @@ air mesh 全屏
 - 收款申请领域模型补充 `version` 与 `voucherSendSkipped` 字段用于取消乐观锁与已发群提醒；`SalesOrderActionLogic` 统一动作资格与校验（权限、状态、金额、原因/备注 NFKC、可收额度、幂等键生成）；`SalesOrderEditingSupport` / `SalesOrderCreateLogic` / `SalesOrderEditLogic` 承载 Phase 3 校验、金额等式、产品改单预览与定金确认；`SalesOrderError.isOutcomeUnknown` 覆盖传输失败、解码失败与服务端 5xx。全量 iOS 测试 305 个 / 50 个套件；模拟器实测 Phase 4 工厂发货（真实 201 响应、订单推进至待入仓）、货物入仓（推进至待装柜）、产品库模式新增采购创建成功（生成采购单号）、结单核算各页签与资金账户变更懒加载/展开、终止订单/撤销终止/退回待采购上下文加载、新增采购表单交互；本地作废收款因副本库无未作废 LEGACY 收款未实测提交；终止/撤销终止/纠正未执行最终提交以避免改动副本业务数据；自定义采购收款码上传受本地媒体存储容量 `MEDIA_CAPACITY_CRITICAL` 环境影响未实测。
 - 列表查询强制同时传 `view` 与 `statusSelection`，不传 `orderStatus/fulfillmentStatus/purchaseHold` 单状态参数；列表页不展示金额概览区块（接口返回的 `summariesByCurrency` 暂不消费）；`pendingReceiptRequestCount` 为三态在途收款申请数；`SalesOrderDetailDto` 不含 `purchaseHold`/`pendingReceiptRequestCount`，UI 不依赖不存在字段。
 
+
+### 7.11 采购订单页面（待办采购 / 全部采购，Phase 1 只读）
+
+运营工作台「待办采购」`qsOperationsPendingPurchaseOrders` 与「全部采购」`qsOperationsPurchaseOrders` 共用 `PurchaseOrderListView(mode: .pending | .all)`，入口权限均为 `purchase-orders:read`，各自持有独立筛选/搜索/分页状态。首期只读查询闭环，不展示新增按钮、行内动作与详情写操作，写操作另开阶段。
+
+**列表与筛选**
+
+- 顶栏：返回玻璃圆 + 筛选玻璃圆（已选筛选角标，无新增按钮）；大标题「待办采购」/「全部采购」+ 右侧「共 N 条」。
+- 搜索：`QsSearchField`「搜索采购单号、销售单号、客户名或采购唛头」，300ms 防抖、回车立即查询、清空立即查询，最大 128 字符。
+- 状态选择收进筛选 Sheet（不设顶部页签）：待办采购提供 4 个任务「采购审核中 / 待发货 / 待入仓 / 待付款」，默认「待发货」、不设「全部待办」；全部采购提供「全部采购 / 采购审核中 / 已确认 / 已完成 / 已取消」，默认「全部采购」。
+- 筛选 Sheet 另含：供应商（`service_provider.supplier` 字典，停用项标注「（已停用）」，懒加载失败行内重试）、采购类型（销售关联采购/备货采购）、履约状态（已下单/备货中/部分发货/已发货/已入仓）、付款状态（未付款/部分付款/已付清）、采购日期起止（不晚于今天）；底部 35% 重置 + 65% 应用筛选；状态计数错误独立展示且不阻塞列表。已选条件以可移除胶囊展示，状态非默认时显示「状态：…」。
+- 不展示 Web 的金额汇总矩阵；每张卡片仅保留本单金额信息。
+- 列表卡片：采购单号复制 + 类型短标签（关联/备货）+ 订单状态胶囊（被驳回显示「已驳回」）；客户/来源销售单号 + 供应商 + 采购人；内嵌看板（产品缩略图 1/2 半叠最多 3 张 + 行/件概要 + 履约/付款微标签 + 三列金额「采购总价/已付/未付」+ 付款进度条 + 货件进度「已发/已入」与唛头）；备注引用条；审计栏（采购人头像 + 下单日期 + 更新时间）。
+- 分页每页 20，触底加载、下拉刷新、空态/错误重试、401 交会话失效；SELF 范围按服务端仅返回销售来源出单人为本人的采购单（STOCK 与无来源采购单不可见）。
+
+**只读详情**
+
+- 压栈整页「采购单详情」，每次进入重新读取 `purchase_orders_get_by_id`；分组白卡：概览（编号复制、订单状态胶囊、采购类型/产品模式/履约/付款微标签、审核通过或驳回提示、采购人、供应商、销售来源/客户、采购唛头、备注）；金额与付款进度（CNY 采购总价、已付 %、进度条、已付/未付、定金/尾款、必要时明细小计）；商品明细（主图、类型徽标、产品编号、属性、实际采购价、四位参考价差异、数量与行合计、备注；超过 5 项折叠为前 4 项 + 展开其余）；货件（角标、状态、唛头、分配明细、发货/入仓时间与操作人、物流单号、目的仓、备注）；收款人账户；实际付款（付款方式按 `payment.method` 字典映射中文，失败回退原始值、作废状态与原因、关联凭证按钮）；单据与附件（有效单据同 Web 四字段：名称、类型标签、上传人、上传时间；已解除单据折叠保留）；变更记录（状态流转与金额修订/行级调价合并按时间倒序）。
+- 单据点击进入全屏查看器 `PurchaseOrderFileViewer`，Bearer 下载后图片支持捏合缩放，PDF/Word/Excel 交 QuickLook 并退出清理临时文件。
+- 图片接口：`purchase_orders_get_product_preview_main_image`（`variant=thumb`）；单据内容：`purchase_orders_get_document_content`。
+
+**工程与验证**
+
+- 新增独立 `PurchaseOrders` 领域包（模型/展示/格式化/筛选纯逻辑/`PurchaseOrderService`/DTO 映射）；App 层 `Features/Business/PurchaseOrders/` 含共用列表页/列表模型/卡片/筛选 Sheet/只读详情/查看器/图片缓存；`BusinessTabView` 分发两个入口；`AppSession` 注入 `purchaseOrders` 与 `PurchaseOrderImageStore`（退出登录/会话失效清空）。
+- 契约白名单精确新增 5 个 operationId：`purchase_orders_list`、`purchase_orders_status_counts`、`purchase_orders_get_by_id`、`purchase_orders_get_product_preview_main_image`、`purchase_orders_get_document_content`；复用既有 `dictionary_catalog_get_by_code` 读取供应商与付款方式字典；零服务端改动、零迁移。
+- 全量 iOS 测试 322 个 / 54 个套件；模拟器实测待办采购默认「待发货」列表与计数（含交叉任务计数）、筛选切换「待入仓」应用、全部采购默认列表与状态计数、采购详情各区块与单据查看器打开；本地单据内容因媒体存储不可用显示错误提示（环境问题），产品主图本地 COS 读取失败时回退占位。
+
 ## 8. 状态、错误与反馈
 
 ### 8.1 状态模型
