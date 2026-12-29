@@ -37,6 +37,7 @@ final class AppSession {
     private let salesOrderPhase4Service: (any SalesOrdersPhase4Serving)?
     private let purchaseOrderService: (any PurchaseOrdersServing)?
     private let purchaseOrderReviewService: (any PurchaseOrdersReviewServing)?
+    private let purchaseOrderReviewExtrasService: (any PurchaseOrdersReviewExtrasServing)?
     let communityImages: CommunityImageStore
     let productImages: ProductImageStore
     let machineViewingPhotos: MachineViewingPhotoStore
@@ -65,6 +66,7 @@ final class AppSession {
         salesOrderPhase4Service: (any SalesOrdersPhase4Serving)? = nil,
         purchaseOrderService: (any PurchaseOrdersServing)? = nil,
         purchaseOrderReviewService: (any PurchaseOrdersReviewServing)? = nil,
+        purchaseOrderReviewExtrasService: (any PurchaseOrdersReviewExtrasServing)? = nil,
         configuration: AppConfiguration
     ) {
         self.authService = authService
@@ -77,6 +79,7 @@ final class AppSession {
         self.salesOrderPhase4Service = salesOrderPhase4Service
         self.purchaseOrderService = purchaseOrderService
         self.purchaseOrderReviewService = purchaseOrderReviewService
+        self.purchaseOrderReviewExtrasService = purchaseOrderReviewExtrasService
         self.configuration = configuration
         let imageStore = CommunityImageStore()
         if let profileService {
@@ -284,6 +287,11 @@ final class AppSession {
     /// 采购审核服务入口（审核工作台、图片草稿、审核通过与驳回）。
     var purchaseOrderReviews: (any PurchaseOrdersReviewServing)? {
         purchaseOrderReviewService
+    }
+
+    /// 采购审核 Phase 3B 服务入口（自动托管设置、采购金额修订）。
+    var purchaseOrderReviewExtras: (any PurchaseOrdersReviewExtrasServing)? {
+        purchaseOrderReviewExtrasService
     }
 
     /// 处理任意业务请求的登录失效：清空会话相关缓存并回到登录页。

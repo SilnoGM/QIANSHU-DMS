@@ -239,3 +239,69 @@ struct PurchaseOrdersReviewWriteAPITests {
         #expect(json["reason"] as? String == "价格有误")
     }
 }
+
+/// 采购审核 Phase 3B 写请求构造器测试：自动托管设置与金额修订。
+@Suite("PurchaseOrdersPhase3BWriteRequests")
+struct PurchaseOrdersPhase3BWriteAPITests {
+    private let baseURL = URL(string: "https://test.invalid")!
+    private let metadata = ClientMetadata(clientVersion: "0.2.0", contractVersion: "2.2.15")
+
+    private func jsonBody(_ request: URLRequest) throws -> [String: Any] {
+        let body = try #require(request.httpBody)
+        return try #require(JSONSerialization.jsonObject(with: body) as? [String: Any])
+    }
+
+    @Test
+    func autoReviewSettingUpdateSendsStrictPutBody() throws {
+        let request = try PurchaseOrderPhase3BWriteRequest.makeUpdateAutoReviewSetting(
+            baseURL: baseURL,
+            metadata: metadata,
+            token: "token-1",
+            enabled: true,
+            expectedVersion: 3
+        )
+        #expect(request.httpMethod == "PUT")
+        #expect(request.url?.absoluteString == "https://test.invalid/api/purchase-orders/auto-review-setting")
+        #expect(request.value(forHTTPHeaderField: "Authorization") == "Bearer token-1")
+        #expect(request.value(forHTTPHeaderField: "X-Qianshu-CSRF") == "1")
+        #expect(request.value(forHTTPHeaderField: "Idempotency-Key") == nil)
+        let json = try jsonBody(request)
+        #expect(Set(json.keys) == ["enabled", "expectedVersion"])
+        #expect(json["enabled"] as? Bool == true)
+        #expect((json["expectedVersion"] as? NSNumber)?.intValue == 3)
+    }
+
+    @Test
+    func amountRevisionRequestSendsAllLinesAndDeposit() throws {
+        let request = try PurchaseOrderPhase3BWriteRequest.makeReviseAmount(
+            baseURL: baseURL,
+            metadata: metadata,
+            token: "token-1",
+            orderID: "po-1",
+            expectedVersion: 5,
+            depositDueAmount: "1000.00",
+            lines: [
+                PurchaseOrderAmountRevisionLineRequest(lineID: "line-1", actualUnitPriceAmount: "1200.00"),
+                PurchaseOrderAmountRevisionLineRequest(lineID: "line-2", actualUnitPriceAmount: "800.00"),
+            ],
+            reason: "供应商涨价"
+        )
+        #expect(request.httpMethod == "POST")
+        #expect(request.url?.absoluteString == "https://test.invalid/api/purchase-orders/po-1/amount-revisions")
+        #expect(request.value(forHTTPHeaderField: "Authorization") == "Bearer token-1")
+        #expect(request.value(forHTTPHeaderField: "X-Qianshu-CSRF") == "1")
+        #expect(request.value(forHTTPHeaderField: "Idempotency-Key") == nil)
+        let json = try jsonBody(request)
+        #expect(Set(json.keys) == ["expectedVersion", "reason", "depositDueAmount", "lines"])
+        #expect((json["expectedVersion"] as? NSNumber)?.intValue == 5)
+        #expect(json["reason"] as? String == "供应商涨价")
+        #expect(json["depositDueAmount"] as? String == "1000.00")
+        let lines = try #require(json["lines"] as? [[String: Any]])
+        #expect(lines.count == 2)
+        #expect(Set(lines[0].keys) == ["lineId", "actualUnitPriceAmount"])
+        #expect(lines[0]["lineId"] as? String == "line-1")
+        #expect(lines[0]["actualUnitPriceAmount"] as? String == "1200.00")
+        #expect(lines[1]["lineId"] as? String == "line-2")
+        #expect(lines[1]["actualUnitPriceAmount"] as? String == "800.00")
+    }
+}

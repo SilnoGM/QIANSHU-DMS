@@ -571,9 +571,9 @@ air mesh 全屏
 - 列表查询强制同时传 `view` 与 `statusSelection`，不传 `orderStatus/fulfillmentStatus/purchaseHold` 单状态参数；列表页不展示金额概览区块（接口返回的 `summariesByCurrency` 暂不消费）；`pendingReceiptRequestCount` 为三态在途收款申请数；`SalesOrderDetailDto` 不含 `purchaseHold`/`pendingReceiptRequestCount`，UI 不依赖不存在字段。
 
 
-### 7.11 采购订单页面（待办采购 / 全部采购 + 采购审核，Phase 1 只读 + Phase 2 轻写动作 + Phase 3A 采购审核）
+### 7.11 采购订单页面（待办采购 / 全部采购 + 采购审核，Phase 1 只读 + Phase 2 轻写动作 + Phase 3A 采购审核 + Phase 3B 审核工作台增强）
 
-运营工作台「待办采购」`qsOperationsPendingPurchaseOrders` 与「全部采购」`qsOperationsPurchaseOrders` 共用 `PurchaseOrderListView(mode: .pending | .all)`，入口权限均为 `purchase-orders:read`，各自持有独立筛选/搜索/分页状态。Phase 1 已完成只读查询闭环；Phase 2 已接入采购单维度轻写动作：工厂发货、仓库入仓、取消采购单；Phase 3A 已接入采运工作台「采购审核」`qsPurchaseTransportReviews`（独立列表 + 审核详情 + 审核通过/驳回），新增采购/修改金额等重流程仍留后续阶段。
+运营工作台「待办采购」`qsOperationsPendingPurchaseOrders` 与「全部采购」`qsOperationsPurchaseOrders` 共用 `PurchaseOrderListView(mode: .pending | .all)`，入口权限均为 `purchase-orders:read`，各自持有独立筛选/搜索/分页状态。Phase 1 已完成只读查询闭环；Phase 2 已接入采购单维度轻写动作：工厂发货、仓库入仓、取消采购单；Phase 3A 已接入采运工作台「采购审核」`qsPurchaseTransportReviews`（独立列表 + 审核详情 + 审核通过/驳回）；Phase 3B 已补齐审核工作台增强：自动托管设置横幅与开关、批量审核、已确认/已完成采购单金额修改与复制采购信息（文本/图片），「基于此单新建」依赖尚未实现的采购单新建流程，留后续阶段。
 
 **列表与筛选**
 
@@ -613,13 +613,22 @@ air mesh 全屏
   - 审核通过：仅当待审核 + 上下文可用 + 草稿可用且与当前订单 ID/版本匹配 + PNG 预览已加载时启用；错误统一禁用并给出原因；提交 `POST purchase-orders/:id/review {expectedVersion, imageDraftId, reason?}`（原因规范化后为空则省略），成功返回最新详情、提示「采购单审核通过」并回到列表刷新列表与计数。
   - 驳回：底部危险按钮打开独立 `PurchaseOrderReviewRejectSheet`，原因必填 1–500（NFKC + trim），不依赖审核上下文与图片草稿；提交 `POST purchase-orders/:id/reject {expectedVersion, reason}`，成功关闭弹窗、返回列表并刷新，提示「采购单已驳回」。
   - 失败处理：409 冲突或结果未知（传输/解码/5xx）一律保留错误横幅并重新加载详情、上下文与草稿，不自动重试；结果未知提示确认最新状态后再操作；401 交会话失效。
-- 移动端暂缓的 Web 审核工作台附加能力：批量审核、自动审核设置横幅/弹窗、已通过订单修改金额弹窗、复制采购单文本/图片、驳回后基于原单新建；核心单人审核闭环优先。
+- 移动端 Phase 3B 已补齐的 Web 审核工作台附加能力：自动托管设置横幅/开关、批量审核（含选择上限与图片预览）、已确认/已完成订单金额修改、复制采购单文本/图片；仅「基于此单新建」暂缓（依赖采购单新建表单）。
+
+**Phase 3B 审核工作台增强**
+
+- 自动托管横幅与设置：具备 `purchase-orders:review` 时进入工作台读取 `purchase_orders_auto_review_setting_read`，标题下方展示自动托管状态点/已开启或未开启徽标、说明文案、上次运行时间与超过 5 分钟未扫描的警告、待处理/失败任务数；加载失败展示「自动托管设置加载失败」且不阻塞列表。具备 `purchase-orders:auto-review` 时可点「设置」打开 `PurchaseOrderAutoReviewSettingSheet`：抽屉滚动加载最新设置，展示当前状态、最后修改人/时间、自动执行影响清单、开启/关闭提示；确认后 `PUT purchase-orders/auto-review-setting {enabled, expectedVersion}`，成功回写横幅并关闭；409 冲突展示错误并重载最新设置，401 交会话失效。
+- 批量审核：待审核页签且具备审核权限、列表非空时顶栏显示批量入口；进入选择模式后卡片左侧显示勾选圆点、隐藏行内动作并支持整卡切换（页头区域同样可切换）；只允许选择待审核单、单次最多 20 单，已达上限后未选卡片置灰不可新增、已选可取消；顶栏提供「全选本页（N）」/「取消本页（N）」（只补足剩余额度或取消当前页已选），底部吸底显示「已选 N/20 单」与「批量审核（N/20）」主按钮；切换页签、关键词变化退出选择模式。
+  - 批量抽屉 `PurchaseOrderBatchReviewSheet` 初始化先检查已有图片草稿（列表快照无基础唛头跳过；读取到 `isCurrent` 草稿则恢复预览）；生成阶段逐单执行「读取最新详情 → 准备发运唛头 → 生成审核图片草稿 → 下载 PNG 预览」，`PURCHASE_ORDER_STATE_CHANGED` 首轮自动重读重试一次；审核阶段逐单提交共享审核说明（默认「批量审核：采购订单审核通过，进入备货」，最多 500 字），提交前要求所有可审核单图片预览已加载。
+  - 单条状态：待生成/生成中/已生成/生成失败/审核中/已审核/审核失败/已失效；订单已审核通过或已取消标记阻塞并展示原因；读取最新详情确认已完成审核则标记「已审核/该订单已完成审核」，已取消标记失效，仍待审核或图片失效错误回到待生成并要求重新生成；鉴权/权限错误终止整批，普通失败保留条目供重试；支持停止（当前请求完成后停止，生成/审核运行期间禁止关闭）；关闭抽屉后清空选择并刷新列表与计数。
+- 金额修改：具备 `purchase-orders:price-revision` 且订单已确认或已完成时，在采购详情页右上角更多菜单显示「修改金额」（全部采购详情与审核工作台已通过详情共用）。`PurchaseOrderAmountRevisionSheet` 打开即重读最新详情，展示已发货/已签收提示、尾款或其他有效付款阻塞提示、已付定金锁定提示；逐行编辑新实际采购单价（decimalPad，保持数量），可编辑定金（已有有效定金付款时锁定为当前约定定金），实时按「行小计 = 单价 × 数量（四舍五入两位）→ 采购总价 → 尾款 = 总价 − 定金」预览；仅行单价变化但总价/定金不变时提示将只记录行单价变更历史；修订原因必填 1–500 字；金额输入严格校验两位小数、非负、禁止前导零；`POST purchase-orders/:id/amount-revisions {expectedVersion, reason, depositDueAmount, lines[]}`（覆盖订单全部采购行、两位小数字符串）；成功提示「采购金额已修订」并刷新详情/列表；409 冲突或结果未知时锁定表单并刷新父详情，提示关闭后重新打开核对、不盲目重试；普通校验错误保留表单。
+- 复制采购信息：审核详情页右上角复制按钮打开 `PurchaseOrderCopyInfoSheet`，展示按 Web 同口径实时生成的采购信息文本（金额两位小数、备注压平为全角分号连接、只含非取消货件、无唛头显示「待派发」）及当前审核图片；底部「复制文本」写入系统剪贴板并提示「采购信息已复制」；「复制图片」仅在待审核且图片草稿 `isCurrent`/订单版本匹配且 PNG 预览已加载时可用，写入系统剪贴板并提示「采购单图片已复制」；否则提示未生成/已过期/加载失败或终态订单无图片可复制。
 
 **工程与验证**
 
-- 新增独立 `PurchaseOrders` 领域包（模型/展示/格式化/筛选纯逻辑/`PurchaseOrderService`/DTO 映射/Phase 3A `PurchaseOrderReviewModels`、`PurchaseOrderReviewLogic`、`PurchaseOrdersReviewServing` + `PurchaseOrderReviewService`）；App 层 `Features/Business/PurchaseOrders/` 含共用列表页/列表模型/卡片/筛选 Sheet/只读详情/查看器/图片缓存，以及审核工作台列表模型/列表页、审核流程模型/页面/驳回弹窗/图片全屏查看器；`BusinessTabView` 分发待办采购、全部采购与采购审核入口；`AppSession` 注入 `purchaseOrders`、`purchaseOrderReviews` 与 `PurchaseOrderImageStore`（退出登录/会话失效清空）。
-- 契约白名单精确新增 Phase 1 的 5 个只读 + Phase 2 的 3 个写操作 + Phase 3A 的 7 个审核操作（`purchase_orders_review_context`、`purchase_orders_review`、`purchase_orders_reject`、`purchase_orders_prepare_review_shipping_marks`、`purchase_orders_generate_image_draft`、`purchase_orders_get_image_draft`、`purchase_orders_get_image_draft_content`）共 15 个 operationId（审核列表/计数/详情复用既有 `purchase_orders_list`、`purchase_orders_status_counts`、`purchase_orders_get_by_id`）；复用既有 `dictionary_catalog_get_by_code` 读取供应商、付款方式与 `mainland.warehouse` 字典；写请求由 `PurchaseOrderReviewWriteRequest` 显式 JSON 构造，无幂等键；零服务端改动、零迁移。
-- 全量 iOS 测试 354 个 / 61 个套件；模拟器实测待办采购默认「待发货」列表与计数（含交叉任务计数）、筛选切换「待入仓」应用、全部采购默认列表与状态计数、采购详情各区块与单据查看器打开；Phase 2 实测全部采购取消 `PO/20261228-01223` 成功、待办采购对 `PO/20261225-01220` 真实工厂发货成功（提示关联销售订单进入陆运中）并在待入仓任务真实入仓成功、详情底部显示入仓操作；Phase 3A 实测采购审核工作台四页签与计数（初始待审核 1 / 已通过 1184 / 已驳回 2 / 已取消 36）、卡片审核摘要与空态、审核详情页与按钮门禁、对 `PO/20261225-01222` 真实准备发运唛头成功（唛头 `SSJ/20261229-0203`、版本推进至 2）并通过驳回弹窗真实驳回成功（待审核 0 / 已驳回 3，卡片显示驳回人与原因，本地副本库副作用）；审核通过端到端未实测（本地媒体存储容量 critical 导致审核图片草稿生成未落库，且该单驳回后待审核为 0，图片草稿生成错误横幅与真实审核通过提交由单测/门禁覆盖）；本地单据内容因媒体存储不可用显示错误提示（环境问题），产品主图本地 COS 读取失败时回退占位。
+- 新增独立 `PurchaseOrders` 领域包（模型/展示/格式化/筛选纯逻辑/`PurchaseOrderService`/DTO 映射/Phase 3A `PurchaseOrderReviewModels`、`PurchaseOrderReviewLogic`、`PurchaseOrdersReviewServing` + `PurchaseOrderReviewService`/Phase 3B `PurchaseOrderPhase3BModels`、`PurchaseOrderAmountRevisionLogic`、`PurchaseOrderCopyTextBuilder`、`PurchaseOrderBatchLogic`、`PurchaseOrdersReviewExtrasServing` + `PurchaseOrderReviewExtrasService`）；App 层 `Features/Business/PurchaseOrders/` 含共用列表页/列表模型/卡片/筛选 Sheet/只读详情/查看器/图片缓存、审核工作台列表模型/列表页（自动托管横幅 + 批量选择模式）、审核流程模型/页面/驳回弹窗/图片全屏查看器、自动托管设置抽屉、金额修改抽屉、复制采购信息抽屉、批量审核模型/抽屉；`BusinessTabView` 分发待办采购、全部采购与采购审核入口；`AppSession` 注入 `purchaseOrders`、`purchaseOrderReviews`、`purchaseOrderReviewExtras` 与 `PurchaseOrderImageStore`（退出登录/会话失效清空）。
+- 契约白名单精确新增 Phase 1 的 5 个只读 + Phase 2 的 3 个写操作 + Phase 3A 的 7 个审核操作 + Phase 3B 的 3 个操作（`purchase_orders_auto_review_setting_read`、`purchase_orders_auto_review_setting_update`、`purchase_orders_revise_amount`）共 18 个 operationId（审核列表/计数/详情复用既有 `purchase_orders_list`、`purchase_orders_status_counts`、`purchase_orders_get_by_id`）；复用既有 `dictionary_catalog_get_by_code` 读取供应商、付款方式与 `mainland.warehouse` 字典；写请求由 `PurchaseOrderReviewWriteRequest` / `PurchaseOrderPhase3BWriteRequest` 显式 JSON 构造，无幂等键；零服务端改动、零迁移。
+- 全量 iOS 测试 372 个 / 65 个套件；模拟器实测待办采购默认「待发货」列表与计数（含交叉任务计数）、筛选切换「待入仓」应用、全部采购默认列表与状态计数、采购详情各区块与单据查看器打开；Phase 2 实测全部采购取消 `PO/20261228-01223` 成功、待办采购对 `PO/20261225-01220` 真实工厂发货成功（提示关联销售订单进入陆运中）并在待入仓任务真实入仓成功、详情底部显示入仓操作；Phase 3A 实测采购审核工作台四页签与计数（初始待审核 1 / 已通过 1184 / 已驳回 2 / 已取消 36）、卡片审核摘要与空态、审核详情页与按钮门禁、对 `PO/20261225-01222` 真实准备发运唛头成功（唛头 `SSJ/20261229-0203`、版本推进至 2）并通过驳回弹窗真实驳回成功（待审核 0 / 已驳回 3，卡片显示驳回人与原因，本地副本库副作用）；审核通过端到端未实测（本地媒体存储容量 critical 导致审核图片草稿生成未落库，且该单驳回后待审核为 0，图片草稿生成错误横幅与真实审核通过提交由单测/门禁覆盖）；Phase 3B 实测自动托管横幅读取真实设置（已开启、上次运行 `2026-12-25 10:40`、扫描任务未运行警告、待处理 2/失败 0）与设置抽屉展示、已通过采购单详情更多菜单「修改金额」与金额修改抽屉（真实详情、单价/定金输入、总价/尾款预览与禁用提交），未改变本地自动托管开关或订单金额；批量审核选择与复制采购信息 UI 因本地副本待审核为 0 未做模拟器实测（逻辑、请求、服务与批量状态机由单测覆盖）；本地单据内容因媒体存储不可用显示错误提示（环境问题），产品主图本地 COS 读取失败时回退占位。
 
 ## 8. 状态、错误与反馈
 

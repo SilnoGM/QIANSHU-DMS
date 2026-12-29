@@ -94,6 +94,89 @@ struct PurchaseOrderReviewClientWriteTests {
         #expect(json["imageDraftId"] as? String == "draft-1")
         #expect(json["reason"] as? String == "核对无误")
     }
+
+    @Test
+    func autoReviewSettingUpdateSendsPutAndDecodesSetting() async throws {
+        let settingJSON = """
+        {
+          "enabled": true,
+          "version": 4,
+          "updatedAt": "2026-12-29T02:03:04.000Z",
+          "updatedBy": {"id": "u1", "displayName": "张三"},
+          "lastScanAt": null,
+          "pendingJobCount": 0,
+          "failedJobCount": 0
+        }
+        """
+        PurchaseOrderReviewWriteURLProtocolStub.state.reset(
+            status: 200,
+            body: Data(settingJSON.utf8)
+        )
+        let client = makeClient()
+        let setting = try await client.updatePurchaseOrderAutoReviewSetting(
+            token: "token-1",
+            enabled: true,
+            expectedVersion: 3
+        )
+        #expect(setting.enabled)
+        #expect(setting.version == 4)
+        #expect(setting.lastScanAt == nil)
+
+        let request = try #require(PurchaseOrderReviewWriteURLProtocolStub.state.lastRequest)
+        #expect(request.httpMethod == "PUT")
+        #expect(request.url?.path == "/api/purchase-orders/auto-review-setting")
+        #expect(request.value(forHTTPHeaderField: "X-Qianshu-CSRF") == "1")
+        #expect(request.value(forHTTPHeaderField: "Idempotency-Key") == nil)
+        let body = try #require(PurchaseOrderReviewWriteURLProtocolStub.state.lastBody)
+        let json = try #require(JSONSerialization.jsonObject(with: body) as? [String: Any])
+        #expect(Set(json.keys) == ["enabled", "expectedVersion"])
+        #expect(json["enabled"] as? Bool == true)
+        #expect((json["expectedVersion"] as? NSNumber)?.intValue == 3)
+    }
+
+    @Test
+    func reviseAmountConflictMapsApiErrorAndSendsExpectedBody() async throws {
+        PurchaseOrderReviewWriteURLProtocolStub.state.reset(
+            status: 409,
+            body: Data(#"{"code":"PURCHASE_ORDER_STATE_CHANGED","message":"采购订单已变化，请刷新后重新核对","requestId":"req-2"}"#.utf8)
+        )
+        let client = makeClient()
+        do {
+            _ = try await client.revisePurchaseOrderAmount(
+                token: "token-1",
+                orderID: "po-1",
+                expectedVersion: 5,
+                depositDueAmount: "1000.00",
+                lines: [
+                    PurchaseOrderAmountRevisionLineRequest(
+                        lineID: "line-1",
+                        actualUnitPriceAmount: "1200.00"
+                    ),
+                ],
+                reason: "供应商涨价"
+            )
+            Issue.record("应抛出 409 错误")
+        }
+        catch let error as NetworkError {
+            guard case .api(let payload) = error else {
+                Issue.record("应为 API 错误：\(error)")
+                return
+            }
+            #expect(payload.statusCode == 409)
+            #expect(payload.code == "PURCHASE_ORDER_STATE_CHANGED")
+        }
+
+        let request = try #require(PurchaseOrderReviewWriteURLProtocolStub.state.lastRequest)
+        #expect(request.httpMethod == "POST")
+        #expect(request.url?.path == "/api/purchase-orders/po-1/amount-revisions")
+        #expect(request.value(forHTTPHeaderField: "X-Qianshu-CSRF") == "1")
+        #expect(request.value(forHTTPHeaderField: "Idempotency-Key") == nil)
+        let body = try #require(PurchaseOrderReviewWriteURLProtocolStub.state.lastBody)
+        let json = try #require(JSONSerialization.jsonObject(with: body) as? [String: Any])
+        #expect(Set(json.keys) == ["expectedVersion", "reason", "depositDueAmount", "lines"])
+        #expect((json["expectedVersion"] as? NSNumber)?.intValue == 5)
+        #expect(json["depositDueAmount"] as? String == "1000.00")
+    }
 }
 
 private final class PurchaseOrderReviewWriteURLProtocolState: @unchecked Sendable {

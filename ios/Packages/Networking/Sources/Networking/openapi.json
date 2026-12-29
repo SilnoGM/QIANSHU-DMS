@@ -17127,6 +17127,504 @@
         }
       }
     },
+    "/api/purchase-orders/auto-review-setting": {
+      "get": {
+        "description": "读取采购订单自动审核设置，按权限与数据范围返回结果。",
+        "operationId": "purchase_orders_auto_review_setting_read",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "请求成功",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PurchaseAutoReviewSettingDto"
+                },
+                "example": {
+                  "enabled": true,
+                  "version": 1,
+                  "updatedAt": "2026-12-01T08:00:00.000Z",
+                  "updatedBy": {
+                    "id": "00000000-0000-4000-8000-000000000001",
+                    "displayName": "示例名称",
+                    "avatarUrl": "/api/example/avatar"
+                  },
+                  "lastScanAt": "2026-12-01T08:00:00.000Z",
+                  "pendingJobCount": 1,
+                  "failedJobCount": 1
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求格式错误",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未登录或登录已失效",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "没有权限执行此操作",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求参数校验失败",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "服务器内部错误",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "读取采购订单自动审核设置",
+        "tags": [
+          "purchase-orders"
+        ],
+        "x-qianshu-contract": {
+          "kind": "application",
+          "authentication": true,
+          "authorization": true,
+          "resourceLocator": false,
+          "conflict": false,
+          "validation": true,
+          "session": "required",
+          "csrf": false,
+          "privateNoStore": true,
+          "errors": [
+            {
+              "status": 403,
+              "codes": [
+                "FORBIDDEN",
+                "PASSWORD_CHANGE_REQUIRED"
+              ]
+            },
+            {
+              "status": 422,
+              "codes": [
+                "VALIDATION_FAILED"
+              ]
+            }
+          ]
+        }
+      },
+      "put": {
+        "description": "更新采购订单自动审核设置；并发写操作按接口要求携带版本号，并返回更新后的数据。",
+        "operationId": "purchase_orders_auto_review_setting_update",
+        "parameters": [
+          {
+            "name": "X-Qianshu-CSRF",
+            "in": "header",
+            "description": "CSRF 防护标记，固定为 1。",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1"
+              ],
+              "example": "1"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PurchaseAutoReviewSettingUpdateRequestDto"
+              },
+              "example": {
+                "enabled": true,
+                "expectedVersion": 1
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "请求成功",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PurchaseAutoReviewSettingDto"
+                },
+                "example": {
+                  "enabled": true,
+                  "version": 1,
+                  "updatedAt": "2026-12-01T08:00:00.000Z",
+                  "updatedBy": {
+                    "id": "00000000-0000-4000-8000-000000000001",
+                    "displayName": "示例名称",
+                    "avatarUrl": "/api/example/avatar"
+                  },
+                  "lastScanAt": "2026-12-01T08:00:00.000Z",
+                  "pendingJobCount": 1,
+                  "failedJobCount": 1
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求格式错误",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未登录或登录已失效",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "没有权限执行此操作",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "请求与当前资源状态冲突",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求参数校验失败",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "服务器内部错误",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "更新采购订单自动审核设置",
+        "tags": [
+          "purchase-orders"
+        ],
+        "x-qianshu-contract": {
+          "kind": "application",
+          "authentication": true,
+          "authorization": true,
+          "resourceLocator": false,
+          "conflict": false,
+          "validation": true,
+          "session": "required",
+          "csrf": true,
+          "privateNoStore": true,
+          "errors": [
+            {
+              "status": 403,
+              "codes": [
+                "CSRF_REJECTED",
+                "FORBIDDEN",
+                "PASSWORD_CHANGE_REQUIRED"
+              ]
+            },
+            {
+              "status": 409,
+              "codes": [
+                "PURCHASE_AUTO_REVIEW_STATE_CHANGED"
+              ]
+            },
+            {
+              "status": 422,
+              "codes": [
+                "VALIDATION_FAILED"
+              ]
+            }
+          ]
+        }
+      }
+    },
     "/api/purchase-orders": {
       "get": {
         "description": "分页查询采购订单，支持接口声明的筛选、分页与排序条件。",
@@ -23263,6 +23761,620 @@
               "codes": [
                 "PURCHASE_ORDER_CANCEL_HAS_PAYMENTS",
                 "PURCHASE_ORDER_STATUS_TRANSITION_INVALID",
+                "VALIDATION_FAILED"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "/api/purchase-orders/{purchaseOrderId}/amount-revisions": {
+      "post": {
+        "description": "修订采购订单金额，保留版本变更并返回最新结果。",
+        "operationId": "purchase_orders_revise_amount",
+        "parameters": [
+          {
+            "name": "purchaseOrderId",
+            "required": true,
+            "in": "path",
+            "description": "采购订单唯一标识（UUID）。",
+            "schema": {
+              "format": "uuid",
+              "example": "00000000-0000-4000-8000-000000000001",
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Qianshu-CSRF",
+            "in": "header",
+            "description": "CSRF 防护标记，固定为 1。",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1"
+              ],
+              "example": "1"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PurchaseOrderAmountRevisionRequestDto"
+              },
+              "example": {
+                "expectedVersion": 1,
+                "reason": "示例原因",
+                "depositDueAmount": "3680.00",
+                "lines": [
+                  {
+                    "lineId": "00000000-0000-4000-8000-000000000001",
+                    "actualUnitPriceAmount": "3680.00"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "请求成功",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PurchaseOrderDetailDto"
+                },
+                "example": {
+                  "reviewSummary": {
+                    "decision": "APPROVED",
+                    "reviewedAt": "2026-12-01T08:00:00.000Z",
+                    "reviewedBy": {
+                      "id": "00000000-0000-4000-8000-000000000001",
+                      "displayName": "示例名称",
+                      "avatarUrl": "/api/example/avatar"
+                    },
+                    "reason": "示例原因"
+                  },
+                  "rejection": {
+                    "rejectedAt": "2026-12-01T08:00:00.000Z",
+                    "rejectedBy": {
+                      "id": "00000000-0000-4000-8000-000000000001",
+                      "displayName": "示例名称",
+                      "avatarUrl": "/api/example/avatar"
+                    },
+                    "reason": "示例原因"
+                  },
+                  "paymentRecordSummary": {
+                    "totalCount": 1,
+                    "count": 1,
+                    "byType": [
+                      {
+                        "paymentType": "DEPOSIT",
+                        "count": 1,
+                        "amount": "3680.00"
+                      }
+                    ]
+                  },
+                  "documentSummary": {
+                    "count": 1,
+                    "byType": [
+                      {
+                        "documentType": "PAYMENT_VOUCHER",
+                        "count": 1
+                      }
+                    ]
+                  },
+                  "changeSummary": {
+                    "statusCount": 1,
+                    "amountCount": 1,
+                    "latest": {
+                      "kind": "STATUS",
+                      "changedAt": "2026-12-01T08:00:00.000Z",
+                      "reason": "示例原因"
+                    }
+                  },
+                  "id": "00000000-0000-4000-8000-000000000001",
+                  "orderNo": "SO/20261201-0001",
+                  "purchaseType": "SALES_LINKED",
+                  "productMode": "CATALOG",
+                  "salesOrderNo": "SO/20261201-0001",
+                  "customerName": "示例客户",
+                  "supplier": {
+                    "source": "DICTIONARY",
+                    "value": "示例文本",
+                    "label": "示例文本",
+                    "tone": "示例文本",
+                    "known": true,
+                    "effectiveEnabled": true
+                  },
+                  "createdBy": {
+                    "id": "00000000-0000-4000-8000-000000000001",
+                    "displayName": "示例名称",
+                    "avatarUrl": "/api/example/avatar"
+                  },
+                  "lineSummary": {
+                    "lineCount": 1,
+                    "totalQuantity": 1,
+                    "previews": [
+                      {
+                        "lineId": "00000000-0000-4000-8000-000000000001",
+                        "productName": "示例产品",
+                        "mainImage": {
+                          "id": "00000000-0000-4000-8000-000000000001",
+                          "contentUrl": "/api/example/content"
+                        }
+                      }
+                    ]
+                  },
+                  "orderDate": "2026-12-01",
+                  "currencyCode": "CNY",
+                  "purchaseTotalAmount": "3680.00",
+                  "depositDueAmount": "3680.00",
+                  "balanceDueAmount": "3680.00",
+                  "paidAmount": "3680.00",
+                  "outstandingAmount": "3680.00",
+                  "orderStatus": "PENDING_REVIEW",
+                  "fulfillmentStatus": "ORDERED",
+                  "paymentStatus": "UNPAID",
+                  "shippingMarkText": "EXAMPLE-001",
+                  "shippingMarks": [
+                    "示例文本"
+                  ],
+                  "partCount": 1,
+                  "shippedPartCount": 1,
+                  "pendingPartCount": 1,
+                  "warehouseReceivedPartCount": 1,
+                  "pendingWarehousePartCount": 1,
+                  "remark": "示例备注",
+                  "version": 1,
+                  "createdAt": "2026-12-01T08:00:00.000Z",
+                  "updatedAt": "2026-12-01T08:00:00.000Z",
+                  "paymentRecipientProfile": {
+                    "id": "00000000-0000-4000-8000-000000000001",
+                    "version": 1,
+                    "accounts": [
+                      {
+                        "id": "00000000-0000-4000-8000-000000000001",
+                        "paymentMethod": "ALIPAY",
+                        "recipientName": "示例收件人",
+                        "qrMediaAssetId": "00000000-0000-4000-8000-000000000001",
+                        "qrContentUrl": "/api/example/content",
+                        "bankName": "示例名称",
+                        "bankAccount": "示例文本",
+                        "bankBranch": "示例文本"
+                      }
+                    ]
+                  },
+                  "parts": [
+                    {
+                      "status": "PENDING_REVIEW",
+                      "id": "00000000-0000-4000-8000-000000000001",
+                      "shipmentNo": "SH/20261201-0001",
+                      "partNumber": 1,
+                      "shippingMarkText": "EXAMPLE-001",
+                      "shippingMarkSuffix": "示例文本",
+                      "shippedAt": "2026-12-01T08:00:00.000Z",
+                      "shippedById": "00000000-0000-4000-8000-000000000001",
+                      "shipmentRecordedAt": "2026-12-01T08:00:00.000Z",
+                      "shipmentRemark": "示例备注",
+                      "trackingNo": "EXAMPLE-001",
+                      "destinationWarehouseValue": "示例文本",
+                      "shippedBy": {
+                        "id": "00000000-0000-4000-8000-000000000001",
+                        "displayName": "示例名称",
+                        "avatarUrl": "/api/example/avatar"
+                      },
+                      "warehouseReceivedAt": "2026-12-01T08:00:00.000Z",
+                      "warehouseReceivedById": "00000000-0000-4000-8000-000000000001",
+                      "warehouseRecordedAt": "2026-12-01T08:00:00.000Z",
+                      "warehouseRemark": "示例备注",
+                      "warehouseReceivedBy": {
+                        "id": "00000000-0000-4000-8000-000000000001",
+                        "displayName": "示例名称",
+                        "avatarUrl": "/api/example/avatar"
+                      },
+                      "items": [
+                        {
+                          "purchaseOrderLineId": "00000000-0000-4000-8000-000000000001",
+                          "lineNumber": 1,
+                          "quantity": 1
+                        }
+                      ]
+                    }
+                  ],
+                  "sourceSalesOrder": {
+                    "id": "00000000-0000-4000-8000-000000000001",
+                    "orderNo": "SO/20261201-0001",
+                    "customerName": "示例客户",
+                    "issuerPrefix": "示例文本"
+                  },
+                  "amounts": {
+                    "lineSubtotalAmount": "3680.00",
+                    "purchaseTotalAmount": "3680.00",
+                    "depositDueAmount": "3680.00",
+                    "balanceDueAmount": "3680.00",
+                    "paidAmount": "3680.00",
+                    "outstandingAmount": "3680.00"
+                  },
+                  "lines": [
+                    {
+                      "id": "00000000-0000-4000-8000-000000000001",
+                      "lineNumber": 1,
+                      "lineType": "CATALOG",
+                      "productId": "00000000-0000-4000-8000-000000000001",
+                      "sourceSalesOrderLineId": "00000000-0000-4000-8000-000000000001",
+                      "productNo": "P0001",
+                      "productName": "示例产品",
+                      "productAttributes": [
+                        {}
+                      ],
+                      "description": "示例描述",
+                      "referencePurchaseUnitPriceAmount": "3680.00",
+                      "actualPurchaseUnitPriceAmount": "3680.00",
+                      "quantity": 1,
+                      "lineTotalAmount": "3680.00"
+                    }
+                  ],
+                  "payments": [
+                    {
+                      "id": "00000000-0000-4000-8000-000000000001",
+                      "paymentType": "DEPOSIT",
+                      "amount": "3680.00",
+                      "paidAt": "2026-12-01T08:00:00.000Z",
+                      "paymentMethod": "示例文本",
+                      "remark": "示例备注",
+                      "createdBy": {
+                        "id": "00000000-0000-4000-8000-000000000001",
+                        "displayName": "示例名称",
+                        "avatarUrl": "/api/example/avatar"
+                      },
+                      "createdAt": "2026-12-01T08:00:00.000Z",
+                      "voidedAt": "2026-12-01T08:00:00.000Z",
+                      "voidedBy": {
+                        "id": "00000000-0000-4000-8000-000000000001",
+                        "displayName": "示例名称",
+                        "avatarUrl": "/api/example/avatar"
+                      },
+                      "voidReason": "示例原因"
+                    }
+                  ],
+                  "documents": [
+                    {
+                      "id": "00000000-0000-4000-8000-000000000001",
+                      "mediaAssetId": "00000000-0000-4000-8000-000000000001",
+                      "paymentId": "00000000-0000-4000-8000-000000000001",
+                      "documentType": "PAYMENT_VOUCHER",
+                      "title": "示例标题",
+                      "remark": "示例备注",
+                      "originalFilename": "example.png",
+                      "mimeType": "示例文本",
+                      "mediaType": "IMAGE",
+                      "sizeBytes": "示例文本",
+                      "contentUrl": "/api/example/content",
+                      "createdBy": {
+                        "id": "00000000-0000-4000-8000-000000000001",
+                        "displayName": "示例名称",
+                        "avatarUrl": "/api/example/avatar"
+                      },
+                      "createdAt": "2026-12-01T08:00:00.000Z",
+                      "detachedAt": "2026-12-01T08:00:00.000Z",
+                      "detachedBy": {
+                        "id": "00000000-0000-4000-8000-000000000001",
+                        "displayName": "示例名称",
+                        "avatarUrl": "/api/example/avatar"
+                      }
+                    }
+                  ],
+                  "statusHistory": [
+                    {
+                      "id": "00000000-0000-4000-8000-000000000001",
+                      "dimension": "ORDER",
+                      "fromStatus": "示例文本",
+                      "toStatus": "示例文本",
+                      "reason": "示例原因",
+                      "changedBy": {
+                        "id": "00000000-0000-4000-8000-000000000001",
+                        "displayName": "示例名称",
+                        "avatarUrl": "/api/example/avatar"
+                      },
+                      "changedAt": "2026-12-01T08:00:00.000Z"
+                    }
+                  ],
+                  "amountRevisions": [
+                    {
+                      "id": "00000000-0000-4000-8000-000000000001",
+                      "oldLineSubtotalAmount": "3680.00",
+                      "oldPurchaseTotalAmount": "3680.00",
+                      "oldDepositDueAmount": "3680.00",
+                      "oldBalanceDueAmount": "3680.00",
+                      "newLineSubtotalAmount": "3680.00",
+                      "newPurchaseTotalAmount": "3680.00",
+                      "newDepositDueAmount": "3680.00",
+                      "newBalanceDueAmount": "3680.00",
+                      "lineChanges": [
+                        {
+                          "lineId": "00000000-0000-4000-8000-000000000001",
+                          "lineNumber": 1,
+                          "productName": "示例产品",
+                          "productNo": "P0001",
+                          "quantity": 1,
+                          "oldUnitPriceAmount": "3680.00",
+                          "newUnitPriceAmount": "3680.00",
+                          "oldLineTotalAmount": "3680.00",
+                          "newLineTotalAmount": "3680.00"
+                        }
+                      ],
+                      "reason": "示例原因",
+                      "changedBy": {
+                        "id": "00000000-0000-4000-8000-000000000001",
+                        "displayName": "示例名称",
+                        "avatarUrl": "/api/example/avatar"
+                      },
+                      "changedAt": "2026-12-01T08:00:00.000Z"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求格式错误",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未登录或登录已失效",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "没有权限执行此操作",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "请求的资源不存在",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "请求与当前资源状态冲突",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求参数校验失败",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "服务器内部错误",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "修订采购订单金额",
+        "tags": [
+          "purchase-orders"
+        ],
+        "x-qianshu-contract": {
+          "kind": "application",
+          "authentication": true,
+          "authorization": true,
+          "resourceLocator": true,
+          "conflict": true,
+          "validation": true,
+          "session": "required",
+          "csrf": true,
+          "privateNoStore": true,
+          "errors": [
+            {
+              "status": 403,
+              "codes": [
+                "CSRF_REJECTED",
+                "FORBIDDEN",
+                "PASSWORD_CHANGE_REQUIRED"
+              ]
+            },
+            {
+              "status": 404,
+              "codes": [
+                "PURCHASE_ORDER_NOT_FOUND"
+              ]
+            },
+            {
+              "status": 409,
+              "codes": [
+                "PURCHASE_ORDER_AMOUNT_REVISION_HAS_PAYMENTS",
+                "PURCHASE_ORDER_STATE_CHANGED"
+              ]
+            },
+            {
+              "status": 422,
+              "codes": [
+                "PURCHASE_ORDER_AMOUNT_INVALID",
+                "PURCHASE_ORDER_AMOUNT_REVISION_UNCHANGED",
+                "PURCHASE_ORDER_STATUS_TRANSITION_INVALID",
+                "PURCHASE_PAYABLE_NOT_AVAILABLE",
                 "VALIDATION_FAILED"
               ]
             }
@@ -45593,6 +46705,67 @@
           "draft"
         ]
       },
+      "PurchaseOrderAmountRevisionRequestDto": {
+        "type": "object",
+        "properties": {
+          "expectedVersion": {
+            "type": "integer",
+            "description": "客户端读取到的版本号，用于乐观锁校验。",
+            "example": 1,
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500,
+            "description": "原因说明。",
+            "example": "示例原因"
+          },
+          "depositDueAmount": {
+            "type": "string",
+            "example": "3680.00",
+            "pattern": "^(?:0|[1-9]\\d{0,25})(?:\\.\\d{1,2})?$",
+            "description": "修改后的定金；尾款由总价减定金计算。"
+          },
+          "lines": {
+            "minItems": 1,
+            "maxItems": 1000,
+            "description": "必须覆盖该采购单全部采购行，数量不可修改。",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PurchaseOrderAmountRevisionLineDto"
+            }
+          }
+        },
+        "required": [
+          "expectedVersion",
+          "reason",
+          "depositDueAmount",
+          "lines"
+        ]
+      },
+      "PurchaseOrderAmountRevisionLineDto": {
+        "type": "object",
+        "properties": {
+          "lineId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "行唯一标识。",
+            "example": "00000000-0000-4000-8000-000000000001"
+          },
+          "actualUnitPriceAmount": {
+            "type": "string",
+            "example": "3680.00",
+            "pattern": "^(?:0|[1-9]\\d{0,25})(?:\\.\\d{1,2})?$",
+            "description": "新的实际采购单价，数量保持不变。"
+          }
+        },
+        "required": [
+          "lineId",
+          "actualUnitPriceAmount"
+        ]
+      },
       "PurchaseOrderStatusRequestDto": {
         "type": "object",
         "properties": {
@@ -47096,6 +48269,115 @@
           "version",
           "createdAt",
           "updatedAt"
+        ]
+      },
+      "PurchaseAutoReviewSettingDto": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "description": "开启后仅对此后新建的采购单生效。",
+            "example": true
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "设置版本，更新时必须回传。",
+            "example": 1
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "更新时间，ISO 8601 格式。",
+            "example": "2026-12-01T08:00:00.000Z"
+          },
+          "updatedBy": {
+            "nullable": true,
+            "description": "更新人。",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PurchaseAutoReviewSettingActorDto"
+              }
+            ]
+          },
+          "lastScanAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "扫描任务最近一次运行的数据库时间。",
+            "example": "2026-12-01T08:00:00.000Z"
+          },
+          "pendingJobCount": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "待处理与处理中的任务数。",
+            "example": 1
+          },
+          "failedJobCount": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "已转人工的失败任务数。",
+            "example": 1
+          }
+        },
+        "required": [
+          "enabled",
+          "version",
+          "updatedAt",
+          "updatedBy",
+          "lastScanAt",
+          "pendingJobCount",
+          "failedJobCount"
+        ]
+      },
+      "PurchaseAutoReviewSettingActorDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "记录唯一标识（UUID）。",
+            "example": "00000000-0000-4000-8000-000000000001"
+          },
+          "displayName": {
+            "type": "string",
+            "description": "展示名称。",
+            "example": "示例名称"
+          },
+          "avatarUrl": {
+            "type": "string",
+            "nullable": true,
+            "description": "头像访问地址。",
+            "example": "/api/example/avatar"
+          }
+        },
+        "required": [
+          "id",
+          "displayName",
+          "avatarUrl"
+        ]
+      },
+      "PurchaseAutoReviewSettingUpdateRequestDto": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "description": "是否启用。",
+            "example": true
+          },
+          "expectedVersion": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991,
+            "description": "客户端读取到的版本号，用于乐观锁校验。",
+            "example": 1
+          }
+        },
+        "required": [
+          "enabled",
+          "expectedVersion"
         ]
       },
       "SalesReceiptRequestDetailDto": {

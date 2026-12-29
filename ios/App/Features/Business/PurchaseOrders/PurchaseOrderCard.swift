@@ -12,14 +12,23 @@ struct PurchaseOrderCardAction: Identifiable {
     let action: () -> Void
 }
 
+/// 批量审核选择状态：卡片进入选择模式后点击整卡切换勾选。
+struct PurchaseOrderCardSelection {
+    let isSelected: Bool
+    let isSelectable: Bool
+    let onToggle: () -> Void
+}
+
 /// 采购订单单列卡片：编号复制、类型/状态、来源与供应商、产品/金额/履约看板、动作、唛头与审计栏。
 ///
 /// 主体点击进入压栈详情页；行内动作独立按钮，不嵌套在主体按钮内。
+/// 传入 `selection` 时隐藏行内动作并改为整卡切换批量勾选。
 struct PurchaseOrderCard: View {
     let item: PurchaseOrderListItem
     let imageStore: PurchaseOrderImageStore
     let actions: [PurchaseOrderCardAction]
     let showsReviewSummary: Bool
+    let selection: PurchaseOrderCardSelection?
     let onOpen: () -> Void
 
     @State private var copiedOrderNo = false
@@ -31,12 +40,14 @@ struct PurchaseOrderCard: View {
         imageStore: PurchaseOrderImageStore,
         actions: [PurchaseOrderCardAction],
         showsReviewSummary: Bool = false,
+        selection: PurchaseOrderCardSelection? = nil,
         onOpen: @escaping () -> Void
     ) {
         self.item = item
         self.imageStore = imageStore
         self.actions = actions
         self.showsReviewSummary = showsReviewSummary
+        self.selection = selection
         self.onOpen = onOpen
     }
 
@@ -68,7 +79,14 @@ struct PurchaseOrderCard: View {
             VStack(alignment: .leading, spacing: AppSpacing.sm) {
                 headerRow
 
-                Button(action: onOpen) {
+                Button {
+                    if let selection {
+                        selection.onToggle()
+                    }
+                    else {
+                        onOpen()
+                    }
+                } label: {
                     VStack(alignment: .leading, spacing: AppSpacing.sm) {
                         sourceBlock
                         insightPanel
@@ -83,9 +101,12 @@ struct PurchaseOrderCard: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(accessibilitySummary)
+                .accessibilityLabel(
+                    selection.map { "\($0.isSelected ? "已选择" : "选择") \(item.orderNo)" }
+                        ?? accessibilitySummary
+                )
 
-                if !actions.isEmpty {
+                if selection == nil, !actions.isEmpty {
                     Rectangle()
                         .fill(AppColor.hair)
                         .frame(height: 0.5)
@@ -104,6 +125,7 @@ struct PurchaseOrderCard: View {
                 footerRow
             }
         }
+        .opacity(selection?.isSelectable == false ? 0.55 : 1)
         .onDisappear {
             copyTask?.cancel()
         }
@@ -113,33 +135,52 @@ struct PurchaseOrderCard: View {
 
     private var headerRow: some View {
         HStack(alignment: .center, spacing: AppSpacing.sm) {
+            if let selection {
+                Image(systemName: selection.isSelected ? "checkmark.circle.fill" : "circle")
+                    .font(.system(size: 19, weight: .medium))
+                    .foregroundStyle(selection.isSelected ? AppColor.brand : AppColor.titanium2)
+                    .accessibilityHidden(true)
+            }
+
             PurchaseOrderMicroTag(
                 title: item.purchaseType.shortTitle,
                 style: item.purchaseType == .salesLinked ? .brand : .info
             )
 
-            Button {
-                copyOrderNo()
-            } label: {
-                HStack(spacing: AppSpacing.xs) {
-                    Text(item.orderNo)
-                        .font(AppTypography.captionData)
-                        .foregroundStyle(AppColor.titanium)
-                        .lineLimit(1)
-                    Image(systemName: copiedOrderNo ? "checkmark" : "square.on.square")
-                        .font(.system(size: 12, weight: copiedOrderNo ? .semibold : .medium))
-                        .foregroundStyle(copiedOrderNo ? AppColor.brand : AppColor.titanium)
-                }
-                .frame(minHeight: 32)
-                .contentShape(Rectangle())
+            if selection != nil {
+                Text(item.orderNo)
+                    .font(AppTypography.captionData)
+                    .foregroundStyle(AppColor.titanium)
+                    .lineLimit(1)
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel(copiedOrderNo ? "已复制采购单号 \(item.orderNo)" : "复制采购单号 \(item.orderNo)")
+            else {
+                Button {
+                    copyOrderNo()
+                } label: {
+                    HStack(spacing: AppSpacing.xs) {
+                        Text(item.orderNo)
+                            .font(AppTypography.captionData)
+                            .foregroundStyle(AppColor.titanium)
+                            .lineLimit(1)
+                        Image(systemName: copiedOrderNo ? "checkmark" : "square.on.square")
+                            .font(.system(size: 12, weight: copiedOrderNo ? .semibold : .medium))
+                            .foregroundStyle(copiedOrderNo ? AppColor.brand : AppColor.titanium)
+                    }
+                    .frame(minHeight: 32)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(copiedOrderNo ? "已复制采购单号 \(item.orderNo)" : "复制采购单号 \(item.orderNo)")
+            }
 
             Spacer(minLength: 0)
 
             PurchaseOrderStatusBadge(title: primaryStatus.title, tone: primaryStatus.tone)
         }
+        .contentShape(Rectangle())
+        .simultaneousGesture(TapGesture().onEnded {
+            selection?.onToggle()
+        })
     }
 
     // MARK: - 来源、供应商与采购人

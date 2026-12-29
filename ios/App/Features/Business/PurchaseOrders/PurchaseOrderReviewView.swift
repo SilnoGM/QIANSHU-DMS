@@ -18,6 +18,7 @@ struct PurchaseOrderReviewView: View {
     @State private var model: PurchaseOrderReviewModel
     @State private var approveReason = ""
     @State private var isRejectPresented = false
+    @State private var isCopyInfoPresented = false
     @State private var isImageViewerPresented = false
     @State private var isApproveSubmitting = false
     @State private var didComplete = false
@@ -129,6 +130,17 @@ struct PurchaseOrderReviewView: View {
                 await model.reject(reason: reason)
             }
         }
+        .sheet(isPresented: $isCopyInfoPresented) {
+            if let detail = model.detail {
+                PurchaseOrderCopyInfoSheet(
+                    detail: detail,
+                    previewImage: model.previewImage,
+                    draft: model.imageDraft,
+                    isPendingReview: model.isPendingReview,
+                    imageError: model.imageErrorMessage
+                )
+            }
+        }
         .fullScreenCover(isPresented: $isImageViewerPresented) {
             if let image = model.previewImage {
                 PurchaseOrderReviewImageViewer(image: image)
@@ -160,6 +172,15 @@ struct PurchaseOrderReviewView: View {
                     dismiss()
                 }
                 Spacer(minLength: 0)
+                if model.detail != nil {
+                    QsGlassIconButton(
+                        systemImage: "doc.on.doc",
+                        accessibilityLabel: "复制采购信息",
+                        isDisabled: model.isBusy || model.isLoading
+                    ) {
+                        isCopyInfoPresented = true
+                    }
+                }
             }
         }
         .padding(.horizontal, AppSpacing.pageHorizontal)

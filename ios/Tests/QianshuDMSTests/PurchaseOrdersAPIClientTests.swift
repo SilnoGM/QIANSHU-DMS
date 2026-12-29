@@ -206,6 +206,32 @@ struct PurchaseOrdersAPIClientTests {
         #expect(content == pngData)
         #expect((transport.lastRequest?.path ?? "").contains("/api/purchase-orders/po-1/order-image-drafts/draft-1/content"))
     }
+
+    @Test
+    func autoReviewSettingReadUsesExpectedPath() async throws {
+        let settingJSON = """
+        {
+          "enabled": true,
+          "version": 3,
+          "updatedAt": "2026-12-29T02:03:04.000Z",
+          "updatedBy": {"id": "u1", "displayName": "张三", "avatarUrl": "/avatar/u1"},
+          "lastScanAt": "2026-12-29T02:04:05.000Z",
+          "pendingJobCount": 2,
+          "failedJobCount": 1
+        }
+        """
+        let transport = PurchaseOrderStubTransport(body: Data(settingJSON.utf8))
+        let client = MobileAuthAPIClient(baseURL: baseURL, metadata: metadata, transport: transport)
+        let setting = try await client.purchaseOrderAutoReviewSetting(token: "token-1")
+        #expect(setting.enabled)
+        #expect(setting.version == 3)
+        #expect(setting.updatedBy?.value1.displayName == "张三")
+        #expect(setting.lastScanAt != nil)
+        #expect(setting.pendingJobCount == 2)
+        #expect(setting.failedJobCount == 1)
+        #expect(transport.lastRequest?.method == .get)
+        #expect((transport.lastRequest?.path ?? "").contains("/api/purchase-orders/auto-review-setting"))
+    }
 }
 
 private final class PurchaseOrderStubTransport: ClientTransport, @unchecked Sendable {

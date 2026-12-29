@@ -18,6 +18,7 @@ struct PurchaseOrderDetailView: View {
     @State private var model: PurchaseOrderDetailModel
     @State private var viewerTarget: PurchaseOrderFileTarget?
     @State private var writeSheet: PurchaseOrderWriteSheet?
+    @State private var isAmountRevisionPresented = false
     @State private var actionNotice: String?
     @State private var noticeDismissTask: Task<Void, Never>?
     @State private var copiedOrderNo = false
@@ -122,6 +123,24 @@ struct PurchaseOrderDetailView: View {
         .sheet(item: $writeSheet) { sheet in
             writeSheetView(sheet)
         }
+        .sheet(isPresented: $isAmountRevisionPresented) {
+            if let detail = model.detail {
+                PurchaseOrderAmountRevisionSheet(
+                    initialDetail: detail,
+                    loader: session.purchaseOrders,
+                    service: session.purchaseOrderReviewExtras,
+                    onUnauthorized: {
+                        session.handleSessionExpiry()
+                    },
+                    onRefreshRequested: {
+                        await model.refresh()
+                    },
+                    onUpdated: { _, message in
+                        handleActionCompleted(message)
+                    }
+                )
+            }
+        }
         .fullScreenCover(item: $viewerTarget) { target in
             PurchaseOrderFileViewer(
                 target: target,
@@ -151,19 +170,28 @@ struct PurchaseOrderDetailView: View {
                     dismiss()
                 }
                 Spacer(minLength: 0)
-                if canCancelPurchase {
+                if canCancelPurchase || canRevisePurchase {
                     Menu {
-                        Button(role: .destructive) {
-                            writeSheet = .cancel(orderID: orderID, orderNo: model.detail?.orderNo ?? "")
-                        } label: {
-                            HStack(spacing: 6) {
-                                Image(systemName: "xmark.circle")
-                                    .foregroundStyle(AppColor.destructive)
-                                Text("取消采购单")
-                                    .foregroundStyle(AppColor.destructive)
+                        if canRevisePurchase {
+                            Button {
+                                isAmountRevisionPresented = true
+                            } label: {
+                                Label("修改金额", systemImage: "dollarsign.circle")
                             }
                         }
-                        .tint(AppColor.destructive)
+                        if canCancelPurchase {
+                            Button(role: .destructive) {
+                                writeSheet = .cancel(orderID: orderID, orderNo: model.detail?.orderNo ?? "")
+                            } label: {
+                                HStack(spacing: 6) {
+                                    Image(systemName: "xmark.circle")
+                                        .foregroundStyle(AppColor.destructive)
+                                    Text("取消采购单")
+                                        .foregroundStyle(AppColor.destructive)
+                                }
+                            }
+                            .tint(AppColor.destructive)
+                        }
                     } label: {
                         Image(systemName: "ellipsis")
                             .font(.system(size: 17, weight: .medium))
@@ -193,6 +221,13 @@ struct PurchaseOrderDetailView: View {
             detail: detail,
             permissions: context.permissions,
             entryMode: entryMode
+        )
+    }
+
+    private var canRevisePurchase: Bool {
+        PurchaseOrderAmountRevisionLogic.canReviseAmount(
+            detail: model.detail,
+            permissions: context.permissions
         )
     }
 

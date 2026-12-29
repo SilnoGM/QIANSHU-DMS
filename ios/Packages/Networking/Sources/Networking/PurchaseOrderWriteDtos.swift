@@ -227,3 +227,74 @@ public enum PurchaseOrderReviewWriteRequest {
         )
     }
 }
+
+/// 采购金额修订单行价格输入。
+public struct PurchaseOrderAmountRevisionLineRequest: Sendable, Equatable {
+    public let lineID: String
+    public let actualUnitPriceAmount: String
+
+    public init(lineID: String, actualUnitPriceAmount: String) {
+        self.lineID = lineID
+        self.actualUnitPriceAmount = actualUnitPriceAmount
+    }
+}
+
+/// 采购订单 Phase 3B 显式 JSON 写请求构造器（自动审核设置、金额修订）。
+///
+/// 自动审核设置为全量替换 PUT（只含 enabled/expectedVersion）；金额修订必须提交全部
+/// 采购行与规范化后的两位小数金额。两类请求均携带 CSRF、不带幂等键，靠版本号乐观锁。
+public enum PurchaseOrderPhase3BWriteRequest {
+    /// 构造更新自动审核设置请求（PUT `purchase-orders/auto-review-setting`）。
+    public static func makeUpdateAutoReviewSetting(
+        baseURL: URL,
+        metadata: ClientMetadata,
+        token: String,
+        enabled: Bool,
+        expectedVersion: Int
+    ) throws -> URLRequest {
+        let body: [String: Any] = [
+            "enabled": enabled,
+            "expectedVersion": expectedVersion,
+        ]
+        return try SalesOrderWriteRequest.make(
+            method: "PUT",
+            path: "api/purchase-orders/auto-review-setting",
+            baseURL: baseURL,
+            metadata: metadata,
+            token: token,
+            body: body
+        )
+    }
+
+    /// 构造采购金额修订请求（POST `purchase-orders/:id/amount-revisions`）。
+    public static func makeReviseAmount(
+        baseURL: URL,
+        metadata: ClientMetadata,
+        token: String,
+        orderID: String,
+        expectedVersion: Int,
+        depositDueAmount: String,
+        lines: [PurchaseOrderAmountRevisionLineRequest],
+        reason: String
+    ) throws -> URLRequest {
+        let body: [String: Any] = [
+            "expectedVersion": expectedVersion,
+            "reason": reason,
+            "depositDueAmount": depositDueAmount,
+            "lines": lines.map { line in
+                [
+                    "lineId": line.lineID,
+                    "actualUnitPriceAmount": line.actualUnitPriceAmount,
+                ]
+            },
+        ]
+        return try SalesOrderWriteRequest.make(
+            method: "POST",
+            path: "api/purchase-orders/\(orderID)/amount-revisions",
+            baseURL: baseURL,
+            metadata: metadata,
+            token: token,
+            body: body
+        )
+    }
+}

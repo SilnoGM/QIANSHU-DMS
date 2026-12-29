@@ -782,3 +782,91 @@ extension MobileAuthAPIClient: PurchaseOrdersReviewAPI {
         }
     }
 }
+
+/// 采购审核 Phase 3B 网络协议：自动审核设置读取/更新与采购金额修订。
+///
+/// 与 Phase 3A 审核协议分离以保持既有测试替身稳定；读走生成客户端，写由显式 JSON
+/// 构造器发出，接口无幂等键，依赖 `expectedVersion` 处理并发冲突。
+public protocol PurchaseOrdersReviewExtrasAPI: Sendable {
+    /// 读取采购审核自动托管设置（`purchase_orders_auto_review_setting_read`）。
+    func purchaseOrderAutoReviewSetting(token: String) async throws -> PurchaseAutoReviewSettingResponse
+
+    /// 更新采购审核自动托管设置（`purchase_orders_auto_review_setting_update`）。
+    func updatePurchaseOrderAutoReviewSetting(
+        token: String,
+        enabled: Bool,
+        expectedVersion: Int
+    ) async throws -> PurchaseAutoReviewSettingResponse
+
+    /// 修订采购订单金额（`purchase_orders_revise_amount`），返回更新后的完整详情。
+    func revisePurchaseOrderAmount(
+        token: String,
+        orderID: String,
+        expectedVersion: Int,
+        depositDueAmount: String,
+        lines: [PurchaseOrderAmountRevisionLineRequest],
+        reason: String
+    ) async throws -> PurchaseOrderDetailResponse
+}
+
+extension MobileAuthAPIClient: PurchaseOrdersReviewExtrasAPI {
+    public func purchaseOrderAutoReviewSetting(
+        token: String
+    ) async throws -> PurchaseAutoReviewSettingResponse {
+        let output = try await send(token: token) { client in
+            try await client.purchaseOrdersAutoReviewSettingRead(.init())
+        }
+        switch output {
+        case .ok(let response):
+            return try response.body.json
+        case .badRequest(let response):
+            throw apiError(statusCode: 400, payload: try? response.body.json, requestId: response.headers.xRequestId)
+        case .unauthorized(let response):
+            throw apiError(statusCode: 401, payload: try? response.body.json, requestId: response.headers.xRequestId)
+        case .forbidden(let response):
+            throw apiError(statusCode: 403, payload: try? response.body.json, requestId: response.headers.xRequestId)
+        case .unprocessableContent(let response):
+            throw apiError(statusCode: 422, payload: try? response.body.json, requestId: response.headers.xRequestId)
+        case .internalServerError(let response):
+            throw apiError(statusCode: 500, payload: try? response.body.json, requestId: response.headers.xRequestId)
+        case .undocumented(let statusCode, _):
+            throw NetworkError.invalidResponse(statusCode: statusCode)
+        }
+    }
+
+    public func updatePurchaseOrderAutoReviewSetting(
+        token: String,
+        enabled: Bool,
+        expectedVersion: Int
+    ) async throws -> PurchaseAutoReviewSettingResponse {
+        let request = try PurchaseOrderPhase3BWriteRequest.makeUpdateAutoReviewSetting(
+            baseURL: baseURL,
+            metadata: metadata,
+            token: token,
+            enabled: enabled,
+            expectedVersion: expectedVersion
+        )
+        return try await sendSalesOrderWrite(request, as: PurchaseAutoReviewSettingResponse.self)
+    }
+
+    public func revisePurchaseOrderAmount(
+        token: String,
+        orderID: String,
+        expectedVersion: Int,
+        depositDueAmount: String,
+        lines: [PurchaseOrderAmountRevisionLineRequest],
+        reason: String
+    ) async throws -> PurchaseOrderDetailResponse {
+        let request = try PurchaseOrderPhase3BWriteRequest.makeReviseAmount(
+            baseURL: baseURL,
+            metadata: metadata,
+            token: token,
+            orderID: orderID,
+            expectedVersion: expectedVersion,
+            depositDueAmount: depositDueAmount,
+            lines: lines,
+            reason: reason
+        )
+        return try await sendSalesOrderWrite(request, as: PurchaseOrderDetailResponse.self)
+    }
+}

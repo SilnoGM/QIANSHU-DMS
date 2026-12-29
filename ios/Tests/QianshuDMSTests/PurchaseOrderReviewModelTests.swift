@@ -434,6 +434,185 @@ struct PurchaseOrderReviewModelTests {
     }
 }
 
+@Suite("采购审核批量模型")
+@MainActor
+struct PurchaseOrderBatchReviewModelTests {
+    @Test
+    func batchModelPreloadsGeneratesAndConfirmsAll() async {
+        let service = FakePurchaseOrdersReviewServing()
+        let marked = reviewTestDetailItem(
+            id: "po-marked",
+            orderNo: "PO/1",
+            orderStatus: .pendingReview,
+            shippingMarkText: "MK"
+        )
+        let unmarked = reviewTestDetailItem(
+            id: "po-idle",
+            orderNo: "PO/2",
+            orderStatus: .pendingReview
+        )
+        service.imageDraftHandler = { orderID in
+            guard orderID == "po-marked" else { return nil }
+            return reviewTestDraftForFake(orderID: orderID, version: 4, id: "draft-marked")
+        }
+        service.detailHandler = { id in
+            reviewTestDetail(id: id, status: .pendingReview, version: 4)
+        }
+        service.prepareHandler = { id, version in
+            #expect(version == 4)
+            return reviewTestDetail(id: id, status: .pendingReview, version: 5)
+        }
+        service.generateHandler = { id, version, regenerate in
+            #expect(version == 5)
+            #expect(!regenerate)
+            return reviewTestDraftForFake(orderID: id, version: 5, id: "draft-\(id)")
+        }
+        service.imageDraftDataHandler = { _, _ in
+            Data(base64Encoded: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=")!
+        }
+        service.reviewHandler = { id, _, _, reason in
+            #expect(reason == "批量通过")
+            return reviewTestDetail(id: id, status: .confirmed, version: 6)
+        }
+
+        let model = PurchaseOrderBatchReviewModel(
+            orders: [marked, unmarked],
+            service: service,
+            onUnauthorized: {}
+        )
+        await model.initializeIfNeeded()
+        #expect(model.items[0].status == .ready)
+        #expect(model.items[0].previewLoaded)
+        #expect(model.items[1].status == .idle)
+        #expect(model.summary.idle == 1)
+        #expect(model.actions.primary == .generate)
+        #expect(service.imageDraftCalls == ["po-marked"])
+
+        await model.runPrimary()
+        #expect(model.items.allSatisfy { $0.status == .ready && $0.previewLoaded })
+        #expect(model.actions.confirmEnabled)
+
+        model.reason = "  批量通过  "
+        await model.confirmAll()
+        #expect(model.items.allSatisfy { $0.status == .approved })
+        #expect(service.reviewCalls.count == 2)
+        #expect(service.reviewCalls.allSatisfy { $0.reason == "批量通过" })
+        #expect(service.reviewCalls.first { $0.orderID == "po-marked" }?.expectedVersion == 4)
+        #expect(service.reviewCalls.first { $0.orderID == "po-idle" }?.expectedVersion == 5)
+        #expect(model.summary.approved == 2)
+    }
+
+    @Test
+    func batchModelHandlesBlockedConflictAndStaleImage() async {
+        let service = FakePurchaseOrdersReviewServing()
+        let counter = ReviewTestCounter()
+        let a = reviewTestDetailItem(id: "po-a", orderNo: "PO/A", orderStatus: .pendingReview)
+        let b = reviewTestDetailItem(id: "po-b", orderNo: "PO/B", orderStatus: .pendingReview)
+        let c = reviewTestDetailItem(id: "po-c", orderNo: "PO/C", orderStatus: .pendingReview)
+        service.detailHandler = { id in
+            if id == "po-a" {
+                return reviewTestDetail(id: id, status: .confirmed, version: 4)
+            }
+            if id == "po-b" {
+                counter.value += 1
+                return reviewTestDetail(
+                    id: id,
+                    status: counter.value == 1 ? .pendingReview : .confirmed,
+                    version: counter.value == 1 ? 4 : 6
+                )
+            }
+            return reviewTestDetail(id: id, status: .pendingReview, version: 4)
+        }
+        service.prepareHandler = { id, _ in
+            reviewTestDetail(id: id, status: .pendingReview, version: 5)
+        }
+        service.generateHandler = { id, version, _ in
+            reviewTestDraftForFake(orderID: id, version: version, id: "draft-\(id)")
+        }
+        service.imageDraftDataHandler = { _, _ in
+            Data(base64Encoded: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=")!
+        }
+        service.reviewHandler = { id, _, _, _ in
+            if id == "po-b" {
+                throw PurchaseOrderError.network(.api(APIErrorResponse(
+                    statusCode: 409,
+                    code: "PURCHASE_ORDER_STATE_CHANGED",
+                    message: "采购订单已变化，请刷新后重新核对",
+                    fieldErrors: [:],
+                    requestId: nil
+                )))
+            }
+            if id == "po-c" {
+                throw PurchaseOrderError.network(.api(APIErrorResponse(
+                    statusCode: 409,
+                    code: "PURCHASE_ORDER_IMAGE_STALE",
+                    message: "采购单图片已过期",
+                    fieldErrors: [:],
+                    requestId: nil
+                )))
+            }
+            return reviewTestDetail(id: id, status: .confirmed, version: 6)
+        }
+
+        let model = PurchaseOrderBatchReviewModel(
+            orders: [a, b, c],
+            service: service,
+            onUnauthorized: {}
+        )
+        await model.initializeIfNeeded()
+        await model.runPrimary()
+        #expect(model.items[0].status == .blocked)
+        #expect(model.items[0].note == "采购订单已审核通过")
+        #expect(model.items[1].status == .ready)
+        #expect(model.items[2].status == .ready)
+        #expect(model.summary.blocked == 1)
+
+        await model.confirmAll()
+        #expect(model.items[0].status == .blocked)
+        #expect(model.items[1].status == .approved)
+        #expect(model.items[1].note == "该订单已完成审核")
+        #expect(model.items[2].status == .idle)
+        #expect(model.items[2].draft == nil)
+        #expect(model.items[2].previewImage == nil)
+        #expect(model.items[2].error?.message == "采购订单内容已变化，请重新生成图片")
+        #expect(model.items[2].error?.code == "PURCHASE_ORDER_IMAGE_STALE")
+    }
+
+    @Test
+    func batchModelStopsOnAuthFailureAndBlocksNonPendingAtInit() async {
+        let service = FakePurchaseOrdersReviewServing()
+        let pending = reviewTestDetailItem(id: "po-1", orderNo: "PO/1", orderStatus: .pendingReview)
+        let confirmed = reviewTestDetailItem(id: "po-2", orderNo: "PO/2", orderStatus: .confirmed)
+        service.detailHandler = { _ in
+            throw PurchaseOrderError.network(.api(APIErrorResponse(
+                statusCode: 401,
+                code: "UNAUTHORIZED",
+                message: "登录已失效",
+                fieldErrors: [:],
+                requestId: nil
+            )))
+        }
+        var unauthorizedCount = 0
+        let model = PurchaseOrderBatchReviewModel(
+            orders: [pending, confirmed],
+            service: service,
+            onUnauthorized: { unauthorizedCount += 1 }
+        )
+        await model.initializeIfNeeded()
+        #expect(model.items[1].status == .blocked)
+        #expect(model.items[1].note == "采购订单已不在待审核状态")
+
+        await model.runPrimary()
+        #expect(model.items[0].status == .generateFailed)
+        #expect(model.actionErrorMessage == "登录已失效，请重新登录")
+        #expect(unauthorizedCount == 1)
+    }
+}
+
+private final class ReviewTestCounter: @unchecked Sendable {
+    var value = 0
+}
+
 private final class FakePurchaseOrdersReviewServing: PurchaseOrdersReviewServing, @unchecked Sendable {
     var listHandler: (PurchaseOrderReviewListQuery) async throws -> PurchaseOrderPage = { query in
         PurchaseOrderPage(items: [], page: query.page, pageSize: query.pageSize, total: 0)
@@ -635,7 +814,8 @@ private func reviewTestDetail(
 private func reviewTestDetailItem(
     id: String,
     orderNo: String,
-    orderStatus: PurchaseOrderOrderStatus
+    orderStatus: PurchaseOrderOrderStatus,
+    shippingMarkText: String? = nil
 ) -> PurchaseOrderListItem {
     PurchaseOrderListItem(
         id: id,
@@ -662,8 +842,8 @@ private func reviewTestDetailItem(
         orderStatus: orderStatus,
         fulfillmentStatus: .ordered,
         paymentStatus: .unpaid,
-        shippingMarkText: nil,
-        shippingMarks: [],
+        shippingMarkText: shippingMarkText,
+        shippingMarks: shippingMarkText.map { [$0] } ?? [],
         partCount: 0,
         shippedPartCount: 0,
         pendingPartCount: 0,
