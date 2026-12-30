@@ -145,7 +145,7 @@ struct GoodsStorageListView: View {
 
     private var searchRow: some View {
         QsSearchField(
-            "搜索货件编号、货件/装柜唛头、销售单、采购单或客户",
+            "搜索货件编号、唛头、单号或客户",
             text: Binding(
                 get: { model.draftKeyword },
                 set: { model.updateKeyword($0) }

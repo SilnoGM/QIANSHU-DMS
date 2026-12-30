@@ -35,8 +35,7 @@ struct GoodsStorageCard: View {
             VStack(alignment: .leading, spacing: AppSpacing.sm) {
                 header
                 metaSection
-                productSection
-                costSection
+                productCostSection
                 factsPanel
                 if let claimRequest = record.claimRequest {
                     claimRequestStrip(claimRequest)
@@ -94,34 +93,33 @@ struct GoodsStorageCard: View {
     }
 
     private var metaSection: some View {
-        VStack(alignment: .leading, spacing: AppSpacing.xs) {
-            metaRow(
+        HStack(alignment: .top, spacing: AppSpacing.md) {
+            metaColumn(
                 label: "转入寄仓",
                 value: ShipmentStorageLogic.formatDateTime(record.createdAt),
                 monospaced: true
             )
-            metaRow(label: "原单客户", value: record.originCustomerName)
+            metaColumn(label: "原单客户", value: record.originCustomerName)
         }
     }
 
-    private func metaRow(label: String, value: String, monospaced: Bool = false) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: AppSpacing.sm) {
+    private func metaColumn(label: String, value: String, monospaced: Bool = false) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
             Text(label)
-                .font(AppTypography.caption)
+                .font(AppTypography.captionSmall)
                 .foregroundStyle(AppColor.titanium2Text)
-                .frame(width: 64, alignment: .leading)
             Text(value)
                 .font(monospaced ? AppTypography.caption.monospacedDigit() : AppTypography.caption)
                 .foregroundStyle(AppColor.ink)
-                .multilineTextAlignment(.leading)
+                .lineLimit(1)
                 .fixedSize(horizontal: false, vertical: true)
-            Spacer(minLength: 0)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     // MARK: - 产品与成本
 
-    private var productSection: some View {
+    private var productCostSection: some View {
         let shape = RoundedRectangle(cornerRadius: AppRadius.innerTile, style: .continuous)
         let summary = productSummary
         return VStack(alignment: .leading, spacing: AppSpacing.sm) {
@@ -151,12 +149,25 @@ struct GoodsStorageCard: View {
                 productHint(summary)
             }
             else {
-                Text("—")
-                    .font(AppTypography.caption)
-                    .foregroundStyle(AppColor.titanium2Text)
                 Text("本货件暂无产品")
                     .font(AppTypography.caption)
                     .foregroundStyle(AppColor.titanium2Text)
+            }
+
+            Rectangle()
+                .fill(AppColor.hair)
+                .frame(height: 0.5)
+
+            HStack(alignment: .firstTextBaseline, spacing: AppSpacing.sm) {
+                Text("成本合计")
+                    .font(AppTypography.caption)
+                    .foregroundStyle(AppColor.titanium2Text)
+                Spacer(minLength: 0)
+                Text(ShipmentStorageLogic.displayAmount(record.cost.totalCostCny, currencyCode: "CNY"))
+                    .font(AppTypography.sectionTitle.monospacedDigit())
+                    .foregroundStyle(AppColor.ink)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
             }
         }
         .padding(AppSpacing.md)
@@ -225,27 +236,6 @@ struct GoodsStorageCard: View {
             Text("本货件暂无产品")
                 .font(AppTypography.caption)
                 .foregroundStyle(AppColor.titanium2Text)
-        }
-    }
-
-    private var costSection: some View {
-        let shape = RoundedRectangle(cornerRadius: AppRadius.innerTile, style: .continuous)
-        return HStack(alignment: .firstTextBaseline, spacing: AppSpacing.sm) {
-            Text("成本合计")
-                .font(AppTypography.caption)
-                .foregroundStyle(AppColor.titanium2Text)
-            Spacer(minLength: 0)
-            Text(ShipmentStorageLogic.displayAmount(record.cost.totalCostCny, currencyCode: "CNY"))
-                .font(AppTypography.sectionTitle.monospacedDigit())
-                .foregroundStyle(AppColor.ink)
-                .lineLimit(1)
-        }
-        .padding(.horizontal, AppSpacing.md)
-        .padding(.vertical, AppSpacing.sm)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(AppColor.tile, in: shape)
-        .overlay {
-            shape.strokeBorder(AppColor.hair, lineWidth: 0.75)
         }
     }
 
@@ -331,7 +321,7 @@ struct GoodsStorageCard: View {
         orderNo: String,
         orderLabel: String
     ) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
+        HStack(spacing: AppSpacing.xs) {
             if let person {
                 SalesOrderPersonLabel(
                     name: person.displayName,
@@ -347,15 +337,15 @@ struct GoodsStorageCard: View {
                     .font(AppTypography.caption)
                     .foregroundStyle(AppColor.titanium2Text)
             }
-            HStack(spacing: 2) {
-                Text(ShipmentStorageLogic.displayText(orderNo))
-                    .font(AppTypography.caption.monospacedDigit())
-                    .foregroundStyle(orderNo.isEmpty ? AppColor.titanium2Text : AppColor.ink)
-                    .lineLimit(1)
-                if !orderNo.isEmpty {
-                    WarehouseArrivalCopyButton(text: orderNo, accessibilityLabel: orderLabel)
-                }
+            Text(ShipmentStorageLogic.displayText(orderNo))
+                .font(AppTypography.caption.monospacedDigit())
+                .foregroundStyle(orderNo.isEmpty ? AppColor.titanium2Text : AppColor.ink)
+                .lineLimit(1)
+                .layoutPriority(1)
+            if !orderNo.isEmpty {
+                WarehouseArrivalCopyButton(text: orderNo, accessibilityLabel: orderLabel)
             }
+            Spacer(minLength: 0)
         }
     }
 

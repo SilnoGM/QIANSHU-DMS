@@ -309,7 +309,7 @@ struct GoodsStorageDetailSheet: View {
         orderNo: String,
         label: String
     ) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
+        HStack(spacing: AppSpacing.xs) {
             if let person {
                 SalesOrderPersonLabel(
                     name: person.displayName,
@@ -325,7 +325,12 @@ struct GoodsStorageDetailSheet: View {
                     .font(AppTypography.caption)
                     .foregroundStyle(AppColor.titanium2Text)
             }
-            copyableText(ShipmentStorageLogic.displayText(orderNo), copyValue: orderNo.isEmpty ? nil : orderNo, label: label)
+            copyableText(
+                ShipmentStorageLogic.displayText(orderNo),
+                copyValue: orderNo.isEmpty ? nil : orderNo,
+                label: label
+            )
+            Spacer(minLength: 0)
         }
     }
 
