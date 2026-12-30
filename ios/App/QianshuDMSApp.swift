@@ -31,6 +31,7 @@ struct QianshuDMSApp: App {
         let purchaseOrderPaymentService: (any PurchaseOrderPaymentsServing)?
         let purchaseShipmentService: (any PurchaseShipmentsServing)?
         let packagingCostService: (any PackagingCostsServing)?
+        let packagingPaymentService: (any PackagingPaymentsServing)?
         let seaExpressDispatchService: (any SeaExpressDispatchServing)?
         if let baseURL = configuration.apiBaseURL {
             let metadata = ClientMetadata(
@@ -53,6 +54,7 @@ struct QianshuDMSApp: App {
             purchaseOrderPaymentService = PurchaseOrderPaymentService(api: api, tokenStore: tokenStore)
             purchaseShipmentService = PurchaseShipmentService(api: api, tokenStore: tokenStore)
             packagingCostService = PackagingCostService(api: api, tokenStore: tokenStore)
+            packagingPaymentService = PackagingPaymentService(api: api, tokenStore: tokenStore)
             seaExpressDispatchService = SeaExpressDispatchService(api: api, tokenStore: tokenStore)
         }
         else {
@@ -70,6 +72,7 @@ struct QianshuDMSApp: App {
             purchaseOrderPaymentService = nil
             purchaseShipmentService = nil
             packagingCostService = nil
+            packagingPaymentService = nil
             seaExpressDispatchService = nil
         }
         _session = State(initialValue: AppSession(
@@ -87,6 +90,7 @@ struct QianshuDMSApp: App {
             purchaseOrderPaymentService: purchaseOrderPaymentService,
             purchaseShipmentService: purchaseShipmentService,
             packagingCostService: packagingCostService,
+            packagingPaymentService: packagingPaymentService,
             seaExpressDispatchService: seaExpressDispatchService,
             configuration: configuration
         ))

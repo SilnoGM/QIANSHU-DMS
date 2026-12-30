@@ -27,11 +27,20 @@ public enum PackagingRequestStatus: String, Sendable, Equatable {
     /// 已取消：金额锁定。
     case cancelled = "CANCELLED"
 
-    /// 历史提报记录状态文案（与 Web 一致）。
+    /// 历史提报记录状态文案（与 Web 历史弹窗一致）。
     public var title: String {
         switch self {
         case .pendingPayment: "已提报 · 待付款"
         case .paid: "已支付"
+        case .cancelled: "已取消"
+        }
+    }
+
+    /// 木架付款列表使用的状态文案（与 Web `packagingPayment.status` 一致）。
+    public var paymentTitle: String {
+        switch self {
+        case .pendingPayment: "待付款"
+        case .paid: "已付款"
         case .cancelled: "已取消"
         }
     }

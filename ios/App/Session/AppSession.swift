@@ -42,12 +42,14 @@ final class AppSession {
     private let purchaseOrderPaymentService: (any PurchaseOrderPaymentsServing)?
     private let purchaseShipmentService: (any PurchaseShipmentsServing)?
     private let packagingCostService: (any PackagingCostsServing)?
+    private let packagingPaymentService: (any PackagingPaymentsServing)?
     private let seaExpressDispatchService: (any SeaExpressDispatchServing)?
     let communityImages: CommunityImageStore
     let productImages: ProductImageStore
     let machineViewingPhotos: MachineViewingPhotoStore
     let salesOrderImages: SalesOrderImageStore
     let purchaseOrderImages: PurchaseOrderImageStore
+    let packagingCostImages: PackagingCostImageStore
     private var hasBootstrapped = false
 
     /// 当前受限会话对应的用户上下文；仅强制改密与已登录状态有值，供页面展示当前账号。
@@ -75,6 +77,7 @@ final class AppSession {
         purchaseOrderPaymentService: (any PurchaseOrderPaymentsServing)? = nil,
         purchaseShipmentService: (any PurchaseShipmentsServing)? = nil,
         packagingCostService: (any PackagingCostsServing)? = nil,
+        packagingPaymentService: (any PackagingPaymentsServing)? = nil,
         seaExpressDispatchService: (any SeaExpressDispatchServing)? = nil,
         configuration: AppConfiguration
     ) {
@@ -92,6 +95,7 @@ final class AppSession {
         self.purchaseOrderPaymentService = purchaseOrderPaymentService
         self.purchaseShipmentService = purchaseShipmentService
         self.packagingCostService = packagingCostService
+        self.packagingPaymentService = packagingPaymentService
         self.seaExpressDispatchService = seaExpressDispatchService
         self.configuration = configuration
         let imageStore = CommunityImageStore()
@@ -162,6 +166,13 @@ final class AppSession {
             }
         }
         self.purchaseOrderImages = purchaseOrderImageStore
+        let packagingCostImageStore = PackagingCostImageStore()
+        if let packagingPaymentService {
+            packagingCostImageStore.configure { [packagingPaymentService] requestID, kind in
+                try await packagingPaymentService.requestImageData(requestID: requestID, kind: kind)
+            }
+        }
+        self.packagingCostImages = packagingCostImageStore
         if authService == nil {
             self.state = .configurationError("API 地址未配置，请检查当前环境的 API_BASE_URL")
         }
@@ -322,6 +333,11 @@ final class AppSession {
         packagingCostService
     }
 
+    /// 木架付款只读服务入口（分页列表与状态计数、凭证图片读取）。
+    var packagingPayments: (any PackagingPaymentsServing)? {
+        packagingPaymentService
+    }
+
     /// 发海快服务入口（按目的地仓库渠道提交发海快）。
     var seaExpressDispatch: (any SeaExpressDispatchServing)? {
         seaExpressDispatchService
@@ -343,6 +359,7 @@ final class AppSession {
         machineViewingPhotos.clear()
         salesOrderImages.clear()
         purchaseOrderImages.clear()
+        packagingCostImages.clear()
     }
 
     /// 清除一次性登录页提示。

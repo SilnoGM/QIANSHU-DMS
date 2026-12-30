@@ -102,6 +102,8 @@ export const NETWORKING_CONTRACT_OPERATIONS = [
   'purchase_shipments_status_counts',
   'purchase_shipments_detail',
   'packaging_costs_shipment_context',
+  'packaging_costs_list',
+  'packaging_costs_get_image',
   'packaging_costs_create',
   'packaging_costs_upload_image',
   'packaging_costs_update_amount',

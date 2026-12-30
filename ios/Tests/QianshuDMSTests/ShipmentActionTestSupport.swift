@@ -211,3 +211,96 @@ final class FakePurchaseShipmentActionsAPI: PurchaseShipmentActionsAPI, @uncheck
         return try #require(dispatchResult)
     }
 }
+
+/// `PackagingPaymentsAPI` 测试替身：记录列表与凭证图片请求并可注入结果或错误。
+final class FakePackagingPaymentsAPI: PackagingPaymentsAPI, @unchecked Sendable {
+    var listResult: PackagingCostListResponse?
+    var imageResult: Data?
+    var listError: NetworkError?
+    var imageError: NetworkError?
+
+    private(set) var lastList: (
+        token: String,
+        page: Int,
+        pageSize: Int,
+        status: PackagingPaymentStatusValue?,
+        keyword: String?
+    )?
+    private(set) var lastImage: (
+        token: String,
+        requestID: String,
+        kind: PackagingPaymentImageKindValue
+    )?
+
+    func listPackagingCosts(
+        token: String,
+        page: Int,
+        pageSize: Int,
+        status: PackagingPaymentStatusValue?,
+        keyword: String?
+    ) async throws -> PackagingCostListResponse {
+        lastList = (token, page, pageSize, status, keyword)
+        if let listError { throw listError }
+        return try #require(listResult)
+    }
+
+    func packagingCostImageData(
+        token: String,
+        requestID: String,
+        kind: PackagingPaymentImageKindValue
+    ) async throws -> Data {
+        lastImage = (token, requestID, kind)
+        if let imageError { throw imageError }
+        return try #require(imageResult)
+    }
+}
+
+/// 构造木架付款列表/逻辑测试用记录。
+func makePackagingPaymentRecord(
+    id: String = "req-1",
+    shipmentNo: String = "SH/20261229-0001",
+    shippingMarkText: String = "MK-1",
+    owner: PackagingPerson = PackagingPerson(id: "u1", name: "张三", avatarURL: ""),
+    packagingTypeName: String = "打木架",
+    packagingVendor: PackagingCostVendor = .chengxin,
+    amount: String = "45.00",
+    remark: String? = nil,
+    status: PackagingRequestStatus = .pendingPayment,
+    submittedBy: PackagingPerson = PackagingPerson(id: "u2", name: "李四", avatarURL: ""),
+    paidBy: PackagingPerson? = nil,
+    paidAt: Date? = nil,
+    version: Int = 1,
+    paymentReceipt: PackagingPaymentReceipt? = nil
+) -> PackagingPaymentRecord {
+    PackagingPaymentRecord(
+        id: id,
+        shipmentID: "part-1",
+        shipmentNo: shipmentNo,
+        shippingMarkText: shippingMarkText,
+        purchaseOrderNo: "PO/20261229-0001",
+        salesOrderNo: "SO/20261229-0001",
+        owner: owner,
+        packagingTypeName: packagingTypeName,
+        packagingVendor: packagingVendor,
+        amount: amount,
+        currencyCode: "CNY",
+        remark: remark,
+        status: status,
+        submittedBy: submittedBy,
+        submittedAt: Date(timeIntervalSince1970: 1_800_000_000),
+        paidBy: paidBy,
+        paidAt: paidAt,
+        version: version,
+        packagingImage: PackagingProofImage(
+            mediaAssetID: "media-1",
+            mimeType: "image/png",
+            originalFilename: "packaging.png"
+        ),
+        quotationImage: PackagingProofImage(
+            mediaAssetID: "media-2",
+            mimeType: "image/png",
+            originalFilename: "quotation.png"
+        ),
+        paymentReceipt: paymentReceipt
+    )
+}

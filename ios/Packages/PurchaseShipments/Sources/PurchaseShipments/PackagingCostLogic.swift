@@ -337,10 +337,31 @@ public enum PackagingCostLogic {
         request: PackagingCreatedRequest,
         webBaseURL: URL?
     ) -> String? {
-        guard let link = buildPaymentLink(webBaseURL: webBaseURL, requestID: request.id) else {
+        buildPaymentText(
+            requestID: request.id,
+            shippingMarkText: request.shippingMarkText,
+            packagingVendor: request.packagingVendor,
+            packagingTypeName: request.packagingTypeName,
+            amount: request.amount,
+            webBaseURL: webBaseURL
+        )
+    }
+
+    /// 按付款申请文案所需字段生成复制文本（创建成功与木架付款列表共用同一模板）。
+    ///
+    /// 环境缺少合法 Web 地址时返回 nil；金额统一补齐两位小数。
+    public static func buildPaymentText(
+        requestID: String,
+        shippingMarkText: String,
+        packagingVendor: PackagingCostVendor,
+        packagingTypeName: String,
+        amount rawAmount: String,
+        webBaseURL: URL?
+    ) -> String? {
+        guard let link = buildPaymentLink(webBaseURL: webBaseURL, requestID: requestID) else {
             return nil
         }
-        let amount = formatAmount(request.amount)
-        return "【打木架/木箱付款申请】\n货件唛头：\(request.shippingMarkText)\n包装厂商：\(request.packagingVendor.title)\n本次申请支付 [\(request.packagingTypeName)]费用：\(amount) 元。\n付款链接： \(link)"
+        let amount = formatAmount(rawAmount)
+        return "【打木架/木箱付款申请】\n货件唛头：\(shippingMarkText)\n包装厂商：\(packagingVendor.title)\n本次申请支付 [\(packagingTypeName)]费用：\(amount) 元。\n付款链接： \(link)"
     }
 }

@@ -684,7 +684,21 @@ air mesh 全屏
 
 - 新增独立 `PurchaseShipments` 领域包（`Package.swift`、`PurchaseShipmentModels`、`PurchaseShipmentFormatting`、`PurchaseShipmentLogic`、`ShipmentShippingInfoLogic`、`PurchaseShipmentService`，Phase 2 追加 `PackagingCostModels/Logic/Service`、`SeaExpressDispatchModels/Logic/Service`）；Networking 新增 `PurchaseShipmentDtos` / `PurchaseShipmentAPI`，Phase 2 追加 `PurchaseShipmentActionDtos` / `PurchaseShipmentActionAPI` 与显式 JSON/multipart 写请求构造，精确白名单新增 `packaging_costs_shipment_context`、`packaging_costs_create`、`packaging_costs_upload_image`、`packaging_costs_update_amount`、`packaging_payment_profiles_get`、`payment_recipient_images_get_content`、`sea_express_dispatch`（总计 29 个 operationId），重生成派生契约；复用 `dictionary_catalog_get_by_code`、`sales_orders_get_by_id`、`purchase_orders_get_by_id`、`payment_recipient_images_upload` 与既有产品主图接口/缓存。`AppSession` 注入 `purchaseShipments`、`packagingCosts`、`seaExpressDispatch`；`project.yml` 增加本地包依赖；`BusinessTabView` 分发到仓货件入口。
 - App 层新增 `Features/Business/WarehouseArrivals/`：列表模型/列表页、卡片、样式与复制按钮/缩略图组、详情模型/详情页、出货信息模型/抽屉，Phase 2 追加木架提报模型/抽屉/表单组件与发海快模型/抽屉；零服务端改动、零迁移。
-- 全量 iOS 测试 454 个 / 79 个套件通过（含领域逻辑、显式写请求、服务映射、模型状态机与幂等重试、发海快校验）；模拟器实测到仓货件默认已到仓 31 条、待到仓 12 条，右上角筛选抽屉（全部仓库 31 / 顺联航-深圳南浦科技园 B5 仓 16 等计数），选择 B5 应用后列表 16 条、按钮角标 1 与可移除胶囊展示、全局状态计数保持 12/31；货件详情与复制出货信息、列表三动作（复制出货信息/木架提报/发海快并排）正常；木架提报实测：`PKG/20261225-01255` 表单加载/包装类型字典（木箱/木架）/厂商选择/诚信木箱固定收款资料（微信收款·沙井·诚信木箱）/其他厂商双开关与收款人/收款码输入/空表单行内校验；`PKG/20261220-01234` 历史记录卡片、修改金额编辑态、非法金额行内校验、保存同值金额（服务端幂等无变更并重读上下文）与成功提示；顺联航发海快摘要与确认抽屉；本地收款码图片对象缺失导致读取失败占位（环境限制）；未实际执行图片上传提交与海快写入（本地上传媒体受容量/对象限制），优集发海快只做测试模型与请求覆盖，未在模拟器选择优集仓货件。尾款有误本轮仍不做。
+- 全量 iOS 测试 471 个 / 83 个套件通过（含领域逻辑、显式写请求、服务映射、模型状态机与幂等重试、发海快校验与木架付款列表）；模拟器实测到仓货件默认已到仓 31 条、待到仓 12 条，右上角筛选抽屉（全部仓库 31 / 顺联航-深圳南浦科技园 B5 仓 16 等计数），选择 B5 应用后列表 16 条、按钮角标 1 与可移除胶囊展示、全局状态计数保持 12/31；货件详情与复制出货信息、列表三动作（复制出货信息/木架提报/发海快并排）正常；木架提报实测：`PKG/20261225-01255` 表单加载/包装类型字典（木箱/木架）/厂商选择/诚信木箱固定收款资料（微信收款·沙井·诚信木箱）/其他厂商双开关与收款人/收款码输入/空表单行内校验；`PKG/20261220-01234` 历史记录卡片、修改金额编辑态、非法金额行内校验、保存同值金额（服务端幂等无变更并重读上下文）与成功提示；顺联航发海快摘要与确认抽屉；本地收款码图片对象缺失导致读取失败占位（环境限制）；未实际执行图片上传提交与海快写入（本地上传媒体受容量/对象限制），优集发海快只做测试模型与请求覆盖，未在模拟器选择优集仓货件。尾款有误本轮仍不做。
+
+### 7.13 木架付款页面（运营工作台 · 仓储运输）
+
+运营工作台「仓储运输 > 木架付款」`qsOperationsWarehousePackagingPayments`（权限 `packaging-costs:read`）进入 `PackagingPaymentsListView`；数据范围由服务端 DataScope 决定（SELF 本人 / ALL 全部），客户端不传范围参数。不含财务确认付款、付款截图上传与收款资料维护。
+
+- 页头：返回玻璃圆（无右上角刷新按钮）、大标题「木架付款」+「共 N 条」、简介「查看本人打木架费用提报的付款状态；待付款可修改金额，付款由财务确认。」；下拉刷新重拉第 1 页与状态计数。
+- 搜索：占位「搜索货件编号、唛头、采购或销售订单编号」，300ms 防抖、回车立即、清空立即；搜索回第 1 页并刷新计数。
+- 状态页签 `QsSegmentedTabs(.scrollable, .brand)`：「全部 / 待付款 / 已付款 / 已取消」带计数（全部 = 三状态之和）；切换回第 1 页并保留关键词；空态说明按状态区分（全部「本人提报的打木架费用会显示在这里，包含已装柜货件。」等 Web 同款文案）；首屏加载/失败/刷新失败/加载更多失败分别处理，分页固定每页 20 触底加载，末页失效回退有效末页。
+- 卡片：货件编号复制（空 `—`）+ 状态胶囊（待付款琥珀 / 已付款品牌绿 / 已取消中性，文案用「待付款/已付款/已取消」而非历史弹窗的「已提报 · 待付款」）；唛头；包装信息块（类型 + 厂商 + `CNY xx.xx` 等宽金额）；采购订单编号/销售来源编号；归属人（头像+姓名，用户要求展示）；提报人 + 提报时间；已付款显示付款人/付款时间、付款备注；提报备注；截图凭证缩略图（包装完成 / 报价 / 仅已付款且存在付款凭证时显示付款；56pt 缩略图 + 短标签，读取失败显示「读取失败」占位）；行内动作：`改金额`（仅待付款且具备 `packaging-costs:create`）+ `复制申请`（任意状态）。点击已加载凭证缩略图打开全屏预览抽屉，失败可重试。
+- 复制申请：写入系统剪贴板并展示「已复制付款申请，可粘贴发送给财务」；文案与提报成功一致（`【打木架/木箱付款申请】…付款链接： {webBaseURL}/#/qs-finance/realtime-payments/packaging-payments/{id}/payment`）；缺少 Web 地址提示无法复制。
+- 修改金额抽屉 `PackagingAmountEditSheet`：标题「修改提报金额」，说明「仅待付款可修改；保存后财务需要按新金额付款。」；展示货件编号/唛头/包装信息/原提报金额，新金额预填两位小数；校验大于 0 且最多两位小数（「请输入大于 0 且最多两位小数的金额」）；PATCH `packaging_costs_update_amount` 携带 `expectedVersion`；成功「金额已更新」关闭抽屉并刷新列表；失败/结果未知保留输入、禁用编辑与保存、显示错误与「保存结果未知或提报已被付款，请先重新加载最新状态再修改。」并切为「重新加载」；重载成功后同步最新版本并重新填入最新金额，若记录已付款/已取消/移除则关闭抽屉。
+- 图片缓存：`PackagingCostImageStore` 会话级内存缓存（key `requestID|kind`，并发合并、失败不自动重放、预览可显式重试，退出/切换账号/会话失效清空），读取 `packaging_costs_get_image`（JPEG/PNG/WebP ≤10 MiB）。
+- 契约/工程：白名单新增 `packaging_costs_list`、`packaging_costs_get_image`（总计 31 个 operationId）；Networking 新增 `PackagingPaymentDtos/API`；`PurchaseShipments` 新增 `PackagingPaymentModels/Logic/Service`（`PackagingPaymentsServing` 与现有 `PackagingCostService.updateAmount` 组合）；App 新增 `Features/Business/PackagingPayments/`（列表模型/列表页/卡片/改金额抽屉/凭证预览）并在 `BusinessTabView` 分发 `qsOperationsWarehousePackagingPayments`；`AppSession` 注入 `packagingPayments` 与 `packagingCostImages`；零服务端改动/零迁移。
+- 验证：新增逻辑/API/服务/列表模型测试；全量 iOS 测试 471 个 / 83 个套件通过；模拟器实测入口进入列表（全部 55 / 待付款 7 / 已付款 48 / 已取消 0），已付款卡片展示付款人/付款时间与三张凭证缩略图，待付款卡片展示归属人/提报人/凭证与改金额/复制申请；复制申请剪贴板文案与 Web 一致并显示成功提示；修改金额抽屉非法金额行内校验、保存同值金额（服务端幂等无变更）关闭抽屉刷新列表并显示「金额已更新」；本地凭证图片对象缺失导致缩略图显示「读取失败」占位，图片预览抽屉未在模拟器实际打开。
 
 ## 8. 状态、错误与反馈
 
