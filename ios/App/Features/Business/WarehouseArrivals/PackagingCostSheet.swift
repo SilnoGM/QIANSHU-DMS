@@ -6,7 +6,7 @@ import SwiftUI
 /// 木架提报抽屉：历史提报检查/待付款金额修改 → 费用提报表单（含 CHENGXIN 固定收款资料、
 /// OTHER 收款码编辑、截图凭证与结果未知幂等重试确认）。
 struct PackagingCostSheet: View {
-    let shipment: ShipmentListItem
+    let target: PackagingCostTarget
     let avatarImageStore: CommunityImageStore
     let onUnauthorized: @MainActor () -> Void
     let onSubmitted: @MainActor (String) -> Void
@@ -16,19 +16,19 @@ struct PackagingCostSheet: View {
     @State private var picker: SalesOrderPickerRequest?
 
     init(
-        shipment: ShipmentListItem,
+        target: PackagingCostTarget,
         service: (any PackagingCostsServing)?,
         webBaseURL: URL?,
         avatarImageStore: CommunityImageStore,
         onUnauthorized: @escaping @MainActor () -> Void,
         onSubmitted: @escaping @MainActor (String) -> Void
     ) {
-        self.shipment = shipment
+        self.target = target
         self.avatarImageStore = avatarImageStore
         self.onUnauthorized = onUnauthorized
         self.onSubmitted = onSubmitted
         _model = State(initialValue: PackagingCostModel(
-            shipment: shipment,
+            target: target,
             service: service,
             webBaseURL: webBaseURL,
             onUnauthorized: onUnauthorized
@@ -38,7 +38,7 @@ struct PackagingCostSheet: View {
     var body: some View {
         SalesOrderActionSheetScaffold(
             title: "打木架/木箱费用提报",
-            subtitle: "\(ShipmentLogic.shipmentNoText(shipment.shipmentNo)) · \(shipment.purchaseOrder.orderNo)",
+            subtitle: "\(ShipmentLogic.shipmentNoText(target.shipmentNo)) · \(target.purchaseOrderNo ?? "—")",
             isCloseDisabled: model.isDismissDisabled,
             maxContentHeight: 660,
             maxSheetHeight: 860

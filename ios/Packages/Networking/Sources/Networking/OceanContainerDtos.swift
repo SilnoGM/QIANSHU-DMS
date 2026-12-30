@@ -18,3 +18,14 @@ public enum OceanContainerDataScopeValue: String, Sendable, Equatable, CaseItera
     /// 全部明细。
     case all = "ALL"
 }
+
+/// 海运柜次明细变更/撤销响应（最新个人明细与本次审计记录 ID）。
+public typealias OceanContainerChangeResultResponse = Components.Schemas.OperationsOceanContainerChangeResultDto
+
+/// 海运柜次明细变更类型（与契约 `kind` 对齐）。
+public enum OceanContainerChangeKindValue: String, Sendable, Equatable {
+    /// 修改收件人信息。
+    case recipient = "RECIPIENT"
+    /// 修改/取消代收款。
+    case cod = "COD"
+}

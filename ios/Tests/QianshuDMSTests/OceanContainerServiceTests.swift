@@ -141,6 +141,175 @@ struct OceanContainerServiceTests {
     }
 
     @Test
+    func changeAndUndoMapOnlyPersonalFieldsAndReturnResult() async throws {
+        let api = FakeOceanContainersAPI()
+        let resultJSON = "{\"line\": \(OceanContainerAPIClientTests.lineJSON), \"changeId\": \"change-1\"}"
+        api.changeResult = try decode(OceanContainerChangeResultResponse.self, resultJSON)
+        api.undoResult = try decode(OceanContainerChangeResultResponse.self, resultJSON)
+        let service = OceanContainerService(api: api, tokenStore: tokenStore)
+
+        let recipientResult = try await service.changeLine(
+            containerID: "c1",
+            lineID: "i1",
+            requestKey: "key-1",
+            expectedVersion: 3,
+            intent: .recipient(
+                recipientName: "张三",
+                recipientPhone: nil,
+                recipientAddress: "新地址",
+                remark: "备注"
+            )
+        )
+        let recipientCall = try #require(api.lastChange)
+        #expect(recipientCall.token == "token-1")
+        #expect(recipientCall.containerID == "c1")
+        #expect(recipientCall.itemID == "i1")
+        #expect(recipientCall.input.requestKey == "key-1")
+        #expect(recipientCall.input.expectedVersion == 3)
+        #expect(recipientCall.input.kind == .recipient)
+        #expect(recipientCall.input.recipientName == "张三")
+        #expect(recipientCall.input.recipientPhone == nil)
+        #expect(recipientCall.input.recipientAddress == "新地址")
+        #expect(recipientCall.input.remark == "备注")
+        #expect(recipientCall.input.codAmountTwd == nil)
+        #expect(recipientResult.changeID == "change-1")
+        #expect(recipientResult.line.id == "i1")
+        #expect(recipientResult.line.isMine)
+
+        _ = try await service.changeLine(
+            containerID: "c1",
+            lineID: "i1",
+            requestKey: "key-2",
+            expectedVersion: 4,
+            intent: .cod(codAmountTwd: nil)
+        )
+        let codCall = try #require(api.lastChange)
+        #expect(codCall.input.kind == .cod)
+        #expect(codCall.input.codAmountTwd == nil)
+        #expect(codCall.input.recipientName == nil)
+        #expect(codCall.input.recipientPhone == nil)
+        #expect(codCall.input.recipientAddress == nil)
+        #expect(codCall.input.remark == nil)
+
+        let undoResult = try await service.undoLineChange(
+            containerID: "c1",
+            lineID: "i1",
+            changeID: "change-1",
+            requestKey: "key-3",
+            expectedVersion: 5
+        )
+        let undoCall = try #require(api.lastUndo)
+        #expect(undoCall.token == "token-1")
+        #expect(undoCall.containerID == "c1")
+        #expect(undoCall.itemID == "i1")
+        #expect(undoCall.changeID == "change-1")
+        #expect(undoCall.input.requestKey == "key-3")
+        #expect(undoCall.input.expectedVersion == 5)
+        #expect(undoResult.changeID == "change-1")
+        #expect(undoResult.line.isMine)
+    }
+
+    @Test
+    func writeErrorClassificationMatchesConflictUnknownAndForbidden() async throws {
+        let api = FakeOceanContainersAPI()
+        api.changeError = .api(APIErrorResponse(
+            statusCode: 409,
+            code: "CONTAINER_STATE_CHANGED",
+            message: "明细已发生变化",
+            fieldErrors: [:],
+            requestId: nil
+        ))
+        let service = OceanContainerService(api: api, tokenStore: tokenStore)
+        do {
+            _ = try await service.changeLine(
+                containerID: "c1",
+                lineID: "i1",
+                requestKey: "key-1",
+                expectedVersion: 3,
+                intent: .cod(codAmountTwd: "1.00")
+            )
+            Issue.record("应抛出 409")
+        }
+        catch let error as OceanContainerError {
+            #expect(error.isConflict)
+            #expect(!error.isOutcomeUnknown)
+            #expect(error.userMessage == "明细已发生变化")
+        }
+
+        api.undoError = .transport
+        do {
+            _ = try await service.undoLineChange(
+                containerID: "c1",
+                lineID: "i1",
+                changeID: "ch1",
+                requestKey: "key-2",
+                expectedVersion: 4
+            )
+            Issue.record("应抛出传输错误")
+        }
+        catch let error as OceanContainerError {
+            #expect(error.isOutcomeUnknown)
+            #expect(!error.isConflict)
+        }
+
+        api.undoError = .api(APIErrorResponse(
+            statusCode: 503,
+            code: "SERVICE_UNAVAILABLE",
+            message: "服务暂不可用",
+            fieldErrors: [:],
+            requestId: nil
+        ))
+        do {
+            _ = try await service.undoLineChange(
+                containerID: "c1",
+                lineID: "i1",
+                changeID: "ch1",
+                requestKey: "key-2",
+                expectedVersion: 4
+            )
+            Issue.record("应抛出 503")
+        }
+        catch let error as OceanContainerError {
+            #expect(error.isOutcomeUnknown)
+            #expect(error.userMessage == "服务暂不可用")
+        }
+
+        api.undoError = .api(APIErrorResponse(
+            statusCode: 403,
+            code: "FORBIDDEN",
+            message: "权限不足",
+            fieldErrors: [:],
+            requestId: nil
+        ))
+        do {
+            _ = try await service.undoLineChange(
+                containerID: "c1",
+                lineID: "i1",
+                changeID: "ch1",
+                requestKey: "key-2",
+                expectedVersion: 4
+            )
+            Issue.record("应抛出 403")
+        }
+        catch let error as OceanContainerError {
+            #expect(error.isForbidden)
+            #expect(!error.isOutcomeUnknown)
+        }
+
+        let decoding = OceanContainerError.network(.decoding)
+        #expect(decoding.isOutcomeUnknown)
+        let notFound = OceanContainerError.network(.api(APIErrorResponse(
+            statusCode: 404,
+            code: "CONTAINER_LOADING_ITEM_NOT_FOUND",
+            message: "不存在",
+            fieldErrors: [:],
+            requestId: nil
+        )))
+        #expect(notFound.isNotFound)
+        #expect(!notFound.isOutcomeUnknown)
+    }
+
+    @Test
     func errorsNormalizeAndMissingTokenReported() async throws {
         let api = FakeOceanContainersAPI()
         api.listError = .transport
@@ -224,9 +393,13 @@ private final class FakeOceanContainersAPI: OceanContainersAPI, @unchecked Senda
     var allItemsResult: OceanContainerAllLinePageResponse?
     var itemResult: OceanContainerLineResponse?
     var allItemResult: OceanContainerAllLineResponse?
+    var changeResult: OceanContainerChangeResultResponse?
+    var undoResult: OceanContainerChangeResultResponse?
     var listError: NetworkError?
     var itemsError: NetworkError?
     var itemError: NetworkError?
+    var changeError: NetworkError?
+    var undoError: NetworkError?
 
     private(set) var lastList: (token: String, search: String?, page: Int, pageSize: Int)?
     private(set) var lastListAll: (token: String, search: String?, page: Int, pageSize: Int)?
@@ -234,6 +407,19 @@ private final class FakeOceanContainersAPI: OceanContainersAPI, @unchecked Senda
     private(set) var lastAllItems: (token: String, containerID: String, page: Int, pageSize: Int)?
     private(set) var lastItem: (token: String, containerID: String, itemID: String)?
     private(set) var lastAllItem: (token: String, containerID: String, itemID: String)?
+    private(set) var lastChange: (
+        token: String,
+        containerID: String,
+        itemID: String,
+        input: OceanContainerChangeRequestInput
+    )?
+    private(set) var lastUndo: (
+        token: String,
+        containerID: String,
+        itemID: String,
+        changeID: String,
+        input: OceanContainerUndoRequestInput
+    )?
 
     func listOceanContainers(
         token: String,
@@ -297,5 +483,28 @@ private final class FakeOceanContainersAPI: OceanContainersAPI, @unchecked Senda
         lastAllItem = (token, containerID, itemID)
         if let itemError { throw itemError }
         return try #require(allItemResult)
+    }
+
+    func changeOceanContainerItem(
+        token: String,
+        containerID: String,
+        itemID: String,
+        input: OceanContainerChangeRequestInput
+    ) async throws -> OceanContainerChangeResultResponse {
+        lastChange = (token, containerID, itemID, input)
+        if let changeError { throw changeError }
+        return try #require(changeResult)
+    }
+
+    func undoOceanContainerItemChange(
+        token: String,
+        containerID: String,
+        itemID: String,
+        changeID: String,
+        input: OceanContainerUndoRequestInput
+    ) async throws -> OceanContainerChangeResultResponse {
+        lastUndo = (token, containerID, itemID, changeID, input)
+        if let undoError { throw undoError }
+        return try #require(undoResult)
     }
 }

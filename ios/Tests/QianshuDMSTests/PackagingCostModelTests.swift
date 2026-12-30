@@ -97,7 +97,7 @@ struct PackagingCostModelTests {
         let expiringService = FakePackagingCostsServing()
         expiringService.contextHandler = { _ in throw ShipmentError.missingToken }
         let expiring = PackagingCostModel(
-            shipment: makeActionShipmentItem(),
+            target: PackagingCostTarget(shipment: makeActionShipmentItem()),
             service: expiringService,
             webBaseURL: nil,
             onUnauthorized: { expired = true }
@@ -694,7 +694,7 @@ struct PackagingCostModelTests {
         webBaseURL: URL? = nil
     ) -> PackagingCostModel {
         PackagingCostModel(
-            shipment: makeActionShipmentItem(),
+            target: PackagingCostTarget(shipment: makeActionShipmentItem()),
             service: service,
             webBaseURL: webBaseURL,
             onUnauthorized: {}

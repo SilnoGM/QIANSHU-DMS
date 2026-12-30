@@ -16,6 +16,10 @@ struct OceanContainersListView: View {
     @State private var model: OceanContainersListModel
     @State private var showAllContainers = false
     @State private var navigationTarget: OceanContainerNavigationTarget?
+    @State private var changeTarget: OceanContainerChangeTarget?
+    @State private var packagingTarget: OceanContainerPackagingTarget?
+    @State private var actionNotice: String?
+    @State private var noticeDismissTask: Task<Void, Never>?
 
     init(mode: OceanContainerListMode, session: AppSession, context: AuthContext) {
         self.mode = mode
@@ -42,6 +46,9 @@ struct OceanContainersListView: View {
                     if let error = model.actionErrorMessage {
                         SalesOrderFormNotice(style: .danger, message: error)
                     }
+                    if let actionNotice {
+                        SalesOrderFormNotice(style: .success, message: actionNotice)
+                    }
                     contentSection
                 }
                 .padding(.horizontal, AppSpacing.pageHorizontal)
@@ -66,6 +73,39 @@ struct OceanContainersListView: View {
         .sheet(isPresented: drawerPresented) {
             OceanContainerLineDetailSheet(model: model)
         }
+        .sheet(item: $changeTarget) { target in
+            OceanContainerChangeSheet(
+                target: target,
+                service: session.oceanContainers,
+                onUnauthorized: {
+                    session.handleSessionExpiry()
+                },
+                onClosed: { latestLine, toast in
+                    changeTarget = nil
+                    if let toast {
+                        showActionNotice(toast)
+                    }
+                    guard latestLine != nil else { return }
+                    Task {
+                        await model.refreshContainerDetails(containerID: target.containerID)
+                    }
+                }
+            )
+        }
+        .sheet(item: $packagingTarget) { wrapper in
+            PackagingCostSheet(
+                target: wrapper.target,
+                service: session.packagingCosts,
+                webBaseURL: session.configuration.webBaseURL,
+                avatarImageStore: session.communityImages,
+                onUnauthorized: {
+                    session.handleSessionExpiry()
+                },
+                onSubmitted: { message in
+                    showActionNotice(message)
+                }
+            )
+        }
         .navigationDestination(isPresented: $showAllContainers) {
             OceanContainersListView(mode: .all, session: session, context: context)
         }
@@ -85,6 +125,21 @@ struct OceanContainersListView: View {
                     context: context,
                     entryMode: .all
                 )
+            }
+        }
+        .onDisappear {
+            noticeDismissTask?.cancel()
+        }
+    }
+
+    private func showActionNotice(_ message: String) {
+        noticeDismissTask?.cancel()
+        actionNotice = message
+        noticeDismissTask = Task { @MainActor in
+            try? await Task.sleep(for: .seconds(4))
+            guard !Task.isCancelled else { return }
+            if actionNotice == message {
+                actionNotice = nil
             }
         }
     }
@@ -236,6 +291,12 @@ struct OceanContainersListView: View {
                         },
                         onOpenSource: { line, kind in
                             openSource(container: container, line: line, kind: kind)
+                        },
+                        onChangeLine: { line, kind in
+                            openChange(container: container, line: line, kind: kind)
+                        },
+                        onOpenPackaging: { line in
+                            openPackaging(container: container, line: line)
                         }
                     )
                     .task {
@@ -313,5 +374,43 @@ struct OceanContainersListView: View {
                 navigationTarget = target
             }
         }
+    }
+
+    private func openChange(
+        container: OceanContainerOverview,
+        line: OceanContainerLine,
+        kind: OceanContainerChangeKind
+    ) {
+        // 写接口只接受本人明细：个人页 ALL 范围下的他人行即使传入点击也必须拦住。
+        guard model.canModifyLines, container.myItemCount > 0, model.isLineMine(line) else {
+            return
+        }
+        model.closeLineDetail()
+        changeTarget = OceanContainerChangeTarget(
+            containerID: container.id,
+            containerName: container.containerBatchName,
+            lineID: line.id,
+            kind: kind
+        )
+    }
+
+    private func openPackaging(
+        container: OceanContainerOverview,
+        line: OceanContainerLine
+    ) {
+        guard model.canOpenPackagingReport(container: container, line: line),
+              let shipmentID = OceanContainerLogic.nonEmpty(line.shipmentID)
+        else {
+            return
+        }
+        packagingTarget = OceanContainerPackagingTarget(
+            containerID: container.id,
+            lineID: line.id,
+            target: PackagingCostTarget(
+                shipmentID: shipmentID,
+                shipmentNo: line.shipmentNo,
+                purchaseOrderNo: line.purchaseOrderNo
+            )
+        )
     }
 }

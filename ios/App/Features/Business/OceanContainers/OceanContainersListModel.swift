@@ -1,6 +1,7 @@
 import Foundation
 import Observation
 import OceanContainers
+import PurchaseShipments
 
 /// 单个柜次展开后的明细加载状态。
 struct OceanContainerDetailState: Equatable {
@@ -137,6 +138,11 @@ final class OceanContainersListModel {
         mode == .personal
     }
 
+    /// 个人页且具备销售订单修改权限时，明细行展示修改代收/修改信息/取消代收入口。
+    var canModifyLines: Bool {
+        mode == .personal && permissions.contains("sales-orders:update")
+    }
+
     /// 当前柜次明细状态（读取以触发观察）。
     func detailState(for containerID: String) -> OceanContainerDetailState? {
         details[containerID]
@@ -155,6 +161,24 @@ final class OceanContainersListModel {
     /// 明细行是否归属本人（SELF 恒 true；ALL 看 mine）。
     func isLineMine(_ line: OceanContainerLine) -> Bool {
         OceanContainerLogic.isLineMine(line: line, scope: detailScope)
+    }
+
+    /// 是否展示明细行「木架补报」入口：个人页、具备包装费用提报权限且柜次仓库为开放木架提报的仓库。
+    func showsPackagingReportAction(container: OceanContainerOverview) -> Bool {
+        mode == .personal
+            && permissions.contains(PackagingCostLogic.createPermission)
+            && PackagingCostLogic.isWoodenPackingWarehouse(container.warehouseValue)
+    }
+
+    /// 当前明细是否可点击「木架补报」：入口开放、明细归属本人且存在关联货件。
+    func canOpenPackagingReport(
+        container: OceanContainerOverview,
+        line: OceanContainerLine
+    ) -> Bool {
+        container.myItemCount > 0
+            && showsPackagingReportAction(container: container)
+            && isLineMine(line)
+            && OceanContainerLogic.nonEmpty(line.shipmentID) != nil
     }
 
     /// 明细行来源订单是否可点击。
@@ -703,6 +727,40 @@ final class OceanContainersListModel {
             }
             actionErrorMessage = Self.sourceErrorMessage
             return nil
+        }
+    }
+
+    /// 修改/撤销成功后刷新该柜次明细：丢弃该柜全部旧页缓存、关闭其抽屉，并按之前已加载的
+    /// 页数从第 1 页重新加载，保持柜次展开状态（与 Web refreshItems 口径一致）。
+    func refreshContainerDetails(containerID: String) async {
+        guard rows.contains(where: { $0.id == containerID }) else { return }
+        if drawerTarget?.containerID == containerID {
+            closeLineDetail()
+        }
+        guard let previous = details[containerID] else { return }
+        let targetPage = max(previous.page, 1)
+        detailGenerations[containerID] = (detailGenerations[containerID] ?? 0) + 1
+        details[containerID] = nil
+        guard let container = rows.first(where: { $0.id == containerID }),
+              hasDetails(container)
+        else {
+            return
+        }
+        await requestDetailPage(containerID: containerID, page: 1, append: false)
+        var loadedPage = 1
+        while loadedPage < targetPage {
+            guard let current = details[containerID],
+                  current.status == .ready,
+                  current.hasMore,
+                  current.page == loadedPage
+            else {
+                return
+            }
+            await requestDetailPage(containerID: containerID, page: loadedPage + 1, append: true)
+            guard details[containerID]?.status == .ready, details[containerID]?.page == loadedPage + 1 else {
+                return
+            }
+            loadedPage += 1
         }
     }
 

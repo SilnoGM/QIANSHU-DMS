@@ -84,7 +84,7 @@ struct WarehouseArrivalsListView: View {
         }
         .sheet(item: $packagingTarget) { shipment in
             PackagingCostSheet(
-                shipment: shipment,
+                target: PackagingCostTarget(shipment: shipment),
                 service: session.packagingCosts,
                 webBaseURL: session.configuration.webBaseURL,
                 avatarImageStore: session.communityImages,

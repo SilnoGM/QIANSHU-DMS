@@ -68,7 +68,7 @@ private struct FrozenPackagingSubmission {
 @MainActor
 @Observable
 final class PackagingCostModel {
-    let shipment: ShipmentListItem
+    let target: PackagingCostTarget
     let service: (any PackagingCostsServing)?
     let webBaseURL: URL?
     private let onUnauthorized: @MainActor () -> Void
@@ -122,12 +122,12 @@ final class PackagingCostModel {
     private var frozen: FrozenPackagingSubmission?
 
     init(
-        shipment: ShipmentListItem,
+        target: PackagingCostTarget,
         service: (any PackagingCostsServing)?,
         webBaseURL: URL?,
         onUnauthorized: @escaping @MainActor () -> Void
     ) {
-        self.shipment = shipment
+        self.target = target
         self.service = service
         self.webBaseURL = webBaseURL
         self.onUnauthorized = onUnauthorized
@@ -315,7 +315,7 @@ final class PackagingCostModel {
         isLoadingContext = true
         contextErrorMessage = nil
         do {
-            let loaded = try await service.shipmentContext(shipmentID: shipment.id)
+            let loaded = try await service.shipmentContext(shipmentID: target.shipmentID)
             guard generation == contextGeneration else { return }
             isLoadingContext = false
             context = loaded
@@ -799,7 +799,7 @@ final class PackagingCostModel {
             )
             uploadingImageSlot = nil
             let submission = PackagingCostSubmission(
-                shipmentID: shipment.id,
+                shipmentID: target.shipmentID,
                 packagingType: validated.packagingType,
                 packagingVendor: validated.vendor,
                 amount: validated.amount,

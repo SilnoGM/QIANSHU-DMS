@@ -115,6 +115,8 @@ export const NETWORKING_CONTRACT_OPERATIONS = [
   'operations_ocean_container_all_items_list',
   'operations_ocean_container_items_get',
   'operations_ocean_container_all_items_get',
+  'operations_ocean_container_items_change',
+  'operations_ocean_container_items_undo_change',
   'sea_express_dispatch',
   'purchase_order_correction_context',
   'purchase_order_correction_apply',

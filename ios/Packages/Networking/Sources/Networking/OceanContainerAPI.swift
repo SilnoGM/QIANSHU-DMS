@@ -51,6 +51,23 @@ public protocol OceanContainersAPI: Sendable {
         containerID: String,
         itemID: String
     ) async throws -> OceanContainerAllLineResponse
+
+    /// 提交装柜明细修改（`operations_ocean_container_items_change`）。
+    func changeOceanContainerItem(
+        token: String,
+        containerID: String,
+        itemID: String,
+        input: OceanContainerChangeRequestInput
+    ) async throws -> OceanContainerChangeResultResponse
+
+    /// 撤销装柜明细修改（`operations_ocean_container_items_undo_change`）。
+    func undoOceanContainerItemChange(
+        token: String,
+        containerID: String,
+        itemID: String,
+        changeID: String,
+        input: OceanContainerUndoRequestInput
+    ) async throws -> OceanContainerChangeResultResponse
 }
 
 extension MobileAuthAPIClient: OceanContainersAPI {

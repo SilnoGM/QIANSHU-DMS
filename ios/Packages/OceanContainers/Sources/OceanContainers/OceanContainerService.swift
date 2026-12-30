@@ -52,16 +52,39 @@ public enum OceanContainerError: Error, Sendable, Equatable {
     public var isNotFound: Bool {
         apiError?.statusCode == 404
     }
+
+    /// 当前账号缺少操作权限（403）。
+    public var isForbidden: Bool {
+        apiError?.statusCode == 403
+    }
+
+    /// 状态/版本冲突或幂等载荷冲突（409）。
+    public var isConflict: Bool {
+        apiError?.statusCode == 409
+    }
+
+    /// 写操作是否结果未知（传输失败、响应解码失败或服务端 5xx，服务端可能已成功落库）。
+    public var isOutcomeUnknown: Bool {
+        switch self {
+        case .network(.transport), .network(.decoding):
+            return true
+        case .network(.api(let response)):
+            return response.statusCode >= 500
+        default:
+            return false
+        }
+    }
 }
 
 private typealias OceanContainerDto = Components.Schemas.OperationsOceanContainerDto
 private typealias OceanContainerLineDto = Components.Schemas.OperationsOceanContainerLineDto
 private typealias OceanContainerAllLineDto = Components.Schemas.OperationsOceanContainerAllLineDto
 
-/// 海运柜次只读服务协议：个人/全部柜次列表、个人/全部装柜明细列表与详情。
+/// 海运柜次服务协议：个人/全部柜次列表、明细列表与详情，以及本人明细修改与撤销。
 ///
-/// `scope` 由调用方按列表返回的 `dataScope` 显式传入：
-/// SELF 走个人接口，ALL 走全部接口（个人页在 ALL 数据范围与全部柜次页均使用全部接口）。
+/// 读接口 `scope` 由调用方按列表返回的 `dataScope` 显式传入：SELF 走个人接口，
+/// ALL 走全部接口（个人页在 ALL 数据范围与全部柜次页均使用全部接口）；
+/// 写接口始终走个人接口，仅允许操作归属当前用户的明细。
 public protocol OceanContainersServing: Sendable {
     /// 按模式分页查询海运柜次列表。
     func list(mode: OceanContainerListMode, query: OceanContainerQuery) async throws -> OceanContainerPage
@@ -78,9 +101,25 @@ public protocol OceanContainersServing: Sendable {
         lineID: String,
         scope: OceanContainerDataScope
     ) async throws -> OceanContainerLine
+    /// 修改本人明细的收件人信息或代收金额（幂等键随请求携带）。
+    func changeLine(
+        containerID: String,
+        lineID: String,
+        requestKey: String,
+        expectedVersion: Int,
+        intent: OceanContainerChangeIntent
+    ) async throws -> OceanContainerChangeResult
+    /// 撤销本人明细的某次修改（幂等键随请求携带）。
+    func undoLineChange(
+        containerID: String,
+        lineID: String,
+        changeID: String,
+        requestKey: String,
+        expectedVersion: Int
+    ) async throws -> OceanContainerChangeResult
 }
 
-/// 海运柜次只读服务实现：token 读取、DTO 映射与错误归一化。
+/// 海运柜次服务实现：token 读取、DTO 映射、写请求输入构造与错误归一化。
 public struct OceanContainerService: OceanContainersServing, Sendable {
     let api: any OceanContainersAPI
     let tokenStore: any TokenStoring
@@ -177,6 +216,72 @@ public struct OceanContainerService: OceanContainersServing, Sendable {
                 )
                 return Self.mapAllLine(dto)
             }
+        }
+    }
+
+    public func changeLine(
+        containerID: String,
+        lineID: String,
+        requestKey: String,
+        expectedVersion: Int,
+        intent: OceanContainerChangeIntent
+    ) async throws -> OceanContainerChangeResult {
+        let input: OceanContainerChangeRequestInput
+        switch intent {
+        case .recipient(let name, let phone, let address, let remark):
+            input = OceanContainerChangeRequestInput(
+                requestKey: requestKey,
+                expectedVersion: expectedVersion,
+                kind: .recipient,
+                recipientName: name,
+                recipientPhone: phone,
+                recipientAddress: address,
+                remark: remark
+            )
+        case .cod(let amount):
+            input = OceanContainerChangeRequestInput(
+                requestKey: requestKey,
+                expectedVersion: expectedVersion,
+                kind: .cod,
+                codAmountTwd: amount
+            )
+        }
+        return try await perform { token in
+            let response = try await api.changeOceanContainerItem(
+                token: token,
+                containerID: containerID,
+                itemID: lineID,
+                input: input
+            )
+            return OceanContainerChangeResult(
+                line: Self.mapLine(response.line, isMine: true),
+                changeID: response.changeId
+            )
+        }
+    }
+
+    public func undoLineChange(
+        containerID: String,
+        lineID: String,
+        changeID: String,
+        requestKey: String,
+        expectedVersion: Int
+    ) async throws -> OceanContainerChangeResult {
+        try await perform { token in
+            let response = try await api.undoOceanContainerItemChange(
+                token: token,
+                containerID: containerID,
+                itemID: lineID,
+                changeID: changeID,
+                input: OceanContainerUndoRequestInput(
+                    requestKey: requestKey,
+                    expectedVersion: expectedVersion
+                )
+            )
+            return OceanContainerChangeResult(
+                line: Self.mapLine(response.line, isMine: true),
+                changeID: response.changeId
+            )
         }
     }
 

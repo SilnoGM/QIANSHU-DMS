@@ -13,6 +13,8 @@ struct OceanContainerCard: View {
     let onLoadMoreDetails: () -> Void
     let onOpenDetail: (OceanContainerLine) -> Void
     let onOpenSource: (OceanContainerLine, OceanContainerSourceKind) -> Void
+    let onChangeLine: (OceanContainerLine, OceanContainerChangeKind) -> Void
+    let onOpenPackaging: (OceanContainerLine) -> Void
 
     var body: some View {
         QsContentCard(padding: AppSpacing.cardPaddingCompact) {
@@ -192,11 +194,21 @@ struct OceanContainerCard: View {
                                 canOpenPurchase: model.canOpenSource(kind: .purchase, line: line),
                                 isResolvingSales: model.resolvingSourceKey == "\(line.id)|sales",
                                 isResolvingPurchase: model.resolvingSourceKey == "\(line.id)|purchase",
+                                showsModifyActions: model.canModifyLines,
+                                canModifyLine: model.canModifyLines && model.isLineMine(line),
+                                showsPackagingAction: model.showsPackagingReportAction(container: container),
+                                canOpenPackaging: model.canOpenPackagingReport(container: container, line: line),
                                 onOpenDetail: {
                                     onOpenDetail(line)
                                 },
                                 onOpenSource: { kind in
                                     onOpenSource(line, kind)
+                                },
+                                onChangeKind: { kind in
+                                    onChangeLine(line, kind)
+                                },
+                                onOpenPackaging: {
+                                    onOpenPackaging(line)
                                 }
                             )
                         }
@@ -279,7 +291,8 @@ struct OceanContainerCard: View {
     }
 }
 
-/// 折叠区域内的单条装柜明细卡片：唛头、品名、货件与来源订单、收件人与代收，仅「查看详情」只读入口。
+/// 折叠区域内的单条装柜明细卡片：唛头、品名、货件与来源订单、收件人与代收，
+/// 以及修改代收/修改信息/取消代收、木架补报与查看详情操作（按确认条件显示或禁用）。
 private struct OceanContainerLineCard: View {
     let line: OceanContainerLine
     let scope: OceanContainerDataScope
@@ -288,8 +301,14 @@ private struct OceanContainerLineCard: View {
     let canOpenPurchase: Bool
     let isResolvingSales: Bool
     let isResolvingPurchase: Bool
+    let showsModifyActions: Bool
+    let canModifyLine: Bool
+    let showsPackagingAction: Bool
+    let canOpenPackaging: Bool
     let onOpenDetail: () -> Void
     let onOpenSource: (OceanContainerSourceKind) -> Void
+    let onChangeKind: (OceanContainerChangeKind) -> Void
+    let onOpenPackaging: () -> Void
 
     private var isHighlighted: Bool {
         scope == .all && line.isMine
@@ -433,35 +452,116 @@ private struct OceanContainerLineCard: View {
         }
     }
 
+    private var showsActionGrid: Bool {
+        showsModifyActions || showsPackagingAction
+    }
+
     private var bottomRow: some View {
-        HStack(alignment: .center, spacing: AppSpacing.sm) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text("收件人")
-                    .font(AppTypography.captionSmall)
-                    .foregroundStyle(AppColor.titanium2Text)
-                Text(OceanContainerLogic.displayText(line.recipientName))
-                    .font(AppTypography.caption)
-                    .foregroundStyle(OceanContainerLogic.nonEmpty(line.recipientName) == nil ? AppColor.titanium2Text : AppColor.ink)
-                    .lineLimit(1)
+        VStack(alignment: .leading, spacing: AppSpacing.sm) {
+            HStack(alignment: .center, spacing: AppSpacing.sm) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("收件人")
+                        .font(AppTypography.captionSmall)
+                        .foregroundStyle(AppColor.titanium2Text)
+                    Text(OceanContainerLogic.displayText(line.recipientName))
+                        .font(AppTypography.caption)
+                        .foregroundStyle(OceanContainerLogic.nonEmpty(line.recipientName) == nil ? AppColor.titanium2Text : AppColor.ink)
+                        .lineLimit(1)
+                }
+                Spacer(minLength: 0)
+                if !showsActionGrid {
+                    viewDetailButton
+                }
             }
-            Spacer(minLength: 0)
-            Button(action: onOpenDetail) {
-                Text("查看详情")
-                    .font(AppTypography.caption.weight(.semibold))
-                    .foregroundStyle(AppColor.brand)
-                    .padding(.horizontal, 12)
-                    .frame(height: 30)
-                    .background(AppColor.surface, in: Capsule())
-                    .overlay {
-                        Capsule()
-                            .strokeBorder(AppColor.hair, lineWidth: 0.75)
-                    }
-                    .padding(.vertical, 7)
-                    .contentShape(Rectangle())
-                    .padding(.vertical, -7)
+            if showsActionGrid {
+                actionGrid
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel("查看详情：\(line.goodsName)")
         }
+    }
+
+    private var viewDetailButton: some View {
+        actionPill("查看详情", isDisabled: false, accessibilityLabel: "查看详情：\(line.goodsName)") {
+            onOpenDetail()
+        }
+    }
+
+    private var actionGrid: some View {
+        let columns = actionColumnCount
+        return LazyVGrid(
+            columns: Array(repeating: GridItem(.flexible(), spacing: AppSpacing.sm), count: columns),
+            spacing: AppSpacing.sm
+        ) {
+            if showsModifyActions {
+                actionPill(
+                    "修改代收",
+                    isDisabled: !canModifyLine,
+                    accessibilityLabel: "修改代收：\(line.goodsName)"
+                ) {
+                    onChangeKind(.cod)
+                }
+                actionPill(
+                    "修改信息",
+                    isDisabled: !canModifyLine,
+                    accessibilityLabel: "修改信息：\(line.goodsName)"
+                ) {
+                    onChangeKind(.recipient)
+                }
+                actionPill(
+                    "取消代收",
+                    isDisabled: !canModifyLine,
+                    accessibilityLabel: "取消代收：\(line.goodsName)"
+                ) {
+                    onChangeKind(.cancelCOD)
+                }
+            }
+            if showsPackagingAction {
+                actionPill(
+                    "木架补报",
+                    isDisabled: !canOpenPackaging,
+                    accessibilityLabel: "木架补报：\(line.goodsName)"
+                ) {
+                    onOpenPackaging()
+                }
+            }
+            viewDetailButton
+        }
+    }
+
+    private var actionColumnCount: Int {
+        if showsModifyActions, showsPackagingAction {
+            return 3
+        }
+        if showsModifyActions || showsPackagingAction {
+            return 2
+        }
+        return 1
+    }
+
+    private func actionPill(
+        _ title: String,
+        isDisabled: Bool,
+        accessibilityLabel: String,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            Text(title)
+                .font(AppTypography.caption.weight(.semibold))
+                .foregroundStyle(isDisabled ? AppColor.titanium2Text : AppColor.brand)
+                .lineLimit(1)
+                .minimumScaleFactor(0.85)
+                .frame(maxWidth: .infinity)
+                .frame(height: 30)
+                .background(AppColor.surface, in: Capsule())
+                .overlay {
+                    Capsule()
+                        .strokeBorder(AppColor.hair, lineWidth: 0.75)
+                }
+                .padding(.vertical, 7)
+                .contentShape(Rectangle())
+                .padding(.vertical, -7)
+        }
+        .buttonStyle(.plain)
+        .disabled(isDisabled)
+        .accessibilityLabel(accessibilityLabel)
     }
 }

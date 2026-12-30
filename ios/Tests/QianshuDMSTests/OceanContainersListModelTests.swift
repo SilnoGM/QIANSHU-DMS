@@ -491,6 +491,164 @@ struct OceanContainersListModelTests {
         #expect(notConfigured.errorMessage == "海运柜次服务暂不可用，请稍后重试")
     }
 
+    @Test
+    func modifyAndPackagingActionEligibility() async {
+        let service = FakeOceanContainersServing()
+        let woodenWarehouse = "SLH.SZ.BA.SJJD.HSNP.B5"
+        let container = makeContainer(
+            id: "c1",
+            itemCount: 2,
+            myItemCount: 1,
+            warehouseValue: woodenWarehouse
+        )
+        let normalContainer = makeContainer(
+            id: "c2",
+            itemCount: 2,
+            myItemCount: 1,
+            warehouseValue: "WH-1"
+        )
+        let mineLine = makeLine(id: "l1", isMine: true)
+        let otherLine = makeLine(id: "l2", isMine: false)
+        let noShipmentLine = makeLine(id: "l3", isMine: true, shipmentID: nil)
+
+        let readOnly = makeModel(service: service, permissions: ["sales-orders:read"])
+        #expect(!readOnly.canModifyLines)
+        #expect(!readOnly.showsPackagingReportAction(container: container))
+        #expect(!readOnly.canOpenPackagingReport(container: container, line: mineLine))
+
+        let modifier = makeModel(
+            service: service,
+            permissions: ["sales-orders:read", "sales-orders:update"]
+        )
+        #expect(modifier.canModifyLines)
+        #expect(!modifier.showsPackagingReportAction(container: container))
+        #expect(!modifier.canOpenPackagingReport(container: container, line: mineLine))
+
+        let packager = makeModel(
+            service: service,
+            permissions: ["sales-orders:read", "packaging-costs:create"]
+        )
+        #expect(!packager.canModifyLines)
+        #expect(packager.showsPackagingReportAction(container: container))
+        #expect(packager.canOpenPackagingReport(container: container, line: mineLine))
+        #expect(!packager.canOpenPackagingReport(container: container, line: otherLine))
+        #expect(!packager.canOpenPackagingReport(container: container, line: noShipmentLine))
+        #expect(!packager.showsPackagingReportAction(container: normalContainer))
+        #expect(!packager.canOpenPackagingReport(container: normalContainer, line: mineLine))
+
+        let brdw = makeModel(
+            service: service,
+            permissions: ["sales-orders:read", "packaging-costs:create"]
+        )
+        let brdwContainer = makeContainer(
+            id: "c3",
+            itemCount: 1,
+            myItemCount: 1,
+            warehouseValue: "SLH.SZ.BA.SJ.BRDWLY.17-21"
+        )
+        #expect(brdw.showsPackagingReportAction(container: brdwContainer))
+        #expect(brdw.canOpenPackagingReport(container: brdwContainer, line: mineLine))
+
+        let allMode = makeModel(
+            service: service,
+            mode: .all,
+            permissions: [
+                "sales-orders:read",
+                "sales-orders:update",
+                "packaging-costs:create",
+            ]
+        )
+        #expect(!allMode.canModifyLines)
+        #expect(!allMode.showsPackagingReportAction(container: container))
+        #expect(!allMode.canOpenPackagingReport(container: container, line: mineLine))
+    }
+
+    @Test
+    func refreshContainerDetailsClosesDrawerKeepsExpandedAndReloadsLoadedPages() async {
+        let service = FakeOceanContainersServing()
+        let container = makeContainer(id: "c1", itemCount: 25, myItemCount: 25)
+        let first20 = (1...20).map { makeLine(id: "l\($0)", isMine: true) }
+        let last5 = (21...25).map { makeLine(id: "l\($0)", isMine: true) }
+        let updatedFirst20 = (1...20).map { makeLine(id: "new\($0)", isMine: true) }
+        let updatedLast5 = (21...25).map { makeLine(id: "new\($0)", isMine: true) }
+        service.listHandler = { _, _ in
+            OceanContainerPage(dataScope: .selfOnly, items: [container], total: 1)
+        }
+        var refreshed = false
+        service.itemsHandler = { _, page, _, _ in
+            if refreshed {
+                return OceanContainerLinePage(
+                    items: page == 1 ? updatedFirst20 : updatedLast5,
+                    total: 25
+                )
+            }
+            return OceanContainerLinePage(
+                items: page == 1 ? first20 : last5,
+                total: 25
+            )
+        }
+        service.detailHandler = { _, _, _ in first20[0] }
+        let model = makeModel(service: service)
+        await model.loadInitialIfNeeded()
+        await model.toggleExpanded(container)
+        await model.loadMoreDetails(container)
+        await model.openLineDetail(container: container, line: first20[0])
+        #expect(model.detailState(for: container.id)?.page == 2)
+        #expect(model.detailState(for: container.id)?.items.count == 25)
+        #expect(model.drawerTarget != nil)
+
+        refreshed = true
+        await model.refreshContainerDetails(containerID: container.id)
+        #expect(model.drawerTarget == nil)
+        #expect(model.isExpanded(container.id))
+        #expect(service.itemsCalls.map(\.page) == [1, 2, 1, 2])
+        #expect(service.itemsCalls.allSatisfy { $0.scope == .selfOnly })
+        let detail = model.detailState(for: container.id)
+        #expect(detail?.status == .ready)
+        #expect(detail?.page == 2)
+        #expect(detail?.items.count == 25)
+        #expect(detail?.items.first?.id == "new1")
+        #expect(detail?.items.last?.id == "new25")
+        #expect(detail?.total == 25)
+        #expect(service.listCalls.count == 1)
+
+        // 明细已加载页数在刷新时减少总数：按新总数停止，不继续请求越界页。
+        let shrinkService = FakeOceanContainersServing()
+        let shrinkContainer = makeContainer(id: "c9", itemCount: 25, myItemCount: 25)
+        let shrinkFirst20 = (1...20).map { makeLine(id: "s\($0)", isMine: true) }
+        shrinkService.listHandler = { _, _ in
+            OceanContainerPage(dataScope: .selfOnly, items: [shrinkContainer], total: 1)
+        }
+        var shrinkPhase = 0
+        shrinkService.itemsHandler = { _, page, _, _ in
+            if shrinkPhase == 0 {
+                return OceanContainerLinePage(
+                    items: page == 1 ? shrinkFirst20 : [makeLine(id: "s21", isMine: true)],
+                    total: page == 1 ? 21 : 21
+                )
+            }
+            return OceanContainerLinePage(
+                items: Array(shrinkFirst20.prefix(5)),
+                total: 5
+            )
+        }
+        shrinkService.detailHandler = { _, _, _ in shrinkFirst20[0] }
+        let shrinkModel = makeModel(service: shrinkService)
+        await shrinkModel.loadInitialIfNeeded()
+        await shrinkModel.toggleExpanded(shrinkContainer)
+        await shrinkModel.loadMoreDetails(shrinkContainer)
+        shrinkPhase = 1
+        await shrinkModel.refreshContainerDetails(containerID: shrinkContainer.id)
+        #expect(shrinkService.itemsCalls.filter { $0.page == 1 }.count == 2)
+        #expect(shrinkModel.detailState(for: shrinkContainer.id)?.items.count == 5)
+        #expect(shrinkModel.detailState(for: shrinkContainer.id)?.hasMore == false)
+
+        // 未展开明细的柜次不发起刷新请求。
+        let before = shrinkService.itemsCalls.count
+        await shrinkModel.refreshContainerDetails(containerID: "missing")
+        #expect(shrinkService.itemsCalls.count == before)
+    }
+
     // MARK: - 夹具与替身
 
     private func makeModel(
@@ -509,14 +667,15 @@ struct OceanContainersListModelTests {
     private func makeContainer(
         id: String,
         itemCount: Int = 2,
-        myItemCount: Int = 1
+        myItemCount: Int = 1,
+        warehouseValue: String = "WH-1"
     ) -> OceanContainerOverview {
         OceanContainerOverview(
             id: id,
             containerBatchNo: "NO-\(id)",
             containerBatchName: "柜次 \(id)",
             loadingDate: "2026-12-30",
-            warehouseValue: "WH-1",
+            warehouseValue: warehouseValue,
             warehouseName: "仓库 1",
             itemCount: itemCount,
             myItemCount: myItemCount,
@@ -529,7 +688,8 @@ struct OceanContainersListModelTests {
         id: String,
         isMine: Bool,
         salesOrderID: String? = nil,
-        purchaseOrderID: String? = nil
+        purchaseOrderID: String? = nil,
+        shipmentID: String? = "ship-1"
     ) -> OceanContainerLine {
         OceanContainerLine(
             id: id,
@@ -557,7 +717,7 @@ struct OceanContainersListModelTests {
             widthCm: "20",
             heightCm: "30",
             volumeCai: "1.00",
-            shipmentID: isMine ? "ship-1" : nil,
+            shipmentID: isMine ? shipmentID : nil,
             isMine: isMine
         )
     }
@@ -573,13 +733,23 @@ private final class FakeOceanContainersServing: OceanContainersServing, @uncheck
     var detailHandler: (String, String, OceanContainerDataScope) async throws -> OceanContainerLine = { _, _, _ in
         fatalError("detailHandler not configured")
     }
+    var changeHandler: (String, String, String, Int, OceanContainerChangeIntent) async throws -> OceanContainerChangeResult = { _, _, _, _, _ in
+        fatalError("changeHandler not configured")
+    }
+    var undoHandler: (String, String, String, String, Int) async throws -> OceanContainerChangeResult = { _, _, _, _, _ in
+        fatalError("undoHandler not configured")
+    }
     var listError: Error?
     var itemsError: Error?
     var detailError: Error?
+    var changeError: Error?
+    var undoError: Error?
 
     private(set) var listCalls: [(mode: OceanContainerListMode, query: OceanContainerQuery)] = []
     private(set) var itemsCalls: [(containerID: String, page: Int, pageSize: Int, scope: OceanContainerDataScope)] = []
     private(set) var detailCalls: [(containerID: String, lineID: String, scope: OceanContainerDataScope)] = []
+    private(set) var changeCalls: [(containerID: String, lineID: String, requestKey: String, expectedVersion: Int, intent: OceanContainerChangeIntent)] = []
+    private(set) var undoCalls: [(containerID: String, lineID: String, changeID: String, requestKey: String, expectedVersion: Int)] = []
 
     func list(mode: OceanContainerListMode, query: OceanContainerQuery) async throws -> OceanContainerPage {
         listCalls.append((mode, query))
@@ -606,5 +776,29 @@ private final class FakeOceanContainersServing: OceanContainersServing, @uncheck
         detailCalls.append((containerID, lineID, scope))
         if let detailError { throw detailError }
         return try await detailHandler(containerID, lineID, scope)
+    }
+
+    func changeLine(
+        containerID: String,
+        lineID: String,
+        requestKey: String,
+        expectedVersion: Int,
+        intent: OceanContainerChangeIntent
+    ) async throws -> OceanContainerChangeResult {
+        changeCalls.append((containerID, lineID, requestKey, expectedVersion, intent))
+        if let changeError { throw changeError }
+        return try await changeHandler(containerID, lineID, requestKey, expectedVersion, intent)
+    }
+
+    func undoLineChange(
+        containerID: String,
+        lineID: String,
+        changeID: String,
+        requestKey: String,
+        expectedVersion: Int
+    ) async throws -> OceanContainerChangeResult {
+        undoCalls.append((containerID, lineID, changeID, requestKey, expectedVersion))
+        if let undoError { throw undoError }
+        return try await undoHandler(containerID, lineID, changeID, requestKey, expectedVersion)
     }
 }

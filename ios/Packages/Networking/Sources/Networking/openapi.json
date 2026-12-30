@@ -35131,6 +35131,738 @@
         }
       }
     },
+    "/api/operations/ocean-containers/{id}/items/{itemId}/changes": {
+      "post": {
+        "description": "调整柜次明细关联关系并保留变更记录。",
+        "operationId": "operations_ocean_container_items_change",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "记录唯一标识（UUID）。",
+            "schema": {
+              "format": "uuid",
+              "example": "00000000-0000-4000-8000-000000000001",
+              "type": "string"
+            }
+          },
+          {
+            "name": "itemId",
+            "required": true,
+            "in": "path",
+            "description": "明细标识。",
+            "schema": {
+              "format": "uuid",
+              "example": "00000000-0000-4000-8000-000000000001",
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Qianshu-CSRF",
+            "in": "header",
+            "description": "CSRF 防护标记，固定为 1。",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1"
+              ],
+              "example": "1"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OperationsOceanContainerChangeDto"
+              },
+              "example": {
+                "requestKey": "00000000-0000-4000-8000-000000000001",
+                "kind": "RECIPIENT",
+                "expectedVersion": 1,
+                "notificationConfirmed": true,
+                "recipientName": "示例收件人",
+                "recipientPhone": "13800000000",
+                "recipientAddress": "示例收件地址",
+                "remark": "示例备注",
+                "codAmountTwd": "3680.00"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "请求成功",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationsOceanContainerChangeResultDto"
+                },
+                "example": {
+                  "line": {
+                    "shipmentNo": "SH/20261201-0001",
+                    "shippingMark": "示例文本",
+                    "purchaseOrderId": "00000000-0000-4000-8000-000000000001",
+                    "purchaseOrderNo": "PO/20261201-0001",
+                    "salesOrderId": "00000000-0000-4000-8000-000000000001",
+                    "salesOrderNo": "SO/20261201-0001",
+                    "recipientName": "示例收件人",
+                    "recipientPhone": "13800000000",
+                    "recipientAddress": "示例收件地址",
+                    "codAmountTwd": "3680.00",
+                    "id": "00000000-0000-4000-8000-000000000001",
+                    "containerBatchId": "00000000-0000-4000-8000-000000000001",
+                    "lineNumber": 1,
+                    "oceanShippingMarkText": "示例文本",
+                    "warehouseReceiptReference": "示例文本",
+                    "goodsName": "示例名称",
+                    "packageCount": 1,
+                    "packageUnit": "示例文本",
+                    "remark": "示例备注",
+                    "version": 1,
+                    "grossWeightKg": "示例文本",
+                    "lengthCm": "示例文本",
+                    "widthCm": "示例文本",
+                    "heightCm": "示例文本",
+                    "volumeCai": "示例文本",
+                    "shipmentId": "00000000-0000-4000-8000-000000000001"
+                  },
+                  "changeId": "00000000-0000-4000-8000-000000000001"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求格式错误",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未登录或登录已失效",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "没有权限执行此操作",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "请求的资源不存在",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "请求与当前资源状态冲突",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求参数校验失败",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "服务器内部错误",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "变更运营海运柜次明细",
+        "tags": [
+          "operations-ocean-containers"
+        ],
+        "x-qianshu-contract": {
+          "kind": "application",
+          "authentication": true,
+          "authorization": true,
+          "resourceLocator": true,
+          "conflict": false,
+          "validation": true,
+          "session": "required",
+          "csrf": true,
+          "privateNoStore": true,
+          "errors": [
+            {
+              "status": 403,
+              "codes": [
+                "CSRF_REJECTED",
+                "FORBIDDEN",
+                "PASSWORD_CHANGE_REQUIRED"
+              ]
+            },
+            {
+              "status": 404,
+              "codes": [
+                "CONTAINER_LOADING_ITEM_NOT_FOUND"
+              ]
+            },
+            {
+              "status": 409,
+              "codes": [
+                "CONTAINER_CHANGE_IDEMPOTENCY_CONFLICT",
+                "CONTAINER_STATE_CHANGED"
+              ]
+            },
+            {
+              "status": 422,
+              "codes": [
+                "CONTAINER_CHANGE_NOTIFICATION_REQUIRED",
+                "CONTAINER_CHANGE_NO_DIFFERENCE",
+                "VALIDATION_FAILED"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "/api/operations/ocean-containers/{id}/items/{itemId}/changes/{changeId}/undo": {
+      "post": {
+        "description": "撤销运营海运柜次明细变更，按业务规则回退或冲销已生效结果。",
+        "operationId": "operations_ocean_container_items_undo_change",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "记录唯一标识（UUID）。",
+            "schema": {
+              "format": "uuid",
+              "example": "00000000-0000-4000-8000-000000000001",
+              "type": "string"
+            }
+          },
+          {
+            "name": "itemId",
+            "required": true,
+            "in": "path",
+            "description": "明细标识。",
+            "schema": {
+              "format": "uuid",
+              "example": "00000000-0000-4000-8000-000000000001",
+              "type": "string"
+            }
+          },
+          {
+            "name": "changeId",
+            "required": true,
+            "in": "path",
+            "description": "变更标识。",
+            "schema": {
+              "format": "uuid",
+              "example": "00000000-0000-4000-8000-000000000001",
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Qianshu-CSRF",
+            "in": "header",
+            "description": "CSRF 防护标记，固定为 1。",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1"
+              ],
+              "example": "1"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OperationsOceanContainerUndoChangeDto"
+              },
+              "example": {
+                "requestKey": "00000000-0000-4000-8000-000000000001",
+                "expectedVersion": 1
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "请求成功",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationsOceanContainerChangeResultDto"
+                },
+                "example": {
+                  "line": {
+                    "shipmentNo": "SH/20261201-0001",
+                    "shippingMark": "示例文本",
+                    "purchaseOrderId": "00000000-0000-4000-8000-000000000001",
+                    "purchaseOrderNo": "PO/20261201-0001",
+                    "salesOrderId": "00000000-0000-4000-8000-000000000001",
+                    "salesOrderNo": "SO/20261201-0001",
+                    "recipientName": "示例收件人",
+                    "recipientPhone": "13800000000",
+                    "recipientAddress": "示例收件地址",
+                    "codAmountTwd": "3680.00",
+                    "id": "00000000-0000-4000-8000-000000000001",
+                    "containerBatchId": "00000000-0000-4000-8000-000000000001",
+                    "lineNumber": 1,
+                    "oceanShippingMarkText": "示例文本",
+                    "warehouseReceiptReference": "示例文本",
+                    "goodsName": "示例名称",
+                    "packageCount": 1,
+                    "packageUnit": "示例文本",
+                    "remark": "示例备注",
+                    "version": 1,
+                    "grossWeightKg": "示例文本",
+                    "lengthCm": "示例文本",
+                    "widthCm": "示例文本",
+                    "heightCm": "示例文本",
+                    "volumeCai": "示例文本",
+                    "shipmentId": "00000000-0000-4000-8000-000000000001"
+                  },
+                  "changeId": "00000000-0000-4000-8000-000000000001"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求格式错误",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未登录或登录已失效",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "没有权限执行此操作",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "请求的资源不存在",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "请求与当前资源状态冲突",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求参数校验失败",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "服务器内部错误",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "撤销运营海运柜次明细变更",
+        "tags": [
+          "operations-ocean-containers"
+        ],
+        "x-qianshu-contract": {
+          "kind": "application",
+          "authentication": true,
+          "authorization": true,
+          "resourceLocator": true,
+          "conflict": false,
+          "validation": true,
+          "session": "required",
+          "csrf": true,
+          "privateNoStore": true,
+          "errors": [
+            {
+              "status": 403,
+              "codes": [
+                "CSRF_REJECTED",
+                "FORBIDDEN",
+                "PASSWORD_CHANGE_REQUIRED"
+              ]
+            },
+            {
+              "status": 404,
+              "codes": [
+                "CONTAINER_CHANGE_NOT_FOUND",
+                "CONTAINER_LOADING_ITEM_NOT_FOUND"
+              ]
+            },
+            {
+              "status": 409,
+              "codes": [
+                "CONTAINER_CHANGE_ALREADY_UNDONE",
+                "CONTAINER_CHANGE_IDEMPOTENCY_CONFLICT",
+                "CONTAINER_STATE_CHANGED"
+              ]
+            },
+            {
+              "status": 422,
+              "codes": [
+                "VALIDATION_FAILED"
+              ]
+            }
+          ]
+        }
+      }
+    },
     "/api/sea-express/dispatch": {
       "post": {
         "description": "发出海运快运，记录发出事实并推进后续流转。",
@@ -49815,6 +50547,24 @@
           "shipmentId"
         ]
       },
+      "OperationsOceanContainerChangeResultDto": {
+        "type": "object",
+        "properties": {
+          "line": {
+            "$ref": "#/components/schemas/OperationsOceanContainerLineDto"
+          },
+          "changeId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "本次变更或冲正的不可变审计记录 ID。",
+            "example": "00000000-0000-4000-8000-000000000001"
+          }
+        },
+        "required": [
+          "line",
+          "changeId"
+        ]
+      },
       "OperationsOceanContainerLineDto": {
         "type": "object",
         "properties": {
@@ -50001,6 +50751,102 @@
           "widthCm",
           "heightCm",
           "volumeCai"
+        ]
+      },
+      "OperationsOceanContainerUndoChangeDto": {
+        "type": "object",
+        "properties": {
+          "requestKey": {
+            "type": "string",
+            "format": "uuid",
+            "description": "唯一撤销幂等标识；仅相同重试可复用。",
+            "example": "00000000-0000-4000-8000-000000000001"
+          },
+          "expectedVersion": {
+            "type": "number",
+            "minimum": 1,
+            "description": "客户端读取到的版本号，用于乐观锁校验。",
+            "example": 1
+          }
+        },
+        "required": [
+          "requestKey",
+          "expectedVersion"
+        ]
+      },
+      "OperationsOceanContainerChangeDto": {
+        "type": "object",
+        "properties": {
+          "requestKey": {
+            "type": "string",
+            "format": "uuid",
+            "description": "唯一且不可变的变更幂等标识；仅相同重试可复用。",
+            "example": "00000000-0000-4000-8000-000000000001"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "RECIPIENT",
+              "COD"
+            ],
+            "description": "业务类别。可选值：RECIPIENT=收款人；COD=代收货款。",
+            "example": "RECIPIENT"
+          },
+          "expectedVersion": {
+            "type": "number",
+            "minimum": 1,
+            "description": "客户端读取到的版本号，用于乐观锁校验。",
+            "example": 1
+          },
+          "notificationConfirmed": {
+            "type": "boolean",
+            "enum": [
+              true
+            ],
+            "description": "必须显式确认复制的修改内容已发送到顺联航群。可选值：true=true。",
+            "example": true
+          },
+          "recipientName": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 128,
+            "description": "RECIPIENT 时必填（可为 null）；COD 时禁止填写。",
+            "example": "示例收件人"
+          },
+          "recipientPhone": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 128,
+            "description": "RECIPIENT 时必填（可为 null）；COD 时禁止填写。",
+            "example": "13800000000"
+          },
+          "recipientAddress": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 2000,
+            "description": "RECIPIENT 时必填（可为 null）；COD 时禁止填写。",
+            "example": "示例收件地址"
+          },
+          "remark": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 2000,
+            "description": "RECIPIENT 时必填（可为 null）；COD 时禁止填写。",
+            "example": "示例备注"
+          },
+          "codAmountTwd": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 31,
+            "description": "COD 时必填（可为 null），为非负新台币 decimal(30,2)，传 null 清空；RECIPIENT 时禁止填写。",
+            "example": "3680.00"
+          }
+        },
+        "required": [
+          "requestKey",
+          "kind",
+          "expectedVersion",
+          "notificationConfirmed"
         ]
       },
       "OperationsOceanContainerLinePageDto": {
