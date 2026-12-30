@@ -684,7 +684,7 @@ air mesh 全屏
 
 - 新增独立 `PurchaseShipments` 领域包（`Package.swift`、`PurchaseShipmentModels`、`PurchaseShipmentFormatting`、`PurchaseShipmentLogic`、`ShipmentShippingInfoLogic`、`PurchaseShipmentService`，Phase 2 追加 `PackagingCostModels/Logic/Service`、`SeaExpressDispatchModels/Logic/Service`）；Networking 新增 `PurchaseShipmentDtos` / `PurchaseShipmentAPI`，Phase 2 追加 `PurchaseShipmentActionDtos` / `PurchaseShipmentActionAPI` 与显式 JSON/multipart 写请求构造，精确白名单新增 `packaging_costs_shipment_context`、`packaging_costs_create`、`packaging_costs_upload_image`、`packaging_costs_update_amount`、`packaging_payment_profiles_get`、`payment_recipient_images_get_content`、`sea_express_dispatch`（总计 29 个 operationId），重生成派生契约；复用 `dictionary_catalog_get_by_code`、`sales_orders_get_by_id`、`purchase_orders_get_by_id`、`payment_recipient_images_upload` 与既有产品主图接口/缓存。`AppSession` 注入 `purchaseShipments`、`packagingCosts`、`seaExpressDispatch`；`project.yml` 增加本地包依赖；`BusinessTabView` 分发到仓货件入口。
 - App 层新增 `Features/Business/WarehouseArrivals/`：列表模型/列表页、卡片、样式与复制按钮/缩略图组、详情模型/详情页、出货信息模型/抽屉，Phase 2 追加木架提报模型/抽屉/表单组件与发海快模型/抽屉；零服务端改动、零迁移。
-- 全量 iOS 测试 471 个 / 83 个套件通过（含领域逻辑、显式写请求、服务映射、模型状态机与幂等重试、发海快校验与木架付款列表）；模拟器实测到仓货件默认已到仓 31 条、待到仓 12 条，右上角筛选抽屉（全部仓库 31 / 顺联航-深圳南浦科技园 B5 仓 16 等计数），选择 B5 应用后列表 16 条、按钮角标 1 与可移除胶囊展示、全局状态计数保持 12/31；货件详情与复制出货信息、列表三动作（复制出货信息/木架提报/发海快并排）正常；木架提报实测：`PKG/20261225-01255` 表单加载/包装类型字典（木箱/木架）/厂商选择/诚信木箱固定收款资料（微信收款·沙井·诚信木箱）/其他厂商双开关与收款人/收款码输入/空表单行内校验；`PKG/20261220-01234` 历史记录卡片、修改金额编辑态、非法金额行内校验、保存同值金额（服务端幂等无变更并重读上下文）与成功提示；顺联航发海快摘要与确认抽屉；本地收款码图片对象缺失导致读取失败占位（环境限制）；未实际执行图片上传提交与海快写入（本地上传媒体受容量/对象限制），优集发海快只做测试模型与请求覆盖，未在模拟器选择优集仓货件。尾款有误本轮仍不做。
+- 全量 iOS 测试 495 个 / 87 个套件通过（含领域逻辑、显式写请求、服务映射、模型状态机与幂等重试、发海快校验与木架付款列表）；模拟器实测到仓货件默认已到仓 31 条、待到仓 12 条，右上角筛选抽屉（全部仓库 31 / 顺联航-深圳南浦科技园 B5 仓 16 等计数），选择 B5 应用后列表 16 条、按钮角标 1 与可移除胶囊展示、全局状态计数保持 12/31；货件详情与复制出货信息、列表三动作（复制出货信息/木架提报/发海快并排）正常；木架提报实测：`PKG/20261225-01255` 表单加载/包装类型字典（木箱/木架）/厂商选择/诚信木箱固定收款资料（微信收款·沙井·诚信木箱）/其他厂商双开关与收款人/收款码输入/空表单行内校验；`PKG/20261220-01234` 历史记录卡片、修改金额编辑态、非法金额行内校验、保存同值金额（服务端幂等无变更并重读上下文）与成功提示；顺联航发海快摘要与确认抽屉；本地收款码图片对象缺失导致读取失败占位（环境限制）；未实际执行图片上传提交与海快写入（本地上传媒体受容量/对象限制），优集发海快只做测试模型与请求覆盖，未在模拟器选择优集仓货件。尾款有误本轮仍不做。
 
 ### 7.13 木架付款页面（运营工作台 · 仓储运输）
 
@@ -698,7 +698,22 @@ air mesh 全屏
 - 修改金额抽屉 `PackagingAmountEditSheet`：标题「修改提报金额」，说明「仅待付款可修改；保存后财务需要按新金额付款。」；展示货件编号/唛头/包装信息/原提报金额，新金额预填两位小数；校验大于 0 且最多两位小数（「请输入大于 0 且最多两位小数的金额」）；PATCH `packaging_costs_update_amount` 携带 `expectedVersion`；成功「金额已更新」关闭抽屉并刷新列表；失败/结果未知保留输入、禁用编辑与保存、显示错误与「保存结果未知或提报已被付款，请先重新加载最新状态再修改。」并切为「重新加载」；重载成功后同步最新版本并重新填入最新金额，若记录已付款/已取消/移除则关闭抽屉。
 - 图片缓存：`PackagingCostImageStore` 会话级内存缓存（key `requestID|kind`，并发合并、失败不自动重放、预览可显式重试，退出/切换账号/会话失效清空），读取 `packaging_costs_get_image`（JPEG/PNG/WebP ≤10 MiB）。
 - 契约/工程：白名单新增 `packaging_costs_list`、`packaging_costs_get_image`（总计 31 个 operationId）；Networking 新增 `PackagingPaymentDtos/API`；`PurchaseShipments` 新增 `PackagingPaymentModels/Logic/Service`（`PackagingPaymentsServing` 与现有 `PackagingCostService.updateAmount` 组合）；App 新增 `Features/Business/PackagingPayments/`（列表模型/列表页/卡片/改金额抽屉/凭证预览）并在 `BusinessTabView` 分发 `qsOperationsWarehousePackagingPayments`；`AppSession` 注入 `packagingPayments` 与 `packagingCostImages`；零服务端改动/零迁移。
-- 验证：新增逻辑/API/服务/列表模型测试；全量 iOS 测试 471 个 / 83 个套件通过；模拟器实测入口进入列表（全部 55 / 待付款 7 / 已付款 48 / 已取消 0），已付款卡片展示付款人/付款时间与三张凭证缩略图，待付款卡片展示归属人/提报人/凭证与改金额/复制申请；复制申请剪贴板文案与 Web 一致并显示成功提示；修改金额抽屉非法金额行内校验、保存同值金额（服务端幂等无变更）关闭抽屉刷新列表并显示「金额已更新」；本地凭证图片对象缺失导致缩略图显示「读取失败」占位，图片预览抽屉未在模拟器实际打开。
+- 验证：新增逻辑/API/服务/列表模型测试；全量 iOS 测试 495 个 / 87 个套件通过；模拟器实测入口进入列表（全部 55 / 待付款 7 / 已付款 48 / 已取消 0），已付款卡片展示付款人/付款时间与三张凭证缩略图，待付款卡片展示归属人/提报人/凭证与改金额/复制申请；复制申请剪贴板文案与 Web 一致并显示成功提示；修改金额抽屉非法金额行内校验、保存同值金额（服务端幂等无变更）关闭抽屉刷新列表并显示「金额已更新」；本地凭证图片对象缺失导致缩略图显示「读取失败」占位，图片预览抽屉未在模拟器实际打开。
+
+### 7.14 海运柜次页面（运营工作台 · 仓储运输）
+
+运营工作台「仓储运输 > 海运柜次」`qsOperationsOceanContainers`（权限 `sales-orders:read`）进入 `OceanContainersListView(mode: .personal)`；页内「查看全部柜次」压栈到 `OceanContainersListView(mode: .all)` 固定跨人员只读。Phase 1 只做只读闭环；修改收件信息/修改代收/取消代收/撤销变更与木架补报留 Phase 2，不在页面显示无功能按钮。
+
+- 范围口径：个人页按服务端 `dataScope`（SELF/ALL）决定列表与明细接口；SELF 列表只含本人明细柜次、汇总为本人合计；ALL 与全部柜次页使用全部明细接口与整柜合计（`itemCount` 与整柜毛重/材积）。所有柜次页（dataScope ALL 或全部柜次页）显示「本人柜次/他人柜次」标签（`myItemCount > 0` 为本人），本人明细行浅绿底色。
+- 列表：标题、简介与「共 N 个柜次」；个人页「查看全部柜次」入口；全部柜次页标题「全部海运柜次」、隐藏来源订单入口；搜索占位「搜索柜次名称、编号或收件人姓名」（300ms 防抖/回车/清空立即，≤128 码点）；固定每页 20、下拉刷新第 1 页并清空展开/明细缓存/抽屉、触底加载下一页、末页越界回退有效末页并清缓存。
+- 柜次卡片：柜次名称/编号/本人他人标签 + 「展开明细/收起明细」；装柜日期（`YYYY-MM-DD` 原样展示）、装柜仓库；汇总栏「整柜明细 / 我的明细」「我的总毛重/我的总材积」（SELF）或「整柜总毛重/整柜总材积」（ALL）；毛重去尾零（180.00→180、180.50→180.5）+ kg，材积两位小数 + 材，null 显示 `—`。
+- 展开明细：每柜独立加载/失败重试/空态；仅当前范围有明细（SELF 看 `myItemCount`，ALL 看 `itemCount`）时请求；每页 20 条，底部「加载更多明细」累加，收起保留缓存，重新展开不重复请求；总数与卡片计数不一致时更新卡片计数、清空该柜本地明细并关闭该柜抽屉（追加分页遇总数变化从第 1 页重载）；总数归零显示空明细。
+- 明细行：海运唛头（加粗绿 + 复制）、代收货款 TWD（加粗）、品名、货件唛头/货件编号、来源订单（仅个人页；销售需订单 ID 与 `sales-orders:read`，采购需订单 ID 与 `purchase-orders:read`；个人页 ALL 仅本人行可点，他人行仅展示单号；全部柜次页整列隐藏）、收件人姓名、动作「查看详情」。
+- 来源订单跳转：点击先重新读取该明细详情（复核归属与最新订单 ID），再压栈现有销售/采购订单详情页（`entryMode: .all`）；失败提示「来源订单暂时无法查看，请重试或确认该明细仍归属于本人且具有订单查看权限。」
+- 装柜明细抽屉 `OceanContainerLineDetailSheet`：每次打开总是重新请求明细详情（个人 `item` / 全部 `allItem`），标题「装柜明细」+ 柜次名；重点信息卡（海运唛头可复制、代收货款 TWD 大字、货件唛头、品名）；收件人信息（客户姓名/电话/地址/备注）；装载资料（销售订单、入仓参考、整行毛重 kg、每件尺寸 `长 × 宽 × 高 cm`、包装件数+单位回退「件」、系统材积 材）；底部「关闭」+「复制收件信息」，复制模板 `客户姓名：…\n客户电话：…\n收件地址：…\n备注：…`（地址只剥离开头一级「中国台湾/中國台灣」，仅国家名时保留「台湾」；缺失留空），成功后抽屉内提示「收件信息已复制」。
+- 运费预估（纯前端参考值，不落库、不参与账单复算；常量与 Web/服务端一致）：材积费率 ¥30.00/材、重量费率 ¥5.00/kg、体积除数 28316、重货阈值 150kg、重货附加费 ¥100.00、代收手续费 ¥30.00；计费材积 `长×宽×高×箱数 ÷ 28316` 向上取整到 0.5 材；运费取按材积与按重量较大值（仅一侧则取该侧，都缺则整段不展示）；毛重 ≥150kg 加收 100，代收货款 >0 加收 30，合计两位小数 CNY；展示「预估运费合计」与可展开「查看计算过程」（计费材积公式与取整、计费重量、按材积、按重量、取较大值/仅按材积/仅按重量、附加费、代收手续费、合计、口径说明）。
+- 契约/工程：白名单新增 6 个只读 operationId（`operations_ocean_containers_list`、`operations_ocean_containers_all_list`、`operations_ocean_container_items_list`、`operations_ocean_container_all_items_list`、`operations_ocean_container_items_get`、`operations_ocean_container_all_items_get`，总计 37）；Networking 新增 `OceanContainerDtos/API`；新增独立 `OceanContainers` 领域包（Models/Logic/FreightLogic/CopyLogic/Service）；App 新增 `Features/Business/OceanContainers/`（列表模型/列表页/柜次卡片与明细行/明细抽屉）并在 `BusinessTabView` 分发 `qsOperationsOceanContainers`；`AppSession` 注入 `oceanContainers`；零服务端改动/零迁移。
+- 验证：新增逻辑（运费预估/复制/格式化/范围与来源规则）、API、服务与列表模型测试；全量 iOS 测试 495 个 / 87 个套件通过；模拟器实测本地 prodcopy（管理员 ALL 范围）列表 136 个柜次、他人柜次标签、整柜汇总、展开 9 条明细并打开详情抽屉；详情抽屉展示重点信息/收件人信息/装载资料与运费预估（398kg、126×154×68、46.60 材、预估 CNY 2120.00），展开计算过程核对（47 材 → 1410、按重量 1990、取较大、附加费 100、代收 30、合计 2120）；复制收件信息剪贴板模板一致；查看全部柜次页标题/说明/隐藏来源并展开查看明细；管理员本地数据无本人明细，SELF 范围与来源订单跳转未在模拟器实测（由逻辑/服务/模型测试覆盖）。
 
 ## 8. 状态、错误与反馈
 

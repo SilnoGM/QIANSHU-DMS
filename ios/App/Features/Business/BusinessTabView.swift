@@ -131,6 +131,9 @@ struct BusinessTabView: View {
             else if id.rawValue == Self.packagingPaymentsDestinationID {
                 PackagingPaymentsListView(session: session, context: context)
             }
+            else if id.rawValue == Self.oceanContainersDestinationID {
+                OceanContainersListView(mode: .personal, session: session, context: context)
+            }
             else {
                 BusinessPlaceholderView(destinationID: id)
             }
@@ -173,6 +176,9 @@ struct BusinessTabView: View {
 
     /// 运营工作台「木架付款」入口（仓储运输分组）。
     private static let packagingPaymentsDestinationID = "qsOperationsWarehousePackagingPayments"
+
+    /// 运营工作台「海运柜次」入口（仓储运输分组）。
+    private static let oceanContainersDestinationID = "qsOperationsOceanContainers"
 }
 
 /// 业务 Tab 的压栈路由：目录入口或产品详情。

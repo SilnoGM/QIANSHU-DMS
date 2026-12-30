@@ -4,6 +4,7 @@ import CoreKit
 import Home
 import MachineViewing
 import Networking
+import OceanContainers
 import ProductCatalog
 import PurchaseOrders
 import PurchaseShipments
@@ -33,6 +34,7 @@ struct QianshuDMSApp: App {
         let packagingCostService: (any PackagingCostsServing)?
         let packagingPaymentService: (any PackagingPaymentsServing)?
         let seaExpressDispatchService: (any SeaExpressDispatchServing)?
+        let oceanContainerService: (any OceanContainersServing)?
         if let baseURL = configuration.apiBaseURL {
             let metadata = ClientMetadata(
                 clientVersion: configuration.appVersion,
@@ -56,6 +58,7 @@ struct QianshuDMSApp: App {
             packagingCostService = PackagingCostService(api: api, tokenStore: tokenStore)
             packagingPaymentService = PackagingPaymentService(api: api, tokenStore: tokenStore)
             seaExpressDispatchService = SeaExpressDispatchService(api: api, tokenStore: tokenStore)
+            oceanContainerService = OceanContainerService(api: api, tokenStore: tokenStore)
         }
         else {
             authService = nil
@@ -74,6 +77,7 @@ struct QianshuDMSApp: App {
             packagingCostService = nil
             packagingPaymentService = nil
             seaExpressDispatchService = nil
+            oceanContainerService = nil
         }
         _session = State(initialValue: AppSession(
             authService: authService,
@@ -92,6 +96,7 @@ struct QianshuDMSApp: App {
             packagingCostService: packagingCostService,
             packagingPaymentService: packagingPaymentService,
             seaExpressDispatchService: seaExpressDispatchService,
+            oceanContainerService: oceanContainerService,
             configuration: configuration
         ))
     }

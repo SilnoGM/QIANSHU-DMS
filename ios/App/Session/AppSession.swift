@@ -5,6 +5,7 @@ import Foundation
 import Home
 import MachineViewing
 import Observation
+import OceanContainers
 import ProductCatalog
 import PurchaseOrders
 import PurchaseShipments
@@ -44,6 +45,7 @@ final class AppSession {
     private let packagingCostService: (any PackagingCostsServing)?
     private let packagingPaymentService: (any PackagingPaymentsServing)?
     private let seaExpressDispatchService: (any SeaExpressDispatchServing)?
+    private let oceanContainerService: (any OceanContainersServing)?
     let communityImages: CommunityImageStore
     let productImages: ProductImageStore
     let machineViewingPhotos: MachineViewingPhotoStore
@@ -79,6 +81,7 @@ final class AppSession {
         packagingCostService: (any PackagingCostsServing)? = nil,
         packagingPaymentService: (any PackagingPaymentsServing)? = nil,
         seaExpressDispatchService: (any SeaExpressDispatchServing)? = nil,
+        oceanContainerService: (any OceanContainersServing)? = nil,
         configuration: AppConfiguration
     ) {
         self.authService = authService
@@ -97,6 +100,7 @@ final class AppSession {
         self.packagingCostService = packagingCostService
         self.packagingPaymentService = packagingPaymentService
         self.seaExpressDispatchService = seaExpressDispatchService
+        self.oceanContainerService = oceanContainerService
         self.configuration = configuration
         let imageStore = CommunityImageStore()
         if let profileService {
@@ -341,6 +345,11 @@ final class AppSession {
     /// 发海快服务入口（按目的地仓库渠道提交发海快）。
     var seaExpressDispatch: (any SeaExpressDispatchServing)? {
         seaExpressDispatchService
+    }
+
+    /// 海运柜次只读服务入口（个人/全部柜次列表、装柜明细列表与详情）。
+    var oceanContainers: (any OceanContainersServing)? {
+        oceanContainerService
     }
 
     /// 处理任意业务请求的登录失效：清空会话相关缓存并回到登录页。
