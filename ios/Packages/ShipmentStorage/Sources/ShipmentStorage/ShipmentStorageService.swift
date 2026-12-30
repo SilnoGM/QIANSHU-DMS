@@ -51,6 +51,28 @@ public enum ShipmentStorageError: Error, Sendable, Equatable {
     public var isNotFound: Bool {
         apiError?.statusCode == 404
     }
+
+    /// 当前账号缺少操作权限（403）。
+    public var isForbidden: Bool {
+        apiError?.statusCode == 403
+    }
+
+    /// 状态/版本冲突或业务规则冲突（409）。
+    public var isConflict: Bool {
+        apiError?.statusCode == 409
+    }
+
+    /// 写操作是否结果未知（传输失败、响应解码失败或服务端 5xx）。
+    public var isOutcomeUnknown: Bool {
+        switch self {
+        case .network(.transport), .network(.decoding):
+            return true
+        case .network(.api(let response)):
+            return response.statusCode >= 500
+        default:
+            return false
+        }
+    }
 }
 
 /// 货物寄仓服务协议：列表、状态计数、详情、仓库词典与产品主图。
@@ -69,6 +91,16 @@ public protocol ShipmentStorageServing: Sendable {
         lineID: String,
         productMediaID: String
     ) async throws -> Data
+    /// 提交货件寄仓调货申请。
+    func createClaimRequest(
+        storageRecordID: String,
+        submission: ShipmentStorageClaimSubmission
+    ) async throws
+    /// 撤回货件寄仓调货申请（仅申请人可撤回）。
+    func withdrawClaimRequest(
+        storageRecordID: String,
+        requestID: String
+    ) async throws
 }
 
 /// 货物寄仓服务实现：token 读取、DTO 映射与错误归一化。
@@ -189,6 +221,56 @@ public struct ShipmentStorageService: ShipmentStorageServing, Sendable {
                 storageRecordID: storageRecordID,
                 lineID: lineID,
                 productMediaID: productMediaID
+            )
+        }
+    }
+
+    public func createClaimRequest(
+        storageRecordID: String,
+        submission: ShipmentStorageClaimSubmission
+    ) async throws {
+        let input = ShipmentStorageClaimRequestInput(
+            salesOrderID: submission.salesOrderID,
+            lines: submission.lines.map { line in
+                ShipmentStorageClaimLineInput(
+                    purchaseOrderLineID: line.purchaseOrderLineID,
+                    salesOrderLineID: line.salesOrderLineID,
+                    quantity: line.quantity,
+                    productMatchOverride: line.productMatchOverride,
+                    productMatchNote: line.productMatchNote
+                )
+            },
+            containerChanges: submission.containerChanges.map { change in
+                ShipmentStorageClaimContainerChangeInput(
+                    loadingItemID: change.loadingItemID,
+                    expectedVersion: change.expectedVersion,
+                    recipientName: change.recipientName,
+                    recipientPhone: change.recipientPhone,
+                    recipientAddress: change.recipientAddress,
+                    codTouched: change.codTouched,
+                    codAmountTwd: change.codAmountTwd
+                )
+            },
+            requestKey: submission.requestKey
+        )
+        try await perform { token in
+            _ = try await api.createShipmentStorageClaimRequest(
+                token: token,
+                storageRecordID: storageRecordID,
+                input: input
+            )
+        }
+    }
+
+    public func withdrawClaimRequest(
+        storageRecordID: String,
+        requestID: String
+    ) async throws {
+        try await perform { token in
+            _ = try await api.withdrawShipmentStorageClaimRequest(
+                token: token,
+                storageRecordID: storageRecordID,
+                requestID: requestID
             )
         }
     }

@@ -405,6 +405,219 @@ struct GoodsStorageListModelTests {
         #expect(store.image(storageRecordID: "rec-1", lineID: "line-1", mediaID: "media-1") == nil)
     }
 
+    @Test
+    func claimEligibilityAndPrepareClaimUsesFreshDetail() async {
+        let service = FakeGoodsStorageService()
+        let record = makeRecord(id: "rec-1", status: .inStorage)
+        let detail = makeDetail(record: record, items: [])
+        service.listHandler = { _ in
+            ShipmentStoragePage(items: [record], page: 1, pageSize: 20, total: 1)
+        }
+        service.countsHandler = { _ in
+            ShipmentStorageStatusCounts(all: 1, inStorage: 1, claimed: 0, voided: 0)
+        }
+        service.detailHandler = { _ in detail }
+        let permissions = ["shipment-storage:read", "shipment-storage:claim-request"]
+        let model = GoodsStorageListModel(
+            service: service,
+            permissions: permissions,
+            currentUserID: "u-2",
+            onUnauthorized: {}
+        )
+        await model.loadInitialIfNeeded()
+        #expect(model.canRequestClaim)
+        #expect(model.claimApplyDisabledReason(for: record) == nil)
+        #expect(!model.canWithdrawClaim(for: record))
+        let prepared = await model.prepareClaim(record: record)
+        #expect(prepared == detail)
+        #expect(service.detailIDs == ["rec-1"])
+        #expect(model.claimBusyRecordID == nil)
+        #expect(model.actionErrorMessage == nil)
+
+        // 已调货记录直接拒绝且不请求详情。
+        let claimed = makeRecord(id: "rec-2", status: .claimed)
+        #expect(model.claimApplyDisabledReason(for: claimed) == "当前状态为「已调货」，不能申请调货")
+        service.detailIDs.removeAll()
+        #expect(await model.prepareClaim(record: claimed) == nil)
+        #expect(model.actionErrorMessage == "当前状态为「已调货」，不能申请调货")
+        #expect(service.detailIDs.isEmpty)
+
+        // 已锁定记录：申请人本人可撤回、不可再申请；其他人不可撤回。
+        let pending = ShipmentStorageClaimRequestSummary(
+            id: "req-1",
+            applicant: ShipmentStoragePerson(id: "u-2", displayName: "申请人", avatarURL: nil),
+            targetSalesOrderNo: "SO/2",
+            createdAt: Date(timeIntervalSince1970: 1_800_000_000)
+        )
+        let locked = makeRecord(id: "rec-3", status: .inStorage, claimRequest: pending)
+        #expect(model.claimApplyDisabledReason(for: locked) == "调货申请中，已锁定")
+        #expect(model.canWithdrawClaim(for: locked))
+        let otherApplicant = makeRecord(
+            id: "rec-4",
+            status: .inStorage,
+            claimRequest: ShipmentStorageClaimRequestSummary(
+                id: "req-2",
+                applicant: ShipmentStoragePerson(id: "u-1", displayName: "他人", avatarURL: nil),
+                targetSalesOrderNo: "SO/2",
+                createdAt: Date(timeIntervalSince1970: 1_800_000_000)
+            )
+        )
+        #expect(!model.canWithdrawClaim(for: otherApplicant))
+        #expect(await model.prepareClaim(record: locked) == nil)
+        #expect(model.actionErrorMessage == "调货申请中，已锁定")
+        #expect(service.detailIDs.isEmpty)
+
+        // 无申请权限。
+        let readOnly = GoodsStorageListModel(
+            service: service,
+            permissions: ["shipment-storage:read"],
+            currentUserID: "u-2",
+            onUnauthorized: {}
+        )
+        #expect(!readOnly.canRequestClaim)
+        #expect(readOnly.claimApplyDisabledReason(for: record) == "无申请调货权限")
+        #expect(await readOnly.prepareClaim(record: record) == nil)
+        #expect(readOnly.actionErrorMessage == "无申请调货权限")
+
+        // 读取详情后状态已变化（被他人锁定）：提示并刷新列表。
+        service.detailIDs.removeAll()
+        let changedDetail = makeDetail(record: locked, items: [])
+        service.detailHandler = { _ in changedDetail }
+        let listCallsBefore = service.listQueries.count
+        #expect(await model.prepareClaim(record: record) == nil)
+        #expect(model.actionErrorMessage == "调货申请中，已锁定")
+        #expect(service.detailIDs == ["rec-1"])
+        #expect(service.listQueries.count == listCallsBefore + 1)
+
+        let notConfigured = GoodsStorageListModel(
+            service: nil,
+            permissions: permissions,
+            currentUserID: "u-2",
+            onUnauthorized: {}
+        )
+        #expect(await notConfigured.prepareClaim(record: record) == nil)
+        #expect(notConfigured.actionErrorMessage == "货物寄仓服务暂不可用，请稍后重试")
+    }
+
+    @Test
+    func withdrawClaimSuccessAndFailureRefreshList() async {
+        let pending = ShipmentStorageClaimRequestSummary(
+            id: "req-1",
+            applicant: ShipmentStoragePerson(id: "u-2", displayName: "申请人", avatarURL: nil),
+            targetSalesOrderNo: "SO/2",
+            createdAt: Date(timeIntervalSince1970: 1_800_000_000)
+        )
+        let record = makeRecord(id: "rec-1", status: .inStorage, claimRequest: pending)
+        let service = FakeGoodsStorageService()
+        service.listHandler = { _ in
+            ShipmentStoragePage(items: [record], page: 1, pageSize: 20, total: 1)
+        }
+        service.countsHandler = { _ in
+            ShipmentStorageStatusCounts(all: 1, inStorage: 1, claimed: 0, voided: 0)
+        }
+        let permissions = ["shipment-storage:read", "shipment-storage:claim-request"]
+        let model = GoodsStorageListModel(
+            service: service,
+            permissions: permissions,
+            currentUserID: "u-2",
+            onUnauthorized: {}
+        )
+        await model.loadInitialIfNeeded()
+        await model.withdrawClaim(record: record, requestID: "req-1")
+        #expect(service.withdrawCalls.count == 1)
+        #expect(service.withdrawCalls[0].storageRecordID == "rec-1")
+        #expect(service.withdrawCalls[0].requestID == "req-1")
+        #expect(model.actionNotice == "调货申请已撤回")
+        #expect(model.actionErrorMessage == nil)
+        #expect(model.claimBusyRecordID == nil)
+        #expect(service.listQueries.count == 2)
+        #expect(service.statusQueries.count == 2)
+
+        // 失败也刷新列表并展示服务端文案。
+        let conflictService = FakeGoodsStorageService()
+        conflictService.listHandler = service.listHandler
+        conflictService.countsHandler = service.countsHandler
+        conflictService.withdrawError = ShipmentStorageError.network(.api(APIErrorResponse(
+            statusCode: 409,
+            code: "SHIPMENT_STORAGE_CLAIM_REQUEST_STATE_CHANGED",
+            message: "调货申请已处理，无法撤回",
+            fieldErrors: [:],
+            requestId: nil
+        )))
+        let conflictModel = GoodsStorageListModel(
+            service: conflictService,
+            permissions: permissions,
+            currentUserID: "u-2",
+            onUnauthorized: {}
+        )
+        await conflictModel.loadInitialIfNeeded()
+        await conflictModel.withdrawClaim(record: record, requestID: "req-1")
+        #expect(conflictModel.actionNotice == nil)
+        #expect(conflictModel.actionErrorMessage == "调货申请已处理，无法撤回")
+        #expect(conflictService.listQueries.count == 2)
+        #expect(conflictModel.claimBusyRecordID == nil)
+
+        // 传输错误回退文案。
+        let transportService = FakeGoodsStorageService()
+        transportService.listHandler = service.listHandler
+        transportService.countsHandler = service.countsHandler
+        transportService.withdrawError = ShipmentStorageError.network(.transport)
+        let transportModel = GoodsStorageListModel(
+            service: transportService,
+            permissions: permissions,
+            currentUserID: "u-2",
+            onUnauthorized: {}
+        )
+        await transportModel.loadInitialIfNeeded()
+        await transportModel.withdrawClaim(record: record, requestID: "req-1")
+        #expect(transportModel.actionErrorMessage == "撤回调货申请失败")
+
+        // 非申请人 / 请求 ID 不匹配 / 无权限均不调用服务。
+        let otherModel = GoodsStorageListModel(
+            service: service,
+            permissions: permissions,
+            currentUserID: "u-9",
+            onUnauthorized: {}
+        )
+        await otherModel.loadInitialIfNeeded()
+        let withdrawCount = service.withdrawCalls.count
+        await otherModel.withdrawClaim(record: record, requestID: "req-1")
+        await model.withdrawClaim(record: record, requestID: "req-other")
+        await readOnlyWithdraw(sourceService: service, record: record)
+        #expect(service.withdrawCalls.count == withdrawCount)
+
+        // 401 交会话失效，不刷新列表。
+        var expired = false
+        let unauthorizedService = FakeGoodsStorageService()
+        unauthorizedService.listHandler = service.listHandler
+        unauthorizedService.countsHandler = service.countsHandler
+        unauthorizedService.withdrawError = ShipmentStorageError.missingToken
+        let unauthorizedModel = GoodsStorageListModel(
+            service: unauthorizedService,
+            permissions: permissions,
+            currentUserID: "u-2",
+            onUnauthorized: { expired = true }
+        )
+        await unauthorizedModel.loadInitialIfNeeded()
+        await unauthorizedModel.withdrawClaim(record: record, requestID: "req-1")
+        #expect(expired)
+        #expect(unauthorizedService.listQueries.count == 1)
+        #expect(unauthorizedModel.claimBusyRecordID == nil)
+    }
+
+    private func readOnlyWithdraw(
+        sourceService: FakeGoodsStorageService,
+        record: ShipmentStorageRecord
+    ) async {
+        let readOnly = GoodsStorageListModel(
+            service: sourceService,
+            permissions: ["shipment-storage:read"],
+            currentUserID: "u-2",
+            onUnauthorized: {}
+        )
+        await readOnly.withdrawClaim(record: record, requestID: "req-1")
+    }
+
     // MARK: - 夹具
 
     private func makeRecord(
@@ -412,7 +625,8 @@ struct GoodsStorageListModelTests {
         status: ShipmentStorageStatus = .inStorage,
         scope: ShipmentStorageLocationScope = .mainland,
         warehouseValue: String = "WH-1",
-        warehouseLabel: String? = "顺联航 B5"
+        warehouseLabel: String? = "顺联航 B5",
+        claimRequest: ShipmentStorageClaimRequestSummary? = nil
     ) -> ShipmentStorageRecord {
         ShipmentStorageRecord(
             id: id,
@@ -437,7 +651,7 @@ struct GoodsStorageListModelTests {
                 packagingCostCny: "30.00",
                 totalCostCny: "1630.00"
             ),
-            claimRequest: nil,
+            claimRequest: claimRequest,
             createdAt: Date(timeIntervalSince1970: 1_800_000_000)
         )
     }
@@ -511,7 +725,7 @@ private final class ImageLoaderCounter: @unchecked Sendable {
     }
 }
 
-private final class FakeGoodsStorageService: ShipmentStorageServing, @unchecked Sendable {
+final class FakeGoodsStorageService: ShipmentStorageServing, @unchecked Sendable {
     var listHandler: (ShipmentStorageQuery) async throws -> ShipmentStoragePage = { _ in
         fatalError("listHandler not configured")
     }
@@ -525,16 +739,22 @@ private final class FakeGoodsStorageService: ShipmentStorageServing, @unchecked 
         ShipmentStorageWarehouseDictionaries(mainland: [], overseas: [])
     }
     var imageHandler: (String, String, String) async throws -> Data = { _, _, _ in Data() }
+    var createClaimHandler: (String, ShipmentStorageClaimSubmission) async throws -> Void = { _, _ in }
+    var withdrawHandler: (String, String) async throws -> Void = { _, _ in }
 
     var listError: Error?
+    var createClaimError: Error?
+    var withdrawError: Error?
     var countsError: Error?
     var detailError: Error?
     var dictionariesError: Error?
 
     private(set) var listQueries: [ShipmentStorageQuery] = []
     private(set) var statusQueries: [ShipmentStorageStatusQuery] = []
-    private(set) var detailIDs: [String] = []
+    var detailIDs: [String] = []
     private(set) var dictionaryCallCount = 0
+    private(set) var claimCreations: [(storageRecordID: String, submission: ShipmentStorageClaimSubmission)] = []
+    private(set) var withdrawCalls: [(storageRecordID: String, requestID: String)] = []
 
     func list(query: ShipmentStorageQuery) async throws -> ShipmentStoragePage {
         listQueries.append(query)
@@ -566,5 +786,23 @@ private final class FakeGoodsStorageService: ShipmentStorageServing, @unchecked 
         productMediaID: String
     ) async throws -> Data {
         try await imageHandler(storageRecordID, lineID, productMediaID)
+    }
+
+    func createClaimRequest(
+        storageRecordID: String,
+        submission: ShipmentStorageClaimSubmission
+    ) async throws {
+        claimCreations.append((storageRecordID, submission))
+        if let createClaimError { throw createClaimError }
+        try await createClaimHandler(storageRecordID, submission)
+    }
+
+    func withdrawClaimRequest(
+        storageRecordID: String,
+        requestID: String
+    ) async throws {
+        withdrawCalls.append((storageRecordID, requestID))
+        if let withdrawError { throw withdrawError }
+        try await withdrawHandler(storageRecordID, requestID)
     }
 }

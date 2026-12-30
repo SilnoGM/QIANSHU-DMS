@@ -121,6 +121,8 @@ export const NETWORKING_CONTRACT_OPERATIONS = [
   'shipment_storage_status_counts',
   'shipment_storage_detail',
   'shipment_storage_get_product_main_image',
+  'shipment_storage_claim_request_create',
+  'shipment_storage_claim_request_withdraw',
   'sea_express_dispatch',
   'purchase_order_correction_context',
   'purchase_order_correction_apply',

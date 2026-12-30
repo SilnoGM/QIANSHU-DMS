@@ -6,10 +6,18 @@ import ShipmentStorage
 ///
 /// 数据范围由服务端按 `shipment-storage:read` 全量返回，客户端不传范围参数；
 /// 状态计数独立请求且不带状态条件，失败不阻塞列表，可单独重试；仓库词典按需加载。
+/// 寄仓卡片上可触发的写操作类别（用于按钮忙碌态）。
+enum GoodsStorageClaimAction: Equatable {
+    case apply
+    case withdraw
+}
+
 @MainActor
 @Observable
 final class GoodsStorageListModel {
     let service: (any ShipmentStorageServing)?
+    let permissions: [String]
+    let currentUserID: String
     private let onUnauthorized: @MainActor () -> Void
 
     /// 固定每页条数。
@@ -34,17 +42,26 @@ final class GoodsStorageListModel {
     private(set) var warehouseDictionaries: ShipmentStorageWarehouseDictionaries?
     private(set) var isLoadingDictionaries = false
     private(set) var dictionaryErrorMessage: String?
+    private(set) var claimBusyRecordID: String?
+    private(set) var claimBusyAction: GoodsStorageClaimAction?
+    private(set) var actionNotice: String?
+    private(set) var actionErrorMessage: String?
 
     private var listGeneration = 0
     private var countsGeneration = 0
     private var dictionaryGeneration = 0
     @ObservationIgnored private var searchTask: Task<Void, Never>?
+    @ObservationIgnored private var feedbackDismissTask: Task<Void, Never>?
 
     init(
         service: (any ShipmentStorageServing)?,
+        permissions: [String] = [],
+        currentUserID: String = "",
         onUnauthorized: @escaping @MainActor () -> Void
     ) {
         self.service = service
+        self.permissions = permissions
+        self.currentUserID = currentUserID
         self.onUnauthorized = onUnauthorized
     }
 
@@ -85,6 +102,36 @@ final class GoodsStorageListModel {
     /// 指定位置范围可选的仓库（筛选抽屉草稿使用）。
     func warehouseOptions(for scope: ShipmentStorageScopeFilter) -> [ShipmentStorageWarehouseOption] {
         warehouseDictionaries?.options(for: scope) ?? []
+    }
+
+
+    /// 是否具备申请/撤回调货申请权限。
+    var canRequestClaim: Bool {
+        ShipmentStorageClaimLogic.hasClaimRequestPermission(permissions)
+    }
+
+    /// 当前是否有任一调货申请操作在途。
+    var isClaimActionBusy: Bool {
+        claimBusyRecordID != nil
+    }
+
+    /// 指定记录的申请调货禁用原因（nil 表示可申请）。
+    func claimApplyDisabledReason(for record: ShipmentStorageRecord) -> String? {
+        ShipmentStorageClaimLogic.claimApplyDisabledReason(record: record, permissions: permissions)
+    }
+
+    /// 指定记录的调货申请是否可由当前用户撤回。
+    func canWithdrawClaim(for record: ShipmentStorageRecord) -> Bool {
+        ShipmentStorageClaimLogic.canWithdrawClaim(
+            record: record,
+            permissions: permissions,
+            currentUserID: currentUserID
+        )
+    }
+
+    /// 该记录当前忙碌的操作类别；非本记录或空闲返回 nil。
+    func busyClaimAction(for recordID: String) -> GoodsStorageClaimAction? {
+        claimBusyRecordID == recordID ? claimBusyAction : nil
     }
 
     /// 状态页签标题（计数加载成功后附带数量）。
@@ -270,6 +317,136 @@ final class GoodsStorageListModel {
     /// 重试仓库词典。
     func retryDictionaries() async {
         await loadDictionariesIfNeeded(force: true)
+    }
+
+    // MARK: - 调货申请与撤回
+
+    /// 打开申请抽屉前重新读取最新明细并复核可申请资格；不满足时给出提示并刷新列表。
+    func prepareClaim(record: ShipmentStorageRecord) async -> ShipmentStorageDetail? {
+        guard canRequestClaim else {
+            showActionError("无申请调货权限")
+            return nil
+        }
+        guard claimBusyRecordID == nil else { return nil }
+        if record.claimRequest != nil {
+            showActionError(ShipmentStorageLogic.claimLockText)
+            return nil
+        }
+        guard record.status == .inStorage else {
+            showActionError("当前状态为「\(record.status.title)」，不能申请调货")
+            return nil
+        }
+        guard let service else {
+            showActionError(ShipmentStorageError.notConfigured.userMessage)
+            return nil
+        }
+        claimBusyRecordID = record.id
+        claimBusyAction = .apply
+        clearActionFeedback()
+        defer {
+            claimBusyRecordID = nil
+            claimBusyAction = nil
+        }
+        do {
+            let detail = try await service.detail(id: record.id)
+            if let reason = ShipmentStorageClaimLogic.claimApplyDisabledReason(
+                record: detail.record,
+                permissions: permissions
+            ) {
+                showActionError(reason)
+                await refresh()
+                return nil
+            }
+            return detail
+        }
+        catch is CancellationError {
+            return nil
+        }
+        catch {
+            if let storageError = error as? ShipmentStorageError, storageError.isUnauthorized {
+                onUnauthorized()
+                return nil
+            }
+            showActionError(Self.failureMessage(error, fallback: "寄仓详情加载失败"))
+            return nil
+        }
+    }
+
+    /// 撤回调货申请：成功/失败均刷新列表与计数，成功提示「调货申请已撤回」。
+    func withdrawClaim(record: ShipmentStorageRecord, requestID: String) async {
+        guard canWithdrawClaim(for: record), record.claimRequest?.id == requestID else {
+            return
+        }
+        guard claimBusyRecordID == nil else { return }
+        guard let service else {
+            showActionError(ShipmentStorageError.notConfigured.userMessage)
+            return
+        }
+        claimBusyRecordID = record.id
+        claimBusyAction = .withdraw
+        clearActionFeedback()
+        do {
+            try await service.withdrawClaimRequest(
+                storageRecordID: record.id,
+                requestID: requestID
+            )
+            showActionNotice("调货申请已撤回")
+        }
+        catch is CancellationError {
+            claimBusyRecordID = nil
+            claimBusyAction = nil
+            return
+        }
+        catch {
+            if let storageError = error as? ShipmentStorageError, storageError.isUnauthorized {
+                claimBusyRecordID = nil
+                claimBusyAction = nil
+                onUnauthorized()
+                return
+            }
+            showActionError(Self.failureMessage(error, fallback: "撤回调货申请失败"))
+        }
+        claimBusyRecordID = nil
+        claimBusyAction = nil
+        // 失败多因申请已被他处处理：同样刷新列表，避免停留在过期锁定态。
+        await refresh()
+    }
+
+    /// 展示短暂成功提示（4 秒自动消失）。
+    func showActionNotice(_ message: String) {
+        feedbackDismissTask?.cancel()
+        actionErrorMessage = nil
+        actionNotice = message
+        scheduleFeedbackDismiss(message: message, isError: false)
+    }
+
+    /// 展示短暂错误提示（5 秒自动消失）。
+    func showActionError(_ message: String) {
+        feedbackDismissTask?.cancel()
+        actionNotice = nil
+        actionErrorMessage = message
+        scheduleFeedbackDismiss(message: message, isError: true)
+    }
+
+    /// 清除操作提示。
+    func clearActionFeedback() {
+        feedbackDismissTask?.cancel()
+        feedbackDismissTask = nil
+        actionNotice = nil
+        actionErrorMessage = nil
+    }
+
+    private func scheduleFeedbackDismiss(message: String, isError: Bool) {
+        feedbackDismissTask = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(isError ? 5 : 4))
+            guard !Task.isCancelled, let self else { return }
+            if isError, self.actionErrorMessage == message {
+                self.actionErrorMessage = nil
+            }
+            else if !isError, self.actionNotice == message {
+                self.actionNotice = nil
+            }
+        }
     }
 
     private func commitKeyword() async {

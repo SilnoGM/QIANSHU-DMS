@@ -591,3 +591,240 @@ public struct ShipmentStorageWarehouseDictionaries: Equatable, Sendable {
         }
     }
 }
+
+/// 目标销售订单行（用于调货申请产品映射）。
+public struct ShipmentStorageTargetLine: Equatable, Sendable, Identifiable {
+    public let id: String
+    public let lineNumber: Int
+    public let lineType: ShipmentStorageLineType
+    public let productID: String?
+    public let productName: String
+    public let description: String?
+    public let quantity: Int
+
+    public init(
+        id: String,
+        lineNumber: Int,
+        lineType: ShipmentStorageLineType,
+        productID: String?,
+        productName: String,
+        description: String?,
+        quantity: Int
+    ) {
+        self.id = id
+        self.lineNumber = lineNumber
+        self.lineType = lineType
+        self.productID = productID
+        self.productName = productName
+        self.description = description
+        self.quantity = quantity
+    }
+}
+
+/// 调货申请提交的产品行映射。
+public struct ShipmentStorageClaimLinePayload: Equatable, Sendable {
+    public let purchaseOrderLineID: String
+    public let salesOrderLineID: String
+    public let quantity: Int
+    public let productMatchOverride: Bool?
+    public let productMatchNote: String?
+
+    public init(
+        purchaseOrderLineID: String,
+        salesOrderLineID: String,
+        quantity: Int,
+        productMatchOverride: Bool? = nil,
+        productMatchNote: String? = nil
+    ) {
+        self.purchaseOrderLineID = purchaseOrderLineID
+        self.salesOrderLineID = salesOrderLineID
+        self.quantity = quantity
+        self.productMatchOverride = productMatchOverride
+        self.productMatchNote = productMatchNote
+    }
+}
+
+/// 调货申请提交的装柜收件人/代收变更。
+public struct ShipmentStorageClaimContainerChangePayload: Equatable, Sendable {
+    public let loadingItemID: String
+    public let expectedVersion: Int
+    public let recipientName: String
+    public let recipientPhone: String
+    public let recipientAddress: String
+    public let codTouched: Bool
+    public let codAmountTwd: String?
+
+    public init(
+        loadingItemID: String,
+        expectedVersion: Int,
+        recipientName: String,
+        recipientPhone: String,
+        recipientAddress: String,
+        codTouched: Bool,
+        codAmountTwd: String?
+    ) {
+        self.loadingItemID = loadingItemID
+        self.expectedVersion = expectedVersion
+        self.recipientName = recipientName
+        self.recipientPhone = recipientPhone
+        self.recipientAddress = recipientAddress
+        self.codTouched = codTouched
+        self.codAmountTwd = codAmountTwd
+    }
+}
+
+/// 调货申请完整提交载荷。
+public struct ShipmentStorageClaimSubmission: Equatable, Sendable {
+    public let salesOrderID: String
+    public let lines: [ShipmentStorageClaimLinePayload]
+    public let containerChanges: [ShipmentStorageClaimContainerChangePayload]
+    public let requestKey: String
+
+    public init(
+        salesOrderID: String,
+        lines: [ShipmentStorageClaimLinePayload],
+        containerChanges: [ShipmentStorageClaimContainerChangePayload],
+        requestKey: String
+    ) {
+        self.salesOrderID = salesOrderID
+        self.lines = lines
+        self.containerChanges = containerChanges
+        self.requestKey = requestKey
+    }
+}
+
+/// 装柜明细收件人/代收编辑草稿。
+public struct ShipmentStorageClaimContainerDraft: Equatable, Sendable, Identifiable {
+    public let loadingItemID: String
+    public var recipientName: String
+    public var recipientPhone: String
+    public var recipientAddress: String
+    public var codAmountTwd: String?
+    public var codTouched: Bool
+
+    public var id: String { loadingItemID }
+
+    public init(
+        loadingItemID: String,
+        recipientName: String,
+        recipientPhone: String,
+        recipientAddress: String,
+        codAmountTwd: String?,
+        codTouched: Bool
+    ) {
+        self.loadingItemID = loadingItemID
+        self.recipientName = recipientName
+        self.recipientPhone = recipientPhone
+        self.recipientAddress = recipientAddress
+        self.codAmountTwd = codAmountTwd
+        self.codTouched = codTouched
+    }
+}
+
+/// 调货申请产品映射行。
+public struct ShipmentStorageClaimMappingRow: Equatable, Sendable, Identifiable {
+    public let key: String
+    public let purchaseOrderLineID: String
+    public let sourceLineNumber: Int
+    public let sourceProductName: String
+    public let sourceProductDescription: String?
+    public let targetLineID: String
+    public let targetLineNumber: Int
+    public let targetProductName: String
+    public let targetProductDescription: String?
+    public let quantity: Int
+    public let mismatch: Bool
+
+    public var id: String { key }
+
+    public init(
+        key: String,
+        purchaseOrderLineID: String,
+        sourceLineNumber: Int,
+        sourceProductName: String,
+        sourceProductDescription: String?,
+        targetLineID: String,
+        targetLineNumber: Int,
+        targetProductName: String,
+        targetProductDescription: String?,
+        quantity: Int,
+        mismatch: Bool
+    ) {
+        self.key = key
+        self.purchaseOrderLineID = purchaseOrderLineID
+        self.sourceLineNumber = sourceLineNumber
+        self.sourceProductName = sourceProductName
+        self.sourceProductDescription = sourceProductDescription
+        self.targetLineID = targetLineID
+        self.targetLineNumber = targetLineNumber
+        self.targetProductName = targetProductName
+        self.targetProductDescription = targetProductDescription
+        self.quantity = quantity
+        self.mismatch = mismatch
+    }
+}
+
+/// 未能映射的库存分配行。
+public struct ShipmentStorageClaimMappingUnmatched: Equatable, Sendable, Identifiable {
+    public let purchaseOrderLineID: String
+    public let productName: String
+    public let remaining: Int
+
+    public var id: String { purchaseOrderLineID }
+
+    public init(purchaseOrderLineID: String, productName: String, remaining: Int) {
+        self.purchaseOrderLineID = purchaseOrderLineID
+        self.productName = productName
+        self.remaining = remaining
+    }
+}
+
+/// 调货申请产品映射结果。
+public struct ShipmentStorageClaimMapping: Equatable, Sendable {
+    public let rows: [ShipmentStorageClaimMappingRow]
+    public let unmatched: [ShipmentStorageClaimMappingUnmatched]
+    public let totalQuantity: Int
+    public let mappedQuantity: Int
+    public let complete: Bool
+    public let requiresConfirmation: Bool
+
+    public init(
+        rows: [ShipmentStorageClaimMappingRow],
+        unmatched: [ShipmentStorageClaimMappingUnmatched],
+        totalQuantity: Int,
+        mappedQuantity: Int,
+        complete: Bool,
+        requiresConfirmation: Bool
+    ) {
+        self.rows = rows
+        self.unmatched = unmatched
+        self.totalQuantity = totalQuantity
+        self.mappedQuantity = mappedQuantity
+        self.complete = complete
+        self.requiresConfirmation = requiresConfirmation
+    }
+}
+
+/// 调货申请校验错误（文案对齐 Web 申请调货弹窗）。
+public enum ShipmentStorageClaimValidationError: Error, Equatable, Sendable {
+    case mappingIncomplete
+    case overrideReasonRequired
+    case overrideReasonTooLong
+    case recipientRequired
+    case invalidRecipientText
+    case recipientTooLong
+    case invalidCodAmount
+
+    /// 可直接展示的文案。
+    public var message: String {
+        switch self {
+        case .mappingIncomplete: "库存产品无法完整映射到目标订单行"
+        case .overrideReasonRequired: "存在自定义跨产品映射，请先确认并填写原因"
+        case .overrideReasonTooLong: "确认原因最多 500 字，请缩短后重试。"
+        case .recipientRequired: "请完整填写每条装柜明细的收件人姓名、电话和地址"
+        case .invalidRecipientText: "收件人信息含有无效控制字符，请移除后重试。"
+        case .recipientTooLong: "收件人信息超出长度限制，请缩短后重试。"
+        case .invalidCodAmount: "请输入非负金额，最多保留两位小数。"
+        }
+    }
+}

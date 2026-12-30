@@ -45,6 +45,20 @@ public protocol ShipmentStorageAPI: Sendable {
         token: String,
         code: String
     ) async throws -> DictionaryCatalogResponse
+
+    /// 创建货件寄仓调货申请（`shipment_storage_claim_request_create`）。
+    func createShipmentStorageClaimRequest(
+        token: String,
+        storageRecordID: String,
+        input: ShipmentStorageClaimRequestInput
+    ) async throws -> ShipmentStorageClaimRequestAck
+
+    /// 撤回货件寄仓调货申请（`shipment_storage_claim_request_withdraw`）。
+    func withdrawShipmentStorageClaimRequest(
+        token: String,
+        storageRecordID: String,
+        requestID: String
+    ) async throws -> ShipmentStorageClaimRequestAck
 }
 
 extension MobileAuthAPIClient: ShipmentStorageAPI {

@@ -13,12 +13,16 @@ struct GoodsStorageListView: View {
     @State private var model: GoodsStorageListModel
     @State private var isFilterPresented = false
     @State private var detailTarget: ShipmentStorageRecord?
+    @State private var claimTarget: GoodsStorageClaimTarget?
+    @State private var withdrawTarget: GoodsStorageWithdrawTarget?
 
     init(session: AppSession, context: AuthContext) {
         self.session = session
         self.context = context
         _model = State(initialValue: GoodsStorageListModel(
             service: session.shipmentStorage,
+            permissions: context.permissions,
+            currentUserID: context.user.id,
             onUnauthorized: { @MainActor in
                 session.handleSessionExpiry()
             }
@@ -33,6 +37,12 @@ struct GoodsStorageListView: View {
                 LazyVStack(alignment: .leading, spacing: AppSpacing.md) {
                     titleSection
                     searchRow
+                    if let actionError = model.actionErrorMessage {
+                        SalesOrderFormNotice(style: .danger, message: actionError)
+                    }
+                    if let actionNotice = model.actionNotice {
+                        SalesOrderFormNotice(style: .success, message: actionNotice)
+                    }
                     if model.countsErrorMessage != nil {
                         QsErrorBanner(
                             "状态数量加载失败：列表仍可查看，可重试恢复计数。",
@@ -81,6 +91,55 @@ struct GoodsStorageListView: View {
                 }
             )
         }
+        .sheet(item: $claimTarget) { target in
+            GoodsStorageClaimSheet(
+                detail: target.detail,
+                storageService: session.shipmentStorage,
+                salesOrderService: session.salesOrders,
+                currentUserID: context.user.id,
+                onUnauthorized: {
+                    session.handleSessionExpiry()
+                },
+                onSubmitted: { message in
+                    claimTarget = nil
+                    model.showActionNotice(message)
+                    Task { await model.refresh() }
+                }
+            )
+        }
+        .confirmationDialog(
+            "确认撤回调货申请？",
+            isPresented: withdrawDialogPresented,
+            titleVisibility: .visible,
+            presenting: withdrawTarget
+        ) { target in
+            Button("确认撤回", role: .destructive) {
+                let record = target.record
+                let requestID = target.requestID
+                withdrawTarget = nil
+                Task {
+                    await model.withdrawClaim(record: record, requestID: requestID)
+                }
+            }
+            Button("保留申请", role: .cancel) {
+                withdrawTarget = nil
+            }
+        } message: { target in
+            Text(
+                "撤回后货件解除锁定，其他运营人员可以重新提交调货申请。\n货件编号：\(ShipmentStorageLogic.displayText(target.record.shipmentNo))\n目标销售单：\(target.record.claimRequest?.targetSalesOrderNo ?? "—")"
+            )
+        }
+    }
+
+    private var withdrawDialogPresented: Binding<Bool> {
+        Binding(
+            get: { withdrawTarget != nil },
+            set: { presented in
+                if !presented {
+                    withdrawTarget = nil
+                }
+            }
+        )
     }
 
     // MARK: - 顶栏与标题
@@ -262,8 +321,26 @@ struct GoodsStorageListView: View {
                         record: record,
                         imageStore: session.shipmentStorageImages,
                         avatarImageStore: session.communityImages,
+                        canRequestClaim: model.canRequestClaim,
+                        canWithdrawClaim: model.canWithdrawClaim(for: record),
+                        applyDisabledReason: model.claimApplyDisabledReason(for: record),
+                        isClaimActionLocked: model.isClaimActionBusy,
+                        busyAction: model.busyClaimAction(for: record.id),
                         onOpenDetail: {
                             detailTarget = record
+                        },
+                        onApply: {
+                            Task {
+                                if let detail = await model.prepareClaim(record: record) {
+                                    claimTarget = GoodsStorageClaimTarget(detail: detail)
+                                }
+                            }
+                        },
+                        onWithdraw: { requestID in
+                            withdrawTarget = GoodsStorageWithdrawTarget(
+                                record: record,
+                                requestID: requestID
+                            )
                         }
                     )
                     .task {
@@ -302,5 +379,16 @@ struct GoodsStorageListView: View {
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, AppSpacing.md)
         }
+    }
+}
+
+
+/// 撤回调货申请确认目标。
+private struct GoodsStorageWithdrawTarget: Identifiable {
+    let record: ShipmentStorageRecord
+    let requestID: String
+
+    var id: String {
+        "\(record.id)|\(requestID)"
     }
 }

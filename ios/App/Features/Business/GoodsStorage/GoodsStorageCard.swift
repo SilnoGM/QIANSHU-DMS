@@ -7,7 +7,14 @@ struct GoodsStorageCard: View {
     let record: ShipmentStorageRecord
     let imageStore: ShipmentStorageImageStore
     let avatarImageStore: CommunityImageStore
+    let canRequestClaim: Bool
+    let canWithdrawClaim: Bool
+    let applyDisabledReason: String?
+    let isClaimActionLocked: Bool
+    let busyAction: GoodsStorageClaimAction?
     let onOpenDetail: () -> Void
+    let onApply: () -> Void
+    let onWithdraw: (String) -> Void
 
     private var productSummary: ShipmentStorageProductSummary {
         ShipmentStorageLogic.productSummary(record.lineSummary)
@@ -43,10 +50,7 @@ struct GoodsStorageCard: View {
                 Rectangle()
                     .fill(AppColor.hair)
                     .frame(height: 0.5)
-                HStack(spacing: AppSpacing.sm) {
-                    Spacer(minLength: 0)
-                    detailButton
-                }
+                actionRow
             }
         }
     }
@@ -379,23 +383,74 @@ struct GoodsStorageCard: View {
         .accessibilityLabel("\(request.applicant.displayName)，\(ShipmentStorageLogic.claimLockText)")
     }
 
-    private var detailButton: some View {
-        Button(action: onOpenDetail) {
-            Text("详情")
-                .font(AppTypography.caption.weight(.semibold))
-                .foregroundStyle(AppColor.brand)
-                .padding(.horizontal, 16)
-                .frame(height: 30)
-                .background(AppColor.surface, in: Capsule())
-                .overlay {
-                    Capsule()
-                        .strokeBorder(AppColor.hair, lineWidth: 0.75)
+    private var actionRow: some View {
+        HStack(spacing: AppSpacing.sm) {
+            Spacer(minLength: 0)
+            footerActionButton(
+                title: "详情",
+                accessibilityLabel: "\(shipmentNoText)：详情",
+                isDisabled: false
+            ) {
+                onOpenDetail()
+            }
+            if canRequestClaim {
+                if canWithdrawClaim, let request = record.claimRequest {
+                    footerActionButton(
+                        title: "撤销申请",
+                        accessibilityLabel: "\(shipmentNoText)：撤销申请",
+                        isLoading: busyAction == .withdraw,
+                        isDisabled: isClaimActionLocked
+                    ) {
+                        onWithdraw(request.id)
+                    }
                 }
-                .padding(.vertical, 7)
-                .contentShape(Rectangle())
-                .padding(.vertical, -7)
+                else {
+                    footerActionButton(
+                        title: "申请调货",
+                        accessibilityLabel: "\(shipmentNoText)：申请调货",
+                        isLoading: busyAction == .apply,
+                        isDisabled: isClaimActionLocked || applyDisabledReason != nil
+                    ) {
+                        onApply()
+                    }
+                    .accessibilityHint(applyDisabledReason ?? "")
+                }
+            }
+        }
+    }
+
+    private func footerActionButton(
+        title: String,
+        accessibilityLabel: String,
+        isLoading: Bool = false,
+        isDisabled: Bool = false,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            HStack(spacing: 4) {
+                if isLoading {
+                    ProgressView()
+                        .controlSize(.mini)
+                        .tint(isDisabled ? AppColor.titanium2Text : AppColor.brand)
+                }
+                Text(title)
+                    .font(AppTypography.caption.weight(.semibold))
+                    .foregroundStyle(isDisabled ? AppColor.titanium2Text : AppColor.brand)
+                    .lineLimit(1)
+            }
+            .padding(.horizontal, 16)
+            .frame(height: 30)
+            .background(isDisabled ? AppColor.tile : AppColor.surface, in: Capsule())
+            .overlay {
+                Capsule()
+                    .strokeBorder(AppColor.hair, lineWidth: 0.75)
+            }
+            .padding(.vertical, 7)
+            .contentShape(Rectangle())
+            .padding(.vertical, -7)
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("\(shipmentNoText)：详情")
+        .disabled(isDisabled || isLoading)
+        .accessibilityLabel(accessibilityLabel)
     }
 }

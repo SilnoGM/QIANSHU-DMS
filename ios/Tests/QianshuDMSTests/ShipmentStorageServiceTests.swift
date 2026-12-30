@@ -203,6 +203,148 @@ struct ShipmentStorageServiceTests {
     }
 
     @Test
+    func claimCreateAndWithdrawMapPayloadAndClassifyErrors() async throws {
+        let api = FakeShipmentStorageAPI()
+        let service = ShipmentStorageService(api: api, tokenStore: tokenStore)
+        try await service.createClaimRequest(
+            storageRecordID: "rec-1",
+            submission: ShipmentStorageClaimSubmission(
+                salesOrderID: "order-1",
+                lines: [
+                    ShipmentStorageClaimLinePayload(
+                        purchaseOrderLineID: "src-1",
+                        salesOrderLineID: "line-1",
+                        quantity: 2
+                    ),
+                    ShipmentStorageClaimLinePayload(
+                        purchaseOrderLineID: "src-2",
+                        salesOrderLineID: "line-2",
+                        quantity: 1,
+                        productMatchOverride: true,
+                        productMatchNote: "同一产品"
+                    ),
+                ],
+                containerChanges: [
+                    ShipmentStorageClaimContainerChangePayload(
+                        loadingItemID: "ci-1",
+                        expectedVersion: 2,
+                        recipientName: "陈先生",
+                        recipientPhone: "0912345678",
+                        recipientAddress: "新地址",
+                        codTouched: false,
+                        codAmountTwd: nil
+                    ),
+                    ShipmentStorageClaimContainerChangePayload(
+                        loadingItemID: "ci-2",
+                        expectedVersion: 3,
+                        recipientName: "陈先生",
+                        recipientPhone: "0912345678",
+                        recipientAddress: "新地址",
+                        codTouched: true,
+                        codAmountTwd: nil
+                    ),
+                ],
+                requestKey: "key-1"
+            )
+        )
+        let call = try #require(api.lastClaimCreate)
+        #expect(call.token == "token-1")
+        #expect(call.recordID == "rec-1")
+        #expect(call.input.salesOrderID == "order-1")
+        #expect(call.input.requestKey == "key-1")
+        #expect(call.input.lines.count == 2)
+        #expect(call.input.lines[0].productMatchOverride == nil)
+        #expect(call.input.lines[1].productMatchOverride == true)
+        #expect(call.input.lines[1].productMatchNote == "同一产品")
+        #expect(call.input.containerChanges.count == 2)
+        #expect(call.input.containerChanges[0].codTouched == false)
+        #expect(call.input.containerChanges[0].codAmountTwd == nil)
+        #expect(call.input.containerChanges[1].codTouched == true)
+        #expect(call.input.containerChanges[1].codAmountTwd == nil)
+
+        try await service.withdrawClaimRequest(storageRecordID: "rec-1", requestID: "req-1")
+        let withdraw = try #require(api.lastClaimWithdraw)
+        #expect(withdraw.token == "token-1")
+        #expect(withdraw.recordID == "rec-1")
+        #expect(withdraw.requestID == "req-1")
+
+        api.claimCreateError = .api(APIErrorResponse(
+            statusCode: 409,
+            code: "SHIPMENT_STORAGE_CLAIM_REQUEST_EXISTS",
+            message: "该货件已有进行中的调货申请",
+            fieldErrors: [:],
+            requestId: nil
+        ))
+        do {
+            try await service.createClaimRequest(
+                storageRecordID: "rec-1",
+                submission: ShipmentStorageClaimSubmission(
+                    salesOrderID: "order-1",
+                    lines: [],
+                    containerChanges: [],
+                    requestKey: "key-2"
+                )
+            )
+            Issue.record("应抛出 409")
+        }
+        catch let error as ShipmentStorageError {
+            #expect(error.isConflict)
+            #expect(!error.isOutcomeUnknown)
+            #expect(error.userMessage == "该货件已有进行中的调货申请")
+        }
+
+        api.claimWithdrawError = .api(APIErrorResponse(
+            statusCode: 503,
+            code: "SERVICE_UNAVAILABLE",
+            message: "服务暂不可用",
+            fieldErrors: [:],
+            requestId: nil
+        ))
+        do {
+            try await service.withdrawClaimRequest(storageRecordID: "rec-1", requestID: "req-1")
+            Issue.record("应抛出 503")
+        }
+        catch let error as ShipmentStorageError {
+            #expect(error.isOutcomeUnknown)
+            #expect(error.userMessage == "服务暂不可用")
+        }
+
+        api.claimWithdrawError = .transport
+        do {
+            try await service.withdrawClaimRequest(storageRecordID: "rec-1", requestID: "req-1")
+            Issue.record("应抛出传输错误")
+        }
+        catch let error as ShipmentStorageError {
+            #expect(error.isOutcomeUnknown)
+        }
+
+        api.claimCreateError = .api(APIErrorResponse(
+            statusCode: 403,
+            code: "SHIPMENT_STORAGE_CLAIM_REQUEST_SALES_ORDER_FORBIDDEN",
+            message: "只能选择本人负责的销售订单",
+            fieldErrors: [:],
+            requestId: nil
+        ))
+        do {
+            try await service.createClaimRequest(
+                storageRecordID: "rec-1",
+                submission: ShipmentStorageClaimSubmission(
+                    salesOrderID: "order-1",
+                    lines: [],
+                    containerChanges: [],
+                    requestKey: "key-3"
+                )
+            )
+            Issue.record("应抛出 403")
+        }
+        catch let error as ShipmentStorageError {
+            #expect(error.isForbidden)
+            #expect(!error.isOutcomeUnknown)
+            #expect(error.apiError?.message == "只能选择本人负责的销售订单")
+        }
+    }
+
+    @Test
     func errorsNormalizeAndMissingTokenReported() async throws {
         let api = FakeShipmentStorageAPI()
         api.listError = .transport
@@ -445,12 +587,16 @@ private final class FakeShipmentStorageAPI: ShipmentStorageAPI, @unchecked Senda
     var detailResult: ShipmentStorageDetailResponse?
     var imageResult: Data?
     var dictionaryResults: [String: DictionaryCatalogResponse] = [:]
+    var claimCreateResult = ShipmentStorageClaimRequestAck(id: "req-1", status: "PENDING")
+    var claimWithdrawResult = ShipmentStorageClaimRequestAck(id: "req-1", status: "WITHDRAWN")
 
     var listError: NetworkError?
     var countsError: NetworkError?
     var detailError: NetworkError?
     var imageError: NetworkError?
     var dictionaryError: NetworkError?
+    var claimCreateError: NetworkError?
+    var claimWithdrawError: NetworkError?
 
     private(set) var lastList: (
         token: String,
@@ -469,6 +615,8 @@ private final class FakeShipmentStorageAPI: ShipmentStorageAPI, @unchecked Senda
     )?
     private(set) var lastDetail: String?
     private(set) var lastImage: (token: String, recordID: String, lineID: String, mediaID: String)?
+    private(set) var lastClaimCreate: (token: String, recordID: String, input: ShipmentStorageClaimRequestInput)?
+    private(set) var lastClaimWithdraw: (token: String, recordID: String, requestID: String)?
     private let lock = NSLock()
     private var recordedCodes: [String] = []
 
@@ -530,6 +678,26 @@ private final class FakeShipmentStorageAPI: ShipmentStorageAPI, @unchecked Senda
         recordCode(code)
         if let dictionaryError { throw dictionaryError }
         return try #require(dictionaryResults[code])
+    }
+
+    func createShipmentStorageClaimRequest(
+        token: String,
+        storageRecordID: String,
+        input: ShipmentStorageClaimRequestInput
+    ) async throws -> ShipmentStorageClaimRequestAck {
+        lastClaimCreate = (token, storageRecordID, input)
+        if let claimCreateError { throw claimCreateError }
+        return claimCreateResult
+    }
+
+    func withdrawShipmentStorageClaimRequest(
+        token: String,
+        storageRecordID: String,
+        requestID: String
+    ) async throws -> ShipmentStorageClaimRequestAck {
+        lastClaimWithdraw = (token, storageRecordID, requestID)
+        if let claimWithdrawError { throw claimWithdrawError }
+        return claimWithdrawResult
     }
 
     private func recordCode(_ code: String) {
