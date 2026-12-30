@@ -123,6 +123,14 @@ export const NETWORKING_CONTRACT_OPERATIONS = [
   'shipment_storage_get_product_main_image',
   'shipment_storage_claim_request_create',
   'shipment_storage_claim_request_withdraw',
+  'invoice_requests_list',
+  'invoice_requests_status_counts',
+  'invoice_requests_get',
+  'invoice_requests_get_document',
+  'invoice_requests_create',
+  'invoice_requests_resubmit',
+  'invoice_requests_link_sales_order',
+  'exchange_rates_list',
   'sea_express_dispatch',
   'purchase_order_correction_context',
   'purchase_order_correction_apply',
@@ -252,6 +260,11 @@ export function deriveNetworkingContract(document) {
     collectReferences(value, pending)
   }
 
+  // 固定契约里部分 UUID 字段被错误声明为 `type: object, format: uuid`，但服务端实际
+  // 返回字符串；生成客户端会因此把响应解码成对象容器，遇到非空值时报传输错误。
+  // 这里只修正 iOS 派生子集里的类型笔误，不修改固定快照与服务端契约。
+  normalizeUuidObjectSchemas(components)
+
   const derived = {
     openapi: document.openapi,
     info: document.info,
@@ -260,6 +273,24 @@ export function deriveNetworkingContract(document) {
     components,
   }
   return derived
+}
+
+function normalizeUuidObjectSchemas(value) {
+  if (Array.isArray(value)) {
+    for (const item of value) {
+      normalizeUuidObjectSchemas(item)
+    }
+    return
+  }
+  if (!isRecord(value)) {
+    return
+  }
+  if (value.type === 'object' && value.format === 'uuid') {
+    value.type = 'string'
+  }
+  for (const child of Object.values(value)) {
+    normalizeUuidObjectSchemas(child)
+  }
 }
 
 export function serializeNetworkingContract(document) {

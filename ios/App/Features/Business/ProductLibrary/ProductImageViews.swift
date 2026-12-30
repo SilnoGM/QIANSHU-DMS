@@ -134,6 +134,7 @@ struct ProductFullscreenImage: Identifiable {
 /// 全屏产品图片查看器：深色背景、捏合缩放、玻璃圆关闭按钮。
 struct ProductImageViewer: View {
     let image: UIImage
+    var accessibilityLabel: String = "产品图片"
     @Environment(\.dismiss) private var dismiss
 
     @State private var scale: CGFloat = 1
@@ -157,7 +158,7 @@ struct ProductImageViewer: View {
                             baseScale = scale
                         }
                 )
-                .accessibilityLabel("产品图片")
+                .accessibilityLabel(accessibilityLabel)
         }
         .safeAreaInset(edge: .top, spacing: 0) {
             HStack {

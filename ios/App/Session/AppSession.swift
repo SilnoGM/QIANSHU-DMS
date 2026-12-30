@@ -3,6 +3,7 @@ import Community
 import CoreKit
 import Foundation
 import Home
+import InvoiceRequests
 import MachineViewing
 import Observation
 import OceanContainers
@@ -48,6 +49,7 @@ final class AppSession {
     private let seaExpressDispatchService: (any SeaExpressDispatchServing)?
     private let oceanContainerService: (any OceanContainersServing)?
     private let shipmentStorageService: (any ShipmentStorageServing)?
+    private let invoiceRequestService: (any InvoiceRequestsServing)?
     let communityImages: CommunityImageStore
     let productImages: ProductImageStore
     let machineViewingPhotos: MachineViewingPhotoStore
@@ -55,6 +57,7 @@ final class AppSession {
     let purchaseOrderImages: PurchaseOrderImageStore
     let packagingCostImages: PackagingCostImageStore
     let shipmentStorageImages: ShipmentStorageImageStore
+    let invoiceDocumentImages: InvoiceDocumentImageStore
     private var hasBootstrapped = false
 
     /// 当前受限会话对应的用户上下文；仅强制改密与已登录状态有值，供页面展示当前账号。
@@ -86,6 +89,7 @@ final class AppSession {
         seaExpressDispatchService: (any SeaExpressDispatchServing)? = nil,
         oceanContainerService: (any OceanContainersServing)? = nil,
         shipmentStorageService: (any ShipmentStorageServing)? = nil,
+        invoiceRequestService: (any InvoiceRequestsServing)? = nil,
         configuration: AppConfiguration
     ) {
         self.authService = authService
@@ -106,6 +110,7 @@ final class AppSession {
         self.seaExpressDispatchService = seaExpressDispatchService
         self.oceanContainerService = oceanContainerService
         self.shipmentStorageService = shipmentStorageService
+        self.invoiceRequestService = invoiceRequestService
         self.configuration = configuration
         let imageStore = CommunityImageStore()
         if let profileService {
@@ -193,6 +198,13 @@ final class AppSession {
             }
         }
         self.shipmentStorageImages = shipmentStorageImageStore
+        let invoiceDocumentImageStore = InvoiceDocumentImageStore()
+        if let invoiceRequestService {
+            invoiceDocumentImageStore.configure { [invoiceRequestService] requestID, variant in
+                try await invoiceRequestService.documentData(id: requestID, variant: variant)
+            }
+        }
+        self.invoiceDocumentImages = invoiceDocumentImageStore
         if authService == nil {
             self.state = .configurationError("API 地址未配置，请检查当前环境的 API_BASE_URL")
         }
@@ -373,6 +385,11 @@ final class AppSession {
         shipmentStorageService
     }
 
+    /// 开票申请服务入口（记录查询、详情、照片、新建/重提与关联销售单）。
+    var invoiceRequests: (any InvoiceRequestsServing)? {
+        invoiceRequestService
+    }
+
     /// 处理任意业务请求的登录失效：清空会话相关缓存并回到登录页。
     func handleSessionExpiry() {
         // 401 表示当前会话已失效：先清除 Keychain 中的旧 token，避免下次启动继续携带。
@@ -391,6 +408,7 @@ final class AppSession {
         purchaseOrderImages.clear()
         packagingCostImages.clear()
         shipmentStorageImages.clear()
+        invoiceDocumentImages.clear()
     }
 
     /// 清除一次性登录页提示。

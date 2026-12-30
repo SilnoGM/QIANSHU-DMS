@@ -2,6 +2,7 @@ import Auth
 import Community
 import CoreKit
 import Home
+import InvoiceRequests
 import MachineViewing
 import Networking
 import OceanContainers
@@ -37,6 +38,7 @@ struct QianshuDMSApp: App {
         let seaExpressDispatchService: (any SeaExpressDispatchServing)?
         let oceanContainerService: (any OceanContainersServing)?
         let shipmentStorageService: (any ShipmentStorageServing)?
+        let invoiceRequestService: (any InvoiceRequestsServing)?
         if let baseURL = configuration.apiBaseURL {
             let metadata = ClientMetadata(
                 clientVersion: configuration.appVersion,
@@ -62,6 +64,7 @@ struct QianshuDMSApp: App {
             seaExpressDispatchService = SeaExpressDispatchService(api: api, tokenStore: tokenStore)
             oceanContainerService = OceanContainerService(api: api, tokenStore: tokenStore)
             shipmentStorageService = ShipmentStorageService(api: api, tokenStore: tokenStore)
+            invoiceRequestService = InvoiceRequestService(api: api, tokenStore: tokenStore)
         }
         else {
             authService = nil
@@ -82,6 +85,7 @@ struct QianshuDMSApp: App {
             seaExpressDispatchService = nil
             oceanContainerService = nil
             shipmentStorageService = nil
+            invoiceRequestService = nil
         }
         _session = State(initialValue: AppSession(
             authService: authService,
@@ -102,6 +106,7 @@ struct QianshuDMSApp: App {
             seaExpressDispatchService: seaExpressDispatchService,
             oceanContainerService: oceanContainerService,
             shipmentStorageService: shipmentStorageService,
+            invoiceRequestService: invoiceRequestService,
             configuration: configuration
         ))
     }

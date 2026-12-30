@@ -16,6 +16,7 @@ struct BusinessTabView: View {
     @State private var aliasStore: ProductAliasStore
     @State private var path: [BusinessRoute] = []
     @State private var isSearchPresented = false
+    @State private var pendingInvoiceNotice: String?
 
     init(session: AppSession, context: AuthContext, isBottomBarHidden: Binding<Bool>) {
         self.session = session
@@ -137,6 +138,30 @@ struct BusinessTabView: View {
             else if id.rawValue == Self.goodsStorageDestinationID {
                 GoodsStorageListView(session: session, context: context)
             }
+            else if id.rawValue == Self.invoiceRecordsDestinationID {
+                InvoiceRequestsListView(
+                    session: session,
+                    context: context,
+                    initialNotice: pendingInvoiceNotice,
+                    onInitialNoticeShown: {
+                        pendingInvoiceNotice = nil
+                    }
+                )
+            }
+            else if id.rawValue == Self.invoiceCreateDestinationID {
+                InvoiceRequestFormView(
+                    editingID: nil,
+                    session: session,
+                    context: context,
+                    onCompleted: { message in
+                        pendingInvoiceNotice = message
+                        Task { @MainActor in
+                            try? await Task.sleep(for: .milliseconds(150))
+                            path = [.destination(BusinessDestinationID(Self.invoiceRecordsDestinationID))]
+                        }
+                    }
+                )
+            }
             else {
                 BusinessPlaceholderView(destinationID: id)
             }
@@ -185,6 +210,12 @@ struct BusinessTabView: View {
 
     /// 运营工作台「货物寄仓」入口（仓储运输分组）。
     private static let goodsStorageDestinationID = "qsOperationsGoodsStorage"
+
+    /// 运营工作台「开票记录」入口（发票管理分组）。
+    private static let invoiceRecordsDestinationID = "qsOperationsInvoicesRecords"
+
+    /// 运营工作台「开票申请」入口（发票管理分组）。
+    private static let invoiceCreateDestinationID = "qsOperationsInvoicesCreate"
 }
 
 /// 业务 Tab 的压栈路由：目录入口或产品详情。
