@@ -17127,6 +17127,1650 @@
         }
       }
     },
+    "/api/shipment-storage": {
+      "get": {
+        "description": "分页查询货件寄仓，支持接口声明的筛选、分页与排序条件。",
+        "operationId": "shipment_storage_list",
+        "parameters": [
+          {
+            "name": "storageId",
+            "required": false,
+            "in": "query",
+            "description": "精确查看单条寄仓记录；用于从货件列表跳转",
+            "schema": {
+              "format": "uuid",
+              "example": "00000000-0000-4000-8000-000000000001",
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "description": "当前状态。可选值：ACTIVE=生效；DISABLED=已停用。",
+            "schema": {
+              "example": "ACTIVE",
+              "type": "string",
+              "enum": [
+                "IN_STORAGE",
+                "RESERVED",
+                "CLAIMED",
+                "VOIDED"
+              ]
+            }
+          },
+          {
+            "name": "locationScope",
+            "required": false,
+            "in": "query",
+            "description": "位置范围。可选值：MAINLAND=MAINLAND；OVERSEAS=海外。",
+            "schema": {
+              "example": "MAINLAND",
+              "type": "string",
+              "enum": [
+                "MAINLAND",
+                "OVERSEAS"
+              ]
+            }
+          },
+          {
+            "name": "warehouseValue",
+            "required": false,
+            "in": "query",
+            "description": "仓库值。",
+            "schema": {
+              "maxLength": 64,
+              "example": "示例文本",
+              "type": "string"
+            }
+          },
+          {
+            "name": "keyword",
+            "required": false,
+            "in": "query",
+            "description": "货件编号、货件唛头、装柜唛头、来源销售单号、来源采购单号或客户名称",
+            "schema": {
+              "maxLength": 128,
+              "example": "示例文本",
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "页码，从 1 开始。",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "example": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "pageSize",
+            "required": false,
+            "in": "query",
+            "description": "每页返回条数。",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "example": 20,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "请求成功",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShipmentStoragePageDto"
+                },
+                "example": {
+                  "items": [
+                    {
+                      "id": "00000000-0000-4000-8000-000000000001",
+                      "shipmentId": "00000000-0000-4000-8000-000000000001",
+                      "status": "IN_STORAGE",
+                      "locationScope": "MAINLAND",
+                      "warehouseValue": "示例文本",
+                      "warehouseLabel": "示例仓库",
+                      "shipmentNo": "SH/20261201-0001",
+                      "shippingMarkText": "EXAMPLE-001",
+                      "containerMarks": [
+                        "示例文本"
+                      ],
+                      "lineSummary": {
+                        "lineCount": 1,
+                        "totalQuantity": 1,
+                        "previews": [
+                          {
+                            "lineId": "00000000-0000-4000-8000-000000000001",
+                            "lineNumber": 1,
+                            "lineType": "CATALOG",
+                            "productId": "00000000-0000-4000-8000-000000000001",
+                            "productNo": "P0001",
+                            "productName": "示例产品",
+                            "productDescription": "示例描述",
+                            "sourceSalesProductName": "示例名称",
+                            "normalizedNames": [
+                              "示例文本"
+                            ],
+                            "quantity": 1,
+                            "mainImage": {}
+                          }
+                        ]
+                      },
+                      "originPurchaseOrderNo": "EXAMPLE-001",
+                      "originPurchaseCreator": {
+                        "id": "00000000-0000-4000-8000-000000000001",
+                        "displayName": "示例名称",
+                        "avatarUrl": "/api/example/avatar"
+                      },
+                      "originSalesOrderNo": "EXAMPLE-001",
+                      "originIssuer": {
+                        "id": "00000000-0000-4000-8000-000000000001",
+                        "displayName": "示例名称",
+                        "avatarUrl": "/api/example/avatar"
+                      },
+                      "originCustomerName": "示例名称",
+                      "originSalesOrderId": "00000000-0000-4000-8000-000000000001",
+                      "originIssuerUserId": "00000000-0000-4000-8000-000000000001",
+                      "cost": {
+                        "purchaseCostCny": "3680.00",
+                        "packagingCostCny": "3680.00",
+                        "totalCostCny": "3680.00"
+                      },
+                      "claimRequest": {
+                        "id": "00000000-0000-4000-8000-000000000001",
+                        "applicant": {
+                          "id": "00000000-0000-4000-8000-000000000001",
+                          "displayName": "示例名称",
+                          "avatarUrl": "/api/example/avatar"
+                        },
+                        "targetSalesOrderNo": "EXAMPLE-001",
+                        "createdAt": "2026-12-01T08:00:00.000Z"
+                      },
+                      "snapshotAt": "2026-12-01T08:00:00.000Z",
+                      "locationUpdatedAt": "2026-12-01T08:00:00.000Z",
+                      "claimedAt": "2026-12-01T08:00:00.000Z",
+                      "claimedSalesOrderId": "00000000-0000-4000-8000-000000000001",
+                      "createdAt": "2026-12-01T08:00:00.000Z"
+                    }
+                  ],
+                  "page": 1,
+                  "pageSize": 1,
+                  "total": 1
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求格式错误",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未登录或登录已失效",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "没有权限执行此操作",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求参数校验失败",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "服务器内部错误",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "查询货件寄仓列表",
+        "tags": [
+          "shipment-storage"
+        ],
+        "x-qianshu-contract": {
+          "kind": "application",
+          "authentication": true,
+          "authorization": true,
+          "resourceLocator": false,
+          "conflict": false,
+          "validation": true,
+          "session": "required",
+          "privateNoStore": true,
+          "errors": [
+            {
+              "status": 403,
+              "codes": [
+                "FORBIDDEN",
+                "PASSWORD_CHANGE_REQUIRED"
+              ]
+            },
+            {
+              "status": 422,
+              "codes": [
+                "VALIDATION_FAILED"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "/api/shipment-storage/status-counts": {
+      "get": {
+        "description": "按状态统计货件寄仓数量，返回各状态计数。",
+        "operationId": "shipment_storage_status_counts",
+        "parameters": [
+          {
+            "name": "storageId",
+            "required": false,
+            "in": "query",
+            "description": "精确查看单条寄仓记录；用于从货件列表跳转",
+            "schema": {
+              "format": "uuid",
+              "example": "00000000-0000-4000-8000-000000000001",
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "description": "当前状态。可选值：ACTIVE=生效；DISABLED=已停用。",
+            "schema": {
+              "example": "ACTIVE",
+              "type": "string",
+              "enum": [
+                "IN_STORAGE",
+                "RESERVED",
+                "CLAIMED",
+                "VOIDED"
+              ]
+            }
+          },
+          {
+            "name": "locationScope",
+            "required": false,
+            "in": "query",
+            "description": "位置范围。可选值：MAINLAND=MAINLAND；OVERSEAS=海外。",
+            "schema": {
+              "example": "MAINLAND",
+              "type": "string",
+              "enum": [
+                "MAINLAND",
+                "OVERSEAS"
+              ]
+            }
+          },
+          {
+            "name": "warehouseValue",
+            "required": false,
+            "in": "query",
+            "description": "仓库值。",
+            "schema": {
+              "maxLength": 64,
+              "example": "示例文本",
+              "type": "string"
+            }
+          },
+          {
+            "name": "keyword",
+            "required": false,
+            "in": "query",
+            "description": "货件编号、货件唛头、装柜唛头、来源销售单号、来源采购单号或客户名称",
+            "schema": {
+              "maxLength": 128,
+              "example": "示例文本",
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "页码，从 1 开始。",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "example": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "pageSize",
+            "required": false,
+            "in": "query",
+            "description": "每页返回条数。",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "example": 20,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "请求成功",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShipmentStorageStatusCountsDto"
+                },
+                "example": {
+                  "items": [
+                    {
+                      "value": "ALL",
+                      "count": 1
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求格式错误",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未登录或登录已失效",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "没有权限执行此操作",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求参数校验失败",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "服务器内部错误",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "查询货件寄仓状态统计",
+        "tags": [
+          "shipment-storage"
+        ],
+        "x-qianshu-contract": {
+          "kind": "application",
+          "authentication": true,
+          "authorization": true,
+          "resourceLocator": false,
+          "conflict": false,
+          "validation": true,
+          "session": "required",
+          "privateNoStore": true,
+          "errors": [
+            {
+              "status": 403,
+              "codes": [
+                "FORBIDDEN",
+                "PASSWORD_CHANGE_REQUIRED"
+              ]
+            },
+            {
+              "status": 422,
+              "codes": [
+                "VALIDATION_FAILED"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "/api/shipment-storage/{storageRecordId}": {
+      "get": {
+        "description": "按请求标识查询货件寄仓详情。",
+        "operationId": "shipment_storage_detail",
+        "parameters": [
+          {
+            "name": "storageRecordId",
+            "required": true,
+            "in": "path",
+            "description": "寄仓记录标识。",
+            "schema": {
+              "format": "uuid",
+              "example": "00000000-0000-4000-8000-000000000001",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "请求成功",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShipmentStorageDetailDto"
+                },
+                "example": {
+                  "id": "00000000-0000-4000-8000-000000000001",
+                  "shipmentId": "00000000-0000-4000-8000-000000000001",
+                  "status": "IN_STORAGE",
+                  "locationScope": "MAINLAND",
+                  "warehouseValue": "示例文本",
+                  "warehouseLabel": "示例仓库",
+                  "shipmentNo": "SH/20261201-0001",
+                  "shippingMarkText": "EXAMPLE-001",
+                  "containerMarks": [
+                    "示例文本"
+                  ],
+                  "lineSummary": {
+                    "lineCount": 1,
+                    "totalQuantity": 1,
+                    "previews": [
+                      {
+                        "lineId": "00000000-0000-4000-8000-000000000001",
+                        "lineNumber": 1,
+                        "lineType": "CATALOG",
+                        "productId": "00000000-0000-4000-8000-000000000001",
+                        "productNo": "P0001",
+                        "productName": "示例产品",
+                        "productDescription": "示例描述",
+                        "sourceSalesProductName": "示例名称",
+                        "normalizedNames": [
+                          "示例文本"
+                        ],
+                        "quantity": 1,
+                        "mainImage": {
+                          "id": "00000000-0000-4000-8000-000000000001",
+                          "contentUrl": "/api/example/content"
+                        }
+                      }
+                    ]
+                  },
+                  "originPurchaseOrderNo": "EXAMPLE-001",
+                  "originPurchaseCreator": {
+                    "id": "00000000-0000-4000-8000-000000000001",
+                    "displayName": "示例名称",
+                    "avatarUrl": "/api/example/avatar"
+                  },
+                  "originSalesOrderNo": "EXAMPLE-001",
+                  "originIssuer": {
+                    "id": "00000000-0000-4000-8000-000000000001",
+                    "displayName": "示例名称",
+                    "avatarUrl": "/api/example/avatar"
+                  },
+                  "originCustomerName": "示例名称",
+                  "originSalesOrderId": "00000000-0000-4000-8000-000000000001",
+                  "originIssuerUserId": "00000000-0000-4000-8000-000000000001",
+                  "cost": {
+                    "purchaseCostCny": "3680.00",
+                    "packagingCostCny": "3680.00",
+                    "totalCostCny": "3680.00"
+                  },
+                  "claimRequest": {
+                    "id": "00000000-0000-4000-8000-000000000001",
+                    "applicant": {
+                      "id": "00000000-0000-4000-8000-000000000001",
+                      "displayName": "示例名称",
+                      "avatarUrl": "/api/example/avatar"
+                    },
+                    "targetSalesOrderNo": "EXAMPLE-001",
+                    "createdAt": "2026-12-01T08:00:00.000Z"
+                  },
+                  "snapshotAt": "2026-12-01T08:00:00.000Z",
+                  "locationUpdatedAt": "2026-12-01T08:00:00.000Z",
+                  "claimedAt": "2026-12-01T08:00:00.000Z",
+                  "claimedSalesOrderId": "00000000-0000-4000-8000-000000000001",
+                  "createdAt": "2026-12-01T08:00:00.000Z",
+                  "originAllocations": [
+                    {}
+                  ],
+                  "containerChanges": [
+                    {
+                      "loadingItemId": "00000000-0000-4000-8000-000000000001",
+                      "containerBatchId": "00000000-0000-4000-8000-000000000001",
+                      "containerBatchName": "示例名称",
+                      "lineNumber": 1,
+                      "oceanShippingMarkText": "示例文本",
+                      "expectedVersion": 1,
+                      "beforeRecipientName": "示例名称",
+                      "beforeRecipientPhone": "13800000000",
+                      "beforeRecipientAddress": "示例地址",
+                      "beforeCodAmountTwd": "3680.00",
+                      "afterRecipientName": "示例名称",
+                      "afterRecipientPhone": "13800000000",
+                      "afterRecipientAddress": "示例地址",
+                      "afterCodAmountTwd": "3680.00",
+                      "recipientChanged": true,
+                      "codChanged": true
+                    }
+                  ],
+                  "containerSnapshot": {},
+                  "containerLoadingItems": [
+                    {
+                      "id": "00000000-0000-4000-8000-000000000001",
+                      "version": 1,
+                      "lineNumber": 1,
+                      "oceanShippingMarkText": "示例文本",
+                      "goodsName": "示例名称",
+                      "packageCount": 1,
+                      "packageUnit": "示例文本",
+                      "grossWeightKg": "示例文本",
+                      "lengthCm": "示例文本",
+                      "widthCm": "示例文本",
+                      "heightCm": "示例文本",
+                      "volumeCai": "示例文本",
+                      "chargeableVolumeCai": 1,
+                      "reportedVolumeCai": "示例文本",
+                      "recipientName": "示例收件人",
+                      "recipientPhone": "13800000000",
+                      "recipientAddress": "示例收件地址",
+                      "codAmountTwd": "3680.00",
+                      "warehouseReceiptReference": "示例文本",
+                      "remark": "示例备注",
+                      "containerBatch": {
+                        "id": "00000000-0000-4000-8000-000000000001",
+                        "containerBatchNo": "EXAMPLE-001",
+                        "containerBatchName": "示例名称",
+                        "loadingDate": "2026-12-01"
+                      }
+                    }
+                  ],
+                  "locationEvents": [
+                    {
+                      "sequence": 1,
+                      "fromLocationScope": "MAINLAND",
+                      "fromWarehouseValue": "示例文本",
+                      "fromWarehouseLabel": "示例文本",
+                      "locationScope": "MAINLAND",
+                      "warehouseValue": "示例文本",
+                      "warehouseLabel": "示例仓库",
+                      "reason": "示例原因",
+                      "occurredAt": "2026-12-01T08:00:00.000Z"
+                    }
+                  ],
+                  "costTransfers": [
+                    {
+                      "direction": "RELEASE",
+                      "amountCny": "3680.00",
+                      "batchNos": [
+                        "示例文本"
+                      ],
+                      "occurredAt": "2026-12-01T08:00:00.000Z"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求格式错误",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未登录或登录已失效",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "没有权限执行此操作",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "请求的资源不存在",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "服务器内部错误",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "查询货件寄仓详情",
+        "tags": [
+          "shipment-storage"
+        ],
+        "x-qianshu-contract": {
+          "kind": "application",
+          "authentication": true,
+          "authorization": true,
+          "resourceLocator": true,
+          "conflict": false,
+          "validation": false,
+          "session": "required",
+          "privateNoStore": true,
+          "errors": [
+            {
+              "status": 403,
+              "codes": [
+                "FORBIDDEN",
+                "PASSWORD_CHANGE_REQUIRED"
+              ]
+            },
+            {
+              "status": 404,
+              "codes": [
+                "SHIPMENT_STORAGE_NOT_FOUND"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "/api/shipment-storage/{storageRecordId}/lines/{lineId}/main-image/{productMediaId}/content": {
+      "get": {
+        "description": "按请求标识查询货件寄仓产品主图片详情；受登录身份、操作权限与数据范围约束。",
+        "operationId": "shipment_storage_get_product_main_image",
+        "parameters": [
+          {
+            "name": "storageRecordId",
+            "required": true,
+            "in": "path",
+            "description": "寄仓记录标识。",
+            "schema": {
+              "format": "uuid",
+              "example": "00000000-0000-4000-8000-000000000001",
+              "type": "string"
+            }
+          },
+          {
+            "name": "lineId",
+            "required": true,
+            "in": "path",
+            "description": "行唯一标识。",
+            "schema": {
+              "format": "uuid",
+              "example": "00000000-0000-4000-8000-000000000001",
+              "type": "string"
+            }
+          },
+          {
+            "name": "productMediaId",
+            "required": true,
+            "in": "path",
+            "description": "产品媒体标识。",
+            "schema": {
+              "format": "uuid",
+              "example": "00000000-0000-4000-8000-000000000001",
+              "type": "string"
+            }
+          },
+          {
+            "name": "variant",
+            "required": false,
+            "in": "query",
+            "description": "派生展示变体：thumb（仅图片）或 poster（仅视频）；按需生成并私有缓存于浏览器。",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "thumb",
+                "poster"
+              ],
+              "example": "thumb"
+            }
+          },
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "description": "条件请求 ETag；匹配时返回 304。",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "example": "W/\"example-etag\""
+            }
+          },
+          {
+            "name": "Range",
+            "in": "header",
+            "description": "单区间字节范围请求。",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^bytes=",
+              "example": "bytes=0-1023"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "授权访问的寄仓产品主图。",
+            "headers": {
+              "Accept-Ranges": {
+                "description": "字节范围能力由所选私有交付模式实现；派生变体仅返回完整内容。",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "bytes",
+                    "none"
+                  ]
+                }
+              },
+              "Cache-Control": {
+                "description": "按路由元数据与表示类型选择的私有缓存策略。",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store",
+                    "private, max-age=31536000, immutable"
+                  ]
+                }
+              },
+              "Content-Disposition": {
+                "description": "使用清理后的 ASCII 文件名内联展示。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Content-Length": {
+                "description": "实际交付表示的长度。",
+                "schema": {
+                  "type": "string",
+                  "pattern": "^\\d+$"
+                }
+              },
+              "Content-Range": {
+                "description": "已选或不满足的字节范围，用于内容交付。",
+                "schema": {
+                  "type": "string",
+                  "pattern": "^bytes "
+                }
+              },
+              "Content-Type": {
+                "description": "由已校验的持久化元数据推导的可信媒体类型。",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "image/jpeg",
+                    "image/png",
+                    "image/webp",
+                    "video/mp4",
+                    "video/quicktime",
+                    "video/webm",
+                    "video/x-m4v"
+                  ]
+                }
+              },
+              "ETag": {
+                "description": "条件请求使用的强 ETag。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-Accel-Redirect": {
+                "description": "授权后可选的受保护内部代理位置。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-Content-Type-Options": {
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "nosniff"
+                  ]
+                }
+              },
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "image/jpeg": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/png": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/webp": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "video/mp4": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "video/quicktime": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "video/webm": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "video/x-m4v": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "206": {
+            "description": "授权访问的寄仓产品主图。",
+            "headers": {
+              "Accept-Ranges": {
+                "description": "字节范围能力由所选私有交付模式实现；派生变体仅返回完整内容。",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "bytes",
+                    "none"
+                  ]
+                }
+              },
+              "Cache-Control": {
+                "description": "按路由元数据与表示类型选择的私有缓存策略。",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store",
+                    "private, max-age=31536000, immutable"
+                  ]
+                }
+              },
+              "Content-Disposition": {
+                "description": "使用清理后的 ASCII 文件名内联展示。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Content-Length": {
+                "description": "实际交付表示的长度。",
+                "schema": {
+                  "type": "string",
+                  "pattern": "^\\d+$"
+                }
+              },
+              "Content-Range": {
+                "description": "已选或不满足的字节范围，用于内容交付。",
+                "schema": {
+                  "type": "string",
+                  "pattern": "^bytes "
+                }
+              },
+              "Content-Type": {
+                "description": "由已校验的持久化元数据推导的可信媒体类型。",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "image/jpeg",
+                    "image/png",
+                    "image/webp",
+                    "video/mp4",
+                    "video/quicktime",
+                    "video/webm",
+                    "video/x-m4v"
+                  ]
+                }
+              },
+              "ETag": {
+                "description": "条件请求使用的强 ETag。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-Accel-Redirect": {
+                "description": "授权后可选的受保护内部代理位置。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-Content-Type-Options": {
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "nosniff"
+                  ]
+                }
+              },
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "image/jpeg": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/png": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/webp": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "video/mp4": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "video/quicktime": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "video/webm": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "video/x-m4v": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "当前资源的 ETag 与 If-None-Match 一致，内容未修改。",
+            "headers": {
+              "Accept-Ranges": {
+                "description": "字节范围能力由所选私有交付模式实现；派生变体仅返回完整内容。",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "bytes",
+                    "none"
+                  ]
+                }
+              },
+              "Cache-Control": {
+                "description": "按路由元数据与表示类型选择的私有缓存策略。",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store",
+                    "private, max-age=31536000, immutable"
+                  ]
+                }
+              },
+              "ETag": {
+                "description": "条件请求使用的强 ETag。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-Content-Type-Options": {
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "nosniff"
+                  ]
+                }
+              },
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求格式错误",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未登录或登录已失效",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "没有权限执行此操作",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "请求的资源不存在",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "416": {
+            "description": "请求的字节范围无效或无法满足。",
+            "headers": {
+              "Accept-Ranges": {
+                "description": "字节范围能力由所选私有交付模式实现；派生变体仅返回完整内容。",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "bytes",
+                    "none"
+                  ]
+                }
+              },
+              "Cache-Control": {
+                "description": "按路由元数据与表示类型选择的私有缓存策略。",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store",
+                    "private, max-age=31536000, immutable"
+                  ]
+                }
+              },
+              "Content-Range": {
+                "description": "已选或不满足的字节范围，用于内容交付。",
+                "schema": {
+                  "type": "string",
+                  "pattern": "^bytes "
+                }
+              },
+              "ETag": {
+                "description": "条件请求使用的强 ETag。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-Content-Type-Options": {
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "nosniff"
+                  ]
+                }
+              },
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求参数校验失败",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "服务器内部错误",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "服务暂不可用",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "查询货件寄仓产品主图片详情",
+        "tags": [
+          "shipment-storage"
+        ],
+        "x-qianshu-contract": {
+          "kind": "application",
+          "authentication": true,
+          "authorization": true,
+          "resourceLocator": true,
+          "conflict": false,
+          "validation": true,
+          "session": "required",
+          "errors": [
+            {
+              "status": 403,
+              "codes": [
+                "FORBIDDEN",
+                "PASSWORD_CHANGE_REQUIRED"
+              ]
+            },
+            {
+              "status": 404,
+              "codes": [
+                "SHIPMENT_STORAGE_PRODUCT_IMAGE_NOT_FOUND"
+              ]
+            },
+            {
+              "status": 422,
+              "codes": [
+                "VALIDATION_FAILED"
+              ]
+            },
+            {
+              "status": 503,
+              "codes": [
+                "MEDIA_STORAGE_UNAVAILABLE"
+              ]
+            }
+          ]
+        }
+      }
+    },
     "/api/purchase-orders/auto-review-setting": {
       "get": {
         "description": "读取采购订单自动审核设置，按权限与数据范围返回结果。",
@@ -58552,6 +60196,1140 @@
         "required": [
           "enabled",
           "expectedVersion"
+        ]
+      },
+      "ShipmentStorageDetailDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "记录唯一标识（UUID）。",
+            "example": "00000000-0000-4000-8000-000000000001"
+          },
+          "shipmentId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "货件唯一标识（UUID）。",
+            "example": "00000000-0000-4000-8000-000000000001"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "IN_STORAGE",
+              "RESERVED",
+              "CLAIMED",
+              "VOIDED"
+            ],
+            "description": "当前状态。可选值：IN_STORAGE=入寄仓；RESERVED=RESERVED；CLAIMED=已认领；VOIDED=已作废。",
+            "example": "IN_STORAGE"
+          },
+          "locationScope": {
+            "type": "string",
+            "enum": [
+              "MAINLAND",
+              "OVERSEAS"
+            ],
+            "description": "位置范围。可选值：MAINLAND=MAINLAND；OVERSEAS=海外。",
+            "example": "MAINLAND"
+          },
+          "warehouseValue": {
+            "type": "string",
+            "description": "仓库值。",
+            "example": "示例文本"
+          },
+          "warehouseLabel": {
+            "type": "string",
+            "nullable": true,
+            "description": "仓库标签。",
+            "example": "示例仓库"
+          },
+          "shipmentNo": {
+            "type": "string",
+            "nullable": true,
+            "description": "货件编号。",
+            "example": "SH/20261201-0001"
+          },
+          "shippingMarkText": {
+            "type": "string",
+            "nullable": true,
+            "description": "唛头文字。",
+            "example": "EXAMPLE-001"
+          },
+          "containerMarks": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "当前已装柜的装柜唛头，按装柜明细顺序返回",
+            "example": [
+              "示例文本"
+            ]
+          },
+          "lineSummary": {
+            "$ref": "#/components/schemas/ShipmentStorageLineSummaryDto"
+          },
+          "originPurchaseOrderNo": {
+            "type": "string",
+            "description": "来源采购订单编号。",
+            "example": "EXAMPLE-001"
+          },
+          "originPurchaseCreator": {
+            "nullable": true,
+            "description": "来源采购创建人。",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ShipmentStoragePersonDto"
+              }
+            ]
+          },
+          "originSalesOrderNo": {
+            "type": "string",
+            "description": "来源销售订单编号。",
+            "example": "EXAMPLE-001"
+          },
+          "originIssuer": {
+            "nullable": true,
+            "description": "来源出单人。",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ShipmentStoragePersonDto"
+              }
+            ]
+          },
+          "originCustomerName": {
+            "type": "string",
+            "description": "来源客户名称。",
+            "example": "示例名称"
+          },
+          "originSalesOrderId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "来源销售订单标识。",
+            "example": "00000000-0000-4000-8000-000000000001"
+          },
+          "originIssuerUserId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "来源出单人用户标识。",
+            "example": "00000000-0000-4000-8000-000000000001"
+          },
+          "cost": {
+            "$ref": "#/components/schemas/ShipmentStorageCostDto"
+          },
+          "claimRequest": {
+            "nullable": true,
+            "description": "认领申请。",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ShipmentStorageClaimRequestSummaryDto"
+              }
+            ]
+          },
+          "snapshotAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "快照时间。",
+            "example": "2026-12-01T08:00:00.000Z"
+          },
+          "locationUpdatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "位置更新时间。",
+            "example": "2026-12-01T08:00:00.000Z"
+          },
+          "claimedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "已认领时间。",
+            "example": "2026-12-01T08:00:00.000Z"
+          },
+          "claimedSalesOrderId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "已认领销售订单标识。",
+            "example": "00000000-0000-4000-8000-000000000001"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "创建时间，ISO 8601 格式。",
+            "example": "2026-12-01T08:00:00.000Z"
+          },
+          "originAllocations": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            },
+            "description": "来源分摊。"
+          },
+          "containerChanges": {
+            "description": "认领/审批成功时返回实际生效的装柜修改",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ShipmentStorageClaimContainerChangeDto"
+            }
+          },
+          "containerSnapshot": {
+            "type": "object",
+            "additionalProperties": true,
+            "nullable": true,
+            "description": "柜次快照。"
+          },
+          "containerLoadingItems": {
+            "description": "柜次装柜明细。",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ShipmentStorageContainerItemDto"
+            }
+          },
+          "locationEvents": {
+            "description": "位置事件。",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ShipmentStorageLocationEventDto"
+            }
+          },
+          "costTransfers": {
+            "description": "费用调拨。",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ShipmentStorageCostTransferDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "shipmentId",
+          "status",
+          "locationScope",
+          "warehouseValue",
+          "warehouseLabel",
+          "shipmentNo",
+          "shippingMarkText",
+          "containerMarks",
+          "lineSummary",
+          "originPurchaseOrderNo",
+          "originPurchaseCreator",
+          "originSalesOrderNo",
+          "originIssuer",
+          "originCustomerName",
+          "originSalesOrderId",
+          "originIssuerUserId",
+          "cost",
+          "claimRequest",
+          "snapshotAt",
+          "locationUpdatedAt",
+          "claimedAt",
+          "claimedSalesOrderId",
+          "createdAt",
+          "originAllocations",
+          "containerSnapshot",
+          "containerLoadingItems",
+          "locationEvents",
+          "costTransfers"
+        ]
+      },
+      "ShipmentStorageCostTransferDto": {
+        "type": "object",
+        "properties": {
+          "direction": {
+            "type": "string",
+            "enum": [
+              "RELEASE",
+              "CLAIM",
+              "RELEASE_REVERSAL"
+            ],
+            "description": "方向。可选值：RELEASE=放行；CLAIM=认领；RELEASE_REVERSAL=放行冲正。",
+            "example": "RELEASE"
+          },
+          "amountCny": {
+            "type": "string",
+            "description": "金额人民币。",
+            "example": "3680.00"
+          },
+          "batchNos": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "资金动账批次号；历史或零成本可能为空",
+            "example": [
+              "示例文本"
+            ]
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "发生时间，ISO 8601 格式。",
+            "example": "2026-12-01T08:00:00.000Z"
+          }
+        },
+        "required": [
+          "direction",
+          "amountCny",
+          "batchNos",
+          "occurredAt"
+        ]
+      },
+      "ShipmentStorageLocationEventDto": {
+        "type": "object",
+        "properties": {
+          "sequence": {
+            "type": "integer",
+            "description": "序号。",
+            "example": 1
+          },
+          "fromLocationScope": {
+            "type": "string",
+            "enum": [
+              "MAINLAND",
+              "OVERSEAS"
+            ],
+            "nullable": true,
+            "description": "从位置范围。可选值：MAINLAND=MAINLAND；OVERSEAS=海外。",
+            "example": "MAINLAND"
+          },
+          "fromWarehouseValue": {
+            "type": "string",
+            "nullable": true,
+            "description": "从仓库值。",
+            "example": "示例文本"
+          },
+          "fromWarehouseLabel": {
+            "type": "string",
+            "nullable": true,
+            "description": "从仓库标签。",
+            "example": "示例文本"
+          },
+          "locationScope": {
+            "type": "string",
+            "enum": [
+              "MAINLAND",
+              "OVERSEAS"
+            ],
+            "description": "位置范围。可选值：MAINLAND=MAINLAND；OVERSEAS=海外。",
+            "example": "MAINLAND"
+          },
+          "warehouseValue": {
+            "type": "string",
+            "description": "仓库值。",
+            "example": "示例文本"
+          },
+          "warehouseLabel": {
+            "type": "string",
+            "nullable": true,
+            "description": "仓库标签。",
+            "example": "示例仓库"
+          },
+          "reason": {
+            "type": "string",
+            "description": "原因说明。",
+            "example": "示例原因"
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "发生时间，ISO 8601 格式。",
+            "example": "2026-12-01T08:00:00.000Z"
+          }
+        },
+        "required": [
+          "sequence",
+          "fromLocationScope",
+          "fromWarehouseValue",
+          "fromWarehouseLabel",
+          "locationScope",
+          "warehouseValue",
+          "warehouseLabel",
+          "reason",
+          "occurredAt"
+        ]
+      },
+      "ShipmentStorageContainerItemDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "记录唯一标识（UUID）。",
+            "example": "00000000-0000-4000-8000-000000000001"
+          },
+          "version": {
+            "type": "integer",
+            "description": "乐观锁版本号；写操作按接口要求回传。",
+            "example": 1
+          },
+          "lineNumber": {
+            "type": "integer",
+            "description": "行号。",
+            "example": 1
+          },
+          "oceanShippingMarkText": {
+            "type": "string",
+            "nullable": true,
+            "description": "海运发运唛头文本。",
+            "example": "示例文本"
+          },
+          "goodsName": {
+            "type": "string",
+            "description": "商品名称。",
+            "example": "示例名称"
+          },
+          "packageCount": {
+            "type": "integer",
+            "description": "包装数量。",
+            "example": 1
+          },
+          "packageUnit": {
+            "type": "string",
+            "nullable": true,
+            "description": "包装单位。",
+            "example": "示例文本"
+          },
+          "grossWeightKg": {
+            "type": "string",
+            "nullable": true,
+            "description": "毛重量千克。",
+            "example": "示例文本"
+          },
+          "lengthCm": {
+            "type": "string",
+            "nullable": true,
+            "description": "长度厘米。",
+            "example": "示例文本"
+          },
+          "widthCm": {
+            "type": "string",
+            "nullable": true,
+            "description": "宽度厘米。",
+            "example": "示例文本"
+          },
+          "heightCm": {
+            "type": "string",
+            "nullable": true,
+            "description": "高度厘米。",
+            "example": "示例文本"
+          },
+          "volumeCai": {
+            "type": "string",
+            "nullable": true,
+            "description": "体积材积。",
+            "example": "示例文本"
+          },
+          "chargeableVolumeCai": {
+            "type": "number",
+            "nullable": true,
+            "description": "计费体积材积。",
+            "example": 1
+          },
+          "reportedVolumeCai": {
+            "type": "string",
+            "nullable": true,
+            "description": "报关体积材积。",
+            "example": "示例文本"
+          },
+          "recipientName": {
+            "type": "string",
+            "nullable": true,
+            "description": "收件人姓名。",
+            "example": "示例收件人"
+          },
+          "recipientPhone": {
+            "type": "string",
+            "nullable": true,
+            "description": "收件人电话。",
+            "example": "13800000000"
+          },
+          "recipientAddress": {
+            "type": "string",
+            "nullable": true,
+            "description": "收件人地址。",
+            "example": "示例收件地址"
+          },
+          "codAmountTwd": {
+            "type": "string",
+            "nullable": true,
+            "description": "代收货款金额新台币。",
+            "example": "3680.00"
+          },
+          "warehouseReceiptReference": {
+            "type": "string",
+            "nullable": true,
+            "description": "仓库收款参考。",
+            "example": "示例文本"
+          },
+          "remark": {
+            "type": "string",
+            "nullable": true,
+            "description": "业务备注。",
+            "example": "示例备注"
+          },
+          "containerBatch": {
+            "$ref": "#/components/schemas/ShipmentStorageContainerBatchDto"
+          }
+        },
+        "required": [
+          "id",
+          "version",
+          "lineNumber",
+          "oceanShippingMarkText",
+          "goodsName",
+          "packageCount",
+          "packageUnit",
+          "grossWeightKg",
+          "lengthCm",
+          "widthCm",
+          "heightCm",
+          "volumeCai",
+          "chargeableVolumeCai",
+          "reportedVolumeCai",
+          "recipientName",
+          "recipientPhone",
+          "recipientAddress",
+          "codAmountTwd",
+          "warehouseReceiptReference",
+          "remark",
+          "containerBatch"
+        ]
+      },
+      "ShipmentStorageContainerBatchDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "记录唯一标识（UUID）。",
+            "example": "00000000-0000-4000-8000-000000000001"
+          },
+          "containerBatchNo": {
+            "type": "string",
+            "description": "柜次批次编号。",
+            "example": "EXAMPLE-001"
+          },
+          "containerBatchName": {
+            "type": "string",
+            "description": "柜次批次名称。",
+            "example": "示例名称"
+          },
+          "loadingDate": {
+            "type": "string",
+            "format": "date",
+            "description": "装柜日期。",
+            "example": "2026-12-01"
+          }
+        },
+        "required": [
+          "id",
+          "containerBatchNo",
+          "containerBatchName",
+          "loadingDate"
+        ]
+      },
+      "ShipmentStorageClaimContainerChangeDto": {
+        "type": "object",
+        "properties": {
+          "loadingItemId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "装柜明细标识。",
+            "example": "00000000-0000-4000-8000-000000000001"
+          },
+          "containerBatchId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "柜次批次唯一标识（UUID）。",
+            "example": "00000000-0000-4000-8000-000000000001"
+          },
+          "containerBatchName": {
+            "type": "string",
+            "description": "柜次批次名称。",
+            "example": "示例名称"
+          },
+          "lineNumber": {
+            "type": "integer",
+            "description": "行号。",
+            "example": 1
+          },
+          "oceanShippingMarkText": {
+            "type": "string",
+            "nullable": true,
+            "description": "海运发运唛头文本。",
+            "example": "示例文本"
+          },
+          "expectedVersion": {
+            "type": "integer",
+            "description": "客户端读取到的版本号，用于乐观锁校验。",
+            "example": 1
+          },
+          "beforeRecipientName": {
+            "type": "string",
+            "nullable": true,
+            "description": "之前收款人名称。",
+            "example": "示例名称"
+          },
+          "beforeRecipientPhone": {
+            "type": "string",
+            "nullable": true,
+            "description": "之前收款人电话。",
+            "example": "13800000000"
+          },
+          "beforeRecipientAddress": {
+            "type": "string",
+            "nullable": true,
+            "description": "之前收款人地址。",
+            "example": "示例地址"
+          },
+          "beforeCodAmountTwd": {
+            "type": "string",
+            "nullable": true,
+            "description": "之前代收货款金额新台币。",
+            "example": "3680.00"
+          },
+          "afterRecipientName": {
+            "type": "string",
+            "description": "之后收款人名称。",
+            "example": "示例名称"
+          },
+          "afterRecipientPhone": {
+            "type": "string",
+            "description": "之后收款人电话。",
+            "example": "13800000000"
+          },
+          "afterRecipientAddress": {
+            "type": "string",
+            "description": "之后收款人地址。",
+            "example": "示例地址"
+          },
+          "afterCodAmountTwd": {
+            "type": "string",
+            "nullable": true,
+            "description": "之后代收货款金额新台币。",
+            "example": "3680.00"
+          },
+          "recipientChanged": {
+            "type": "boolean",
+            "description": "收款人已变更。",
+            "example": true
+          },
+          "codChanged": {
+            "type": "boolean",
+            "description": "代收货款已变更。",
+            "example": true
+          }
+        },
+        "required": [
+          "loadingItemId",
+          "containerBatchId",
+          "containerBatchName",
+          "lineNumber",
+          "oceanShippingMarkText",
+          "expectedVersion",
+          "beforeRecipientName",
+          "beforeRecipientPhone",
+          "beforeRecipientAddress",
+          "beforeCodAmountTwd",
+          "afterRecipientName",
+          "afterRecipientPhone",
+          "afterRecipientAddress",
+          "afterCodAmountTwd",
+          "recipientChanged",
+          "codChanged"
+        ]
+      },
+      "ShipmentStorageClaimRequestSummaryDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "记录唯一标识（UUID）。",
+            "example": "00000000-0000-4000-8000-000000000001"
+          },
+          "applicant": {
+            "$ref": "#/components/schemas/ShipmentStoragePersonDto"
+          },
+          "targetSalesOrderNo": {
+            "type": "string",
+            "description": "目标销售订单编号。",
+            "example": "EXAMPLE-001"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "创建时间，ISO 8601 格式。",
+            "example": "2026-12-01T08:00:00.000Z"
+          }
+        },
+        "required": [
+          "id",
+          "applicant",
+          "targetSalesOrderNo",
+          "createdAt"
+        ]
+      },
+      "ShipmentStoragePersonDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "记录唯一标识（UUID）。",
+            "example": "00000000-0000-4000-8000-000000000001"
+          },
+          "displayName": {
+            "type": "string",
+            "description": "展示名称。",
+            "example": "示例名称"
+          },
+          "avatarUrl": {
+            "type": "string",
+            "nullable": true,
+            "description": "头像访问地址。",
+            "example": "/api/example/avatar"
+          }
+        },
+        "required": [
+          "id",
+          "displayName",
+          "avatarUrl"
+        ]
+      },
+      "ShipmentStorageCostDto": {
+        "type": "object",
+        "properties": {
+          "purchaseCostCny": {
+            "type": "string",
+            "description": "采购费用人民币。",
+            "example": "3680.00"
+          },
+          "packagingCostCny": {
+            "type": "string",
+            "description": "包装费用人民币。",
+            "example": "3680.00"
+          },
+          "totalCostCny": {
+            "type": "string",
+            "description": "合计费用人民币。",
+            "example": "3680.00"
+          }
+        },
+        "required": [
+          "purchaseCostCny",
+          "packagingCostCny",
+          "totalCostCny"
+        ]
+      },
+      "ShipmentStorageLineSummaryDto": {
+        "type": "object",
+        "properties": {
+          "lineCount": {
+            "type": "integer",
+            "description": "行数量。",
+            "example": 1
+          },
+          "totalQuantity": {
+            "type": "integer",
+            "description": "合计数量。",
+            "example": 1
+          },
+          "previews": {
+            "description": "预览。",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ShipmentStorageProductPreviewDto"
+            }
+          }
+        },
+        "required": [
+          "lineCount",
+          "totalQuantity",
+          "previews"
+        ]
+      },
+      "ShipmentStorageProductPreviewDto": {
+        "type": "object",
+        "properties": {
+          "lineId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "行唯一标识。",
+            "example": "00000000-0000-4000-8000-000000000001"
+          },
+          "lineNumber": {
+            "type": "integer",
+            "description": "行号。",
+            "example": 1
+          },
+          "lineType": {
+            "type": "string",
+            "enum": [
+              "CATALOG",
+              "CUSTOM",
+              "UNRESOLVED"
+            ],
+            "description": "UNRESOLVED 表示来源采购行缺失，不能用于产品匹配",
+            "example": "CATALOG"
+          },
+          "productId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "产品唯一标识（UUID）。",
+            "example": "00000000-0000-4000-8000-000000000001"
+          },
+          "productNo": {
+            "type": "string",
+            "nullable": true,
+            "description": "产品编号。",
+            "example": "P0001"
+          },
+          "productName": {
+            "type": "string",
+            "description": "产品名称。",
+            "example": "示例产品"
+          },
+          "productDescription": {
+            "type": "string",
+            "nullable": true,
+            "description": "产品描述。",
+            "example": "示例描述"
+          },
+          "sourceSalesProductName": {
+            "type": "string",
+            "nullable": true,
+            "description": "来源销售产品名称。",
+            "example": "示例名称"
+          },
+          "normalizedNames": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "自定义产品名称别名（已规范化）",
+            "example": [
+              "示例文本"
+            ]
+          },
+          "quantity": {
+            "type": "integer",
+            "description": "数量。",
+            "example": 1
+          },
+          "mainImage": {
+            "nullable": true,
+            "description": "主图片。",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ShipmentStorageProductImageDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "lineId",
+          "lineNumber",
+          "lineType",
+          "productId",
+          "productNo",
+          "productName",
+          "productDescription",
+          "sourceSalesProductName",
+          "normalizedNames",
+          "quantity",
+          "mainImage"
+        ]
+      },
+      "ShipmentStorageProductImageDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "记录唯一标识（UUID）。",
+            "example": "00000000-0000-4000-8000-000000000001"
+          },
+          "contentUrl": {
+            "type": "string",
+            "description": "内容访问地址。",
+            "example": "/api/example/content"
+          }
+        },
+        "required": [
+          "id",
+          "contentUrl"
+        ]
+      },
+      "ShipmentStorageStatusCountsDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "description": "当前页数据列表。",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ShipmentStorageStatusCountDto"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "ShipmentStorageStatusCountDto": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "string",
+            "enum": [
+              "ALL",
+              "IN_STORAGE",
+              "CLAIMED",
+              "VOIDED"
+            ],
+            "description": "字段值。可选值：ALL=全部；IN_STORAGE=入寄仓；CLAIMED=已认领；VOIDED=已作废。",
+            "example": "ALL"
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "数量。",
+            "example": 1
+          }
+        },
+        "required": [
+          "value",
+          "count"
+        ]
+      },
+      "ShipmentStoragePageDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "description": "当前页数据列表。",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ShipmentStorageListItemDto"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "description": "页码，从 1 开始。",
+            "example": 1
+          },
+          "pageSize": {
+            "type": "integer",
+            "description": "每页返回条数。",
+            "example": 1
+          },
+          "total": {
+            "type": "integer",
+            "description": "符合条件的总记录数。",
+            "example": 1
+          }
+        },
+        "required": [
+          "items",
+          "page",
+          "pageSize",
+          "total"
+        ]
+      },
+      "ShipmentStorageListItemDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "记录唯一标识（UUID）。",
+            "example": "00000000-0000-4000-8000-000000000001"
+          },
+          "shipmentId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "货件唯一标识（UUID）。",
+            "example": "00000000-0000-4000-8000-000000000001"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "IN_STORAGE",
+              "RESERVED",
+              "CLAIMED",
+              "VOIDED"
+            ],
+            "description": "当前状态。可选值：IN_STORAGE=入寄仓；RESERVED=RESERVED；CLAIMED=已认领；VOIDED=已作废。",
+            "example": "IN_STORAGE"
+          },
+          "locationScope": {
+            "type": "string",
+            "enum": [
+              "MAINLAND",
+              "OVERSEAS"
+            ],
+            "description": "位置范围。可选值：MAINLAND=MAINLAND；OVERSEAS=海外。",
+            "example": "MAINLAND"
+          },
+          "warehouseValue": {
+            "type": "string",
+            "description": "仓库值。",
+            "example": "示例文本"
+          },
+          "warehouseLabel": {
+            "type": "string",
+            "nullable": true,
+            "description": "仓库标签。",
+            "example": "示例仓库"
+          },
+          "shipmentNo": {
+            "type": "string",
+            "nullable": true,
+            "description": "货件编号。",
+            "example": "SH/20261201-0001"
+          },
+          "shippingMarkText": {
+            "type": "string",
+            "nullable": true,
+            "description": "唛头文字。",
+            "example": "EXAMPLE-001"
+          },
+          "containerMarks": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "当前已装柜的装柜唛头，按装柜明细顺序返回",
+            "example": [
+              "示例文本"
+            ]
+          },
+          "lineSummary": {
+            "$ref": "#/components/schemas/ShipmentStorageLineSummaryDto"
+          },
+          "originPurchaseOrderNo": {
+            "type": "string",
+            "description": "来源采购订单编号。",
+            "example": "EXAMPLE-001"
+          },
+          "originPurchaseCreator": {
+            "nullable": true,
+            "description": "来源采购创建人。",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ShipmentStoragePersonDto"
+              }
+            ]
+          },
+          "originSalesOrderNo": {
+            "type": "string",
+            "description": "来源销售订单编号。",
+            "example": "EXAMPLE-001"
+          },
+          "originIssuer": {
+            "nullable": true,
+            "description": "来源出单人。",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ShipmentStoragePersonDto"
+              }
+            ]
+          },
+          "originCustomerName": {
+            "type": "string",
+            "description": "来源客户名称。",
+            "example": "示例名称"
+          },
+          "originSalesOrderId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "来源销售订单标识。",
+            "example": "00000000-0000-4000-8000-000000000001"
+          },
+          "originIssuerUserId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "来源出单人用户标识。",
+            "example": "00000000-0000-4000-8000-000000000001"
+          },
+          "cost": {
+            "$ref": "#/components/schemas/ShipmentStorageCostDto"
+          },
+          "claimRequest": {
+            "nullable": true,
+            "description": "认领申请。",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ShipmentStorageClaimRequestSummaryDto"
+              }
+            ]
+          },
+          "snapshotAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "快照时间。",
+            "example": "2026-12-01T08:00:00.000Z"
+          },
+          "locationUpdatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "位置更新时间。",
+            "example": "2026-12-01T08:00:00.000Z"
+          },
+          "claimedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "已认领时间。",
+            "example": "2026-12-01T08:00:00.000Z"
+          },
+          "claimedSalesOrderId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "已认领销售订单标识。",
+            "example": "00000000-0000-4000-8000-000000000001"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "创建时间，ISO 8601 格式。",
+            "example": "2026-12-01T08:00:00.000Z"
+          }
+        },
+        "required": [
+          "id",
+          "shipmentId",
+          "status",
+          "locationScope",
+          "warehouseValue",
+          "warehouseLabel",
+          "shipmentNo",
+          "shippingMarkText",
+          "containerMarks",
+          "lineSummary",
+          "originPurchaseOrderNo",
+          "originPurchaseCreator",
+          "originSalesOrderNo",
+          "originIssuer",
+          "originCustomerName",
+          "originSalesOrderId",
+          "originIssuerUserId",
+          "cost",
+          "claimRequest",
+          "snapshotAt",
+          "locationUpdatedAt",
+          "claimedAt",
+          "claimedSalesOrderId",
+          "createdAt"
         ]
       },
       "SalesReceiptRequestDetailDto": {

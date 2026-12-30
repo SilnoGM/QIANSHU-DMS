@@ -9,6 +9,7 @@ import ProductCatalog
 import PurchaseOrders
 import PurchaseShipments
 import SalesOrders
+import ShipmentStorage
 import SwiftUI
 
 /// 千树DMS iOS 应用入口与依赖组合根。
@@ -35,6 +36,7 @@ struct QianshuDMSApp: App {
         let packagingPaymentService: (any PackagingPaymentsServing)?
         let seaExpressDispatchService: (any SeaExpressDispatchServing)?
         let oceanContainerService: (any OceanContainersServing)?
+        let shipmentStorageService: (any ShipmentStorageServing)?
         if let baseURL = configuration.apiBaseURL {
             let metadata = ClientMetadata(
                 clientVersion: configuration.appVersion,
@@ -59,6 +61,7 @@ struct QianshuDMSApp: App {
             packagingPaymentService = PackagingPaymentService(api: api, tokenStore: tokenStore)
             seaExpressDispatchService = SeaExpressDispatchService(api: api, tokenStore: tokenStore)
             oceanContainerService = OceanContainerService(api: api, tokenStore: tokenStore)
+            shipmentStorageService = ShipmentStorageService(api: api, tokenStore: tokenStore)
         }
         else {
             authService = nil
@@ -78,6 +81,7 @@ struct QianshuDMSApp: App {
             packagingPaymentService = nil
             seaExpressDispatchService = nil
             oceanContainerService = nil
+            shipmentStorageService = nil
         }
         _session = State(initialValue: AppSession(
             authService: authService,
@@ -97,6 +101,7 @@ struct QianshuDMSApp: App {
             packagingPaymentService: packagingPaymentService,
             seaExpressDispatchService: seaExpressDispatchService,
             oceanContainerService: oceanContainerService,
+            shipmentStorageService: shipmentStorageService,
             configuration: configuration
         ))
     }

@@ -42,6 +42,8 @@ packages:
     path: Packages/PurchaseShipments
   OceanContainers:
     path: Packages/OceanContainers
+  ShipmentStorage:
+    path: Packages/ShipmentStorage
   swift-openapi-runtime:
     url: https://github.com/apple/swift-openapi-runtime
     exactVersion: 1.13.4
@@ -79,6 +81,7 @@ targets:
       - package: PurchaseOrders
       - package: PurchaseShipments
       - package: OceanContainers
+      - package: ShipmentStorage
 
   QianshuDMSTests:
     type: bundle.unit-test
@@ -99,6 +102,7 @@ targets:
       - package: PurchaseOrders
       - package: PurchaseShipments
       - package: OceanContainers
+      - package: ShipmentStorage
       - package: swift-openapi-runtime
         product: OpenAPIRuntime
       - package: swift-http-types

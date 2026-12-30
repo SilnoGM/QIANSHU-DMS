@@ -719,6 +719,23 @@ air mesh 全屏
 - 契约/工程：白名单新增 6 个只读 + 2 个写 operationId（`operations_ocean_containers_list`、`operations_ocean_containers_all_list`、`operations_ocean_container_items_list`、`operations_ocean_container_all_items_list`、`operations_ocean_container_items_get`、`operations_ocean_container_all_items_get`、`operations_ocean_container_items_change`、`operations_ocean_container_items_undo_change`，总计 39）；Networking 新增 `OceanContainerDtos/API/ChangeAPI`（显式 JSON 修改/撤销请求构造器，严格字段白名单与显式 null）；`OceanContainers` 领域包新增 `OceanContainerChangeLogic` 并扩展 `Service` 写方法；App 新增 `Features/Business/OceanContainers/OceanContainerChangeModel/Sheet`，扩展列表模型（权限/仓库/归属/货件判定与刷新）、柜次卡片动作区、列表页写操作与木架补报 Sheet、`PackagingCostTarget` 复用包装费用提报；`BusinessTabView`/`AppSession` 接线保持既有入口；零服务端改动/零迁移。
 - 验证：新增逻辑（归一化/差异/复制/金额边界/错误文案）、API（严格请求字段与 null、路径/方法/CSRF）、服务（修改/撤销映射与 409/5xx/传输/403/404 分类）、修改模型（核对/复制失败/取消流程/未知结果冻结重试/冲突重读/倒计时/撤销未知与冲突/明确失败/加载错误）与列表模型（动作资格、刷新明细保持展开与已加载页数）测试；全量 iOS 测试 520 个 / 90 个套件通过；模拟器在本地 prodcopy 通过临时将一条 B5 柜次销售的出单人调整为管理员（测试后已恢复原出单人，行数据经撤销恢复，仅保留版本号与审计记录）实测：展开本人行显示修改代收/修改信息/取消代收 + 木架补报 + 查看详情（他人行对应按钮禁用），无修改提示、收件人备注修改核对/复制剪贴板模板/确认保存/成功倒计时/撤销并刷新列表、非法代收金额校验、代收 115500→1000 保存与撤销恢复、取消代收归零模板/保存/成功「代收已取消」/撤销恢复、木架补报打开既有历史提报确认；撤销成功列表显示「已撤销更改」；本地 postgres 核对字段恢复（备注 null、代收 115500.00）。未在模拟器覆盖：未知结果网络失败/冲突重读的真实服务端故障注入（由单测与模型测试覆盖）。
 
+
+### 7.15 货物寄仓页面（运营工作台 · 仓储运输）
+
+运营工作台「仓储运输 > 货物寄仓」`qsOperationsGoodsStorage`（权限 `shipment-storage:read`）进入 `GoodsStorageListView`。服务端不做 DataScope 过滤，有权限即查看全量寄仓记录；采运工作台「寄仓管理」`qsPurchaseTransportStorage` 是另一独立页面，不纳入本阶段。Phase 1 为只读闭环（列表、筛选、详情、装柜信息、产品主图），不显示申请调货/撤销申请写按钮，但保留进行中调货申请的只读锁定展示。
+
+- 页头：顶栏返回 + 右上角筛选玻璃图标按钮（生效筛选数角标）；大标题「货物寄仓」+「共 N 条」（不展示标题下描述文字）；搜索占位「搜索货件编号、货件/装柜唛头、销售单、采购单或客户」，300ms 防抖/回车/清空立即，≤128 码点。
+- 状态页签 `QsSegmentedTabs(.scrollable, .brand)`：`寄仓中 / 已调货 / 已作废 / 全部`，默认寄仓中；计数来自独立状态计数接口（不带状态、保留关键词/位置/仓库筛选），失败不阻塞列表，展示「状态数量加载失败：列表仍可查看，可重试恢复计数。」行内重试。
+- 筛选抽屉 `GoodsStorageFilterSheet`：位置范围（全部位置/内地仓/海外仓）单选，仓库单选随位置范围联动（`mainland.warehouse` / `overseas.warehouse` 字典中启用项；切换位置重置仓库为全部仓库）；底部「重置」仅作用于草稿，「应用筛选」回第 1 页并刷新列表与计数；词典失败可重试且不阻塞位置筛选；列表上方展示可移除的「位置：…」「仓库：…」胶囊。
+- 列表：固定每页 20 触底累加，末页越界回退有效末页重载；下拉刷新保留页签/筛选/关键词回第 1 页；首屏/加载更多失败可重试，服务端文案优先；空态「暂无寄仓记录 / 释放货件后会在这里显示。」。
+- 寄仓卡片：状态胶囊（寄仓中琥珀 / 已预留天蓝 / 已调货品牌绿 / 已作废中性）、货件编号可复制、位置标签（内地琥珀 / 海外天蓝）、仓库名（`warehouseLabel ?? warehouseValue`）；转入寄仓时间、原单客户；首项产品（44pt 主图缩略图、产品编号浅绿标签/自定义产品、名称单行、×数量）与「另有 N 项产品… / 只有 1 项产品… / 本货件暂无产品」；成本合计 CNY；事实区货件唛头（复制）、装柜唛头（最多展示 2 个，超出 `+N`，复制完整内容）、来源销售单/来源采购单（人员头像姓名 + 单号复制）；进行中申请展示申请人 +「调货申请中，已锁定」（只读）；底栏「详情」。
+- 寄仓详情抽屉 `GoodsStorageDetailSheet`：每次打开重新请求 `shipment_storage_detail`（加载/失败重试）；标题「寄仓详情」+ 货件编号副标题，状态胶囊；`基础信息 / 装柜信息 N` 页签（N 为装柜唛头分组数），默认基础信息。
+  - 基础信息：概览（货件编号复制、寄仓位置、原单客户、转入寄仓时间）；产品（全部产品行：56pt 主图缩略图可点击全屏预览、产品编号标签/自定义产品、名称、×数量；空态「暂无产品。」）；唛头与来源（货件唛头、装柜唛头去重连接、来源销售单/采购单人员+单号）；成本快照（成本合计品牌绿大字卡、采购成本、包装成本为 0 显示 `—`）；成本转移（仅存在时显示：释放转出/认领转入/释放成本冲正、资金批次或「未生成资金批次」、金额 CNY 绿/红、时间）；位置历史（空态「暂无移动记录。」；来源仓库标签→值→`—` → 目标仓库、原因、时间）。
+  - 装柜信息：按 `oceanShippingMarkText` trim 分组（空值归入「未记录装柜唛头」，保持首次出现顺序；空态「当前未装柜。」）；分组头展示装柜唛头（非兜底可复制）、柜次名称/编号、装柜日期、明细条数；每条明细展示 `品名 · 数量 单位`、毛重（去尾零 kg）、尺寸（三项齐全才显示 `长 × 宽 × 高 cm`）、材积、计费材积（最多两位小数去尾零）、来源材积、入仓参考号、收件人（姓名/电话/地址）、代收金额 TWD（空 `—`）、备注。
+- 产品主图：独立 `ShipmentStorageImageStore` 会话级内存缓存（key `storageRecordID|lineID|mediaID`，并发合并、失败本次会话不自动重试、退出/切换账号/会话失效清空）；读取 `shipment_storage_get_product_main_image`（`variant=thumb`），失败显示占位；成功加载后详情缩略图点击可全屏预览（复用 `ProductImageViewer`）。
+- 契约/工程：白名单新增 4 个只读 operationId（`shipment_storage_list`、`shipment_storage_status_counts`、`shipment_storage_detail`、`shipment_storage_get_product_main_image`，总计 43）；Networking 新增 `ShipmentStorageDtos/API`；新增独立 `ShipmentStorage` 领域包（Models/Logic/Service；仓库词典复用 `dictionary_catalog_get_by_code`）；App 新增 `Features/Business/GoodsStorage/`（列表模型/列表页/筛选抽屉/卡片/详情模型/详情抽屉/产品缩略图/样式）与 `ShipmentStorageImageStore`；`AppSession` 注入 `shipmentStorage` 与 `shipmentStorageImages` 并随会话清理；`BusinessTabView` 分发 `qsOperationsGoodsStorage`；零服务端改动/零迁移。
+- 验证：新增逻辑/API/服务/列表模型/详情模型/图片缓存测试；全量 iOS 测试 539 个 / 94 个套件通过；契约与兼容性检查通过。模拟器实测本地 prodcopy（55 条：寄仓中 1、已调货 51、已作废 3）：默认寄仓中 1 条与四页签计数、已调货 51 条列表；卡片产品/成本/唛头摘要与复制入口；筛选抽屉（内地仓 + 优集-东莞虎门大熊猫转运仓）应用后列表 1 条且状态计数按筛选更新、可移除胶囊；已调货 `PKG/20261116-00924` 详情基础信息（成本合计 1630.00 / 采购 1600.00 / 包装 30.00、释放转出与认领转入记录、暂无移动记录）与装柜信息 3 组明细（柜次 1127柜、毛重/尺寸/材积/收件人/代收等）。本地产品主图指向 COS 资源，在本地开发环境显示占位（未验证真实图片显示，接口与缓存由测试覆盖）。
+
 ## 8. 状态、错误与反馈
 
 ### 8.1 状态模型

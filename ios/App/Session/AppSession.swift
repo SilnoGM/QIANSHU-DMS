@@ -10,6 +10,7 @@ import ProductCatalog
 import PurchaseOrders
 import PurchaseShipments
 import SalesOrders
+import ShipmentStorage
 
 /// App 层登录状态与鉴权动作协调器。
 ///
@@ -46,12 +47,14 @@ final class AppSession {
     private let packagingPaymentService: (any PackagingPaymentsServing)?
     private let seaExpressDispatchService: (any SeaExpressDispatchServing)?
     private let oceanContainerService: (any OceanContainersServing)?
+    private let shipmentStorageService: (any ShipmentStorageServing)?
     let communityImages: CommunityImageStore
     let productImages: ProductImageStore
     let machineViewingPhotos: MachineViewingPhotoStore
     let salesOrderImages: SalesOrderImageStore
     let purchaseOrderImages: PurchaseOrderImageStore
     let packagingCostImages: PackagingCostImageStore
+    let shipmentStorageImages: ShipmentStorageImageStore
     private var hasBootstrapped = false
 
     /// 当前受限会话对应的用户上下文；仅强制改密与已登录状态有值，供页面展示当前账号。
@@ -82,6 +85,7 @@ final class AppSession {
         packagingPaymentService: (any PackagingPaymentsServing)? = nil,
         seaExpressDispatchService: (any SeaExpressDispatchServing)? = nil,
         oceanContainerService: (any OceanContainersServing)? = nil,
+        shipmentStorageService: (any ShipmentStorageServing)? = nil,
         configuration: AppConfiguration
     ) {
         self.authService = authService
@@ -101,6 +105,7 @@ final class AppSession {
         self.packagingPaymentService = packagingPaymentService
         self.seaExpressDispatchService = seaExpressDispatchService
         self.oceanContainerService = oceanContainerService
+        self.shipmentStorageService = shipmentStorageService
         self.configuration = configuration
         let imageStore = CommunityImageStore()
         if let profileService {
@@ -177,6 +182,17 @@ final class AppSession {
             }
         }
         self.packagingCostImages = packagingCostImageStore
+        let shipmentStorageImageStore = ShipmentStorageImageStore()
+        if let shipmentStorageService {
+            shipmentStorageImageStore.configure { [shipmentStorageService] recordID, lineID, mediaID in
+                try await shipmentStorageService.productImageData(
+                    storageRecordID: recordID,
+                    lineID: lineID,
+                    productMediaID: mediaID
+                )
+            }
+        }
+        self.shipmentStorageImages = shipmentStorageImageStore
         if authService == nil {
             self.state = .configurationError("API 地址未配置，请检查当前环境的 API_BASE_URL")
         }
@@ -352,6 +368,11 @@ final class AppSession {
         oceanContainerService
     }
 
+    /// 货物寄仓只读服务入口（列表、状态计数、详情、仓库词典与产品主图）。
+    var shipmentStorage: (any ShipmentStorageServing)? {
+        shipmentStorageService
+    }
+
     /// 处理任意业务请求的登录失效：清空会话相关缓存并回到登录页。
     func handleSessionExpiry() {
         // 401 表示当前会话已失效：先清除 Keychain 中的旧 token，避免下次启动继续携带。
@@ -369,6 +390,7 @@ final class AppSession {
         salesOrderImages.clear()
         purchaseOrderImages.clear()
         packagingCostImages.clear()
+        shipmentStorageImages.clear()
     }
 
     /// 清除一次性登录页提示。
