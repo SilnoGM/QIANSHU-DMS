@@ -105,26 +105,20 @@ struct PackagingPaymentsListView: View {
     }
 
     private var titleSection: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            HStack(alignment: .firstTextBaseline, spacing: AppSpacing.sm) {
-                Text("木架付款")
-                    .font(AppTypography.largeTitle)
-                    .foregroundStyle(AppColor.ink)
-                    .accessibilityAddTraits(.isHeader)
+        HStack(alignment: .firstTextBaseline, spacing: AppSpacing.sm) {
+            Text("木架付款")
+                .font(AppTypography.largeTitle)
+                .foregroundStyle(AppColor.ink)
+                .accessibilityAddTraits(.isHeader)
 
-                Spacer(minLength: 0)
+            Spacer(minLength: 0)
 
-                if model.hasLoaded {
-                    Text("共 \(model.total) 条")
-                        .font(AppTypography.caption)
-                        .foregroundStyle(AppColor.titanium)
-                        .monospacedDigit()
-                }
+            if model.hasLoaded {
+                Text("共 \(model.total) 条")
+                    .font(AppTypography.caption)
+                    .foregroundStyle(AppColor.titanium)
+                    .monospacedDigit()
             }
-            Text(PackagingPaymentLogic.listDescription)
-                .font(AppTypography.caption)
-                .foregroundStyle(AppColor.titanium)
-                .fixedSize(horizontal: false, vertical: true)
         }
     }
 

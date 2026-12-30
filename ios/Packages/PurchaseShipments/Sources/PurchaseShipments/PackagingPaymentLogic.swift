@@ -8,8 +8,6 @@ public enum PackagingPaymentLogic {
     public static let copySuccessMessage = "已复制付款申请，可粘贴发送给财务"
     /// 金额修改成功提示。
     public static let amountUpdatedMessage = "金额已更新"
-    /// 列表页简介（与 Web 一致）。
-    public static let listDescription = "查看本人打木架费用提报的付款状态；待付款可修改金额，付款由财务确认。"
     /// 金额修改输入错误文案。
     public static let invalidAmountMessage = "请输入大于 0 且最多两位小数的金额"
     /// 金额修改失败/结果未知后的重新加载提示。
