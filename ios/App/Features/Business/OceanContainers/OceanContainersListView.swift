@@ -167,61 +167,34 @@ struct OceanContainersListView: View {
             }
 
             Spacer(minLength: 0)
+
+            if mode == .personal {
+                QsGlassIconButton(
+                    systemImage: "list.bullet",
+                    accessibilityLabel: "查看全部柜次"
+                ) {
+                    showAllContainers = true
+                }
+            }
         }
         .padding(.horizontal, AppSpacing.pageHorizontal)
         .padding(.vertical, AppSpacing.sm)
     }
 
     private var titleSection: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(alignment: .firstTextBaseline, spacing: AppSpacing.sm) {
-                Text(mode == .all ? "全部海运柜次" : "海运柜次")
-                    .font(AppTypography.largeTitle)
-                    .foregroundStyle(AppColor.ink)
-                    .accessibilityAddTraits(.isHeader)
+        HStack(alignment: .firstTextBaseline, spacing: AppSpacing.sm) {
+            Text(mode == .all ? "全部海运柜次" : "海运柜次")
+                .font(AppTypography.largeTitle)
+                .foregroundStyle(AppColor.ink)
+                .accessibilityAddTraits(.isHeader)
 
-                Spacer(minLength: 0)
+            Spacer(minLength: 0)
 
-                if model.hasLoaded {
-                    Text("共 \(model.total) 个柜次")
-                        .font(AppTypography.caption)
-                        .foregroundStyle(AppColor.titanium)
-                        .monospacedDigit()
-                }
-            }
-            Text(mode == .all
-                ? "查看所有柜次与柜内全部装柜明细；柜次以标签标识本人/他人，本人明细行以浅绿底色标识，非本人明细也可查看装柜资料。"
-                : "按数据范围查看海运柜次，展开查看装柜明细。")
-                .font(AppTypography.caption)
-                .foregroundStyle(AppColor.titanium)
-                .fixedSize(horizontal: false, vertical: true)
-            if mode == .personal {
-                HStack {
-                    Spacer(minLength: 0)
-                    Button {
-                        showAllContainers = true
-                    } label: {
-                        HStack(spacing: 5) {
-                            Image(systemName: "list.bullet")
-                                .font(.system(size: 12, weight: .medium))
-                            Text("查看全部柜次")
-                                .font(AppTypography.caption.weight(.semibold))
-                        }
-                        .foregroundStyle(AppColor.brand)
-                        .padding(.horizontal, 12)
-                        .frame(height: 30)
-                        .background(AppColor.surface, in: Capsule())
-                        .overlay {
-                            Capsule()
-                                .strokeBorder(AppColor.hair, lineWidth: 0.75)
-                        }
-                        .padding(.vertical, 7)
-                        .contentShape(Rectangle())
-                        .padding(.vertical, -7)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("查看全部柜次")
-                }
+            if model.hasLoaded {
+                Text("共 \(model.total) 个柜次")
+                    .font(AppTypography.caption)
+                    .foregroundStyle(AppColor.titanium)
+                    .monospacedDigit()
             }
         }
     }
@@ -310,24 +283,11 @@ struct OceanContainersListView: View {
     }
 
     private var emptyState: some View {
-        VStack(spacing: AppSpacing.md) {
-            QsEmptyState(
-                title: "暂无海运柜次",
-                message: model.emptyDescription,
-                systemImage: "shippingbox"
-            )
-
-            if mode == .personal {
-                Button("查看全部柜次") {
-                    showAllContainers = true
-                }
-                .font(AppTypography.secondary.weight(.semibold))
-                .foregroundStyle(AppColor.brand)
-                .frame(minWidth: 140, minHeight: AppControlSize.minimumTouchTarget)
-                .contentShape(Rectangle())
-                .buttonStyle(.plain)
-            }
-        }
+        QsEmptyState(
+            title: "暂无海运柜次",
+            message: model.emptyDescription,
+            systemImage: "shippingbox"
+        )
         .padding(.top, AppSpacing.xl)
     }
 
