@@ -4,5 +4,5 @@
 PRODUCT_BUNDLE_IDENTIFIER = com.liguangda.qsdms
 APP_DISPLAY_NAME = 千树DMS
 APP_ENVIRONMENT = release
-// 生产环境地址在 App Store 发布前由受控配置补齐，禁止在仓库写入生产地址或密钥。
-API_BASE_URL =
+// 生产环境 API 地址（公开域名，不含密钥）。
+API_BASE_URL = https:/$()/dms.qianshu.ltd

@@ -72,8 +72,8 @@
 
 - Release 不允许运行时切换环境；ATS 例外只允许 Debug 本地地址。
 - 测试环境账号、数据、媒体前缀沿用现有测试环境边界；不得使用生产账号调试。
-- 生产 API 地址、测试 API 地址由 xcconfig / 受控配置注入，不在文档与仓库中记录真实敏感地址。
-- 当前 `Staging.xcconfig` / `Release.xcconfig` 的 `API_BASE_URL` 为空，首次 TestFlight/App Store 发布前需按环境填入受控地址；`ios-v0.0.1` 真实登录前必须先配置测试环境地址。
+- 测试/生产 API 地址（公开域名）分别写入 `Staging.xcconfig` / `Release.xcconfig`，xcconfig 中使用 `https:/$()/host` 写法避免 `//` 被当作注释；密钥、证书与 `.p8` 仍禁止写入仓库。
+- 当前 `Debug.xcconfig`（本地 `http://127.0.0.1:3000`）、`Staging.xcconfig`（测试环境）、`Release.xcconfig`（生产环境 `https://dms.qianshu.ltd`）均已配置 `API_BASE_URL`。
 
 ## 6. 发布流程
 
