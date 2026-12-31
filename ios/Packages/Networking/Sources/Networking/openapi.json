@@ -42998,6 +42998,2530 @@
         }
       }
     },
+    "/api/advertising-recharges/me": {
+      "get": {
+        "description": "分页查询我的广告充值，支持接口声明的筛选、分页与排序条件。",
+        "operationId": "advertising_recharges_list_self",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "页码，从 1 开始。",
+            "schema": {
+              "default": 1,
+              "example": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "pageSize",
+            "required": false,
+            "in": "query",
+            "description": "每页返回条数。",
+            "schema": {
+              "maximum": 100,
+              "default": 20,
+              "example": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "description": "当前状态。可选值：ACTIVE=生效；DISABLED=已停用。",
+            "schema": {
+              "default": "ALL",
+              "example": "ACTIVE",
+              "type": "string",
+              "enum": [
+                "ALL",
+                "PENDING",
+                "PENDING_PAYMENT_CODE",
+                "PAID",
+                "REJECTED",
+                "WITHDRAWN",
+                "VOIDED"
+              ]
+            }
+          },
+          {
+            "name": "keyword",
+            "required": false,
+            "in": "query",
+            "description": "按单号、广告账户名称或广告账户编号查询；财务列表还可按申请人姓名查询。",
+            "schema": {
+              "maxLength": 128,
+              "example": "示例文本",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "请求成功",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdvertisingRechargePageDto"
+                },
+                "example": {
+                  "items": [
+                    {
+                      "id": "00000000-0000-4000-8000-000000000001",
+                      "version": 1,
+                      "rechargeNo": "EXAMPLE-001",
+                      "status": "PENDING",
+                      "accountType": "PERSONAL",
+                      "adAccountName": "示例名称",
+                      "adAccountNo": "EXAMPLE-001",
+                      "rechargeAmount": "3680.00",
+                      "rechargeCurrency": "CNY",
+                      "remark": "示例备注",
+                      "applicant": {
+                        "id": "00000000-0000-4000-8000-000000000001",
+                        "name": "示例名称",
+                        "avatarUrl": "/api/example/avatar"
+                      },
+                      "submittedAt": "2026-12-01T08:00:00.000Z",
+                      "paymentQr": {
+                        "mediaAssetId": "00000000-0000-4000-8000-000000000001",
+                        "fileName": "example.png",
+                        "uploadedAt": "2026-12-01T08:00:00.000Z"
+                      },
+                      "payment": {
+                        "amountCny": "3680.00",
+                        "proof": {
+                          "mediaAssetId": "00000000-0000-4000-8000-000000000001",
+                          "fileName": "example.png",
+                          "uploadedAt": "2026-12-01T08:00:00.000Z"
+                        },
+                        "paidAt": "2026-12-01T08:00:00.000Z",
+                        "paidBy": {
+                          "id": "00000000-0000-4000-8000-000000000001",
+                          "name": "示例名称",
+                          "avatarUrl": "/api/example/avatar"
+                        },
+                        "fundPostingBatchNo": "EXAMPLE-001"
+                      },
+                      "reject": {
+                        "reviewedAt": "2026-12-01T08:00:00.000Z",
+                        "reviewedBy": {
+                          "id": "00000000-0000-4000-8000-000000000001",
+                          "name": "示例名称",
+                          "avatarUrl": "/api/example/avatar"
+                        },
+                        "reason": "示例原因"
+                      },
+                      "withdrawnAt": "2026-12-01T08:00:00.000Z",
+                      "void": {
+                        "voidedAt": "2026-12-01T08:00:00.000Z",
+                        "voidedBy": {
+                          "id": "00000000-0000-4000-8000-000000000001",
+                          "name": "示例名称",
+                          "avatarUrl": "/api/example/avatar"
+                        },
+                        "reason": "示例原因",
+                        "reversalBatchNo": "EXAMPLE-001"
+                      }
+                    }
+                  ],
+                  "total": 1,
+                  "page": 1,
+                  "pageSize": 1,
+                  "statusCounts": [
+                    {
+                      "status": "PENDING",
+                      "count": 1
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求格式错误",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未登录或登录已失效",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "没有权限执行此操作",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求参数校验失败",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "服务器内部错误",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "查询我的广告充值列表",
+        "tags": [
+          "advertising-recharges"
+        ],
+        "x-qianshu-contract": {
+          "kind": "application",
+          "authentication": true,
+          "authorization": true,
+          "resourceLocator": false,
+          "conflict": false,
+          "validation": true,
+          "session": "required",
+          "csrf": false,
+          "privateNoStore": true,
+          "errors": [
+            {
+              "status": 403,
+              "codes": [
+                "FORBIDDEN",
+                "PASSWORD_CHANGE_REQUIRED"
+              ]
+            },
+            {
+              "status": 422,
+              "codes": [
+                "VALIDATION_FAILED"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "/api/advertising-recharges/me/{id}": {
+      "get": {
+        "description": "按请求标识查询我的广告充值详情；受登录身份、操作权限与数据范围约束。",
+        "operationId": "advertising_recharges_get_self",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "记录唯一标识（UUID）。",
+            "schema": {
+              "format": "uuid",
+              "example": "00000000-0000-4000-8000-000000000001",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "请求成功",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdvertisingRechargeDto"
+                },
+                "example": {
+                  "id": "00000000-0000-4000-8000-000000000001",
+                  "version": 1,
+                  "rechargeNo": "EXAMPLE-001",
+                  "status": "PENDING",
+                  "accountType": "PERSONAL",
+                  "adAccountName": "示例名称",
+                  "adAccountNo": "EXAMPLE-001",
+                  "rechargeAmount": "3680.00",
+                  "rechargeCurrency": "CNY",
+                  "remark": "示例备注",
+                  "applicant": {
+                    "id": "00000000-0000-4000-8000-000000000001",
+                    "name": "示例名称",
+                    "avatarUrl": "/api/example/avatar"
+                  },
+                  "submittedAt": "2026-12-01T08:00:00.000Z",
+                  "paymentQr": {
+                    "mediaAssetId": "00000000-0000-4000-8000-000000000001",
+                    "fileName": "example.png",
+                    "uploadedAt": "2026-12-01T08:00:00.000Z"
+                  },
+                  "payment": {
+                    "amountCny": "3680.00",
+                    "proof": {
+                      "mediaAssetId": "00000000-0000-4000-8000-000000000001",
+                      "fileName": "example.png",
+                      "uploadedAt": "2026-12-01T08:00:00.000Z"
+                    },
+                    "paidAt": "2026-12-01T08:00:00.000Z",
+                    "paidBy": {
+                      "id": "00000000-0000-4000-8000-000000000001",
+                      "name": "示例名称",
+                      "avatarUrl": "/api/example/avatar"
+                    },
+                    "fundPostingBatchNo": "EXAMPLE-001"
+                  },
+                  "reject": {
+                    "reviewedAt": "2026-12-01T08:00:00.000Z",
+                    "reviewedBy": {
+                      "id": "00000000-0000-4000-8000-000000000001",
+                      "name": "示例名称",
+                      "avatarUrl": "/api/example/avatar"
+                    },
+                    "reason": "示例原因"
+                  },
+                  "withdrawnAt": "2026-12-01T08:00:00.000Z",
+                  "void": {
+                    "voidedAt": "2026-12-01T08:00:00.000Z",
+                    "voidedBy": {
+                      "id": "00000000-0000-4000-8000-000000000001",
+                      "name": "示例名称",
+                      "avatarUrl": "/api/example/avatar"
+                    },
+                    "reason": "示例原因",
+                    "reversalBatchNo": "EXAMPLE-001"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求格式错误",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未登录或登录已失效",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "没有权限执行此操作",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "请求的资源不存在",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求参数校验失败",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "服务器内部错误",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "查询我的广告充值详情",
+        "tags": [
+          "advertising-recharges"
+        ],
+        "x-qianshu-contract": {
+          "kind": "application",
+          "authentication": true,
+          "authorization": true,
+          "resourceLocator": false,
+          "conflict": false,
+          "validation": true,
+          "session": "required",
+          "csrf": false,
+          "privateNoStore": true,
+          "errors": [
+            {
+              "status": 403,
+              "codes": [
+                "FORBIDDEN",
+                "PASSWORD_CHANGE_REQUIRED"
+              ]
+            },
+            {
+              "status": 404,
+              "codes": [
+                "ADVERTISING_RECHARGE_NOT_FOUND"
+              ]
+            },
+            {
+              "status": 422,
+              "codes": [
+                "VALIDATION_FAILED"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "/api/advertising-recharges/me/{id}/qr-content": {
+      "get": {
+        "description": "按请求标识查询我的广告充值收款码详情；受登录身份、操作权限与数据范围约束。",
+        "operationId": "advertising_recharges_get_qr_self",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "记录唯一标识（UUID）。",
+            "schema": {
+              "format": "uuid",
+              "example": "00000000-0000-4000-8000-000000000001",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "私有收款码图片内容。",
+            "content": {
+              "image/jpeg": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/png": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/webp": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求格式错误",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未登录或登录已失效",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "没有权限执行此操作",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "请求的资源不存在",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求参数校验失败",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "服务器内部错误",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "服务暂不可用",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "查询我的广告充值收款码详情",
+        "tags": [
+          "advertising-recharges"
+        ],
+        "x-qianshu-contract": {
+          "kind": "application",
+          "authentication": true,
+          "authorization": true,
+          "resourceLocator": false,
+          "conflict": false,
+          "validation": true,
+          "session": "required",
+          "csrf": false,
+          "privateNoStore": true,
+          "errors": [
+            {
+              "status": 403,
+              "codes": [
+                "FORBIDDEN",
+                "PASSWORD_CHANGE_REQUIRED"
+              ]
+            },
+            {
+              "status": 404,
+              "codes": [
+                "ADVERTISING_RECHARGE_NOT_FOUND",
+                "ADVERTISING_RECHARGE_PROOF_UNAVAILABLE",
+                "ADVERTISING_RECHARGE_QR_UNAVAILABLE"
+              ]
+            },
+            {
+              "status": 422,
+              "codes": [
+                "VALIDATION_FAILED"
+              ]
+            },
+            {
+              "status": 503,
+              "codes": [
+                "MEDIA_STORAGE_UNAVAILABLE"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "/api/advertising-recharges/me/{id}/payment-proof-content": {
+      "get": {
+        "description": "按请求标识查询我的广告充值付款凭证详情；受登录身份、操作权限与数据范围约束。",
+        "operationId": "advertising_recharges_get_payment_proof_self",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "记录唯一标识（UUID）。",
+            "schema": {
+              "format": "uuid",
+              "example": "00000000-0000-4000-8000-000000000001",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "私有付款凭证图片内容。",
+            "content": {
+              "image/jpeg": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/png": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/webp": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求格式错误",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未登录或登录已失效",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "没有权限执行此操作",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "请求的资源不存在",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求参数校验失败",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "服务器内部错误",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "服务暂不可用",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "查询我的广告充值付款凭证详情",
+        "tags": [
+          "advertising-recharges"
+        ],
+        "x-qianshu-contract": {
+          "kind": "application",
+          "authentication": true,
+          "authorization": true,
+          "resourceLocator": false,
+          "conflict": false,
+          "validation": true,
+          "session": "required",
+          "csrf": false,
+          "privateNoStore": true,
+          "errors": [
+            {
+              "status": 403,
+              "codes": [
+                "FORBIDDEN",
+                "PASSWORD_CHANGE_REQUIRED"
+              ]
+            },
+            {
+              "status": 404,
+              "codes": [
+                "ADVERTISING_RECHARGE_NOT_FOUND",
+                "ADVERTISING_RECHARGE_PROOF_UNAVAILABLE",
+                "ADVERTISING_RECHARGE_QR_UNAVAILABLE"
+              ]
+            },
+            {
+              "status": 422,
+              "codes": [
+                "VALIDATION_FAILED"
+              ]
+            },
+            {
+              "status": 503,
+              "codes": [
+                "MEDIA_STORAGE_UNAVAILABLE"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "/api/advertising-recharges": {
+      "post": {
+        "description": "创建广告充值；请求字段按 DTO 校验，成功后返回创建结果。",
+        "operationId": "advertising_recharges_create",
+        "parameters": [
+          {
+            "name": "X-Qianshu-CSRF",
+            "in": "header",
+            "description": "CSRF 防护标记，固定为 1。",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1"
+              ],
+              "example": "1"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "幂等请求标识（UUID）；相同重试复用同一值。",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "00000000-0000-4000-8000-000000000001",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateAdvertisingRechargeDto"
+              },
+              "example": {
+                "accountType": "PERSONAL",
+                "adAccountName": "千树-美国投放户",
+                "adAccountNo": "act_1234567890",
+                "rechargeAmount": "500.00",
+                "rechargeCurrency": "CNY",
+                "paymentQrMediaAssetId": "00000000-0000-4000-8000-000000000001",
+                "remark": "示例备注"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "创建成功",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdvertisingRechargeDto"
+                },
+                "example": {
+                  "id": "00000000-0000-4000-8000-000000000001",
+                  "version": 1,
+                  "rechargeNo": "EXAMPLE-001",
+                  "status": "PENDING",
+                  "accountType": "PERSONAL",
+                  "adAccountName": "示例名称",
+                  "adAccountNo": "EXAMPLE-001",
+                  "rechargeAmount": "3680.00",
+                  "rechargeCurrency": "CNY",
+                  "remark": "示例备注",
+                  "applicant": {
+                    "id": "00000000-0000-4000-8000-000000000001",
+                    "name": "示例名称",
+                    "avatarUrl": "/api/example/avatar"
+                  },
+                  "submittedAt": "2026-12-01T08:00:00.000Z",
+                  "paymentQr": {
+                    "mediaAssetId": "00000000-0000-4000-8000-000000000001",
+                    "fileName": "example.png",
+                    "uploadedAt": "2026-12-01T08:00:00.000Z"
+                  },
+                  "payment": {
+                    "amountCny": "3680.00",
+                    "proof": {
+                      "mediaAssetId": "00000000-0000-4000-8000-000000000001",
+                      "fileName": "example.png",
+                      "uploadedAt": "2026-12-01T08:00:00.000Z"
+                    },
+                    "paidAt": "2026-12-01T08:00:00.000Z",
+                    "paidBy": {
+                      "id": "00000000-0000-4000-8000-000000000001",
+                      "name": "示例名称",
+                      "avatarUrl": "/api/example/avatar"
+                    },
+                    "fundPostingBatchNo": "EXAMPLE-001"
+                  },
+                  "reject": {
+                    "reviewedAt": "2026-12-01T08:00:00.000Z",
+                    "reviewedBy": {
+                      "id": "00000000-0000-4000-8000-000000000001",
+                      "name": "示例名称",
+                      "avatarUrl": "/api/example/avatar"
+                    },
+                    "reason": "示例原因"
+                  },
+                  "withdrawnAt": "2026-12-01T08:00:00.000Z",
+                  "void": {
+                    "voidedAt": "2026-12-01T08:00:00.000Z",
+                    "voidedBy": {
+                      "id": "00000000-0000-4000-8000-000000000001",
+                      "name": "示例名称",
+                      "avatarUrl": "/api/example/avatar"
+                    },
+                    "reason": "示例原因",
+                    "reversalBatchNo": "EXAMPLE-001"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求格式错误",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未登录或登录已失效",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "没有权限执行此操作",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "请求与当前资源状态冲突",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求参数校验失败",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "服务器内部错误",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "创建广告充值",
+        "tags": [
+          "advertising-recharges"
+        ],
+        "x-qianshu-contract": {
+          "kind": "application",
+          "authentication": true,
+          "authorization": true,
+          "resourceLocator": false,
+          "conflict": false,
+          "validation": true,
+          "session": "required",
+          "csrf": true,
+          "privateNoStore": true,
+          "errors": [
+            {
+              "status": 403,
+              "codes": [
+                "CSRF_REJECTED",
+                "FORBIDDEN",
+                "PASSWORD_CHANGE_REQUIRED"
+              ]
+            },
+            {
+              "status": 409,
+              "codes": [
+                "ADVERTISING_RECHARGE_ACCOUNT_UNAVAILABLE",
+                "ADVERTISING_RECHARGE_IDEMPOTENCY_CONFLICT",
+                "ADVERTISING_RECHARGE_NUMBER_UNAVAILABLE",
+                "ADVERTISING_RECHARGE_QR_UNAVAILABLE"
+              ]
+            },
+            {
+              "status": 422,
+              "codes": [
+                "ADVERTISING_RECHARGE_QR_REQUIRED",
+                "ADVERTISING_RECHARGE_VALIDATION_FAILED",
+                "VALIDATION_FAILED"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "/api/advertising-recharges/qr-uploads": {
+      "post": {
+        "description": "上传广告充值收款码文件；服务端校验文件类型与大小后返回媒体资产信息。",
+        "operationId": "advertising_recharges_upload_qr",
+        "parameters": [
+          {
+            "name": "X-Qianshu-CSRF",
+            "in": "header",
+            "description": "CSRF 防护标记，固定为 1。",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1"
+              ],
+              "example": "1"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "mediaType",
+                  "file"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "mediaType": {
+                    "type": "string",
+                    "enum": [
+                      "IMAGE"
+                    ],
+                    "description": "上传媒体类型。",
+                    "example": "IMAGE"
+                  },
+                  "file": {
+                    "type": "string",
+                    "format": "binary",
+                    "description": "上传文件内容。"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "创建成功",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdvertisingRechargeMediaUploadDto"
+                },
+                "example": {
+                  "mediaAssetId": "00000000-0000-4000-8000-000000000001",
+                  "fileName": "example.png"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求格式错误",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未登录或登录已失效",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "没有权限执行此操作",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求参数校验失败",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "服务器内部错误",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "服务暂不可用",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "上传广告充值收款码",
+        "tags": [
+          "advertising-recharges"
+        ],
+        "x-qianshu-contract": {
+          "kind": "application",
+          "authentication": true,
+          "authorization": true,
+          "resourceLocator": false,
+          "conflict": false,
+          "validation": true,
+          "session": "required",
+          "csrf": true,
+          "privateNoStore": true,
+          "errors": [
+            {
+              "status": 403,
+              "codes": [
+                "CSRF_REJECTED",
+                "FORBIDDEN",
+                "PASSWORD_CHANGE_REQUIRED"
+              ]
+            },
+            {
+              "status": 422,
+              "codes": [
+                "ADVERTISING_RECHARGE_QR_INVALID",
+                "ADVERTISING_RECHARGE_QR_TOO_LARGE",
+                "VALIDATION_FAILED"
+              ]
+            },
+            {
+              "status": 503,
+              "codes": [
+                "MEDIA_STORAGE_UNAVAILABLE"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "/api/advertising-recharges/{id}/withdrawals": {
+      "post": {
+        "description": "撤回广告充值，仅允许在业务规则允许的阶段执行。",
+        "operationId": "advertising_recharges_withdraw",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "记录唯一标识（UUID）。",
+            "schema": {
+              "format": "uuid",
+              "example": "00000000-0000-4000-8000-000000000001",
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Qianshu-CSRF",
+            "in": "header",
+            "description": "CSRF 防护标记，固定为 1。",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1"
+              ],
+              "example": "1"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdvertisingRechargeVersionDto"
+              },
+              "example": {
+                "expectedVersion": 1
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "请求成功",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdvertisingRechargeDto"
+                },
+                "example": {
+                  "id": "00000000-0000-4000-8000-000000000001",
+                  "version": 1,
+                  "rechargeNo": "EXAMPLE-001",
+                  "status": "PENDING",
+                  "accountType": "PERSONAL",
+                  "adAccountName": "示例名称",
+                  "adAccountNo": "EXAMPLE-001",
+                  "rechargeAmount": "3680.00",
+                  "rechargeCurrency": "CNY",
+                  "remark": "示例备注",
+                  "applicant": {
+                    "id": "00000000-0000-4000-8000-000000000001",
+                    "name": "示例名称",
+                    "avatarUrl": "/api/example/avatar"
+                  },
+                  "submittedAt": "2026-12-01T08:00:00.000Z",
+                  "paymentQr": {
+                    "mediaAssetId": "00000000-0000-4000-8000-000000000001",
+                    "fileName": "example.png",
+                    "uploadedAt": "2026-12-01T08:00:00.000Z"
+                  },
+                  "payment": {
+                    "amountCny": "3680.00",
+                    "proof": {
+                      "mediaAssetId": "00000000-0000-4000-8000-000000000001",
+                      "fileName": "example.png",
+                      "uploadedAt": "2026-12-01T08:00:00.000Z"
+                    },
+                    "paidAt": "2026-12-01T08:00:00.000Z",
+                    "paidBy": {
+                      "id": "00000000-0000-4000-8000-000000000001",
+                      "name": "示例名称",
+                      "avatarUrl": "/api/example/avatar"
+                    },
+                    "fundPostingBatchNo": "EXAMPLE-001"
+                  },
+                  "reject": {
+                    "reviewedAt": "2026-12-01T08:00:00.000Z",
+                    "reviewedBy": {
+                      "id": "00000000-0000-4000-8000-000000000001",
+                      "name": "示例名称",
+                      "avatarUrl": "/api/example/avatar"
+                    },
+                    "reason": "示例原因"
+                  },
+                  "withdrawnAt": "2026-12-01T08:00:00.000Z",
+                  "void": {
+                    "voidedAt": "2026-12-01T08:00:00.000Z",
+                    "voidedBy": {
+                      "id": "00000000-0000-4000-8000-000000000001",
+                      "name": "示例名称",
+                      "avatarUrl": "/api/example/avatar"
+                    },
+                    "reason": "示例原因",
+                    "reversalBatchNo": "EXAMPLE-001"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求格式错误",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未登录或登录已失效",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "没有权限执行此操作",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "请求的资源不存在",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "请求与当前资源状态冲突",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求参数校验失败",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "服务器内部错误",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "撤回广告充值",
+        "tags": [
+          "advertising-recharges"
+        ],
+        "x-qianshu-contract": {
+          "kind": "application",
+          "authentication": true,
+          "authorization": true,
+          "resourceLocator": false,
+          "conflict": false,
+          "validation": true,
+          "session": "required",
+          "csrf": true,
+          "privateNoStore": true,
+          "errors": [
+            {
+              "status": 403,
+              "codes": [
+                "CSRF_REJECTED",
+                "FORBIDDEN",
+                "PASSWORD_CHANGE_REQUIRED"
+              ]
+            },
+            {
+              "status": 404,
+              "codes": [
+                "ADVERTISING_RECHARGE_NOT_FOUND"
+              ]
+            },
+            {
+              "status": 409,
+              "codes": [
+                "ADVERTISING_RECHARGE_STATE_CHANGED",
+                "ADVERTISING_RECHARGE_STATUS_NOT_ALLOWED"
+              ]
+            },
+            {
+              "status": 422,
+              "codes": [
+                "VALIDATION_FAILED"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "/api/proxy-nodes/mine": {
+      "get": {
+        "description": "分页查询我的代理节点，支持接口声明的筛选、分页与排序条件。",
+        "operationId": "proxy_nodes_list_mine",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "请求成功",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProxyNodeListDto"
+                },
+                "example": {
+                  "items": [
+                    {
+                      "id": "00000000-0000-4000-8000-000000000001",
+                      "providerProxyId": "示例文本",
+                      "source": "IPFOXY",
+                      "host": "示例文本",
+                      "publicIp": "示例文本",
+                      "port": 1,
+                      "protocol": "SOCKS5",
+                      "countryCode": "示例地区",
+                      "countryName": "示例地区",
+                      "areaId": "示例文本",
+                      "ipType": "STATIC_DATACENTER",
+                      "ipVersion": "示例文本",
+                      "autoExtend": true,
+                      "boughtAt": "2026-12-01T08:00:00.000Z",
+                      "expiresAt": "2026-12-01T08:00:00.000Z",
+                      "lastRenewedAt": "2026-12-01T08:00:00.000Z",
+                      "username": "example_user",
+                      "password": "示例文本",
+                      "credentialUri": "/api/example/content",
+                      "remark": "示例备注",
+                      "credentialUnavailable": true,
+                      "status": "ACTIVE",
+                      "assignedUser": {
+                        "id": "00000000-0000-4000-8000-000000000001",
+                        "displayName": "示例名称",
+                        "username": "example_user",
+                        "avatarUrl": "/api/example/avatar"
+                      },
+                      "assignedAt": "2026-12-01T08:00:00.000Z",
+                      "vendorMissing": true,
+                      "lastSyncedAt": "2026-12-01T08:00:00.000Z"
+                    }
+                  ],
+                  "serverNow": "2026-12-01T08:00:00.000Z",
+                  "lastSyncedAt": "2026-12-01T08:00:00.000Z"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求格式错误",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未登录或登录已失效",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "没有权限执行此操作",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求参数校验失败",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "服务器内部错误",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "服务暂不可用",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "查询我的代理节点列表",
+        "tags": [
+          "proxy-nodes"
+        ],
+        "x-qianshu-contract": {
+          "kind": "application",
+          "authentication": true,
+          "authorization": true,
+          "resourceLocator": false,
+          "conflict": false,
+          "validation": true,
+          "session": "required",
+          "csrf": false,
+          "privateNoStore": true,
+          "errors": [
+            {
+              "status": 403,
+              "codes": [
+                "FORBIDDEN",
+                "PASSWORD_CHANGE_REQUIRED"
+              ]
+            },
+            {
+              "status": 422,
+              "codes": [
+                "VALIDATION_FAILED"
+              ]
+            },
+            {
+              "status": 503,
+              "codes": [
+                "PROXY_NODE_SECRET_UNAVAILABLE"
+              ]
+            }
+          ]
+        }
+      }
+    },
     "/api/machine-viewings/photos": {
       "post": {
         "description": "上传看机预约照片文件；服务端校验文件类型与大小后返回媒体资产信息。",
@@ -53922,6 +56446,2446 @@
         }
       }
     },
+    "/api/ad-accounts/mine": {
+      "get": {
+        "description": "分页查询我的广告账户，支持接口声明的筛选、分页与排序条件。",
+        "operationId": "ad_accounts_list_mine",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "请求成功",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdAccountListDto"
+                },
+                "example": {
+                  "list": [
+                    {
+                      "id": "00000000-0000-4000-8000-000000000001",
+                      "accountId": "示例文本",
+                      "accountName": "示例名称",
+                      "accountSource": "SELF",
+                      "companyCn": "示例文本",
+                      "accountStatus": 1,
+                      "accountStatusText": "示例文本",
+                      "freeze": 1,
+                      "disableReason": 1,
+                      "spendCap": "示例文本",
+                      "amountSpent": "3680.00",
+                      "dailySpendLimit": "示例文本",
+                      "disabledTransferAmount": "3680.00",
+                      "availableBalance": "3680.00",
+                      "sevenDayAverage": "示例文本",
+                      "sustainableDays": 1,
+                      "lowBalance": true,
+                      "balanceAlertThreshold": 1,
+                      "vendorMissing": true,
+                      "createdTime": "2026-12-01T08:00:00.000Z",
+                      "vendorUpdatedAt": "2026-12-01T08:00:00.000Z",
+                      "lastSyncedAt": "2026-12-01T08:00:00.000Z",
+                      "assignedUser": {
+                        "id": "00000000-0000-4000-8000-000000000001",
+                        "displayName": "示例名称"
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求格式错误",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未登录或登录已失效",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "没有权限执行此操作",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求参数校验失败",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "服务器内部错误",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "查询我的广告账户列表",
+        "tags": [
+          "ad-accounts"
+        ],
+        "x-qianshu-contract": {
+          "kind": "application",
+          "authentication": true,
+          "authorization": true,
+          "resourceLocator": false,
+          "conflict": false,
+          "validation": true,
+          "session": "required",
+          "csrf": false,
+          "privateNoStore": true,
+          "errors": [
+            {
+              "status": 403,
+              "codes": [
+                "FORBIDDEN",
+                "PASSWORD_CHANGE_REQUIRED"
+              ]
+            },
+            {
+              "status": 422,
+              "codes": [
+                "VALIDATION_FAILED"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "/api/proxy-node-renewals/me": {
+      "get": {
+        "description": "分页查询我的代理节点续费，支持接口声明的筛选、分页与排序条件。",
+        "operationId": "proxy_node_renewals_list_self",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "页码，从 1 开始。",
+            "schema": {
+              "default": 1,
+              "example": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "pageSize",
+            "required": false,
+            "in": "query",
+            "description": "每页返回条数。",
+            "schema": {
+              "maximum": 100,
+              "default": 20,
+              "example": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "description": "当前状态。可选值：ACTIVE=生效；DISABLED=已停用。",
+            "schema": {
+              "default": "ALL",
+              "example": "ACTIVE",
+              "type": "string",
+              "enum": [
+                "ALL",
+                "PENDING_PAYMENT_CODE",
+                "PENDING",
+                "COMPLETED",
+                "REJECTED",
+                "WITHDRAWN",
+                "VOIDED"
+              ]
+            }
+          },
+          {
+            "name": "keyword",
+            "required": false,
+            "in": "query",
+            "description": "按单号、节点地址或地区查询；财务列表还可按申请人姓名查询。",
+            "schema": {
+              "maxLength": 128,
+              "example": "示例文本",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "请求成功",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProxyNodeRenewalPageDto"
+                },
+                "example": {
+                  "items": [
+                    {
+                      "id": "00000000-0000-4000-8000-000000000001",
+                      "version": 1,
+                      "renewalNo": "EXAMPLE-001",
+                      "status": "PENDING_PAYMENT_CODE",
+                      "node": {
+                        "id": "00000000-0000-4000-8000-000000000001",
+                        "source": "IPFOXY",
+                        "providerProxyId": "00000000-0000-4000-8000-000000000001",
+                        "host": "示例文本",
+                        "port": 1,
+                        "protocol": "SOCKS5",
+                        "countryCode": "示例地区",
+                        "countryName": "示例地区",
+                        "ipType": "示例文本",
+                        "ipVersion": "示例文本",
+                        "expiresAt": "2026-12-01T08:00:00.000Z"
+                      },
+                      "applicant": {
+                        "id": "00000000-0000-4000-8000-000000000001",
+                        "name": "示例名称",
+                        "avatarUrl": "/api/example/avatar"
+                      },
+                      "submittedAt": "2026-12-01T08:00:00.000Z",
+                      "paymentQr": {
+                        "mediaAssetId": "00000000-0000-4000-8000-000000000001",
+                        "fileName": "example.png",
+                        "uploadedAt": "2026-12-01T08:00:00.000Z"
+                      },
+                      "payment": {
+                        "renewalCostCny": "3680.00",
+                        "proof": {
+                          "mediaAssetId": "00000000-0000-4000-8000-000000000001",
+                          "fileName": "example.png",
+                          "uploadedAt": "2026-12-01T08:00:00.000Z"
+                        },
+                        "paidAt": "2026-12-01T08:00:00.000Z",
+                        "paidBy": {
+                          "id": "00000000-0000-4000-8000-000000000001",
+                          "name": "示例名称",
+                          "avatarUrl": "/api/example/avatar"
+                        },
+                        "fundPostingBatchNo": "EXAMPLE-001"
+                      },
+                      "reject": {
+                        "reviewedAt": "2026-12-01T08:00:00.000Z",
+                        "reviewedBy": {
+                          "id": "00000000-0000-4000-8000-000000000001",
+                          "name": "示例名称",
+                          "avatarUrl": "/api/example/avatar"
+                        },
+                        "reason": "示例原因"
+                      },
+                      "withdrawnAt": "2026-12-01T08:00:00.000Z",
+                      "void": {
+                        "voidedAt": "2026-12-01T08:00:00.000Z",
+                        "voidedBy": {
+                          "id": "00000000-0000-4000-8000-000000000001",
+                          "name": "示例名称",
+                          "avatarUrl": "/api/example/avatar"
+                        },
+                        "reason": "示例原因",
+                        "reversalBatchNo": "EXAMPLE-001"
+                      }
+                    }
+                  ],
+                  "total": 1,
+                  "page": 1,
+                  "pageSize": 1,
+                  "statusCounts": [
+                    {
+                      "status": "PENDING_PAYMENT_CODE",
+                      "count": 1
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求格式错误",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未登录或登录已失效",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "没有权限执行此操作",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求参数校验失败",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "服务器内部错误",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "查询我的代理节点续费列表",
+        "tags": [
+          "proxy-node-renewals"
+        ],
+        "x-qianshu-contract": {
+          "kind": "application",
+          "authentication": true,
+          "authorization": true,
+          "resourceLocator": false,
+          "conflict": false,
+          "validation": true,
+          "session": "required",
+          "csrf": false,
+          "privateNoStore": true,
+          "errors": [
+            {
+              "status": 403,
+              "codes": [
+                "FORBIDDEN",
+                "PASSWORD_CHANGE_REQUIRED"
+              ]
+            },
+            {
+              "status": 422,
+              "codes": [
+                "VALIDATION_FAILED"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "/api/proxy-node-renewals/me/{id}": {
+      "get": {
+        "description": "按请求标识查询我的代理节点续费详情；受登录身份、操作权限与数据范围约束。",
+        "operationId": "proxy_node_renewals_get_self",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "记录唯一标识（UUID）。",
+            "schema": {
+              "format": "uuid",
+              "example": "00000000-0000-4000-8000-000000000001",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "请求成功",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProxyNodeRenewalDto"
+                },
+                "example": {
+                  "id": "00000000-0000-4000-8000-000000000001",
+                  "version": 1,
+                  "renewalNo": "EXAMPLE-001",
+                  "status": "PENDING_PAYMENT_CODE",
+                  "node": {
+                    "id": "00000000-0000-4000-8000-000000000001",
+                    "source": "IPFOXY",
+                    "providerProxyId": "00000000-0000-4000-8000-000000000001",
+                    "host": "示例文本",
+                    "port": 1,
+                    "protocol": "SOCKS5",
+                    "countryCode": "示例地区",
+                    "countryName": "示例地区",
+                    "ipType": "示例文本",
+                    "ipVersion": "示例文本",
+                    "expiresAt": "2026-12-01T08:00:00.000Z"
+                  },
+                  "applicant": {
+                    "id": "00000000-0000-4000-8000-000000000001",
+                    "name": "示例名称",
+                    "avatarUrl": "/api/example/avatar"
+                  },
+                  "submittedAt": "2026-12-01T08:00:00.000Z",
+                  "paymentQr": {
+                    "mediaAssetId": "00000000-0000-4000-8000-000000000001",
+                    "fileName": "example.png",
+                    "uploadedAt": "2026-12-01T08:00:00.000Z"
+                  },
+                  "payment": {
+                    "renewalCostCny": "3680.00",
+                    "proof": {
+                      "mediaAssetId": "00000000-0000-4000-8000-000000000001",
+                      "fileName": "example.png",
+                      "uploadedAt": "2026-12-01T08:00:00.000Z"
+                    },
+                    "paidAt": "2026-12-01T08:00:00.000Z",
+                    "paidBy": {
+                      "id": "00000000-0000-4000-8000-000000000001",
+                      "name": "示例名称",
+                      "avatarUrl": "/api/example/avatar"
+                    },
+                    "fundPostingBatchNo": "EXAMPLE-001"
+                  },
+                  "reject": {
+                    "reviewedAt": "2026-12-01T08:00:00.000Z",
+                    "reviewedBy": {
+                      "id": "00000000-0000-4000-8000-000000000001",
+                      "name": "示例名称",
+                      "avatarUrl": "/api/example/avatar"
+                    },
+                    "reason": "示例原因"
+                  },
+                  "withdrawnAt": "2026-12-01T08:00:00.000Z",
+                  "void": {
+                    "voidedAt": "2026-12-01T08:00:00.000Z",
+                    "voidedBy": {
+                      "id": "00000000-0000-4000-8000-000000000001",
+                      "name": "示例名称",
+                      "avatarUrl": "/api/example/avatar"
+                    },
+                    "reason": "示例原因",
+                    "reversalBatchNo": "EXAMPLE-001"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求格式错误",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未登录或登录已失效",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "没有权限执行此操作",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "请求的资源不存在",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求参数校验失败",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "服务器内部错误",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "查询我的代理节点续费详情",
+        "tags": [
+          "proxy-node-renewals"
+        ],
+        "x-qianshu-contract": {
+          "kind": "application",
+          "authentication": true,
+          "authorization": true,
+          "resourceLocator": false,
+          "conflict": false,
+          "validation": true,
+          "session": "required",
+          "csrf": false,
+          "privateNoStore": true,
+          "errors": [
+            {
+              "status": 403,
+              "codes": [
+                "FORBIDDEN",
+                "PASSWORD_CHANGE_REQUIRED"
+              ]
+            },
+            {
+              "status": 404,
+              "codes": [
+                "PROXY_NODE_RENEWAL_NOT_FOUND"
+              ]
+            },
+            {
+              "status": 422,
+              "codes": [
+                "VALIDATION_FAILED"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "/api/proxy-node-renewals/me/{id}/qr-content": {
+      "get": {
+        "description": "按请求标识查询我的代理节点续费收款码详情；受登录身份、操作权限与数据范围约束。",
+        "operationId": "proxy_node_renewals_get_qr_self",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "记录唯一标识（UUID）。",
+            "schema": {
+              "format": "uuid",
+              "example": "00000000-0000-4000-8000-000000000001",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "私有收款码图片内容。",
+            "content": {
+              "image/jpeg": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/png": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/webp": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求格式错误",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未登录或登录已失效",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "没有权限执行此操作",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "请求的资源不存在",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求参数校验失败",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "服务器内部错误",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "服务暂不可用",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "查询我的代理节点续费收款码详情",
+        "tags": [
+          "proxy-node-renewals"
+        ],
+        "x-qianshu-contract": {
+          "kind": "application",
+          "authentication": true,
+          "authorization": true,
+          "resourceLocator": false,
+          "conflict": false,
+          "validation": true,
+          "session": "required",
+          "csrf": false,
+          "privateNoStore": true,
+          "errors": [
+            {
+              "status": 403,
+              "codes": [
+                "FORBIDDEN",
+                "PASSWORD_CHANGE_REQUIRED"
+              ]
+            },
+            {
+              "status": 404,
+              "codes": [
+                "PROXY_NODE_RENEWAL_NOT_FOUND",
+                "PROXY_NODE_RENEWAL_PROOF_UNAVAILABLE",
+                "PROXY_NODE_RENEWAL_QR_UNAVAILABLE"
+              ]
+            },
+            {
+              "status": 422,
+              "codes": [
+                "VALIDATION_FAILED"
+              ]
+            },
+            {
+              "status": 503,
+              "codes": [
+                "MEDIA_STORAGE_UNAVAILABLE"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "/api/proxy-node-renewals/me/{id}/payment-proof-content": {
+      "get": {
+        "description": "按请求标识查询我的代理节点续费付款凭证详情；受登录身份、操作权限与数据范围约束。",
+        "operationId": "proxy_node_renewals_get_payment_proof_self",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "记录唯一标识（UUID）。",
+            "schema": {
+              "format": "uuid",
+              "example": "00000000-0000-4000-8000-000000000001",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "私有付款凭证图片内容。",
+            "content": {
+              "image/jpeg": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/png": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/webp": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求格式错误",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未登录或登录已失效",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "没有权限执行此操作",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "请求的资源不存在",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求参数校验失败",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "服务器内部错误",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "服务暂不可用",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "查询我的代理节点续费付款凭证详情",
+        "tags": [
+          "proxy-node-renewals"
+        ],
+        "x-qianshu-contract": {
+          "kind": "application",
+          "authentication": true,
+          "authorization": true,
+          "resourceLocator": false,
+          "conflict": false,
+          "validation": true,
+          "session": "required",
+          "csrf": false,
+          "privateNoStore": true,
+          "errors": [
+            {
+              "status": 403,
+              "codes": [
+                "FORBIDDEN",
+                "PASSWORD_CHANGE_REQUIRED"
+              ]
+            },
+            {
+              "status": 404,
+              "codes": [
+                "PROXY_NODE_RENEWAL_NOT_FOUND",
+                "PROXY_NODE_RENEWAL_PROOF_UNAVAILABLE",
+                "PROXY_NODE_RENEWAL_QR_UNAVAILABLE"
+              ]
+            },
+            {
+              "status": 422,
+              "codes": [
+                "VALIDATION_FAILED"
+              ]
+            },
+            {
+              "status": 503,
+              "codes": [
+                "MEDIA_STORAGE_UNAVAILABLE"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "/api/proxy-node-renewals/eligible-nodes": {
+      "get": {
+        "description": "分页查询代理节点续费可选节点，支持接口声明的筛选、分页与排序条件。",
+        "operationId": "proxy_node_renewals_list_eligible_nodes",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "请求成功",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/EligibleProxyNodeDto"
+                  }
+                },
+                "example": [
+                  {
+                    "id": "00000000-0000-4000-8000-000000000001",
+                    "source": "IPFOXY",
+                    "providerProxyId": "00000000-0000-4000-8000-000000000001",
+                    "host": "示例文本",
+                    "port": 1,
+                    "protocol": "SOCKS5",
+                    "countryCode": "示例地区",
+                    "countryName": "示例地区",
+                    "ipType": "示例文本",
+                    "ipVersion": "示例文本",
+                    "expiresAt": "2026-12-01T08:00:00.000Z"
+                  }
+                ]
+              }
+            }
+          },
+          "400": {
+            "description": "请求格式错误",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未登录或登录已失效",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "没有权限执行此操作",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求参数校验失败",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "服务器内部错误",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "查询代理节点续费可选节点列表",
+        "tags": [
+          "proxy-node-renewals"
+        ],
+        "x-qianshu-contract": {
+          "kind": "application",
+          "authentication": true,
+          "authorization": true,
+          "resourceLocator": false,
+          "conflict": false,
+          "validation": true,
+          "session": "required",
+          "csrf": false,
+          "privateNoStore": true,
+          "errors": [
+            {
+              "status": 403,
+              "codes": [
+                "FORBIDDEN",
+                "PASSWORD_CHANGE_REQUIRED"
+              ]
+            },
+            {
+              "status": 422,
+              "codes": [
+                "VALIDATION_FAILED"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "/api/proxy-node-renewals": {
+      "post": {
+        "description": "创建代理节点续费；请求字段按 DTO 校验，成功后返回创建结果。",
+        "operationId": "proxy_node_renewals_create",
+        "parameters": [
+          {
+            "name": "X-Qianshu-CSRF",
+            "in": "header",
+            "description": "CSRF 防护标记，固定为 1。",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1"
+              ],
+              "example": "1"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "幂等请求标识（UUID）；相同重试复用同一值。",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "00000000-0000-4000-8000-000000000001",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateProxyNodeRenewalDto"
+              },
+              "example": {
+                "proxyNodeId": "00000000-0000-4000-8000-000000000001"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "创建成功",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProxyNodeRenewalDto"
+                },
+                "example": {
+                  "id": "00000000-0000-4000-8000-000000000001",
+                  "version": 1,
+                  "renewalNo": "EXAMPLE-001",
+                  "status": "PENDING_PAYMENT_CODE",
+                  "node": {
+                    "id": "00000000-0000-4000-8000-000000000001",
+                    "source": "IPFOXY",
+                    "providerProxyId": "00000000-0000-4000-8000-000000000001",
+                    "host": "示例文本",
+                    "port": 1,
+                    "protocol": "SOCKS5",
+                    "countryCode": "示例地区",
+                    "countryName": "示例地区",
+                    "ipType": "示例文本",
+                    "ipVersion": "示例文本",
+                    "expiresAt": "2026-12-01T08:00:00.000Z"
+                  },
+                  "applicant": {
+                    "id": "00000000-0000-4000-8000-000000000001",
+                    "name": "示例名称",
+                    "avatarUrl": "/api/example/avatar"
+                  },
+                  "submittedAt": "2026-12-01T08:00:00.000Z",
+                  "paymentQr": {
+                    "mediaAssetId": "00000000-0000-4000-8000-000000000001",
+                    "fileName": "example.png",
+                    "uploadedAt": "2026-12-01T08:00:00.000Z"
+                  },
+                  "payment": {
+                    "renewalCostCny": "3680.00",
+                    "proof": {
+                      "mediaAssetId": "00000000-0000-4000-8000-000000000001",
+                      "fileName": "example.png",
+                      "uploadedAt": "2026-12-01T08:00:00.000Z"
+                    },
+                    "paidAt": "2026-12-01T08:00:00.000Z",
+                    "paidBy": {
+                      "id": "00000000-0000-4000-8000-000000000001",
+                      "name": "示例名称",
+                      "avatarUrl": "/api/example/avatar"
+                    },
+                    "fundPostingBatchNo": "EXAMPLE-001"
+                  },
+                  "reject": {
+                    "reviewedAt": "2026-12-01T08:00:00.000Z",
+                    "reviewedBy": {
+                      "id": "00000000-0000-4000-8000-000000000001",
+                      "name": "示例名称",
+                      "avatarUrl": "/api/example/avatar"
+                    },
+                    "reason": "示例原因"
+                  },
+                  "withdrawnAt": "2026-12-01T08:00:00.000Z",
+                  "void": {
+                    "voidedAt": "2026-12-01T08:00:00.000Z",
+                    "voidedBy": {
+                      "id": "00000000-0000-4000-8000-000000000001",
+                      "name": "示例名称",
+                      "avatarUrl": "/api/example/avatar"
+                    },
+                    "reason": "示例原因",
+                    "reversalBatchNo": "EXAMPLE-001"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求格式错误",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未登录或登录已失效",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "没有权限执行此操作",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "请求与当前资源状态冲突",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求参数校验失败",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "服务器内部错误",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "创建代理节点续费",
+        "tags": [
+          "proxy-node-renewals"
+        ],
+        "x-qianshu-contract": {
+          "kind": "application",
+          "authentication": true,
+          "authorization": true,
+          "resourceLocator": false,
+          "conflict": false,
+          "validation": true,
+          "session": "required",
+          "csrf": true,
+          "privateNoStore": true,
+          "errors": [
+            {
+              "status": 403,
+              "codes": [
+                "CSRF_REJECTED",
+                "FORBIDDEN",
+                "PASSWORD_CHANGE_REQUIRED"
+              ]
+            },
+            {
+              "status": 409,
+              "codes": [
+                "PROXY_NODE_RENEWAL_ACCOUNT_UNAVAILABLE",
+                "PROXY_NODE_RENEWAL_ALREADY_ACTIVE",
+                "PROXY_NODE_RENEWAL_IDEMPOTENCY_CONFLICT",
+                "PROXY_NODE_RENEWAL_NODE_UNAVAILABLE",
+                "PROXY_NODE_RENEWAL_NUMBER_UNAVAILABLE"
+              ]
+            },
+            {
+              "status": 422,
+              "codes": [
+                "PROXY_NODE_RENEWAL_VALIDATION_FAILED",
+                "VALIDATION_FAILED"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "/api/proxy-node-renewals/{id}/withdrawals": {
+      "post": {
+        "description": "撤回代理节点续费，仅允许在业务规则允许的阶段执行。",
+        "operationId": "proxy_node_renewals_withdraw",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "记录唯一标识（UUID）。",
+            "schema": {
+              "format": "uuid",
+              "example": "00000000-0000-4000-8000-000000000001",
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Qianshu-CSRF",
+            "in": "header",
+            "description": "CSRF 防护标记，固定为 1。",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1"
+              ],
+              "example": "1"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProxyNodeRenewalVersionDto"
+              },
+              "example": {
+                "expectedVersion": 1
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "请求成功",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProxyNodeRenewalDto"
+                },
+                "example": {
+                  "id": "00000000-0000-4000-8000-000000000001",
+                  "version": 1,
+                  "renewalNo": "EXAMPLE-001",
+                  "status": "PENDING_PAYMENT_CODE",
+                  "node": {
+                    "id": "00000000-0000-4000-8000-000000000001",
+                    "source": "IPFOXY",
+                    "providerProxyId": "00000000-0000-4000-8000-000000000001",
+                    "host": "示例文本",
+                    "port": 1,
+                    "protocol": "SOCKS5",
+                    "countryCode": "示例地区",
+                    "countryName": "示例地区",
+                    "ipType": "示例文本",
+                    "ipVersion": "示例文本",
+                    "expiresAt": "2026-12-01T08:00:00.000Z"
+                  },
+                  "applicant": {
+                    "id": "00000000-0000-4000-8000-000000000001",
+                    "name": "示例名称",
+                    "avatarUrl": "/api/example/avatar"
+                  },
+                  "submittedAt": "2026-12-01T08:00:00.000Z",
+                  "paymentQr": {
+                    "mediaAssetId": "00000000-0000-4000-8000-000000000001",
+                    "fileName": "example.png",
+                    "uploadedAt": "2026-12-01T08:00:00.000Z"
+                  },
+                  "payment": {
+                    "renewalCostCny": "3680.00",
+                    "proof": {
+                      "mediaAssetId": "00000000-0000-4000-8000-000000000001",
+                      "fileName": "example.png",
+                      "uploadedAt": "2026-12-01T08:00:00.000Z"
+                    },
+                    "paidAt": "2026-12-01T08:00:00.000Z",
+                    "paidBy": {
+                      "id": "00000000-0000-4000-8000-000000000001",
+                      "name": "示例名称",
+                      "avatarUrl": "/api/example/avatar"
+                    },
+                    "fundPostingBatchNo": "EXAMPLE-001"
+                  },
+                  "reject": {
+                    "reviewedAt": "2026-12-01T08:00:00.000Z",
+                    "reviewedBy": {
+                      "id": "00000000-0000-4000-8000-000000000001",
+                      "name": "示例名称",
+                      "avatarUrl": "/api/example/avatar"
+                    },
+                    "reason": "示例原因"
+                  },
+                  "withdrawnAt": "2026-12-01T08:00:00.000Z",
+                  "void": {
+                    "voidedAt": "2026-12-01T08:00:00.000Z",
+                    "voidedBy": {
+                      "id": "00000000-0000-4000-8000-000000000001",
+                      "name": "示例名称",
+                      "avatarUrl": "/api/example/avatar"
+                    },
+                    "reason": "示例原因",
+                    "reversalBatchNo": "EXAMPLE-001"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求格式错误",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未登录或登录已失效",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "没有权限执行此操作",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "请求的资源不存在",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "请求与当前资源状态冲突",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求参数校验失败",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "服务器内部错误",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "撤回代理节点续费",
+        "tags": [
+          "proxy-node-renewals"
+        ],
+        "x-qianshu-contract": {
+          "kind": "application",
+          "authentication": true,
+          "authorization": true,
+          "resourceLocator": false,
+          "conflict": false,
+          "validation": true,
+          "session": "required",
+          "csrf": true,
+          "privateNoStore": true,
+          "errors": [
+            {
+              "status": 403,
+              "codes": [
+                "CSRF_REJECTED",
+                "FORBIDDEN",
+                "PASSWORD_CHANGE_REQUIRED"
+              ]
+            },
+            {
+              "status": 404,
+              "codes": [
+                "PROXY_NODE_RENEWAL_NOT_FOUND"
+              ]
+            },
+            {
+              "status": 409,
+              "codes": [
+                "PROXY_NODE_RENEWAL_STATE_CHANGED",
+                "PROXY_NODE_RENEWAL_STATUS_NOT_ALLOWED"
+              ]
+            },
+            {
+              "status": 422,
+              "codes": [
+                "VALIDATION_FAILED"
+              ]
+            }
+          ]
+        }
+      }
+    },
     "/api/mobile/auth/login": {
       "post": {
         "description": "校验用户名密码并签发移动端 Bearer 会话。",
@@ -55313,6 +60277,711 @@
         "required": [
           "username",
           "password"
+        ]
+      },
+      "ProxyNodeRenewalDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "记录唯一标识（UUID）。",
+            "example": "00000000-0000-4000-8000-000000000001"
+          },
+          "version": {
+            "type": "integer",
+            "description": "乐观锁版本号；所有写操作必须回传。",
+            "example": 1
+          },
+          "renewalNo": {
+            "type": "string",
+            "description": "续费编号。",
+            "example": "EXAMPLE-001"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING_PAYMENT_CODE",
+              "PENDING",
+              "COMPLETED",
+              "REJECTED",
+              "WITHDRAWN",
+              "VOIDED"
+            ],
+            "description": "当前状态。可选值：PENDING_PAYMENT_CODE=待处理付款编码；PENDING=待处理；COMPLETED=已完成；REJECTED=已驳回；WITHDRAWN=已撤回；VOIDED=已作废。",
+            "example": "PENDING_PAYMENT_CODE"
+          },
+          "node": {
+            "$ref": "#/components/schemas/ProxyNodeRenewalNodeDto"
+          },
+          "applicant": {
+            "$ref": "#/components/schemas/ProxyNodeRenewalPersonDto"
+          },
+          "submittedAt": {
+            "type": "string",
+            "description": "提交时间，ISO 8601。",
+            "example": "2026-12-01T08:00:00.000Z"
+          },
+          "paymentQr": {
+            "nullable": true,
+            "description": "付款二维码。",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ProxyNodeRenewalMediaDto"
+              }
+            ]
+          },
+          "payment": {
+            "nullable": true,
+            "description": "付款。",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ProxyNodeRenewalPaymentDto"
+              }
+            ]
+          },
+          "reject": {
+            "nullable": true,
+            "description": "驳回。",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ProxyNodeRenewalRejectDto"
+              }
+            ]
+          },
+          "withdrawnAt": {
+            "type": "string",
+            "nullable": true,
+            "description": "已撤回时间。",
+            "example": "2026-12-01T08:00:00.000Z"
+          },
+          "void": {
+            "nullable": true,
+            "description": "作废。",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ProxyNodeRenewalVoidDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "version",
+          "renewalNo",
+          "status",
+          "node",
+          "applicant",
+          "submittedAt"
+        ]
+      },
+      "ProxyNodeRenewalVoidDto": {
+        "type": "object",
+        "properties": {
+          "voidedAt": {
+            "type": "string",
+            "description": "作废时间，ISO 8601 格式。",
+            "example": "2026-12-01T08:00:00.000Z"
+          },
+          "voidedBy": {
+            "$ref": "#/components/schemas/ProxyNodeRenewalPersonDto"
+          },
+          "reason": {
+            "type": "string",
+            "description": "原因说明。",
+            "example": "示例原因"
+          },
+          "reversalBatchNo": {
+            "type": "string",
+            "nullable": true,
+            "description": "冲正资金批次号。",
+            "example": "EXAMPLE-001"
+          }
+        },
+        "required": [
+          "voidedAt",
+          "voidedBy",
+          "reason"
+        ]
+      },
+      "ProxyNodeRenewalPersonDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "记录唯一标识（UUID）。",
+            "example": "00000000-0000-4000-8000-000000000001"
+          },
+          "name": {
+            "type": "string",
+            "description": "名称。",
+            "example": "示例名称"
+          },
+          "avatarUrl": {
+            "type": "string",
+            "nullable": true,
+            "description": "头像访问地址。",
+            "example": "/api/example/avatar"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "ProxyNodeRenewalRejectDto": {
+        "type": "object",
+        "properties": {
+          "reviewedAt": {
+            "type": "string",
+            "description": "审核时间，ISO 8601 格式。",
+            "example": "2026-12-01T08:00:00.000Z"
+          },
+          "reviewedBy": {
+            "$ref": "#/components/schemas/ProxyNodeRenewalPersonDto"
+          },
+          "reason": {
+            "type": "string",
+            "description": "原因说明。",
+            "example": "示例原因"
+          }
+        },
+        "required": [
+          "reviewedAt",
+          "reviewedBy",
+          "reason"
+        ]
+      },
+      "ProxyNodeRenewalPaymentDto": {
+        "type": "object",
+        "properties": {
+          "renewalCostCny": {
+            "type": "string",
+            "description": "财务回填的续费花费金额（CNY）。",
+            "example": "3680.00"
+          },
+          "proof": {
+            "$ref": "#/components/schemas/ProxyNodeRenewalMediaDto"
+          },
+          "paidAt": {
+            "type": "string",
+            "description": "付款时间，ISO 8601。",
+            "example": "2026-12-01T08:00:00.000Z"
+          },
+          "paidBy": {
+            "$ref": "#/components/schemas/ProxyNodeRenewalPersonDto"
+          },
+          "fundPostingBatchNo": {
+            "type": "string",
+            "nullable": true,
+            "description": "资金批次号。",
+            "example": "EXAMPLE-001"
+          }
+        },
+        "required": [
+          "renewalCostCny",
+          "proof",
+          "paidAt",
+          "paidBy"
+        ]
+      },
+      "ProxyNodeRenewalMediaDto": {
+        "type": "object",
+        "properties": {
+          "mediaAssetId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "媒体资产唯一标识（UUID）。",
+            "example": "00000000-0000-4000-8000-000000000001"
+          },
+          "fileName": {
+            "type": "string",
+            "description": "上传时的展示文件名。",
+            "example": "example.png"
+          },
+          "uploadedAt": {
+            "type": "string",
+            "description": "上传时间，ISO 8601。",
+            "example": "2026-12-01T08:00:00.000Z"
+          }
+        },
+        "required": [
+          "mediaAssetId",
+          "fileName",
+          "uploadedAt"
+        ]
+      },
+      "ProxyNodeRenewalNodeDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "记录唯一标识（UUID）。",
+            "example": "00000000-0000-4000-8000-000000000001"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "IPFOXY",
+              "MANUAL"
+            ],
+            "description": "节点来源：IPFOXY 或手动维护 MANUAL。",
+            "example": "IPFOXY"
+          },
+          "providerProxyId": {
+            "type": "string",
+            "description": "供应商代理标识。",
+            "example": "00000000-0000-4000-8000-000000000001"
+          },
+          "host": {
+            "type": "string",
+            "description": "主机。",
+            "example": "示例文本"
+          },
+          "port": {
+            "type": "integer",
+            "description": "端口。",
+            "example": 1
+          },
+          "protocol": {
+            "type": "string",
+            "enum": [
+              "SOCKS5",
+              "HTTP",
+              "SSH",
+              "VLESS"
+            ],
+            "description": "协议。可选值：SOCKS5=SOCKS5；HTTP=HTTP；SSH=SSH；VLESS=VLESS。",
+            "example": "SOCKS5"
+          },
+          "countryCode": {
+            "type": "string",
+            "nullable": true,
+            "description": "国家编码。",
+            "example": "示例地区"
+          },
+          "countryName": {
+            "type": "string",
+            "nullable": true,
+            "description": "国家名称。",
+            "example": "示例地区"
+          },
+          "ipType": {
+            "type": "string",
+            "description": "IP类型。",
+            "example": "示例文本"
+          },
+          "ipVersion": {
+            "type": "string",
+            "description": "IP版本。",
+            "example": "示例文本"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "提交续费申请时的节点到期时间快照。",
+            "example": "2026-12-01T08:00:00.000Z"
+          }
+        },
+        "required": [
+          "id",
+          "source",
+          "providerProxyId",
+          "host",
+          "port",
+          "protocol",
+          "ipType",
+          "ipVersion",
+          "expiresAt"
+        ]
+      },
+      "ProxyNodeRenewalVersionDto": {
+        "type": "object",
+        "properties": {
+          "expectedVersion": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "客户端读到的申请版本号。",
+            "example": 1
+          }
+        },
+        "required": [
+          "expectedVersion"
+        ]
+      },
+      "CreateProxyNodeRenewalDto": {
+        "type": "object",
+        "properties": {
+          "proxyNodeId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "本人绑定的静态节点 id；不传金额、时长或备注。",
+            "example": "00000000-0000-4000-8000-000000000001"
+          }
+        },
+        "required": [
+          "proxyNodeId"
+        ]
+      },
+      "EligibleProxyNodeDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "记录唯一标识（UUID）。",
+            "example": "00000000-0000-4000-8000-000000000001"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "IPFOXY",
+              "MANUAL"
+            ],
+            "description": "数据来源。可选值：IPFOXY=IPFOXY；MANUAL=手动。",
+            "example": "IPFOXY"
+          },
+          "providerProxyId": {
+            "type": "string",
+            "description": "供应商代理标识。",
+            "example": "00000000-0000-4000-8000-000000000001"
+          },
+          "host": {
+            "type": "string",
+            "description": "主机。",
+            "example": "示例文本"
+          },
+          "port": {
+            "type": "integer",
+            "description": "端口。",
+            "example": 1
+          },
+          "protocol": {
+            "type": "string",
+            "enum": [
+              "SOCKS5",
+              "HTTP",
+              "SSH",
+              "VLESS"
+            ],
+            "description": "协议。可选值：SOCKS5=SOCKS5；HTTP=HTTP；SSH=SSH；VLESS=VLESS。",
+            "example": "SOCKS5"
+          },
+          "countryCode": {
+            "type": "string",
+            "nullable": true,
+            "description": "国家编码。",
+            "example": "示例地区"
+          },
+          "countryName": {
+            "type": "string",
+            "nullable": true,
+            "description": "国家名称。",
+            "example": "示例地区"
+          },
+          "ipType": {
+            "type": "string",
+            "description": "IP类型。",
+            "example": "示例文本"
+          },
+          "ipVersion": {
+            "type": "string",
+            "description": "IP版本。",
+            "example": "示例文本"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "到期时间，ISO 8601 格式。",
+            "example": "2026-12-01T08:00:00.000Z"
+          }
+        },
+        "required": [
+          "id",
+          "source",
+          "providerProxyId",
+          "host",
+          "port",
+          "protocol",
+          "ipType",
+          "ipVersion",
+          "expiresAt"
+        ]
+      },
+      "ProxyNodeRenewalPageDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "description": "当前页数据列表。",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProxyNodeRenewalDto"
+            }
+          },
+          "total": {
+            "type": "number",
+            "description": "符合条件的总记录数。",
+            "example": 1
+          },
+          "page": {
+            "type": "number",
+            "description": "页码，从 1 开始。",
+            "example": 1
+          },
+          "pageSize": {
+            "type": "number",
+            "description": "每页返回条数。",
+            "example": 1
+          },
+          "statusCounts": {
+            "description": "同一数据范围下的各状态数量；与当前分页、状态筛选相互独立",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProxyNodeRenewalStatusCountDto"
+            }
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "page",
+          "pageSize",
+          "statusCounts"
+        ]
+      },
+      "ProxyNodeRenewalStatusCountDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING_PAYMENT_CODE",
+              "PENDING",
+              "COMPLETED",
+              "REJECTED",
+              "WITHDRAWN",
+              "VOIDED"
+            ],
+            "description": "当前状态。可选值：PENDING_PAYMENT_CODE=待处理付款编码；PENDING=待处理；COMPLETED=已完成；REJECTED=已驳回；WITHDRAWN=已撤回；VOIDED=已作废。",
+            "example": "PENDING_PAYMENT_CODE"
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "数量。",
+            "example": 1
+          }
+        },
+        "required": [
+          "status",
+          "count"
+        ]
+      },
+      "AdAccountListDto": {
+        "type": "object",
+        "properties": {
+          "list": {
+            "description": "列表。",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdAccountDto"
+            }
+          }
+        },
+        "required": [
+          "list"
+        ]
+      },
+      "AdAccountDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "记录唯一标识（UUID）。",
+            "example": "00000000-0000-4000-8000-000000000001"
+          },
+          "accountId": {
+            "type": "string",
+            "description": "猎豹广告账户 ID（纯数字，不含 act_ 前缀）",
+            "example": "示例文本"
+          },
+          "accountName": {
+            "type": "string",
+            "description": "账户名称。",
+            "example": "示例名称"
+          },
+          "accountSource": {
+            "type": "string",
+            "example": "SELF",
+            "enum": [
+              "SELF",
+              "AUTHORIZED"
+            ],
+            "description": "账户来源：SELF 自开 / AUTHORIZED 第三方代理商授权"
+          },
+          "companyCn": {
+            "type": "string",
+            "nullable": true,
+            "description": "开户主体（营业执照中文名称）",
+            "example": "示例文本"
+          },
+          "accountStatus": {
+            "type": "integer",
+            "description": "账户状态。",
+            "example": 1
+          },
+          "accountStatusText": {
+            "type": "string",
+            "nullable": true,
+            "description": "账户状态文本。",
+            "example": "示例文本"
+          },
+          "freeze": {
+            "type": "integer",
+            "nullable": true,
+            "description": "1 冻结 / 2 解冻；null 表示上游未返回",
+            "example": 1
+          },
+          "disableReason": {
+            "type": "integer",
+            "description": "停用原因。",
+            "example": 1
+          },
+          "spendCap": {
+            "type": "string",
+            "description": "花费上限（USD）",
+            "example": "示例文本"
+          },
+          "amountSpent": {
+            "type": "string",
+            "description": "已花费金额（USD）",
+            "example": "3680.00"
+          },
+          "dailySpendLimit": {
+            "type": "string",
+            "nullable": true,
+            "description": "日限额（USD）；null 表示未设置",
+            "example": "示例文本"
+          },
+          "disabledTransferAmount": {
+            "type": "string",
+            "description": "封户取款金额（USD）",
+            "example": "3680.00"
+          },
+          "availableBalance": {
+            "type": "string",
+            "example": "3680.00",
+            "nullable": true,
+            "description": "可用余额（USD）= 花费上限 - 已花费 - 封户取款；无花费上限账户为 null"
+          },
+          "sevenDayAverage": {
+            "type": "string",
+            "example": "示例文本",
+            "nullable": true,
+            "description": "最近 7 个完整自然日的日均消耗（USD）；授权账户不提供日消耗，返回 null"
+          },
+          "sustainableDays": {
+            "type": "integer",
+            "example": 1,
+            "nullable": true,
+            "description": "预计可持续天数；余额已耗尽为 0，无上限或零消耗为 null（前端显示「—」）"
+          },
+          "lowBalance": {
+            "type": "boolean",
+            "description": "可用余额是否低于预警阈值",
+            "example": true
+          },
+          "balanceAlertThreshold": {
+            "type": "number",
+            "description": "余额预警阈值（USD），与后端常量保持一致",
+            "example": 1
+          },
+          "vendorMissing": {
+            "type": "boolean",
+            "description": "上游本次未返回该账户，数据为上次同步快照",
+            "example": true
+          },
+          "createdTime": {
+            "type": "string",
+            "format": "date-time",
+            "description": "账户创建时间",
+            "example": "2026-12-01T08:00:00.000Z"
+          },
+          "vendorUpdatedAt": {
+            "type": "string",
+            "example": "2026-12-01T08:00:00.000Z",
+            "format": "date-time",
+            "nullable": true,
+            "description": "猎豹侧数据刷新时间；授权账户没有该字段"
+          },
+          "lastSyncedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "本系统最近一次同步时间",
+            "example": "2026-12-01T08:00:00.000Z"
+          },
+          "assignedUser": {
+            "nullable": true,
+            "description": "已分配用户。",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AdAccountAssigneeDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "accountId",
+          "accountName",
+          "accountSource",
+          "companyCn",
+          "accountStatus",
+          "accountStatusText",
+          "freeze",
+          "disableReason",
+          "spendCap",
+          "amountSpent",
+          "dailySpendLimit",
+          "disabledTransferAmount",
+          "availableBalance",
+          "sevenDayAverage",
+          "sustainableDays",
+          "lowBalance",
+          "balanceAlertThreshold",
+          "vendorMissing",
+          "createdTime",
+          "vendorUpdatedAt",
+          "lastSyncedAt",
+          "assignedUser"
+        ]
+      },
+      "AdAccountAssigneeDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "记录唯一标识（UUID）。",
+            "example": "00000000-0000-4000-8000-000000000001"
+          },
+          "displayName": {
+            "type": "string",
+            "description": "展示名称。",
+            "example": "示例名称"
+          }
+        },
+        "required": [
+          "id",
+          "displayName"
         ]
       },
       "SalesPerformanceLeaderboardDto": {
@@ -57015,6 +62684,718 @@
         "required": [
           "sourceMediaAssetId",
           "fileName"
+        ]
+      },
+      "ProxyNodeListDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "description": "当前页数据列表。",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProxyNodeDto"
+            }
+          },
+          "serverNow": {
+            "type": "string",
+            "format": "date-time",
+            "description": "服务端当前时刻，用于倒计时校准",
+            "example": "2026-12-01T08:00:00.000Z"
+          },
+          "lastSyncedAt": {
+            "type": "string",
+            "example": "2026-12-01T08:00:00.000Z",
+            "format": "date-time",
+            "nullable": true,
+            "description": "IPFoxy 节点的最后同步时间；手动节点不参与"
+          }
+        },
+        "required": [
+          "items",
+          "serverNow",
+          "lastSyncedAt"
+        ]
+      },
+      "ProxyNodeDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "记录唯一标识（UUID）。",
+            "example": "00000000-0000-4000-8000-000000000001"
+          },
+          "providerProxyId": {
+            "type": "string",
+            "example": "示例文本",
+            "description": "IPFoxy 代理 ID；手动节点统一为 manual:<host>:<port>"
+          },
+          "source": {
+            "type": "string",
+            "example": "IPFOXY",
+            "enum": [
+              "IPFOXY",
+              "MANUAL"
+            ],
+            "description": "IPFOXY 为供应商自动同步，MANUAL 为管理员手动维护"
+          },
+          "host": {
+            "type": "string",
+            "description": "主机。",
+            "example": "示例文本"
+          },
+          "publicIp": {
+            "type": "string",
+            "nullable": true,
+            "description": "公开IP。",
+            "example": "示例文本"
+          },
+          "port": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 65535,
+            "description": "端口。",
+            "example": 1
+          },
+          "protocol": {
+            "type": "string",
+            "enum": [
+              "SOCKS5",
+              "HTTP",
+              "SSH",
+              "VLESS"
+            ],
+            "description": "协议。可选值：SOCKS5=SOCKS5；HTTP=HTTP；SSH=SSH；VLESS=VLESS。",
+            "example": "SOCKS5"
+          },
+          "countryCode": {
+            "type": "string",
+            "nullable": true,
+            "description": "国家编码。",
+            "example": "示例地区"
+          },
+          "countryName": {
+            "type": "string",
+            "example": "示例地区",
+            "nullable": true,
+            "description": "展示用地区名；手动节点优先使用录入的地区名"
+          },
+          "areaId": {
+            "type": "string",
+            "nullable": true,
+            "description": "区域标识。",
+            "example": "示例文本"
+          },
+          "ipType": {
+            "type": "string",
+            "enum": [
+              "STATIC_DATACENTER",
+              "STATIC_ISP",
+              "STATIC_ISP_PRO",
+              "MANUAL"
+            ],
+            "description": "IP类型。可选值：STATIC_DATACENTER=STATIC_DATACENTER；STATIC_ISP=STATIC_ISP；STATIC_ISP_PRO=STATIC_ISP_PRO；MANUAL=手动。",
+            "example": "STATIC_DATACENTER"
+          },
+          "ipVersion": {
+            "type": "string",
+            "description": "IP版本。",
+            "example": "示例文本"
+          },
+          "autoExtend": {
+            "type": "boolean",
+            "description": "自动延长。",
+            "example": true
+          },
+          "boughtAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "已购时间。",
+            "example": "2026-12-01T08:00:00.000Z"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "到期时间，ISO 8601 格式。",
+            "example": "2026-12-01T08:00:00.000Z"
+          },
+          "lastRenewedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "最后已续费时间。",
+            "example": "2026-12-01T08:00:00.000Z"
+          },
+          "username": {
+            "type": "string",
+            "nullable": true,
+            "description": "登录用户名。",
+            "example": "example_user"
+          },
+          "password": {
+            "type": "string",
+            "example": "示例文本",
+            "nullable": true,
+            "description": "仅本人或管理权限可读；服务端静态加密存储"
+          },
+          "credentialUri": {
+            "type": "string",
+            "example": "/api/example/content",
+            "nullable": true,
+            "description": "VLESS 等协议的专用链接，仅本人或管理权限可读；服务端静态加密存储"
+          },
+          "remark": {
+            "type": "string",
+            "nullable": true,
+            "description": "手动维护备注",
+            "example": "示例备注"
+          },
+          "credentialUnavailable": {
+            "type": "boolean",
+            "example": true,
+            "description": "任一凭据密文损坏或密钥不匹配时为 true，凭据字段为空"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ACTIVE",
+              "EXPIRING_SOON",
+              "EXPIRING_CRITICAL",
+              "EXPIRED"
+            ],
+            "description": "当前状态。可选值：ACTIVE=生效；EXPIRING_SOON=EXPIRING_SOON；EXPIRING_CRITICAL=EXPIRING_CRITICAL；EXPIRED=EXPIRED。",
+            "example": "ACTIVE"
+          },
+          "assignedUser": {
+            "nullable": true,
+            "description": "已分配用户。",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ProxyNodeAssigneeDto"
+              }
+            ]
+          },
+          "assignedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "已分配时间。",
+            "example": "2026-12-01T08:00:00.000Z"
+          },
+          "vendorMissing": {
+            "type": "boolean",
+            "description": "最近一次同步时供应商侧未返回该节点",
+            "example": true
+          },
+          "lastSyncedAt": {
+            "type": "string",
+            "example": "2026-12-01T08:00:00.000Z",
+            "format": "date-time",
+            "description": "IPFoxy 节点为最后同步时间；手动节点为最后维护时间"
+          }
+        },
+        "required": [
+          "id",
+          "providerProxyId",
+          "source",
+          "host",
+          "publicIp",
+          "port",
+          "protocol",
+          "countryCode",
+          "countryName",
+          "areaId",
+          "ipType",
+          "ipVersion",
+          "autoExtend",
+          "boughtAt",
+          "expiresAt",
+          "lastRenewedAt",
+          "username",
+          "password",
+          "credentialUri",
+          "remark",
+          "credentialUnavailable",
+          "status",
+          "assignedUser",
+          "assignedAt",
+          "vendorMissing",
+          "lastSyncedAt"
+        ]
+      },
+      "ProxyNodeAssigneeDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "记录唯一标识（UUID）。",
+            "example": "00000000-0000-4000-8000-000000000001"
+          },
+          "displayName": {
+            "type": "string",
+            "description": "展示名称。",
+            "example": "示例名称"
+          },
+          "username": {
+            "type": "string",
+            "description": "登录用户名。",
+            "example": "example_user"
+          },
+          "avatarUrl": {
+            "type": "string",
+            "nullable": true,
+            "description": "头像访问地址。",
+            "example": "/api/example/avatar"
+          }
+        },
+        "required": [
+          "id",
+          "displayName",
+          "username",
+          "avatarUrl"
+        ]
+      },
+      "AdvertisingRechargeDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "记录唯一标识（UUID）。",
+            "example": "00000000-0000-4000-8000-000000000001"
+          },
+          "version": {
+            "type": "integer",
+            "description": "乐观锁版本号；所有写操作必须回传。",
+            "example": 1
+          },
+          "rechargeNo": {
+            "type": "string",
+            "description": "充值编号。",
+            "example": "EXAMPLE-001"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "PENDING_PAYMENT_CODE",
+              "PAID",
+              "REJECTED",
+              "WITHDRAWN",
+              "VOIDED"
+            ],
+            "description": "当前状态。可选值：PENDING=待处理；PENDING_PAYMENT_CODE=待处理付款编码；PAID=已付；REJECTED=已驳回；WITHDRAWN=已撤回；VOIDED=已作废。",
+            "example": "PENDING"
+          },
+          "accountType": {
+            "type": "string",
+            "enum": [
+              "PERSONAL",
+              "NON_PERSONAL"
+            ],
+            "description": "账户类型。可选值：PERSONAL=个人；NON_PERSONAL=非个人。",
+            "example": "PERSONAL"
+          },
+          "adAccountName": {
+            "type": "string",
+            "description": "广告账户名称。",
+            "example": "示例名称"
+          },
+          "adAccountNo": {
+            "type": "string",
+            "description": "广告账户编号。",
+            "example": "EXAMPLE-001"
+          },
+          "rechargeAmount": {
+            "type": "string",
+            "description": "充值金额。",
+            "example": "3680.00"
+          },
+          "rechargeCurrency": {
+            "type": "string",
+            "enum": [
+              "CNY",
+              "USD"
+            ],
+            "description": "充值币种。可选值：CNY=人民币；USD=USD。",
+            "example": "CNY"
+          },
+          "remark": {
+            "type": "string",
+            "nullable": true,
+            "description": "业务备注。",
+            "example": "示例备注"
+          },
+          "applicant": {
+            "$ref": "#/components/schemas/AdvertisingRechargePersonDto"
+          },
+          "submittedAt": {
+            "type": "string",
+            "description": "提交时间，ISO 8601。",
+            "example": "2026-12-01T08:00:00.000Z"
+          },
+          "paymentQr": {
+            "nullable": true,
+            "description": "付款二维码。",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AdvertisingRechargeMediaDto"
+              }
+            ]
+          },
+          "payment": {
+            "nullable": true,
+            "description": "付款。",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AdvertisingRechargePaymentDto"
+              }
+            ]
+          },
+          "reject": {
+            "nullable": true,
+            "description": "驳回。",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AdvertisingRechargeRejectDto"
+              }
+            ]
+          },
+          "withdrawnAt": {
+            "type": "string",
+            "nullable": true,
+            "description": "已撤回时间。",
+            "example": "2026-12-01T08:00:00.000Z"
+          },
+          "void": {
+            "nullable": true,
+            "description": "作废。",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AdvertisingRechargeVoidDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "version",
+          "rechargeNo",
+          "status",
+          "accountType",
+          "adAccountName",
+          "adAccountNo",
+          "rechargeAmount",
+          "rechargeCurrency",
+          "applicant",
+          "submittedAt"
+        ]
+      },
+      "AdvertisingRechargeVoidDto": {
+        "type": "object",
+        "properties": {
+          "voidedAt": {
+            "type": "string",
+            "description": "作废时间，ISO 8601 格式。",
+            "example": "2026-12-01T08:00:00.000Z"
+          },
+          "voidedBy": {
+            "$ref": "#/components/schemas/AdvertisingRechargePersonDto"
+          },
+          "reason": {
+            "type": "string",
+            "description": "原因说明。",
+            "example": "示例原因"
+          },
+          "reversalBatchNo": {
+            "type": "string",
+            "nullable": true,
+            "description": "冲正资金批次号。",
+            "example": "EXAMPLE-001"
+          }
+        },
+        "required": [
+          "voidedAt",
+          "voidedBy",
+          "reason"
+        ]
+      },
+      "AdvertisingRechargePersonDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "记录唯一标识（UUID）。",
+            "example": "00000000-0000-4000-8000-000000000001"
+          },
+          "name": {
+            "type": "string",
+            "description": "名称。",
+            "example": "示例名称"
+          },
+          "avatarUrl": {
+            "type": "string",
+            "nullable": true,
+            "description": "头像访问地址。",
+            "example": "/api/example/avatar"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "AdvertisingRechargeRejectDto": {
+        "type": "object",
+        "properties": {
+          "reviewedAt": {
+            "type": "string",
+            "description": "审核时间，ISO 8601 格式。",
+            "example": "2026-12-01T08:00:00.000Z"
+          },
+          "reviewedBy": {
+            "$ref": "#/components/schemas/AdvertisingRechargePersonDto"
+          },
+          "reason": {
+            "type": "string",
+            "description": "原因说明。",
+            "example": "示例原因"
+          }
+        },
+        "required": [
+          "reviewedAt",
+          "reviewedBy",
+          "reason"
+        ]
+      },
+      "AdvertisingRechargePaymentDto": {
+        "type": "object",
+        "properties": {
+          "amountCny": {
+            "type": "string",
+            "description": "财务实付人民币金额。",
+            "example": "3680.00"
+          },
+          "proof": {
+            "$ref": "#/components/schemas/AdvertisingRechargeMediaDto"
+          },
+          "paidAt": {
+            "type": "string",
+            "description": "付款时间，ISO 8601。",
+            "example": "2026-12-01T08:00:00.000Z"
+          },
+          "paidBy": {
+            "$ref": "#/components/schemas/AdvertisingRechargePersonDto"
+          },
+          "fundPostingBatchNo": {
+            "type": "string",
+            "nullable": true,
+            "description": "资金批次号。",
+            "example": "EXAMPLE-001"
+          }
+        },
+        "required": [
+          "amountCny",
+          "proof",
+          "paidAt",
+          "paidBy"
+        ]
+      },
+      "AdvertisingRechargeMediaDto": {
+        "type": "object",
+        "properties": {
+          "mediaAssetId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "媒体资产唯一标识（UUID）。",
+            "example": "00000000-0000-4000-8000-000000000001"
+          },
+          "fileName": {
+            "type": "string",
+            "description": "上传时的展示文件名。",
+            "example": "example.png"
+          },
+          "uploadedAt": {
+            "type": "string",
+            "description": "上传时间，ISO 8601。",
+            "example": "2026-12-01T08:00:00.000Z"
+          }
+        },
+        "required": [
+          "mediaAssetId",
+          "fileName",
+          "uploadedAt"
+        ]
+      },
+      "AdvertisingRechargeVersionDto": {
+        "type": "object",
+        "properties": {
+          "expectedVersion": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "客户端读到的申请版本号。",
+            "example": 1
+          }
+        },
+        "required": [
+          "expectedVersion"
+        ]
+      },
+      "AdvertisingRechargeMediaUploadDto": {
+        "type": "object",
+        "properties": {
+          "mediaAssetId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "媒体资产唯一标识（UUID）。",
+            "example": "00000000-0000-4000-8000-000000000001"
+          },
+          "fileName": {
+            "type": "string",
+            "description": "自动生成的展示文件名。",
+            "example": "example.png"
+          }
+        },
+        "required": [
+          "mediaAssetId",
+          "fileName"
+        ]
+      },
+      "CreateAdvertisingRechargeDto": {
+        "type": "object",
+        "properties": {
+          "accountType": {
+            "type": "string",
+            "enum": [
+              "PERSONAL",
+              "NON_PERSONAL"
+            ],
+            "description": "个人户必须上传收款二维码，非个人户不接受该字段。",
+            "example": "PERSONAL"
+          },
+          "adAccountName": {
+            "type": "string",
+            "maxLength": 128,
+            "example": "千树-美国投放户",
+            "description": "广告账户名称。"
+          },
+          "adAccountNo": {
+            "type": "string",
+            "maxLength": 128,
+            "example": "act_1234567890",
+            "description": "广告账户编号。"
+          },
+          "rechargeAmount": {
+            "type": "string",
+            "pattern": "^(?:0|[1-9]\\d{0,27})(?:\\.\\d{1,2})?$",
+            "example": "500.00",
+            "description": "计划充值金额，必须大于 0，最多两位小数。"
+          },
+          "rechargeCurrency": {
+            "type": "string",
+            "enum": [
+              "CNY",
+              "USD"
+            ],
+            "default": "USD",
+            "description": "充值金额币种，缺省美元。",
+            "example": "CNY"
+          },
+          "paymentQrMediaAssetId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "个人户收款二维码媒体资产 id，由二维码上传接口返回。",
+            "example": "00000000-0000-4000-8000-000000000001"
+          },
+          "remark": {
+            "type": "string",
+            "maxLength": 500,
+            "description": "业务备注。",
+            "example": "示例备注"
+          }
+        },
+        "required": [
+          "accountType",
+          "adAccountName",
+          "adAccountNo",
+          "rechargeAmount"
+        ]
+      },
+      "AdvertisingRechargePageDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "description": "当前页数据列表。",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdvertisingRechargeDto"
+            }
+          },
+          "total": {
+            "type": "number",
+            "description": "符合条件的总记录数。",
+            "example": 1
+          },
+          "page": {
+            "type": "number",
+            "description": "页码，从 1 开始。",
+            "example": 1
+          },
+          "pageSize": {
+            "type": "number",
+            "description": "每页返回条数。",
+            "example": 1
+          },
+          "statusCounts": {
+            "description": "同一数据范围下的各状态数量；与当前分页、状态筛选相互独立",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdvertisingRechargeStatusCountDto"
+            }
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "page",
+          "pageSize",
+          "statusCounts"
+        ]
+      },
+      "AdvertisingRechargeStatusCountDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "PENDING_PAYMENT_CODE",
+              "PAID",
+              "REJECTED",
+              "WITHDRAWN",
+              "VOIDED"
+            ],
+            "description": "当前状态。可选值：PENDING=待处理；PENDING_PAYMENT_CODE=待处理付款编码；PAID=已付；REJECTED=已驳回；WITHDRAWN=已撤回；VOIDED=已作废。",
+            "example": "PENDING"
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "数量。",
+            "example": 1
+          }
+        },
+        "required": [
+          "status",
+          "count"
         ]
       },
       "InvoiceRequestDto": {

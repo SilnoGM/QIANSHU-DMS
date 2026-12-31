@@ -17,6 +17,8 @@ struct BusinessTabView: View {
     @State private var path: [BusinessRoute] = []
     @State private var isSearchPresented = false
     @State private var pendingInvoiceNotice: String?
+    @State private var pendingNetworkAdsRenewalNodeID: String?
+    @State private var pendingNetworkAdsRechargePasteText: String?
 
     init(session: AppSession, context: AuthContext, isBottomBarHidden: Binding<Bool>) {
         self.session = session
@@ -154,6 +156,38 @@ struct BusinessTabView: View {
             else if id.rawValue == Self.fundWithdrawalsDestinationID {
                 FundWithdrawalsListView(session: session, context: context)
             }
+            else if id.rawValue == Self.staticNodesDestinationID {
+                StaticNodesView(session: session, context: context) { nodeID in
+                    pendingNetworkAdsRenewalNodeID = nodeID
+                    path.append(.destination(BusinessDestinationID(Self.proxyNodeRenewalsDestinationID)))
+                }
+            }
+            else if id.rawValue == Self.proxyNodeRenewalsDestinationID {
+                ProxyNodeRenewalListView(
+                    session: session,
+                    context: context,
+                    initialNodeID: pendingNetworkAdsRenewalNodeID,
+                    onInitialNodeConsumed: {
+                        pendingNetworkAdsRenewalNodeID = nil
+                    }
+                )
+            }
+            else if id.rawValue == Self.leopardAdAccountsDestinationID {
+                LeopardAdAccountsView(session: session, context: context) { pasteText in
+                    pendingNetworkAdsRechargePasteText = pasteText
+                    path.append(.destination(BusinessDestinationID(Self.advertisingRechargesDestinationID)))
+                }
+            }
+            else if id.rawValue == Self.advertisingRechargesDestinationID {
+                AdvertisingRechargeListView(
+                    session: session,
+                    context: context,
+                    initialPasteText: pendingNetworkAdsRechargePasteText,
+                    onInitialPasteConsumed: {
+                        pendingNetworkAdsRechargePasteText = nil
+                    }
+                )
+            }
             else if id.rawValue == Self.invoiceCreateDestinationID {
                 InvoiceRequestFormView(
                     editingID: nil,
@@ -228,6 +262,18 @@ struct BusinessTabView: View {
 
     /// 运营工作台「提款申请」入口（个人财务分组）。
     private static let fundWithdrawalsDestinationID = "qsOperationsPersonalFinanceWithdrawals"
+
+    /// 运营工作台「静态代理」入口（网络与广告分组）。
+    private static let staticNodesDestinationID = "qsOperationsNetworkAdsStaticNodes"
+
+    /// 运营工作台「静态续费」入口（网络与广告分组）。
+    private static let proxyNodeRenewalsDestinationID = "qsOperationsNetworkAdsProxyNodeRenewals"
+
+    /// 运营工作台「猎豹广告户」入口（网络与广告分组）。
+    private static let leopardAdAccountsDestinationID = "qsOperationsNetworkAdsLeopardAdAccounts"
+
+    /// 运营工作台「广告户充值」入口（网络与广告分组）。
+    private static let advertisingRechargesDestinationID = "qsOperationsNetworkAdsAdvertisingRecharges"
 }
 
 /// 业务 Tab 的压栈路由：目录入口或产品详情。

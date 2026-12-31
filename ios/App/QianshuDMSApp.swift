@@ -4,6 +4,7 @@ import CoreKit
 import Home
 import InvoiceRequests
 import MachineViewing
+import NetworkAds
 import Networking
 import OceanContainers
 import PersonalFinance
@@ -41,6 +42,7 @@ struct QianshuDMSApp: App {
         let shipmentStorageService: (any ShipmentStorageServing)?
         let invoiceRequestService: (any InvoiceRequestsServing)?
         let personalFinanceService: (any PersonalFinanceServing)?
+        let networkAdsService: (any NetworkAdsServing)?
         if let baseURL = configuration.apiBaseURL {
             let metadata = ClientMetadata(
                 clientVersion: configuration.appVersion,
@@ -68,6 +70,7 @@ struct QianshuDMSApp: App {
             shipmentStorageService = ShipmentStorageService(api: api, tokenStore: tokenStore)
             invoiceRequestService = InvoiceRequestService(api: api, tokenStore: tokenStore)
             personalFinanceService = PersonalFinanceService(api: api, tokenStore: tokenStore)
+            networkAdsService = NetworkAdsService(api: api, tokenStore: tokenStore)
         }
         else {
             authService = nil
@@ -90,6 +93,7 @@ struct QianshuDMSApp: App {
             shipmentStorageService = nil
             invoiceRequestService = nil
             personalFinanceService = nil
+            networkAdsService = nil
         }
         _session = State(initialValue: AppSession(
             authService: authService,
@@ -112,6 +116,7 @@ struct QianshuDMSApp: App {
             shipmentStorageService: shipmentStorageService,
             invoiceRequestService: invoiceRequestService,
             personalFinanceService: personalFinanceService,
+            networkAdsService: networkAdsService,
             configuration: configuration
         ))
     }

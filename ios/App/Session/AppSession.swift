@@ -5,6 +5,7 @@ import Foundation
 import Home
 import InvoiceRequests
 import MachineViewing
+import NetworkAds
 import Observation
 import OceanContainers
 import PersonalFinance
@@ -52,6 +53,7 @@ final class AppSession {
     private let shipmentStorageService: (any ShipmentStorageServing)?
     private let invoiceRequestService: (any InvoiceRequestsServing)?
     private let personalFinanceService: (any PersonalFinanceServing)?
+    private let networkAdsService: (any NetworkAdsServing)?
     let communityImages: CommunityImageStore
     let productImages: ProductImageStore
     let machineViewingPhotos: MachineViewingPhotoStore
@@ -61,6 +63,7 @@ final class AppSession {
     let shipmentStorageImages: ShipmentStorageImageStore
     let invoiceDocumentImages: InvoiceDocumentImageStore
     let fundWithdrawalProofImages: FundWithdrawalProofImageStore
+    let networkAdsImages: NetworkAdsImageStore
     private var hasBootstrapped = false
 
     /// 当前受限会话对应的用户上下文；仅强制改密与已登录状态有值，供页面展示当前账号。
@@ -94,6 +97,7 @@ final class AppSession {
         shipmentStorageService: (any ShipmentStorageServing)? = nil,
         invoiceRequestService: (any InvoiceRequestsServing)? = nil,
         personalFinanceService: (any PersonalFinanceServing)? = nil,
+        networkAdsService: (any NetworkAdsServing)? = nil,
         configuration: AppConfiguration
     ) {
         self.authService = authService
@@ -116,6 +120,7 @@ final class AppSession {
         self.shipmentStorageService = shipmentStorageService
         self.invoiceRequestService = invoiceRequestService
         self.personalFinanceService = personalFinanceService
+        self.networkAdsService = networkAdsService
         self.configuration = configuration
         let imageStore = CommunityImageStore()
         if let profileService {
@@ -217,6 +222,22 @@ final class AppSession {
             }
         }
         self.fundWithdrawalProofImages = fundWithdrawalProofImageStore
+        let networkAdsImageStore = NetworkAdsImageStore()
+        if let networkAdsService {
+            networkAdsImageStore.configure { [networkAdsService] kind, requestID in
+                switch kind {
+                case .proxyNodeRenewalQR:
+                    try await networkAdsService.proxyNodeRenewalQRData(id: requestID)
+                case .proxyNodeRenewalProof:
+                    try await networkAdsService.proxyNodeRenewalProofData(id: requestID)
+                case .advertisingRechargeQR:
+                    try await networkAdsService.advertisingRechargeQRData(id: requestID)
+                case .advertisingRechargeProof:
+                    try await networkAdsService.advertisingRechargeProofData(id: requestID)
+                }
+            }
+        }
+        self.networkAdsImages = networkAdsImageStore
         if authService == nil {
             self.state = .configurationError("API 地址未配置，请检查当前环境的 API_BASE_URL")
         }
@@ -407,6 +428,11 @@ final class AppSession {
         personalFinanceService
     }
 
+    /// 网络与广告服务入口（静态节点、猎豹广告户、静态续费、广告充值）。
+    var networkAds: (any NetworkAdsServing)? {
+        networkAdsService
+    }
+
     /// 处理任意业务请求的登录失效：清空会话相关缓存并回到登录页。
     func handleSessionExpiry() {
         // 401 表示当前会话已失效：先清除 Keychain 中的旧 token，避免下次启动继续携带。
@@ -427,6 +453,7 @@ final class AppSession {
         shipmentStorageImages.clear()
         invoiceDocumentImages.clear()
         fundWithdrawalProofImages.clear()
+        networkAdsImages.clear()
     }
 
     /// 清除一次性登录页提示。

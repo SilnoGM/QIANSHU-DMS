@@ -48,6 +48,8 @@ packages:
     path: Packages/InvoiceRequests
   PersonalFinance:
     path: Packages/PersonalFinance
+  NetworkAds:
+    path: Packages/NetworkAds
   swift-openapi-runtime:
     url: https://github.com/apple/swift-openapi-runtime
     exactVersion: 1.13.4
@@ -88,6 +90,7 @@ targets:
       - package: ShipmentStorage
       - package: InvoiceRequests
       - package: PersonalFinance
+      - package: NetworkAds
 
   QianshuDMSTests:
     type: bundle.unit-test
@@ -111,6 +114,7 @@ targets:
       - package: ShipmentStorage
       - package: InvoiceRequests
       - package: PersonalFinance
+      - package: NetworkAds
       - package: swift-openapi-runtime
         product: OpenAPIRuntime
       - package: swift-http-types

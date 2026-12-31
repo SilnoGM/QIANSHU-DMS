@@ -145,6 +145,22 @@ export const NETWORKING_CONTRACT_OPERATIONS = [
   'purchase_orders_source_sales_order_lines',
   'purchase_orders_create',
   'payment_recipient_images_upload',
+  'proxy_nodes_list_mine',
+  'proxy_node_renewals_list_self',
+  'proxy_node_renewals_get_self',
+  'proxy_node_renewals_get_qr_self',
+  'proxy_node_renewals_get_payment_proof_self',
+  'proxy_node_renewals_list_eligible_nodes',
+  'proxy_node_renewals_create',
+  'proxy_node_renewals_withdraw',
+  'ad_accounts_list_mine',
+  'advertising_recharges_list_self',
+  'advertising_recharges_get_self',
+  'advertising_recharges_get_qr_self',
+  'advertising_recharges_get_payment_proof_self',
+  'advertising_recharges_create',
+  'advertising_recharges_upload_qr',
+  'advertising_recharges_withdraw',
 ]
 
 function isRecord(value) {
