@@ -133,7 +133,7 @@ gh secret list --env ios-release
 
 - App Store Connect 测试 App 记录已创建并通过 API 只读校验：
   - Apple ID：`6850583200`
-  - 名称：`千树DMS内测版`（2026-12-22 创建时名称为 `千树DMS测试版`；仓库与桌面显示名已切换，App Store Connect 记录名称需在后台同步更名）
+  - 名称：`千树DMS内测版`（2026-12-22 创建时名称为 `千树DMS测试版`；2026-12-31 已通过 App Store Connect API 更名为 `千树DMS内测版`）
   - Bundle ID：`com.liguangda.qsdms.test`
   - SKU：`qsdms-ios-test`
 - App Store Connect API Key 已创建，Key ID 与 Issuer ID 已写入 GitHub Environment `ios-release` 的 Secrets；`.p8` 内容同样以 Secret 形式保存，未进入仓库。

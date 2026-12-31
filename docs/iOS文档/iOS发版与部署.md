@@ -197,7 +197,7 @@ iOS 发布文案与 Web/Server 的 `release/notes/vX.Y.Z.md` 分开维护；两�
 1. 移动 Bearer 鉴权已通过评审（2026-12-22）并随 v2.2.12 发布；iOS 契约已固定到 v2.2.13（无 API 变化），正在实施 iOS `ios-v0.0.1` 登录与鉴权基础。
 2. `ios/` 工程骨架、XcodeGen 配置与 `ios.yml`：已落地。
 3. `ios-release.yml` 已准备；App Store Connect API Key 与 GitHub Environment `ios-release` 已配置；首次 TestFlight 上传待 `ios-v0.0.1`。
-4. `.test` App Store Connect 内测记录：已创建（`com.liguangda.qsdms.test`）；当前目标名称为 `千树DMS内测版`（历史创建名 `千树DMS测试版`，需在 App Store Connect 后台确认已完成更名）。
+4. `.test` App Store Connect 内测记录：已创建（`com.liguangda.qsdms.test`）；2026-12-31 已由 `千树DMS测试版` 更名为 `千树DMS内测版`。
 5. 生产 App Store 记录与名称查重（v1 前）。
 6. App Review 演示账号、隐私政策、支持 URL（负责人：项目负责人）。
 7. `ios-v1.0.0` 基础功能范围定义（随开发进度）。
