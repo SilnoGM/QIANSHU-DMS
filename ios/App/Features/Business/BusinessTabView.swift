@@ -148,6 +148,12 @@ struct BusinessTabView: View {
                     }
                 )
             }
+            else if id.rawValue == Self.fundAccountsDestinationID {
+                FundAccountView(session: session, context: context)
+            }
+            else if id.rawValue == Self.fundWithdrawalsDestinationID {
+                FundWithdrawalsListView(session: session, context: context)
+            }
             else if id.rawValue == Self.invoiceCreateDestinationID {
                 InvoiceRequestFormView(
                     editingID: nil,
@@ -216,6 +222,12 @@ struct BusinessTabView: View {
 
     /// 运营工作台「开票申请」入口（发票管理分组）。
     private static let invoiceCreateDestinationID = "qsOperationsInvoicesCreate"
+
+    /// 运营工作台「资金账户」入口（个人财务分组）。
+    private static let fundAccountsDestinationID = "qsOperationsPersonalFinanceFundAccounts"
+
+    /// 运营工作台「提款申请」入口（个人财务分组）。
+    private static let fundWithdrawalsDestinationID = "qsOperationsPersonalFinanceWithdrawals"
 }
 
 /// 业务 Tab 的压栈路由：目录入口或产品详情。

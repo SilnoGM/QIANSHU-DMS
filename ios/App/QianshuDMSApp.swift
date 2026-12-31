@@ -6,6 +6,7 @@ import InvoiceRequests
 import MachineViewing
 import Networking
 import OceanContainers
+import PersonalFinance
 import ProductCatalog
 import PurchaseOrders
 import PurchaseShipments
@@ -39,6 +40,7 @@ struct QianshuDMSApp: App {
         let oceanContainerService: (any OceanContainersServing)?
         let shipmentStorageService: (any ShipmentStorageServing)?
         let invoiceRequestService: (any InvoiceRequestsServing)?
+        let personalFinanceService: (any PersonalFinanceServing)?
         if let baseURL = configuration.apiBaseURL {
             let metadata = ClientMetadata(
                 clientVersion: configuration.appVersion,
@@ -65,6 +67,7 @@ struct QianshuDMSApp: App {
             oceanContainerService = OceanContainerService(api: api, tokenStore: tokenStore)
             shipmentStorageService = ShipmentStorageService(api: api, tokenStore: tokenStore)
             invoiceRequestService = InvoiceRequestService(api: api, tokenStore: tokenStore)
+            personalFinanceService = PersonalFinanceService(api: api, tokenStore: tokenStore)
         }
         else {
             authService = nil
@@ -86,6 +89,7 @@ struct QianshuDMSApp: App {
             oceanContainerService = nil
             shipmentStorageService = nil
             invoiceRequestService = nil
+            personalFinanceService = nil
         }
         _session = State(initialValue: AppSession(
             authService: authService,
@@ -107,6 +111,7 @@ struct QianshuDMSApp: App {
             oceanContainerService: oceanContainerService,
             shipmentStorageService: shipmentStorageService,
             invoiceRequestService: invoiceRequestService,
+            personalFinanceService: personalFinanceService,
             configuration: configuration
         ))
     }

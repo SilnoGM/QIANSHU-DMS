@@ -46,6 +46,8 @@ packages:
     path: Packages/ShipmentStorage
   InvoiceRequests:
     path: Packages/InvoiceRequests
+  PersonalFinance:
+    path: Packages/PersonalFinance
   swift-openapi-runtime:
     url: https://github.com/apple/swift-openapi-runtime
     exactVersion: 1.13.4
@@ -85,6 +87,7 @@ targets:
       - package: OceanContainers
       - package: ShipmentStorage
       - package: InvoiceRequests
+      - package: PersonalFinance
 
   QianshuDMSTests:
     type: bundle.unit-test
@@ -107,6 +110,7 @@ targets:
       - package: OceanContainers
       - package: ShipmentStorage
       - package: InvoiceRequests
+      - package: PersonalFinance
       - package: swift-openapi-runtime
         product: OpenAPIRuntime
       - package: swift-http-types

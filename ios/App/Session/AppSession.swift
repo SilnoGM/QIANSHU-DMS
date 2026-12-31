@@ -7,6 +7,7 @@ import InvoiceRequests
 import MachineViewing
 import Observation
 import OceanContainers
+import PersonalFinance
 import ProductCatalog
 import PurchaseOrders
 import PurchaseShipments
@@ -50,6 +51,7 @@ final class AppSession {
     private let oceanContainerService: (any OceanContainersServing)?
     private let shipmentStorageService: (any ShipmentStorageServing)?
     private let invoiceRequestService: (any InvoiceRequestsServing)?
+    private let personalFinanceService: (any PersonalFinanceServing)?
     let communityImages: CommunityImageStore
     let productImages: ProductImageStore
     let machineViewingPhotos: MachineViewingPhotoStore
@@ -58,6 +60,7 @@ final class AppSession {
     let packagingCostImages: PackagingCostImageStore
     let shipmentStorageImages: ShipmentStorageImageStore
     let invoiceDocumentImages: InvoiceDocumentImageStore
+    let fundWithdrawalProofImages: FundWithdrawalProofImageStore
     private var hasBootstrapped = false
 
     /// 当前受限会话对应的用户上下文；仅强制改密与已登录状态有值，供页面展示当前账号。
@@ -90,6 +93,7 @@ final class AppSession {
         oceanContainerService: (any OceanContainersServing)? = nil,
         shipmentStorageService: (any ShipmentStorageServing)? = nil,
         invoiceRequestService: (any InvoiceRequestsServing)? = nil,
+        personalFinanceService: (any PersonalFinanceServing)? = nil,
         configuration: AppConfiguration
     ) {
         self.authService = authService
@@ -111,6 +115,7 @@ final class AppSession {
         self.oceanContainerService = oceanContainerService
         self.shipmentStorageService = shipmentStorageService
         self.invoiceRequestService = invoiceRequestService
+        self.personalFinanceService = personalFinanceService
         self.configuration = configuration
         let imageStore = CommunityImageStore()
         if let profileService {
@@ -205,6 +210,13 @@ final class AppSession {
             }
         }
         self.invoiceDocumentImages = invoiceDocumentImageStore
+        let fundWithdrawalProofImageStore = FundWithdrawalProofImageStore()
+        if let personalFinanceService {
+            fundWithdrawalProofImageStore.configure { [personalFinanceService] withdrawalID in
+                try await personalFinanceService.withdrawalProofData(id: withdrawalID)
+            }
+        }
+        self.fundWithdrawalProofImages = fundWithdrawalProofImageStore
         if authService == nil {
             self.state = .configurationError("API 地址未配置，请检查当前环境的 API_BASE_URL")
         }
@@ -390,6 +402,11 @@ final class AppSession {
         invoiceRequestService
     }
 
+    /// 个人财务服务入口（本人账户、流水、提款申请列表/详情/截图与创建）。
+    var personalFinance: (any PersonalFinanceServing)? {
+        personalFinanceService
+    }
+
     /// 处理任意业务请求的登录失效：清空会话相关缓存并回到登录页。
     func handleSessionExpiry() {
         // 401 表示当前会话已失效：先清除 Keychain 中的旧 token，避免下次启动继续携带。
@@ -409,6 +426,7 @@ final class AppSession {
         packagingCostImages.clear()
         shipmentStorageImages.clear()
         invoiceDocumentImages.clear()
+        fundWithdrawalProofImages.clear()
     }
 
     /// 清除一次性登录页提示。

@@ -87,6 +87,9 @@ struct SalesOrderActionSheetScaffold<Content: View, Footer: View>: View {
     @State private var headerHeight: CGFloat = 110
     @State private var contentHeight: CGFloat = 320
     @State private var footerHeight: CGFloat = 76
+    /// 延迟到布局完成后再提交给系统的高度；异步详情从加载态切到内容后直接同步改
+    /// detent 会被 SwiftUI 丢弃，改为下一轮主线程更新才能稳定撑开抽屉。
+    @State private var detentHeight: CGFloat = 506
 
     init(
         title: String,
@@ -162,7 +165,14 @@ struct SalesOrderActionSheetScaffold<Content: View, Footer: View>: View {
                     }
             }
         }
-        .presentationDetents([.height(sheetHeight)])
+        .onChange(of: sheetHeight, initial: true) { _, newHeight in
+            Task { @MainActor in
+                await Task.yield()
+                guard abs(detentHeight - newHeight) > 0.5 else { return }
+                detentHeight = newHeight
+            }
+        }
+        .presentationDetents([.height(detentHeight)])
         .presentationDragIndicator(.hidden)
         .interactiveDismissDisabled(isCloseDisabled)
     }

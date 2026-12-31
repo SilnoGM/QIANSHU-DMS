@@ -1998,6 +1998,1689 @@
         }
       }
     },
+    "/api/fund-accounts/me": {
+      "get": {
+        "description": "按请求标识查询我的资金账户详情；受登录身份、操作权限与数据范围约束。",
+        "operationId": "fund_accounts_get_self",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "请求成功",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FundSelfAccountResponseDto"
+                },
+                "example": {
+                  "account": {
+                    "id": "00000000-0000-4000-8000-000000000001",
+                    "currency": "CNY",
+                    "balance": "100.00",
+                    "userShareRate": "100.00",
+                    "shareRateUpdatedAt": "2026-12-01T08:00:00.000Z",
+                    "createdAt": "2026-12-01T08:00:00.000Z",
+                    "updatedAt": "2026-12-01T08:00:00.000Z"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未登录或登录已失效",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "没有权限执行此操作",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "服务器内部错误",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "查询我的资金账户详情",
+        "tags": [
+          "fund-accounts"
+        ],
+        "x-qianshu-contract": {
+          "kind": "application",
+          "authentication": true,
+          "authorization": true,
+          "resourceLocator": false,
+          "conflict": false,
+          "validation": false,
+          "session": "required",
+          "privateNoStore": true,
+          "errors": [
+            {
+              "status": 403,
+              "codes": [
+                "FORBIDDEN",
+                "PASSWORD_CHANGE_REQUIRED"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "/api/fund-transactions/me": {
+      "get": {
+        "description": "分页查询我的资金流水，支持接口声明的筛选、分页与排序条件。",
+        "operationId": "fund_transactions_list_self",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "页码，从 1 开始。",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "example": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "pageSize",
+            "required": false,
+            "in": "query",
+            "description": "每页返回条数。",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "example": 20,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "direction",
+            "required": false,
+            "in": "query",
+            "description": "方向。可选值：CREDIT=CREDIT；DEBIT=DEBIT。",
+            "schema": {
+              "example": "CREDIT",
+              "type": "string",
+              "enum": [
+                "CREDIT",
+                "DEBIT"
+              ]
+            }
+          },
+          {
+            "name": "occurredFrom",
+            "required": false,
+            "in": "query",
+            "description": "发生从。",
+            "schema": {
+              "format": "date-time",
+              "example": "2026-12-01T08:00:00.000Z",
+              "type": "string"
+            }
+          },
+          {
+            "name": "occurredTo",
+            "required": false,
+            "in": "query",
+            "description": "发生至。",
+            "schema": {
+              "format": "date-time",
+              "example": "2026-12-01T08:00:00.000Z",
+              "type": "string"
+            }
+          },
+          {
+            "name": "postingTypeId",
+            "required": false,
+            "in": "query",
+            "description": "入账类型标识。",
+            "schema": {
+              "format": "uuid",
+              "example": "00000000-0000-4000-8000-000000000001",
+              "type": "string"
+            }
+          },
+          {
+            "name": "keyword",
+            "required": false,
+            "in": "query",
+            "description": "关键词。",
+            "schema": {
+              "minLength": 1,
+              "maxLength": 128,
+              "example": "示例文本",
+              "type": "string"
+            }
+          },
+          {
+            "name": "sortBy",
+            "required": false,
+            "in": "query",
+            "description": "排序人。可选值：sortOrder=sortOrder；code=编码；name=名称；updatedAt=updatedAt。",
+            "schema": {
+              "default": "postedAt",
+              "example": "sortOrder",
+              "type": "string",
+              "enum": [
+                "postedAt",
+                "businessOccurredAt",
+                "amount"
+              ]
+            }
+          },
+          {
+            "name": "sortOrder",
+            "required": false,
+            "in": "query",
+            "description": "排序值，用于接口约定的展示顺序。可选值：asc=asc；desc=desc。",
+            "schema": {
+              "default": "desc",
+              "example": "asc",
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "请求成功",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FundSelfTransactionPageDto"
+                },
+                "example": {
+                  "items": [
+                    {
+                      "entryId": "00000000-0000-4000-8000-000000000001",
+                      "batchNo": "BATCH/20261201-01",
+                      "batchKind": "BUSINESS",
+                      "postingTypeId": "00000000-0000-4000-8000-000000000001",
+                      "postingTypeName": "示例名称",
+                      "businessCategory": "REVENUE",
+                      "businessSourceName": "示例名称",
+                      "direction": "CREDIT",
+                      "amount": "100.00",
+                      "balanceBefore": "100.00",
+                      "balanceAfter": "100.00",
+                      "accountSequence": "1",
+                      "businessAmount": "100.00",
+                      "userShareRateSnapshot": "100.00",
+                      "businessNo": "EXAMPLE-001",
+                      "summary": "示例文本",
+                      "businessOccurredAt": "2026-12-01T08:00:00.000Z",
+                      "reversalStatus": "NONE",
+                      "postedAt": "2026-12-01T08:00:00.000Z",
+                      "source": {
+                        "kind": "SALES_RECEIPT",
+                        "headline": "示例文本",
+                        "subjectName": "示例名称",
+                        "actionLabel": "示例文本",
+                        "customerName": "示例客户",
+                        "supplierName": "示例供应商",
+                        "documentNo": "EXAMPLE-001",
+                        "link": {},
+                        "details": [
+                          {}
+                        ],
+                        "resolved": true
+                      }
+                    }
+                  ],
+                  "page": 1,
+                  "pageSize": 1,
+                  "total": 1
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求格式错误",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未登录或登录已失效",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "没有权限执行此操作",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求参数校验失败",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "服务器内部错误",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "查询我的资金流水列表",
+        "tags": [
+          "fund-transactions",
+          "fund-posting-batches"
+        ],
+        "x-qianshu-contract": {
+          "kind": "application",
+          "authentication": true,
+          "authorization": true,
+          "resourceLocator": false,
+          "conflict": false,
+          "validation": true,
+          "session": "required",
+          "privateNoStore": true,
+          "errors": [
+            {
+              "status": 403,
+              "codes": [
+                "FORBIDDEN",
+                "PASSWORD_CHANGE_REQUIRED"
+              ]
+            },
+            {
+              "status": 422,
+              "codes": [
+                "FUND_VALIDATION_FAILED",
+                "VALIDATION_FAILED"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "/api/fund-withdrawals/me": {
+      "get": {
+        "description": "分页查询我的资金提现，支持接口声明的筛选、分页与排序条件。",
+        "operationId": "fund_withdrawals_list_self",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "页码，从 1 开始。",
+            "schema": {
+              "default": 1,
+              "example": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "pageSize",
+            "required": false,
+            "in": "query",
+            "description": "每页返回条数。",
+            "schema": {
+              "maximum": 100,
+              "default": 20,
+              "example": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "description": "当前状态。可选值：ACTIVE=生效；DISABLED=已停用。",
+            "schema": {
+              "default": "ALL",
+              "example": "ACTIVE",
+              "type": "string",
+              "enum": [
+                "ALL",
+                "PENDING",
+                "APPROVED",
+                "REJECTED"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "请求成功",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FundWithdrawalPageDto"
+                },
+                "example": {
+                  "items": [
+                    {
+                      "id": "00000000-0000-4000-8000-000000000001",
+                      "version": 1,
+                      "withdrawalNo": "EXAMPLE-001",
+                      "userId": "00000000-0000-4000-8000-000000000001",
+                      "applicantName": "示例名称",
+                      "applicantUsername": "示例名称",
+                      "applicantAvatarUrl": "/api/example/content",
+                      "amount": "3680.00",
+                      "currency": "示例文本",
+                      "status": "PENDING",
+                      "accountBalance": "3680.00",
+                      "submittedAt": "2026-12-01T08:00:00.000Z",
+                      "reviewedAt": "2026-12-01T08:00:00.000Z",
+                      "reviewerName": "示例名称",
+                      "reviewerAvatarUrl": "/api/example/content",
+                      "rejectReason": "示例原因",
+                      "paymentProof": {
+                        "mediaAssetId": "00000000-0000-4000-8000-000000000001",
+                        "fileName": "example.png",
+                        "uploadedAt": "2026-12-01T08:00:00.000Z"
+                      },
+                      "fundPostingBatchNo": "EXAMPLE-001"
+                    }
+                  ],
+                  "total": 1,
+                  "page": 1,
+                  "pageSize": 1,
+                  "statusCounts": [
+                    {
+                      "status": "PENDING",
+                      "count": 1
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求格式错误",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未登录或登录已失效",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "没有权限执行此操作",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求参数校验失败",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "服务器内部错误",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "查询我的资金提现列表",
+        "tags": [
+          "fund-withdrawals"
+        ],
+        "x-qianshu-contract": {
+          "kind": "application",
+          "authentication": true,
+          "authorization": true,
+          "resourceLocator": false,
+          "conflict": false,
+          "validation": true,
+          "session": "required",
+          "csrf": false,
+          "privateNoStore": true,
+          "errors": [
+            {
+              "status": 403,
+              "codes": [
+                "FORBIDDEN",
+                "PASSWORD_CHANGE_REQUIRED"
+              ]
+            },
+            {
+              "status": 422,
+              "codes": [
+                "VALIDATION_FAILED"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "/api/fund-withdrawals/me/{id}": {
+      "get": {
+        "description": "按请求标识查询我的资金提现详情；受登录身份、操作权限与数据范围约束。",
+        "operationId": "fund_withdrawals_get_self",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "记录唯一标识（UUID）。",
+            "schema": {
+              "format": "uuid",
+              "example": "00000000-0000-4000-8000-000000000001",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "请求成功",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FundWithdrawalDto"
+                },
+                "example": {
+                  "id": "00000000-0000-4000-8000-000000000001",
+                  "version": 1,
+                  "withdrawalNo": "EXAMPLE-001",
+                  "userId": "00000000-0000-4000-8000-000000000001",
+                  "applicantName": "示例名称",
+                  "applicantUsername": "示例名称",
+                  "applicantAvatarUrl": "/api/example/content",
+                  "amount": "3680.00",
+                  "currency": "示例文本",
+                  "status": "PENDING",
+                  "accountBalance": "3680.00",
+                  "submittedAt": "2026-12-01T08:00:00.000Z",
+                  "reviewedAt": "2026-12-01T08:00:00.000Z",
+                  "reviewerName": "示例名称",
+                  "reviewerAvatarUrl": "/api/example/content",
+                  "rejectReason": "示例原因",
+                  "paymentProof": {
+                    "mediaAssetId": "00000000-0000-4000-8000-000000000001",
+                    "fileName": "example.png",
+                    "uploadedAt": "2026-12-01T08:00:00.000Z"
+                  },
+                  "fundPostingBatchNo": "EXAMPLE-001"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求格式错误",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未登录或登录已失效",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "没有权限执行此操作",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "请求的资源不存在",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求参数校验失败",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "服务器内部错误",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "查询我的资金提现详情",
+        "tags": [
+          "fund-withdrawals"
+        ],
+        "x-qianshu-contract": {
+          "kind": "application",
+          "authentication": true,
+          "authorization": true,
+          "resourceLocator": false,
+          "conflict": false,
+          "validation": true,
+          "session": "required",
+          "csrf": false,
+          "privateNoStore": true,
+          "errors": [
+            {
+              "status": 403,
+              "codes": [
+                "FORBIDDEN",
+                "PASSWORD_CHANGE_REQUIRED"
+              ]
+            },
+            {
+              "status": 404,
+              "codes": [
+                "FUND_WITHDRAWAL_NOT_FOUND"
+              ]
+            },
+            {
+              "status": 422,
+              "codes": [
+                "VALIDATION_FAILED"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "/api/fund-withdrawals/me/{id}/payment-proof": {
+      "get": {
+        "description": "按请求标识查询我的资金提现付款凭证详情；受登录身份、操作权限与数据范围约束。",
+        "operationId": "fund_withdrawals_get_payment_proof_self",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "记录唯一标识（UUID）。",
+            "schema": {
+              "format": "uuid",
+              "example": "00000000-0000-4000-8000-000000000001",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "私有付款凭证图片内容。",
+            "content": {
+              "image/jpeg": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/png": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/webp": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求格式错误",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未登录或登录已失效",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "没有权限执行此操作",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "请求的资源不存在",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求参数校验失败",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "服务器内部错误",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "服务暂不可用",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "查询我的资金提现付款凭证详情",
+        "tags": [
+          "fund-withdrawals"
+        ],
+        "x-qianshu-contract": {
+          "kind": "application",
+          "authentication": true,
+          "authorization": true,
+          "resourceLocator": false,
+          "conflict": false,
+          "validation": true,
+          "session": "required",
+          "csrf": false,
+          "privateNoStore": true,
+          "errors": [
+            {
+              "status": 403,
+              "codes": [
+                "FORBIDDEN",
+                "PASSWORD_CHANGE_REQUIRED"
+              ]
+            },
+            {
+              "status": 404,
+              "codes": [
+                "FUND_WITHDRAWAL_NOT_FOUND",
+                "FUND_WITHDRAWAL_PAYMENT_PROOF_UNAVAILABLE"
+              ]
+            },
+            {
+              "status": 422,
+              "codes": [
+                "VALIDATION_FAILED"
+              ]
+            },
+            {
+              "status": 503,
+              "codes": [
+                "MEDIA_STORAGE_UNAVAILABLE"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "/api/fund-withdrawals": {
+      "post": {
+        "description": "创建资金提现；请求字段按 DTO 校验，成功后返回创建结果。",
+        "operationId": "fund_withdrawals_create",
+        "parameters": [
+          {
+            "name": "X-Qianshu-CSRF",
+            "in": "header",
+            "description": "CSRF 防护标记，固定为 1。",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1"
+              ],
+              "example": "1"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "幂等请求标识（UUID）；相同重试复用同一值。",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "00000000-0000-4000-8000-000000000001",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateFundWithdrawalDto"
+              },
+              "example": {
+                "amount": "100.00"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "创建成功",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FundWithdrawalDto"
+                },
+                "example": {
+                  "id": "00000000-0000-4000-8000-000000000001",
+                  "version": 1,
+                  "withdrawalNo": "EXAMPLE-001",
+                  "userId": "00000000-0000-4000-8000-000000000001",
+                  "applicantName": "示例名称",
+                  "applicantUsername": "示例名称",
+                  "applicantAvatarUrl": "/api/example/content",
+                  "amount": "3680.00",
+                  "currency": "示例文本",
+                  "status": "PENDING",
+                  "accountBalance": "3680.00",
+                  "submittedAt": "2026-12-01T08:00:00.000Z",
+                  "reviewedAt": "2026-12-01T08:00:00.000Z",
+                  "reviewerName": "示例名称",
+                  "reviewerAvatarUrl": "/api/example/content",
+                  "rejectReason": "示例原因",
+                  "paymentProof": {
+                    "mediaAssetId": "00000000-0000-4000-8000-000000000001",
+                    "fileName": "example.png",
+                    "uploadedAt": "2026-12-01T08:00:00.000Z"
+                  },
+                  "fundPostingBatchNo": "EXAMPLE-001"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求格式错误",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未登录或登录已失效",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "没有权限执行此操作",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "请求与当前资源状态冲突",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求参数校验失败",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "服务器内部错误",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端生成、用于关联请求日志的请求 ID。",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "身份相关响应禁止缓存",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "创建资金提现",
+        "tags": [
+          "fund-withdrawals"
+        ],
+        "x-qianshu-contract": {
+          "kind": "application",
+          "authentication": true,
+          "authorization": true,
+          "resourceLocator": false,
+          "conflict": false,
+          "validation": true,
+          "session": "required",
+          "csrf": true,
+          "privateNoStore": true,
+          "errors": [
+            {
+              "status": 403,
+              "codes": [
+                "CSRF_REJECTED",
+                "FORBIDDEN",
+                "PASSWORD_CHANGE_REQUIRED"
+              ]
+            },
+            {
+              "status": 409,
+              "codes": [
+                "FUND_WITHDRAWAL_ACCOUNT_UNAVAILABLE",
+                "FUND_WITHDRAWAL_IDEMPOTENCY_CONFLICT",
+                "FUND_WITHDRAWAL_NUMBER_UNAVAILABLE"
+              ]
+            },
+            {
+              "status": 422,
+              "codes": [
+                "FUND_WITHDRAWAL_AMOUNT_INVALID",
+                "VALIDATION_FAILED"
+              ]
+            }
+          ]
+        }
+      }
+    },
     "/api/region-selection/options": {
       "get": {
         "description": "分页查询地区选择选项，支持接口声明的筛选、分页与排序条件。",
@@ -72988,6 +74671,663 @@
           "enabled",
           "effectiveEnabled",
           "hasChildren"
+        ]
+      },
+      "FundWithdrawalDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "记录唯一标识（UUID）。",
+            "example": "00000000-0000-4000-8000-000000000001"
+          },
+          "version": {
+            "type": "integer",
+            "description": "乐观锁版本号；审批写操作必须回传。",
+            "example": 1
+          },
+          "withdrawalNo": {
+            "type": "string",
+            "description": "提现编号。",
+            "example": "EXAMPLE-001"
+          },
+          "userId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "用户唯一标识（UUID）。",
+            "example": "00000000-0000-4000-8000-000000000001"
+          },
+          "applicantName": {
+            "type": "string",
+            "description": "申请人名称。",
+            "example": "示例名称"
+          },
+          "applicantUsername": {
+            "type": "string",
+            "description": "申请人用户名。",
+            "example": "示例名称"
+          },
+          "applicantAvatarUrl": {
+            "type": "string",
+            "nullable": true,
+            "description": "申请人头像地址。",
+            "example": "/api/example/content"
+          },
+          "amount": {
+            "type": "string",
+            "description": "金额。",
+            "example": "3680.00"
+          },
+          "currency": {
+            "type": "string",
+            "description": "币种编码。",
+            "example": "示例文本"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "APPROVED",
+              "REJECTED"
+            ],
+            "description": "当前状态。可选值：PENDING=待处理；APPROVED=已通过；REJECTED=已驳回。",
+            "example": "PENDING"
+          },
+          "accountBalance": {
+            "type": "string",
+            "description": "申请人账户当前余额（人民币，允许为负），仅展示，不参与审批判断。",
+            "example": "3680.00"
+          },
+          "submittedAt": {
+            "type": "string",
+            "description": "提交时间，ISO 8601。",
+            "example": "2026-12-01T08:00:00.000Z"
+          },
+          "reviewedAt": {
+            "type": "string",
+            "nullable": true,
+            "description": "审核时间，ISO 8601 格式。",
+            "example": "2026-12-01T08:00:00.000Z"
+          },
+          "reviewerName": {
+            "type": "string",
+            "nullable": true,
+            "description": "审核人名称。",
+            "example": "示例名称"
+          },
+          "reviewerAvatarUrl": {
+            "type": "string",
+            "nullable": true,
+            "description": "审核人头像地址。",
+            "example": "/api/example/content"
+          },
+          "rejectReason": {
+            "type": "string",
+            "nullable": true,
+            "description": "驳回原因。",
+            "example": "示例原因"
+          },
+          "paymentProof": {
+            "nullable": true,
+            "description": "付款凭证。",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FundWithdrawalProofDto"
+              }
+            ]
+          },
+          "fundPostingBatchNo": {
+            "type": "string",
+            "nullable": true,
+            "description": "资金入账批次编号。",
+            "example": "EXAMPLE-001"
+          }
+        },
+        "required": [
+          "id",
+          "version",
+          "withdrawalNo",
+          "userId",
+          "applicantName",
+          "applicantUsername",
+          "amount",
+          "currency",
+          "status",
+          "accountBalance",
+          "submittedAt"
+        ]
+      },
+      "FundWithdrawalProofDto": {
+        "type": "object",
+        "properties": {
+          "mediaAssetId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "媒体资产唯一标识（UUID）。",
+            "example": "00000000-0000-4000-8000-000000000001"
+          },
+          "fileName": {
+            "type": "string",
+            "description": "自动生成的展示名：用户展示名-提款{金额}元-YYYYMMDD。",
+            "example": "example.png"
+          },
+          "uploadedAt": {
+            "type": "string",
+            "description": "上传时间，ISO 8601。",
+            "example": "2026-12-01T08:00:00.000Z"
+          }
+        },
+        "required": [
+          "mediaAssetId",
+          "fileName",
+          "uploadedAt"
+        ]
+      },
+      "CreateFundWithdrawalDto": {
+        "type": "object",
+        "properties": {
+          "amount": {
+            "type": "string",
+            "pattern": "^(?:0|[1-9]\\d{0,27})(?:\\.\\d{1,2})?$",
+            "example": "100.00",
+            "description": "人民币金额，必须大于 0，最多两位小数。账户允许负余额，不做余额下限校验。"
+          }
+        },
+        "required": [
+          "amount"
+        ]
+      },
+      "FundWithdrawalPageDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "description": "当前页数据列表。",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FundWithdrawalDto"
+            }
+          },
+          "total": {
+            "type": "number",
+            "description": "符合条件的总记录数。",
+            "example": 1
+          },
+          "page": {
+            "type": "number",
+            "description": "页码，从 1 开始。",
+            "example": 1
+          },
+          "pageSize": {
+            "type": "number",
+            "description": "每页返回条数。",
+            "example": 1
+          },
+          "statusCounts": {
+            "description": "同一数据范围与筛选下的各状态数量；与当前分页、状态筛选相互独立",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FundWithdrawalStatusCountDto"
+            }
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "page",
+          "pageSize",
+          "statusCounts"
+        ]
+      },
+      "FundWithdrawalStatusCountDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "APPROVED",
+              "REJECTED"
+            ],
+            "description": "当前状态。可选值：PENDING=待处理；APPROVED=已通过；REJECTED=已驳回。",
+            "example": "PENDING"
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "数量。",
+            "example": 1
+          }
+        },
+        "required": [
+          "status",
+          "count"
+        ]
+      },
+      "FundSelfTransactionPageDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "description": "当前页数据列表。",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FundSelfTransactionDto"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "页码，从 1 开始。",
+            "example": 1
+          },
+          "pageSize": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "description": "每页返回条数。",
+            "example": 1
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "符合条件的总记录数。",
+            "example": 1
+          }
+        },
+        "required": [
+          "items",
+          "page",
+          "pageSize",
+          "total"
+        ]
+      },
+      "FundSelfTransactionDto": {
+        "type": "object",
+        "properties": {
+          "entryId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "条目标识。",
+            "example": "00000000-0000-4000-8000-000000000001"
+          },
+          "batchNo": {
+            "type": "string",
+            "description": "批次编号。",
+            "example": "BATCH/20261201-01"
+          },
+          "batchKind": {
+            "type": "string",
+            "description": "批次类别。可选值：BUSINESS=业务；MANUAL_ADJUSTMENT=手动调整；REVERSAL=冲正。",
+            "example": "BUSINESS",
+            "enum": [
+              "BUSINESS",
+              "MANUAL_ADJUSTMENT",
+              "REVERSAL"
+            ]
+          },
+          "postingTypeId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "入账类型标识。",
+            "example": "00000000-0000-4000-8000-000000000001"
+          },
+          "postingTypeName": {
+            "type": "string",
+            "description": "入账类型名称。",
+            "example": "示例名称"
+          },
+          "businessCategory": {
+            "type": "string",
+            "enum": [
+              "REVENUE",
+              "COST",
+              "NEUTRAL",
+              "ADJUSTMENT"
+            ],
+            "description": "业务分类。可选值：REVENUE=收入；COST=费用；NEUTRAL=NEUTRAL；ADJUSTMENT=调整。",
+            "example": "REVENUE"
+          },
+          "businessSourceName": {
+            "type": "string",
+            "description": "业务来源名称。",
+            "example": "示例名称"
+          },
+          "direction": {
+            "type": "string",
+            "enum": [
+              "CREDIT",
+              "DEBIT"
+            ],
+            "description": "方向。可选值：CREDIT=CREDIT；DEBIT=DEBIT。",
+            "example": "CREDIT"
+          },
+          "amount": {
+            "type": "string",
+            "pattern": "^-?(?:0|[1-9]\\d*)\\.\\d{2}$",
+            "description": "金额。",
+            "example": "100.00"
+          },
+          "balanceBefore": {
+            "type": "string",
+            "pattern": "^-?(?:0|[1-9]\\d*)\\.\\d{2}$",
+            "description": "余额之前。",
+            "example": "100.00"
+          },
+          "balanceAfter": {
+            "type": "string",
+            "pattern": "^-?(?:0|[1-9]\\d*)\\.\\d{2}$",
+            "description": "余额之后。",
+            "example": "100.00"
+          },
+          "accountSequence": {
+            "type": "string",
+            "pattern": "^[1-9]\\d*$",
+            "description": "账户序号。",
+            "example": "1"
+          },
+          "businessAmount": {
+            "type": "string",
+            "pattern": "^-?(?:0|[1-9]\\d*)\\.\\d{2}$",
+            "description": "业务金额。",
+            "example": "100.00"
+          },
+          "userShareRateSnapshot": {
+            "type": "string",
+            "description": "用户分成比例快照。",
+            "example": "100.00",
+            "pattern": "^-?(?:0|[1-9]\\d*)\\.\\d{2}$",
+            "nullable": true
+          },
+          "businessNo": {
+            "type": "string",
+            "nullable": true,
+            "description": "业务编号。",
+            "example": "EXAMPLE-001"
+          },
+          "summary": {
+            "type": "string",
+            "description": "汇总。",
+            "example": "示例文本"
+          },
+          "businessOccurredAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "业务发生时间。",
+            "example": "2026-12-01T08:00:00.000Z"
+          },
+          "reversalStatus": {
+            "type": "string",
+            "enum": [
+              "NONE",
+              "PARTIAL",
+              "FULL",
+              "NOT_APPLICABLE"
+            ],
+            "description": "冲正状态。可选值：NONE=NONE；PARTIAL=PARTIAL；FULL=完整；NOT_APPLICABLE=NOT_APPLICABLE。",
+            "example": "NONE"
+          },
+          "postedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "已入账时间。",
+            "example": "2026-12-01T08:00:00.000Z"
+          },
+          "source": {
+            "nullable": true,
+            "description": "数据来源。",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FundTransactionSourceDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "entryId",
+          "batchNo",
+          "batchKind",
+          "postingTypeId",
+          "postingTypeName",
+          "businessCategory",
+          "businessSourceName",
+          "direction",
+          "amount",
+          "balanceBefore",
+          "balanceAfter",
+          "accountSequence",
+          "businessAmount",
+          "userShareRateSnapshot",
+          "businessNo",
+          "summary",
+          "businessOccurredAt",
+          "reversalStatus",
+          "postedAt",
+          "source"
+        ]
+      },
+      "FundTransactionSourceDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "SALES_RECEIPT",
+              "PURCHASE_PAYMENT",
+              "PACKAGING_COST",
+              "INVOICE_REQUEST",
+              "SHIPMENT_STORAGE",
+              "SLH_SETTLEMENT",
+              "SLH_FEE",
+              "SLH_COMPANY_ALLOCATION",
+              "WITHDRAWAL",
+              "ADVERTISING_RECHARGE",
+              "PROXY_NODE_RENEWAL",
+              "OPERATING_MISC_EXPENSE",
+              "MANUAL_ADJUSTMENT",
+              "REVERSAL",
+              "UNRESOLVED"
+            ],
+            "description": "业务类别。可选值：SALES_RECEIPT=销售收款；PURCHASE_PAYMENT=采购付款；PACKAGING_COST=包装费用；INVOICE_REQUEST=开票申请；SHIPMENT_STORAGE=货件寄仓；SLH_SETTLEMENT=顺联航结算；SLH_FEE=顺联航费用；SLH_COMPANY_ALLOCATION=顺联航公司分摊；WITHDRAWAL=提现；ADVERTISING_RECHARGE=充值；PROXY_NODE_RENEWAL=代理节点续费；OPERATING_MISC_EXPENSE=费用；MANUAL_ADJUSTMENT=手动调整；REVERSAL=冲正；UNRESOLVED=UNRESOLVED。",
+            "example": "SALES_RECEIPT"
+          },
+          "headline": {
+            "type": "string",
+            "description": "标题。",
+            "example": "示例文本"
+          },
+          "subjectName": {
+            "type": "string",
+            "nullable": true,
+            "description": "主题名称。",
+            "example": "示例名称"
+          },
+          "actionLabel": {
+            "type": "string",
+            "nullable": true,
+            "description": "操作标签。",
+            "example": "示例文本"
+          },
+          "customerName": {
+            "type": "string",
+            "nullable": true,
+            "description": "客户名称。",
+            "example": "示例客户"
+          },
+          "supplierName": {
+            "type": "string",
+            "nullable": true,
+            "description": "供应商名称。",
+            "example": "示例供应商"
+          },
+          "documentNo": {
+            "type": "string",
+            "nullable": true,
+            "description": "单据编号。",
+            "example": "EXAMPLE-001"
+          },
+          "link": {
+            "description": "关联。",
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FundTransactionSourceLinkDto"
+              }
+            ]
+          },
+          "details": {
+            "description": "详情。",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FundTransactionSourceDetailDto"
+            }
+          },
+          "resolved": {
+            "type": "boolean",
+            "description": "已解决。",
+            "example": true
+          }
+        },
+        "required": [
+          "kind",
+          "headline",
+          "subjectName",
+          "actionLabel",
+          "customerName",
+          "supplierName",
+          "documentNo",
+          "link",
+          "details",
+          "resolved"
+        ]
+      },
+      "FundTransactionSourceDetailDto": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string",
+            "description": "展示名称或标签。",
+            "example": "示例文本"
+          },
+          "value": {
+            "type": "string",
+            "description": "字段值。",
+            "example": "示例文本"
+          }
+        },
+        "required": [
+          "label",
+          "value"
+        ]
+      },
+      "FundTransactionSourceLinkDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "SALES_ORDER",
+              "PURCHASE_ORDER",
+              "SALES_RECEIPT",
+              "INVOICE_REQUEST",
+              "SLH_RECONCILIATION",
+              "PACKAGING_COST",
+              "SHIPMENT_STORAGE",
+              "FUND_WITHDRAWAL",
+              "ADVERTISING_RECHARGE",
+              "PROXY_NODE_RENEWAL",
+              "OPERATING_MISC_EXPENSE"
+            ],
+            "description": "业务类别。可选值：SALES_ORDER=销售订单；PURCHASE_ORDER=采购订单；SALES_RECEIPT=销售收款；INVOICE_REQUEST=开票申请；SLH_RECONCILIATION=顺联航对账；PACKAGING_COST=包装费用；SHIPMENT_STORAGE=货件寄仓；FUND_WITHDRAWAL=资金提现；ADVERTISING_RECHARGE=充值；PROXY_NODE_RENEWAL=代理节点续费；OPERATING_MISC_EXPENSE=费用。",
+            "example": "SALES_ORDER"
+          },
+          "id": {
+            "type": "string",
+            "description": "记录唯一标识（UUID）。",
+            "example": "示例文本"
+          }
+        },
+        "required": [
+          "kind",
+          "id"
+        ]
+      },
+      "FundSelfAccountResponseDto": {
+        "type": "object",
+        "properties": {
+          "account": {
+            "nullable": true,
+            "description": "账户。",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FundSelfAccountDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "account"
+        ]
+      },
+      "FundSelfAccountDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "记录唯一标识（UUID）。",
+            "example": "00000000-0000-4000-8000-000000000001"
+          },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "CNY"
+            ],
+            "description": "币种编码。可选值：CNY=人民币。",
+            "example": "CNY"
+          },
+          "balance": {
+            "type": "string",
+            "pattern": "^-?(?:0|[1-9]\\d*)\\.\\d{2}$",
+            "description": "余额。",
+            "example": "100.00"
+          },
+          "userShareRate": {
+            "type": "string",
+            "pattern": "^-?(?:0|[1-9]\\d*)\\.\\d{2}$",
+            "description": "用户分成比例。",
+            "example": "100.00"
+          },
+          "shareRateUpdatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "分成比例更新时间。",
+            "example": "2026-12-01T08:00:00.000Z"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "创建时间，ISO 8601 格式。",
+            "example": "2026-12-01T08:00:00.000Z"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "更新时间，ISO 8601 格式。",
+            "example": "2026-12-01T08:00:00.000Z"
+          }
+        },
+        "required": [
+          "id",
+          "currency",
+          "balance",
+          "userShareRate",
+          "shareRateUpdatedAt",
+          "createdAt",
+          "updatedAt"
         ]
       },
       "ExchangeRatePageDto": {
