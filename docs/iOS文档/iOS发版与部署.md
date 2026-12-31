@@ -68,7 +68,7 @@
 | --- | --- | --- | --- | --- |
 | `Debug` | `com.liguangda.qsdms.dev` | 千树DMS开发版 | 本地 `http://127.0.0.1:3000` 或测试 | Xcode |
 | `Staging` | `com.liguangda.qsdms.test` | 千树DMS内测版 | 测试环境（环境标签显示「内测环境」） | TestFlight 内测 |
-| `Release` | `com.liguangda.qsdms` | 千树DMS | 生产环境 | App Store |
+| `Release` | `com.liguangda.qsdms` | 千树DMS | 生产环境（`https://dms.qianshu.ltd`） | TestFlight 正式分发 / App Store 人工提交 |
 
 - Release 不允许运行时切换环境；ATS 例外只允许 Debug 本地地址。
 - 测试环境账号、数据、媒体前缀沿用现有测试环境边界；不得使用生产账号调试。
@@ -198,8 +198,9 @@ iOS 发布文案与 Web/Server 的 `release/notes/vX.Y.Z.md` 分开维护；两�
 2. `ios/` 工程骨架、XcodeGen 配置与 `ios.yml`：已落地。
 3. `ios-release.yml` 已准备；App Store Connect API Key 与 GitHub Environment `ios-release` 已配置；首次 TestFlight 上传待 `ios-v0.0.1`。
 4. `.test` App Store Connect 内测记录：已创建（`com.liguangda.qsdms.test`）；2026-12-31 已由 `千树DMS测试版` 更名为 `千树DMS内测版`。
-5. 生产 App Store 记录与名称查重（v1 前）。
+5. 生产 App Store 记录 `千树DMS`（`com.liguangda.qsdms`，SKU `qsdms-ios-prod`）已于 2026-12-31 创建。
 6. App Review 演示账号、隐私政策、支持 URL（负责人：项目负责人）。
 7. `ios-v1.0.0` 基础功能范围定义（随开发进度）。
 8. `ios-v0.0.1` 的 `Staging.xcconfig` 测试环境 API 地址与 `ios/release-notes/ios-v0.0.1.md` 已补齐；待模拟器/真机联调与 TestFlight 上传。
 9. `ios-v1.0.0-Beta`（`MARKETING_VERSION = 1.0.0`，构建号 5）已于 2026-12-31 通过 `ios-release.yml` 上传 TestFlight；构建状态 VALID 并已加入内部测试组「内部测试」，后续修正版按 `ios-v1.0.1-Beta` 递增。
+10. `ios-v1.0.0` 正式版（`MARKETING_VERSION = 1.0.0`，构建号 6）已于 2026-12-31 通过 `ios-release.yml` 以 Release 配置上传生产 App 记录 `千树DMS` 的 TestFlight；构建状态 VALID（版本 1.0.0）并归属内部测试组「千树文传-运营团队」；未提交 App Store 审核；该组当前尚无测试员，需要在 TestFlight 添加内部测试员。
