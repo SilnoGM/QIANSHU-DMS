@@ -35,7 +35,7 @@ xcodebuild \
 | Scheme | Bundle ID | 显示名 | 用途 |
 | --- | --- | --- | --- |
 | `Debug` | `com.liguangda.qsdms.dev` | 千树DMS开发版 | 本地调试 |
-| `Staging` | `com.liguangda.qsdms.test` | 千树DMS测试版 | TestFlight |
+| `Staging` | `com.liguangda.qsdms.test` | 千树DMS内测版 | TestFlight |
 | `Release` | `com.liguangda.qsdms` | 千树DMS | App Store |
 
 - 工程由 `project.yml` + `Config/*.xcconfig` 生成；`.xcodeproj`、`DerivedData/`、`.build/` 不提交。

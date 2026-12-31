@@ -3,7 +3,7 @@
 | 项目 | 说明 |
 | --- | --- |
 | 状态 | 已完成（2026-12-22 验证；App 记录、API Key、GitHub Environment 与 Secrets 已配置） |
-| 适用范围 | 首次建立 `千树DMS测试版` TestFlight 记录、App Store Connect API Key、GitHub Environment `ios-release` |
+| 适用范围 | 首次建立 `千树DMS内测版`（原 `千树DMS测试版`）TestFlight 记录、App Store Connect API Key、GitHub Environment `ios-release` |
 | 相关文档 | [iOS 发版与部署](./iOS发版与部署.md)、[iOS 契约接入](./iOS契约接入.md) |
 
 ## 1. 重要前提
@@ -30,7 +30,7 @@
 1. 打开 App Store Connect → Apps → 点击 `+` → New App。
 2. 填写：
    - Platform：iOS
-   - Name：`千树DMS测试版`
+   - Name：`千树DMS内测版`（创建记录历史名称为 `千树DMS测试版`，已创建记录按当前名称更名）
    - Primary Language：简体中文
    - Bundle ID：选择 `com.liguangda.qsdms.test`
    - SKU：`qsdms-ios-test`（唯一即可，例如 `QIANSHU-QSDMS-TEST`）
@@ -39,7 +39,7 @@
 4. 说明：
    - 该记录只用于 TestFlight，不提交 App Store；
    - 生产记录 `千树DMS`（`com.liguangda.qsdms`）在 `ios-v1.0.0` 前单独创建，不要与测试记录混用；
-   - 若名称 `千树DMS测试版` 被占用或 Apple 拒绝，先记录实际错误再决定备选名称，不要擅自改成生产名称。
+   - 若名称 `千树DMS内测版` 被占用或 Apple 拒绝，先记录实际错误再决定备选名称，不要擅自改成生产名称。
 
 ## 3. 步骤二：创建 App Store Connect API Key
 
@@ -133,7 +133,7 @@ gh secret list --env ios-release
 
 - App Store Connect 测试 App 记录已创建并通过 API 只读校验：
   - Apple ID：`6850583200`
-  - 名称：`千树DMS测试版`
+  - 名称：`千树DMS内测版`（2026-12-22 创建时名称为 `千树DMS测试版`；仓库与桌面显示名已切换，App Store Connect 记录名称需在后台同步更名）
   - Bundle ID：`com.liguangda.qsdms.test`
   - SKU：`qsdms-ios-test`
 - App Store Connect API Key 已创建，Key ID 与 Issuer ID 已写入 GitHub Environment `ios-release` 的 Secrets；`.p8` 内容同样以 Secret 形式保存，未进入仓库。

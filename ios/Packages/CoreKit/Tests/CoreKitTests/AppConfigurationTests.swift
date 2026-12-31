@@ -21,7 +21,10 @@ struct AppConfigurationTests {
         )
 
         #expect(configuration.environment == .staging)
-        #expect(configuration.environment.displayName == "测试")
+        #expect(configuration.environment.displayName == "内测")
+        #expect(AppEnvironment.debug.displayName == "开发")
+        #expect(AppEnvironment.staging.displayName == "内测")
+        #expect(AppEnvironment.release.displayName == "生产")
         #expect(configuration.apiBaseURL?.absoluteString == "https://test.invalid")
     }
 

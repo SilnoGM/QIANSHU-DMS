@@ -12,7 +12,7 @@ public enum AppEnvironment: String, Sendable, CaseIterable {
         case .debug:
             "开发"
         case .staging:
-            "测试"
+            "内测"
         case .release:
             "生产"
         }

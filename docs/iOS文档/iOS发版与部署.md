@@ -12,19 +12,21 @@
 | --- | --- | --- | --- |
 | 产品版本 | `vX.Y.Z` | Web / Server | 沿用现有六附件发布流程 |
 | iOS 开发期 | `ios-v0.x.y`（如 `ios-v0.0.1`、`ios-v0.1.0`） | TestFlight（`.test`） | 仅内部测试，不提交 App Store |
-| iOS 正式期 | `ios-v1.0.0` 起 | TestFlight → App Store（`.qsdms`） | 基础功能完成后开始 |
+| iOS 1.0 内测期 | `ios-v1.0.x-Beta`（如 `ios-v1.0.0-Beta`、`ios-v1.0.1-Beta`） | TestFlight（`.test`） | 1.0 正式版前内测；修正版递增 patch 并加 `-Beta` 后缀 |
+| iOS 正式期 | `ios-v1.0.0` 起 | TestFlight → App Store（`.qsdms`） | 基础功能完成后开始；正式版 Tag 不带后缀 |
 
 - iOS 版本独立于产品版本，不要求与 `v2.2.9` 等一一对应。
-- `ios/Config/Shared.xcconfig` 维护 `MARKETING_VERSION` 与 `CURRENT_PROJECT_VERSION`；每次上传 TestFlight 必须递增 build number，禁止复用。
+- `ios/Config/Shared.xcconfig` 维护 `MARKETING_VERSION` 与 `CURRENT_PROJECT_VERSION`；`MARKETING_VERSION` 严格跟随 Tag 去掉 `-Beta` 后的基础版本（如 `ios-v1.0.1-Beta` 对应 `1.0.1`，随后正式 `ios-v1.0.0` 对应 `1.0.0`）；每次上传 TestFlight 必须递增 build number，禁止复用。
+- `-Beta` 后缀大小写敏感且仅允许单个修正版 Tag 使用一次；后续内测修正依次使用 `ios-v1.0.1-Beta`、`ios-v1.0.2-Beta` 等，禁止移动或复用旧 Tag。
 - `ios-v*` Tag 不触发 `release.yml` 的 `v*.*.*` 发布流程；iOS 使用独立发布轨道。
-- `ios-v1.0.0` 的“基础功能”范围由开发进度决定，未定义前不创建 v1 Tag。
+- 正式 `ios-v1.0.0` 的“基础功能”范围由开发进度决定；打正式 Tag 前需完成 App Store 生产前置条件。
 
 ## 2. 三套环境与 App 身份
 
 | 环境 | Bundle ID | 桌面显示名 | App Store Connect 名称 | 用途 |
 | --- | --- | --- | --- | --- |
 | 本地 Debug | `com.liguangda.qsdms.dev` | 千树DMS开发版 | 不建记录 | 本地运行、测试环境 API |
-| TestFlight | `com.liguangda.qsdms.test` | 千树DMS测试版 | 千树DMS测试版 | `ios-v0.0.x` 预发布 |
+| TestFlight / 内测 | `com.liguangda.qsdms.test` | 千树DMS内测版 | 千树DMS内测版 | `ios-v0.x` 与 `ios-v1.0.x-Beta` 内测预发布 |
 | 生产 | `com.liguangda.qsdms` | 千树DMS | 千树DMS | `ios-v1.0.0` 起公开 App Store |
 
 - Team：GUANGDA LI，Team ID `MPQKFUQU26`。
@@ -55,8 +57,9 @@
 - 现有 `ci.yml` 的 `ci-gate` 维持 9 个验证 Job，不因 iOS 改动；`iOS gate` 单独配置为 `main` 必需检查。
 - 现有 `contract` Job 已增加与 `ios/Contract/openapi.json` 的兼容性检查（`node ios/Scripts/check-contract-compat.mjs`）。
 - 发布 Workflow `.github/workflows/ios-release.yml` 由 `ios-v*` Tag 触发，分 `verify` 与 `release` 两个 Job：
-  - `verify`：校验 annotated Tag、`MARKETING_VERSION` 与 Tag 一致、`CURRENT_PROJECT_VERSION`、`ios/release-notes/ios-vX.Y.Z.md` 的 H1 与渠道必需小节、Tag 提交可从 `origin/main` 到达；`ios/Contract/openapi.json` 存在时执行 `check-contract`；
-  - `release`：使用 `environment: ios-release`（人工审批，仅允许 `ios-v*` Tag），`macos-26` + Xcode 26.6；按版本选择 `Staging`（0.x）或 `Release`（1.x+），自动签名归档、导出 IPA、校验并上传 TestFlight，归档 dSYM；不进入 Web/Server 六附件。
+  - `verify`：校验 annotated Tag、`MARKETING_VERSION` 与 Tag 去掉 `-Beta` 后的基础版本一致、`CURRENT_PROJECT_VERSION`、`ios/release-notes/<tag>.md` 的 H1 与渠道必需小节、Tag 提交可从 `origin/main` 到达；`ios/Contract/openapi.json` 存在时执行 `check-contract`；
+  - `release`：使用 `environment: ios-release`（人工审批，仅允许 `ios-v*` Tag），`macos-26` + Xcode 26.6；带 `-Beta` 或 `major === 0` 选择 `Staging`（`.test` / 内测），无后缀的 `1.x+` 选择 `Release`（`.qsdms` / 正式），自动签名归档、导出 IPA、校验并上传 TestFlight，归档 dSYM；不进入 Web/Server 六附件。
+  - 文案必需小节：带 `-Beta` 或 `0.x` 只要求 `## 测试说明（TestFlight）`；无后缀的 `1.x+` 同时要求 `## 测试说明（TestFlight）` 与 `## App Store 更新说明`。
 - macOS runner 仅在 iOS 路径变化时运行；私有仓库按平台计费规则消耗更多额度。
 
 ## 5. 环境配置
@@ -64,7 +67,7 @@
 | Scheme | Bundle ID | 显示名 | API 环境 | 分发 |
 | --- | --- | --- | --- | --- |
 | `Debug` | `com.liguangda.qsdms.dev` | 千树DMS开发版 | 本地 `http://127.0.0.1:3000` 或测试 | Xcode |
-| `Staging` | `com.liguangda.qsdms.test` | 千树DMS测试版 | 测试环境 | TestFlight |
+| `Staging` | `com.liguangda.qsdms.test` | 千树DMS内测版 | 测试环境（环境标签显示「内测环境」） | TestFlight 内测 |
 | `Release` | `com.liguangda.qsdms` | 千树DMS | 生产环境 | App Store |
 
 - Release 不允许运行时切换环境；ATS 例外只允许 Debug 本地地址。
@@ -74,14 +77,17 @@
 
 ## 6. 发布流程
 
-### 6.1 开发期（0.x）
+### 6.1 开发期与 1.0 内测（0.x / 1.0.x-Beta）
 
 ```text
 功能分支 → PR → CI + ios-gate → 合并 main
-→ 打 annotated Tag ios-v0.0.N → ios-release.yml
-→ archive .test → 上传 TestFlight internal
+→ 打 annotated Tag ios-v0.0.N 或 ios-v1.0.x-Beta → ios-release.yml
+→ archive .test → 上传 TestFlight 内测
 → 内部测试（不提交 App Store）
 ```
+
+- 内测修正版依次使用 `ios-v1.0.1-Beta`、`ios-v1.0.2-Beta` 等；`MARKETING_VERSION` 跟随去掉 `-Beta` 的版本号，`CURRENT_PROJECT_VERSION` 每次递增，禁止复用旧 Tag 或构建号。
+- 内测版本只要求 `## 测试说明（TestFlight）` 小节。
 
 - `ios-v0.0.1` 范围：登录与鉴权（用户名密码登录、获取当前用户与权限、登出/全部登出、修改密码、Keychain 存储、401 处理、`mustChangePassword` 处理）；采用 opaque `AuthSession` token，**不提供 refresh 接口**，过期后 401 回到登录；不含业务页面。
 - 移动 Bearer 鉴权已通过评审并随 v2.2.12 发布，真实登录实现按 `ios-v0.0.1` 范围进行。
@@ -91,10 +97,13 @@
 ### 6.2 正式期（1.x）
 
 ```text
-基础功能完成 → 定义 v1 范围 → ios-v1.0.0
+基础功能完成 → 定义 v1 范围 → 完成内测与生产前置 → ios-v1.0.0（无后缀）
 → TestFlight internal/external（外部需 Beta App Review）
 → 人工提交 App Store 审核 → 审核通过 → 分阶段发布 → 观察
 ```
+
+- 正式 `ios-v1.0.0` 必须在包含最终修正的提交上打 Tag，且 `MARKETING_VERSION = 1.0.0`；允许其源码版本值在随后正式提交中从内测修正版的 `1.0.x` 回退到 `1.0.0`。
+- 正式版使用 `Release` 配置（`.qsdms` / `千树DMS` / 生产 API），文案同时要求 TestFlight 与 App Store 更新说明两节。
 
 - App Store Connect 生产记录提前创建（Bundle ID `com.liguangda.qsdms`），确认名称 `千树DMS` 可用与商标无冲突。
 - 提交审核前准备：隐私政策 URL、支持 URL、App Privacy 标签、`PrivacyInfo.xcprivacy`、iPhone 竖屏截图、审核演示账号、年龄分级、出口合规声明。
@@ -130,8 +139,8 @@ iOS 发布文案与 Web/Server 的 `release/notes/vX.Y.Z.md` 分开维护；两�
 
 | 项目 | Web / Server | iOS |
 | --- | --- | --- |
-| 版本线与标签 | `vX.Y.Z` | `ios-vX.Y.Z`（开发期为 `ios-v0.0.N`） |
-| 用户文案文件 | `release/notes/vX.Y.Z.md` | `ios/release-notes/ios-vX.Y.Z.md` |
+| 版本线与标签 | `vX.Y.Z` | `ios-vX.Y.Z`（内测为 `ios-vX.Y.Z-Beta`，开发期为 `ios-v0.0.N`） |
+| 用户文案文件 | `release/notes/vX.Y.Z.md` | `ios/release-notes/ios-vX.Y.Z.md`（内测同名 `ios-vX.Y.Z-Beta.md`） |
 | 结构要求 | `本版影响角色：` 头行、四个固定分类、每条 `【角色】` 标签，由 `release:check` 强校验 | 按 TestFlight 测试说明、App Store 更新说明分节，不使用角色头行与四分类强校验 |
 | 承载位置 | GitHub Release 正文、Web 更新弹窗、版本更新日志页、`release.json` / `release-notes.json` | TestFlight 测试说明、App Store 更新说明；App 内展示时使用 iOS 自己的文案来源 |
 | 更新动作 | 旧页面轮询同源清单后刷新页面 | 通过 TestFlight 或 App Store 更新，后续由 `/api/mobile/app-config` 支持强制/软更新 |
@@ -143,10 +152,11 @@ iOS 发布文案与 Web/Server 的 `release/notes/vX.Y.Z.md` 分开维护；两�
 
 ### 9.2 iOS 文案文件结构
 
-每个 iOS 版本一个文件 `ios/release-notes/ios-vX.Y.Z.md`（开发期为 `ios-v0.x.y.md`，如 `ios-v0.0.1.md`、`ios-v0.1.0.md`），首个 iOS 版本文案落地时创建目录，按渠道分节：
+每个 iOS 版本一个文件 `ios/release-notes/ios-vX.Y.Z.md`（内测为同名 `ios-vX.Y.Z-Beta.md`，如 `ios-v1.0.0-Beta.md`；开发期为 `ios-v0.x.y.md`，如 `ios-v0.0.1.md`、`ios-v0.1.0.md`），首个 iOS 版本文案落地时创建目录，按渠道分节：
 
 ```markdown
 # ios-vX.Y.Z
+# 内测 Tag 使用 # ios-vX.Y.Z-Beta
 
 - 对应服务端契约：vA.B.C（契约未固定时写“未固定”，无变化时写“无变化”）
 - 构建号：<CURRENT_PROJECT_VERSION>
@@ -179,7 +189,7 @@ iOS 发布文案与 Web/Server 的 `release/notes/vX.Y.Z.md` 分开维护；两�
 
 - Web 的更新方式为页面轮询同源 `release.json` 后刷新页面，提示文案使用“立即刷新/稍后提醒”；iOS 更新只能通过 TestFlight 或 App Store 完成，App 内提示必须使用 iOS 动作语义（如“前往 App Store 更新”“请更新后继续使用”“稍后提醒”），不得复用 Web 的“立即刷新”。
 - iOS 的更新检查与强制/软更新由后续 `/api/mobile/app-config` 提供最低支持版本、最新版本、功能开关与维护状态；强制更新通过 `minSupportedVersion` 控制，提示文案需区分强制更新与可选更新；该接口在移动鉴权评审后定义，当前尚未实现。
-- 打 `ios-v*` Tag 前应提交 `ios/release-notes/ios-vX.Y.Z.md`；`ios-release.yml` 的 `verify` Job 已调用 `ios/Scripts/release-check.mjs` 校验对应文件存在、非空并包含当前渠道必需的小节（0.x 的测试说明，1.0.0 起的测试说明与 App Store 更新说明）；校验失败时停止上传并保持安全失败。
+- 打 `ios-v*` Tag 前应提交对应 `ios/release-notes/<tag>.md`；`ios-release.yml` 的 `verify` Job 调用 `ios/Scripts/release-check.mjs` 校验 Tag 命名、`MARKETING_VERSION` 匹配去掉 `-Beta` 后的基础版本、文件存在非空与渠道必需小节（`-Beta`/0.x 的测试说明，无后缀 1.x+ 的测试说明与 App Store 更新说明）；校验失败时停止上传并保持安全失败。
 - 现有 `release:check` 的用户文案校验只检查 `release/notes/vX.Y.Z.md`，不检查 `ios/release-notes/`；不要把 iOS 文案并入 Web 文案，也不要为 iOS 复用 Web 的四分类校验。
 
 ## 10. 当前待办与门禁
@@ -187,7 +197,7 @@ iOS 发布文案与 Web/Server 的 `release/notes/vX.Y.Z.md` 分开维护；两�
 1. 移动 Bearer 鉴权已通过评审（2026-12-22）并随 v2.2.12 发布；iOS 契约已固定到 v2.2.13（无 API 变化），正在实施 iOS `ios-v0.0.1` 登录与鉴权基础。
 2. `ios/` 工程骨架、XcodeGen 配置与 `ios.yml`：已落地。
 3. `ios-release.yml` 已准备；App Store Connect API Key 与 GitHub Environment `ios-release` 已配置；首次 TestFlight 上传待 `ios-v0.0.1`。
-4. `.test` App Store Connect 测试记录：已创建（`千树DMS测试版`，`com.liguangda.qsdms.test`）。
+4. `.test` App Store Connect 内测记录：已创建（`com.liguangda.qsdms.test`）；当前目标名称为 `千树DMS内测版`（历史创建名 `千树DMS测试版`，需在 App Store Connect 后台确认已完成更名）。
 5. 生产 App Store 记录与名称查重（v1 前）。
 6. App Review 演示账号、隐私政策、支持 URL（负责人：项目负责人）。
 7. `ios-v1.0.0` 基础功能范围定义（随开发进度）。

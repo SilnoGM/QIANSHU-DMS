@@ -30,7 +30,7 @@ ios/
 ├── Config/
 │   ├── Shared.xcconfig       # Team、版本号、Deployment Target、设备族
 │   ├── Debug.xcconfig        # .dev Bundle ID、千树DMS开发版、本地 API
-│   ├── Staging.xcconfig      # .test Bundle ID、千树DMS测试版、测试 API
+│   ├── Staging.xcconfig      # .test Bundle ID、千树DMS内测版（内测环境）、测试 API
 │   ├── Release.xcconfig      # .qsdms Bundle ID、千树DMS、生产 API
 │   └── Info.plist            # 只引用 xcconfig 变量；不写死敏感配置
 ├── Packages/
@@ -113,12 +113,12 @@ App（入口、路由、DI 组合根）
 | Scheme | Bundle ID | 显示名 | API 环境 | 用途 |
 | --- | --- | --- | --- | --- |
 | `Debug` | `com.liguangda.qsdms.dev` | 千树DMS开发版 | 本地 / 测试 | 本地运行与调试 |
-| `Staging` | `com.liguangda.qsdms.test` | 千树DMS测试版 | 测试环境 | TestFlight 预发布 |
+| `Staging` | `com.liguangda.qsdms.test` | 千树DMS内测版 | 测试环境（环境标签「内测环境」） | TestFlight 内测 |
 | `Release` | `com.liguangda.qsdms` | 千树DMS | 生产环境 | App Store 正式发布 |
 
 - 环境、Bundle ID、显示名与 API Base URL 均由 xcconfig 注入 `Info.plist`；禁止在代码中写死生产地址或密钥。
 - `Debug` 可使用本地 `http://127.0.0.1:3000`；`Staging` / `Release` 的地址在发布前按环境配置，不进入调试构建。
-- 生产 App Store 名称使用 `千树DMS`；`Staging` 的 App Store Connect 记录使用 `千树DMS测试版`；本地 Debug 不建 App Store Connect 记录。
+- 生产 App Store 名称使用 `千树DMS`；`Staging` 的显示名与 App Store Connect 记录目标名称为 `千树DMS内测版`；本地 Debug 不建 App Store Connect 记录。
 
 ## 8. 非目标
 

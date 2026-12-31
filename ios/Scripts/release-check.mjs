@@ -13,7 +13,8 @@ import { fileURLToPath } from 'node:url'
 
 const scriptsDirectory = path.dirname(fileURLToPath(import.meta.url))
 const defaultRoot = path.resolve(scriptsDirectory, '..', '..')
-const tagPattern = /^ios-v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/u
+// Tag 允许 `-Beta` 内测后缀；正式版不带后缀。大小写敏感，避免 Beta/beta 产生两条发布轨道。
+const tagPattern = /^ios-v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(-Beta)?$/u
 const versionPattern = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/u
 const buildPattern = /^[1-9]\d*(?:\.\d+)*$/u
 const testFlightSection = '## 测试说明（TestFlight）'
@@ -48,7 +49,7 @@ function parseArgs(argv) {
   }
 
   if (typeof tag !== 'string' || !tagPattern.test(tag)) {
-    fail('usage: node ios/Scripts/release-check.mjs --tag ios-vX.Y.Z [--root DIR] [--require-main]')
+    fail('usage: node ios/Scripts/release-check.mjs --tag ios-vX.Y.Z[-Beta] [--root DIR] [--require-main]')
   }
   return { tag, root, requireMain }
 }
@@ -127,6 +128,8 @@ const tagMatch = tag.match(tagPattern)
 const major = Number(tagMatch[1])
 const minor = Number(tagMatch[2])
 const patch = Number(tagMatch[3])
+// Beta 只是发布渠道后缀，MARKETING_VERSION 仍严格跟随 Tag 去掉 -Beta 后的基础版本。
+const isBeta = tagMatch[4] !== undefined
 const version = `${major}.${minor}.${patch}`
 
 const xcconfigPath = path.join(root, 'ios', 'Config', 'Shared.xcconfig')
@@ -163,11 +166,13 @@ catch (error) {
 if (notes.trim().length === 0) {
   fail(`release notes are empty: ${notesRelative}`)
 }
-if (!new RegExp(`^# ${tag}\\s*$`, 'mu').test(notes)) {
+const escapedTag = tag.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&')
+if (!new RegExp(`^# ${escapedTag}\\s*$`, 'mu').test(notes)) {
   fail(`release notes must start with heading "# ${tag}": ${notesRelative}`)
 }
 
-const requiredSections = major >= 1 ? [testFlightSection, appStoreSection] : [testFlightSection]
+// 内测 Beta 与 0.x 只要求 TestFlight 测试说明；正式 1.x+ 才要求 App Store 更新说明。
+const requiredSections = isBeta || major < 1 ? [testFlightSection] : [testFlightSection, appStoreSection]
 for (const heading of requiredSections) {
   const body = readSectionBody(notes, heading)
   if (body === null) {
@@ -187,7 +192,8 @@ if (requireMain) {
   assertTagOnMain(root, tag)
 }
 
-const configuration = major === 0 ? 'Staging' : 'Release'
+// Beta 与 0.x 使用 Staging / .test 内测轨道；无后缀的 1.x+ 正式版使用 Release / .qsdms。
+const configuration = isBeta || major === 0 ? 'Staging' : 'Release'
 const summary = [
   `tag=${tag}`,
   `marketing_version=${marketingVersion}`,

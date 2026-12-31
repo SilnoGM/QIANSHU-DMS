@@ -8,12 +8,12 @@
 - 不提交 `.xcodeproj`、`.xcworkspace`、`DerivedData/`、`.build/`、`.swiftpm/`、证书、`.p8`、`.mobileprovision`、`.p12` 或生成客户端。
 - 只通过 HTTP 与 `ios/Contract/openapi.json` 契约协作；当前已固定 `v2.2.13`，更新只走显式同步流程。
 - 移动 Bearer 鉴权评审已通过（2026-12-22），真实登录按 `ios-v0.0.1` 范围接入；不访问生产数据。
-- iOS 发布文案独立维护在 `ios/release-notes/ios-vX.Y.Z.md`，与 Web `release/notes/` 分开；不读取或复用 Web 的 `release.json` / `release-notes.json`。
+- iOS 发布文案独立维护在 `ios/release-notes/ios-vX.Y.Z.md`（内测 `-Beta` 同名文件），与 Web `release/notes/` 分开；不读取或复用 Web 的 `release.json` / `release-notes.json`。
 
 ## 工程与代码
 
 - 最低 iOS 26，仅 iPhone、竖屏；只做 zh-Hans，不创建 zh-Hant 本地化。
-- 三套环境：Debug → `.dev`/千树DMS开发版；Staging → `.test`/千树DMS测试版；Release → `.qsdms`/千树DMS。
+- 三套环境：Debug → `.dev`/千树DMS开发版；Staging → `.test`/千树DMS内测版（环境标签「内测环境」）；Release → `.qsdms`/千树DMS。
 - 架构为 MVVM + `@Observable` + `ViewState`；不引入 TCA；Service 通过协议注入。
 - Swift 6；Model `@MainActor`；Service `Sendable`；禁止 `Task.detached`。
 - 金额用 `Decimal`，禁止 `Double`；时间按 ISO 8601 解析。

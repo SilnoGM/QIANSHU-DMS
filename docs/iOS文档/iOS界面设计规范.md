@@ -331,7 +331,7 @@ air mesh 全屏
   │   ├─ 记住账号复选框 + 忘记密码（弹窗内容保持联系管理员提示不变）
   │   ├─ 错误 Banner（服务端/网络错误时显示）
   │   └─ 品牌绿胶囊主操作「登录 →」（卡片内底部，每屏唯一主操作）
-  └─ 页面底部（安全区上方）：环境胶囊（开发=琥珀 / 测试=天蓝 / 生产=品牌绿）+ 版本号 + 版权行
+  └─ 页面底部（安全区上方）：环境胶囊（开发=琥珀 / 内测=天蓝 / 生产=品牌绿）+ 版本号 + 版权行
       版权格式：© 2023-<当前年份> Liaocheng Qianshu Culture Media Co., Ltd.（起始年 2023 固定，结束年动态读取当前年份）
 ```
 
@@ -363,7 +363,7 @@ air mesh 全屏
 
 - air mesh 背景；自定义玻璃顶栏左侧为返回玻璃圆并保留边缘右滑返回；内容区大标题「个人中心」，不显示硬分割线。
 - 个人中心是首页子页面：压栈进入后隐藏底部导航栏，只能返回首页后才能切换其他底部入口。
-- 资料卡（26pt）：64pt 圆形头像——优先显示 `/api/profile` 返回的真实头像图片并裁切圆形，无头像或加载失败回退品牌绿圆形首字（`onBrand`）；内容卡内不做玻璃。展示 `displayName`、`@username`、环境标签（开发=琥珀 / 测试=天蓝 / 生产=品牌绿）与权限标签（`QsStatusTag`：有权限=success 品牌绿，0 项=neutral「暂无可用权限」）；不自行判断角色，不把权限码直接当中文界面文案。
+- 资料卡（26pt）：64pt 圆形头像——优先显示 `/api/profile` 返回的真实头像图片并裁切圆形，无头像或加载失败回退品牌绿圆形首字（`onBrand`）；内容卡内不做玻璃。展示 `displayName`、`@username`、环境标签（开发=琥珀 / 内测=天蓝 / 生产=品牌绿）与权限标签（`QsStatusTag`：有权限=success 品牌绿，0 项=neutral「暂无可用权限」）；不自行判断角色，不把权限码直接当中文界面文案。
 - 资料卡分隔线下展示「手机号」「邮箱」「别名」三行字段：值来自固定契约 v2.2.13 的 `GET /api/profile`（`ProfileService` 读取，不扩展服务端契约），支持文本选择；为空或加载失败时显示「未设置」占位，加载失败不阻塞基础账号信息与退出/改密。
 - 「账号设置」分组卡（26pt）：合并「修改密码」与「APP版本」两行，56pt 行高、32pt/9pt 图标槽（`tile` 填充、品牌绿图标、缩进分割线）；修改密码打开正常改密 Sheet，版本只读。
 - 页面最下方操作区：两个胶囊按钮纵向排列——「退出当前登录」为 regular glass 次要按钮（调用 `logout`，失败也先清理本地 token 并回登录页），「退出全部登录」为 Web 危险红胶囊（白色文字，二次确认后调用 `logout-all`，成功后清理本地 token 并回登录页；失败在当前页显示可重试 Banner）。
@@ -858,7 +858,7 @@ DesignSystem/
 
 约束：
 
-- `ios/App/Components` 维护无业务模型的共用视图：`BrandMarkView`（品牌图标裁切与阴影）、`EnvironmentBadge`（开发=琥珀 / 测试=天蓝 / 生产=品牌绿的环境胶囊，subtle 使用 `QsStatusTag`，solid 使用实心语义色）、`GlassPageHeader` / `GlassBackBar`（自定义玻璃顶栏与返回圆）、`AccountAvatarView`（真实头像/首字回退，首页入口 28pt 与个人中心 64pt 共用）、`InteractivePopGestureEnabler`（隐藏系统导航栏的压栈页恢复边缘右滑返回）、`CardSurface`（委托 `QsContentCard` 的页面卡片入口）。原 `BrandBackgroundView`（品牌弧形浅底）已按本规范退场。
+- `ios/App/Components` 维护无业务模型的共用视图：`BrandMarkView`（品牌图标裁切与阴影）、`EnvironmentBadge`（开发=琥珀 / 内测=天蓝 / 生产=品牌绿的环境胶囊，subtle 使用 `QsStatusTag`，solid 使用实心语义色）、`GlassPageHeader` / `GlassBackBar`（自定义玻璃顶栏与返回圆）、`AccountAvatarView`（真实头像/首字回退，首页入口 28pt 与个人中心 64pt 共用）、`InteractivePopGestureEnabler`（隐藏系统导航栏的压栈页恢复边缘右滑返回）、`CardSurface`（委托 `QsContentCard` 的页面卡片入口）。原 `BrandBackgroundView`（品牌弧形浅底）已按本规范退场。
 - `DesignSystem` 不依赖 `Networking`、`Auth`、业务模型、`SwiftUI` 之外的框架；不发起网络请求、不读取 Keychain。
 - 业务 View 不得写死颜色、圆角、间距或自定义字体；只组合 `Qs` 组件与系统控件。
 - 组件必须提供亮/暗、默认/错误/禁用预览；涉及表单的组件必须在最大 Dynamic Type 下验证；玻璃组件必须验证 Reduce Transparency 回退。

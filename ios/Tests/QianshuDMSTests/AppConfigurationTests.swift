@@ -12,8 +12,8 @@ struct AppInfoTests {
 
         #expect(configuration.environment == .debug)
         #expect(configuration.apiBaseURL?.absoluteString == "http://127.0.0.1:3000")
-        #expect(configuration.appVersion == "0.2.0")
-        #expect(configuration.buildNumber == "4")
+        #expect(configuration.appVersion == "1.0.0")
+        #expect(configuration.buildNumber == "5")
         #expect(configuration.contractVersion == "2.2.15")
     }
 }
